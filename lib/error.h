@@ -15,6 +15,11 @@
 #include "lib/compile_context.h"
 #include "lib/cstring.h"
 #include "lib/error_reporter.h"
+#include "config.h"
+
+#if !HAVE_LIBGC
+#include "ir/shared_ptr.h"
+#endif /* !HAVE_LIBGC */
 
 // This should eventually be turned to 0 when all the code is converted
 #define LEGACY 1
@@ -77,6 +82,18 @@ template <class T, typename = std::enable_if_t<Util::has_SourceInfo_v<T> && !std
 void error(const int kind, const char *format, const T &node, Args &&...args) {
     error(kind, format, &node, std::forward<Args>(args)...);
 }
+
+#if !HAVE_LIBGC
+template <class T, class... Args>
+void error(const int kind, const char *format, IR::shared_ptr<T> node, Args &&...args) {
+    error(kind, format, node.get(), std::forward<Args>(args)...);
+}
+
+template <class T, class... Args>
+void error(const int kind, const char *format, const char *suffix, IR::shared_ptr<T> node, Args &&...args) {
+    error(kind, format, suffix, node.get(), std::forward<Args>(args)...);
+}
+#endif
 
 #if LEGACY
 /// Convert errors that have a first argument as a node with source info to errors with kind
@@ -146,6 +163,13 @@ void warning(const int kind, const char *format, Args &&...args) {
     context.errorReporter().diagnose(action, kind, format, "", std::forward<Args>(args)...);
 }
 
+#if !HAVE_LIBGC
+template <class T, class... Args>
+void warning(const int kind, const char *format, IR::shared_ptr<T> node, Args &&...args) {
+    warning(kind, format, node.get(), std::forward<Args>(args)...);
+}
+#endif
+
 /// Report a warning if condition e is false.
 #define WARN_CHECK(e, ...)                    \
     do {                                      \
@@ -175,6 +199,13 @@ void info(const int kind, const char *format, Args &&...args) {
     auto action = context.getDefaultInfoDiagnosticAction();
     context.errorReporter().diagnose(action, kind, format, "", std::forward<Args>(args)...);
 }
+
+#if !HAVE_LIBGC
+template <class T, class... Args>
+void info(const int kind, const char *format, IR::shared_ptr<T> node, Args &&...args) {
+    info(kind, format, node.get(), std::forward<Args>(args)...);
+}
+#endif
 
 }  // namespace P4
 

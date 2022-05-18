@@ -20,7 +20,7 @@ namespace {
 using DeclSet = std::set<const IR::IDeclaration *>;
 
 bool isFieldOf(const IR::Member *m) {
-    auto *type = m->expr->type;
+    const IR::Type *type = m->expr->type;
     if (!type->is<IR::Type_Struct>() && !type->is<IR::Type_HeaderUnion>()) return false;
     // A built-in method such as u.isValid() on a header union is also an IR::Member.
     return type->to<IR::Type_StructLike>()->getField(m->member.name) != nullptr;
@@ -64,7 +64,7 @@ class FindUnsafeLocals : public Inspector, public ResolutionContext {
     }
 
     void postorder(const IR::PathExpression *pe) override {
-        auto *decl = getDeclaration(pe->path);
+        const IR::IDeclaration *decl = getDeclaration(pe->path);
         if (!decl || !decl->is<IR::Declaration_Variable>()) return;
         const IR::Expression *e = pe;
         const Context *ctxt = getContext();
@@ -140,7 +140,7 @@ class DoElimDeadSetInvalid : public Transform, public ResolutionContext {
     }
 
     const IR::Node *postorder(IR::MethodCallStatement *mcs) override {
-        auto *call = getOriginal<IR::MethodCallStatement>()->methodCall;
+        const IR::MethodCallExpression *call = getOriginal<IR::MethodCallStatement>()->methodCall;
         auto *method = call->method->to<IR::Member>();
         if (!method || method->member != IR::Type_Header::setInvalid ||
             !method->expr->type->is<IR::Type_Header>())

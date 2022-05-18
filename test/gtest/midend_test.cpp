@@ -416,7 +416,7 @@ TEST_F(P4CMidend, EliminateTuplesConcreteTupleShapes) {
     // Only the shape of tuple<T, T> is generic.
     size_t genericStructs = 0;
     size_t threeFieldStructs = 0;
-    for (const auto *object : program->objects) {
+    for (const IR::Node *object : program->objects) {
         const auto *st = object->to<IR::Type_Struct>();
         if (st == nullptr || !st->name.name.startsWith("tuple")) continue;
         if (!st->typeParameters->empty()) genericStructs++;

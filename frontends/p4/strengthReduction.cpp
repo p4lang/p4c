@@ -368,9 +368,7 @@ const IR::Node *DoStrengthReduction::postorder(IR::Mux *expr) {
         return new IR::LNot(expr->srcInfo, expr->type, expr->e0);
     else if (const auto *lnot = expr->e0->to<IR::LNot>()) {
         expr->e0 = lnot->expr;
-        const auto *tmp = expr->e1;
-        expr->e1 = expr->e2;
-        expr->e2 = tmp;
+        std::swap(expr->e1, expr->e2);
         return expr;
     } else if (!hasSideEffects(expr) && expr->e1->equiv(*expr->e2))
         return expr->e1;
@@ -561,7 +559,7 @@ const IR::Node *DoStrengthReduction::postorder(IR::PlusSlice *expr) {
         // Widen both operands to max(w1, w2) + 1 bits so the sum is well-typed
         // even when widths differ and cannot wrap around to a smaller offset.
         // Preserve left-to-right evaluation order: `sh` is evaluated before `idx`.
-        auto *sumType = IR::Type_Bits::get(maxWidth + 1);
+        const IR::Type *sumType = IR::Type_Bits::get(maxWidth + 1);
         const IR::Expression *shiftAmt = sh->right;
         const IR::Expression *sliceIdx = expr->e1;
         if (shiftAmt->type != sumType)

@@ -39,7 +39,7 @@ class CheckUnsupported : public Inspector {
     }
 
     bool preorder(const IR::Type_Header *h) override {
-        for (const auto *f : h->fields) {
+        for (const IR::StructField *f : h->fields) {
             if (const auto *at = f->type->to<IR::Type_Array>()) {
                 if (!at->sizeKnown() || !at->elementType->is<IR::Type_Bits>())
                     error(ErrorType::ERR_UNSUPPORTED, "%sBMV2 does not support arrays in a header",

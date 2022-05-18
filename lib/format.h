@@ -21,7 +21,27 @@
 #include "lib/source_file.h"
 #include "lib/stringify.h"
 
+#include "config.h"
+
+#if !HAVE_LIBGC
+namespace {
+template <typename T, template <typename...> class Template>
+struct is_specialization_of : std::false_type {};
+
+template <template <typename...> class Template, typename... Args>
+struct is_specialization_of<Template<Args...>, Template> : std::true_type {};
+
+template <typename T, template <typename...> class Template>
+inline constexpr bool is_specialization_of_v = is_specialization_of<T, Template>::value;
+}
+#endif
+
 namespace P4 {
+#if !HAVE_LIBGC
+namespace IR {
+template <class T> class shared_ptr;
+}
+#endif
 namespace FormatDetail {
 
 // Normalize supported placeholders to positional Abseil conversions. Arguments
@@ -60,6 +80,14 @@ void streamArgument(std::ostream &out, const T &arg) {
         } else {
             streamArgument<PreferDbprint>(out, *arg);
         }
+#if !HAVE_LIBGC
+    } else if constexpr (is_specialization_of_v<Type, IR::shared_ptr>) {
+        if (arg == nullptr) {
+            out << "<nullptr>";
+        } else {
+            streamArgument<PreferDbprint>(out, *arg);
+        }
+#endif
     } else if constexpr (PreferDbprint && has_dbprint_v<Type>) {
         arg.dbprint(out);
     } else if constexpr (!PreferDbprint && Util::has_toString_v<Type>) {
@@ -141,6 +169,12 @@ void visitSourceInfo(const T &arg, const Emit &emit) {
                 visitSourceInfo(*arg, emit);
             }
         }
+#if !HAVE_LIBGC
+    } else if constexpr (is_specialization_of_v<Type, IR::shared_ptr>) {
+        if (arg != nullptr) {
+            visitSourceInfo(*arg, emit);
+        }
+#endif
     } else if constexpr (Util::has_SourceInfo_v<Type>) {
         visitSourceInfo(arg.getSourceInfo(), emit);
     }

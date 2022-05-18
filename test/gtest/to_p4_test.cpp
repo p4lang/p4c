@@ -24,7 +24,7 @@ namespace {
 /// Parses @p source in a fresh compile context and prints it back with ToP4.
 std::optional<std::string> reprint(const std::string &source) {
     AutoCompileContext autoContext(std::make_unique<GTestContext>());
-    const auto *program = parseP4String(source);
+    auto program = parseP4String(source);
     if (program == nullptr || ::P4::errorCount() > 0) return std::nullopt;
     Util::SourceCodeBuilder builder;
     ToP4 top4(builder, false);
@@ -39,7 +39,7 @@ std::string printLiteral(const IR::StringLiteral *literal) {
     return std::string(builder.toString());
 }
 
-const IR::P4Program *parseLayoutProgram() {
+IR::Ptr<IR::P4Program> parseLayoutProgram() {
     std::istringstream source(R"(
         struct S { bit<8> x; bit<128> longer; }
         control C(in S h) {
@@ -91,7 +91,7 @@ TEST_F(ToP4Test, QuotesThatTheLexerCannotProduceAreEscaped) {
 }
 
 TEST_F(ToP4Test, DefaultLayout) {
-    const auto *program = parseLayoutProgram();
+    auto program = parseLayoutProgram();
     ASSERT_NE(program, nullptr);
     Util::SourceCodeBuilder builder;
     ToP4 printer(builder, false);
@@ -150,7 +150,7 @@ TEST_F(ToP4Test, EmptyBracesStillNameTheMainFile) {
 }
 
 TEST_F(ToP4Test, IndependentAlignmentOptions) {
-    const auto *program = parseLayoutProgram();
+    auto program = parseLayoutProgram();
     ASSERT_NE(program, nullptr);
     for (bool alignFields : {false, true}) {
         for (bool alignKeys : {false, true}) {
