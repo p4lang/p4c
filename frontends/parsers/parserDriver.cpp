@@ -215,7 +215,7 @@ void P4ParserDriver::lookupInNamespace(const IR::INamespace *ns, cstring name,
     if (!ns) return;
 
     if (auto *prog = ns->to<IR::P4Program>()) {
-        for (const auto *obj : prog->objects) {
+        for (const IR::Node *obj : prog->objects) {
             if (auto *decl = obj->to<IR::IDeclaration>()) {
                 if (decl->getName().name == name) out.push_back(decl);
                 // Inline derived types inside `typedef struct S { ... } T;`
@@ -230,38 +230,41 @@ void P4ParserDriver::lookupInNamespace(const IR::INamespace *ns, cstring name,
     }
 
     if (auto *ext = ns->to<IR::Type_Extern>()) {
-        for (const auto *m : ext->methods) {
+        for (const IR::Method *m : ext->methods) {
             // Skip constructors so repeated constructors still lex the extern name as
             // TYPE_IDENTIFIER
             if (m->type && m->type->returnType == nullptr) continue;
             if (m->name.name == name) out.push_back(m);
         }
         if (out.empty() && ext->typeParameters) {
-            if (auto *tv = ext->typeParameters->getDeclByName(name)) out.push_back(tv);
+            if (const IR::IDeclaration *tv = ext->typeParameters->getDeclByName(name))
+                out.push_back(tv);
         }
         return;
     }
 
     if (auto *simple = ns->to<IR::ISimpleNamespace>()) {
-        if (auto *decl = simple->getDeclByName(name)) out.push_back(decl);
+        if (const IR::IDeclaration *decl = simple->getDeclByName(name)) out.push_back(decl);
     }
 
     // Type_Parser and Type_Control only search typeParameters in getDeclByName()
     if (out.empty()) {
         if (auto *tp = ns->to<IR::Type_Parser>()) {
             if (tp->applyParams) {
-                if (auto *decl = tp->applyParams->getDeclByName(name)) out.push_back(decl);
+                if (const IR::IDeclaration *decl = tp->applyParams->getDeclByName(name))
+                    out.push_back(decl);
             }
         } else if (auto *tc = ns->to<IR::Type_Control>()) {
             if (tc->applyParams) {
-                if (auto *decl = tc->applyParams->getDeclByName(name)) out.push_back(decl);
+                if (const IR::IDeclaration *decl = tc->applyParams->getDeclByName(name))
+                    out.push_back(decl);
             }
         }
     }
 
     if (out.empty()) {
         if (auto *nested = ns->to<IR::INestedNamespace>()) {
-            for (const auto *sub : nested->getNestedNamespaces()) {
+            for (const IR::INamespace *sub : nested->getNestedNamespaces()) {
                 lookupInNamespace(sub, name, out);
                 if (!out.empty()) break;
             }
@@ -281,7 +284,7 @@ void P4ParserDriver::lookupDecls(cstring name, const std::optional<const IR::INa
             // Inside a struct/header/union body, only type parameters are in lexical scope,
             // not fields (fields are only resolved via dot-qualified member access).
             if (st->typeParameters) {
-                if (auto *tv = st->typeParameters->getDeclByName(name)) {
+                if (const IR::IDeclaration *tv = st->typeParameters->getDeclByName(name)) {
                     out.push_back(tv);
                     return;
                 }
@@ -365,9 +368,9 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return true;
 }
 
-/* static */ const IR::P4Program *P4ParserDriver::parse(std::istream &in,
-                                                        std::string_view sourceFile,
-                                                        unsigned sourceLine /* = 1 */) {
+/* static */ IR::Ptr<IR::P4Program> P4ParserDriver::parse(std::istream &in,
+                                                          std::string_view sourceFile,
+                                                          unsigned sourceLine /* = 1 */) {
     LOG1("Parsing P4-16 program " << sourceFile);
 
     P4ParserDriver driver;
@@ -378,8 +381,8 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return rv;
 }
 
-/* static */ const IR::P4Program *P4ParserDriver::parse(FILE *in, std::string_view sourceFile,
-                                                        unsigned sourceLine /* = 1 */) {
+/* static */ IR::Ptr<IR::P4Program> P4ParserDriver::parse(FILE *in, std::string_view sourceFile,
+                                                          unsigned sourceLine /* = 1 */) {
     FdStream inputStream(in);
     return parse(inputStream, sourceFile, sourceLine);
 }
@@ -403,8 +406,8 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 }
 
 template <typename T>
-const T *P4ParserDriver::parse(P4AnnotationLexer::Type type, const Util::SourceInfo &srcInfo,
-                               const IR::Vector<IR::AnnotationToken> &body) {
+IR::Ptr<T> P4ParserDriver::parse(P4AnnotationLexer::Type type, const Util::SourceInfo &srcInfo,
+                                 const IR::Vector<IR::AnnotationToken> &body) {
     LOG3("Parsing P4-16 annotation " << srcInfo);
 
     P4AnnotationLexer lexer(type, srcInfo, body);
@@ -415,107 +418,107 @@ const T *P4ParserDriver::parse(P4AnnotationLexer::Type type, const Util::SourceI
     return result->to<T>();
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseExpressionList(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseExpressionList(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::EXPRESSION_LIST, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::IndexedVector<IR::NamedExpression> *P4ParserDriver::parseKvList(
+/* static */ IR::Ptr<IR::IndexedVector<IR::NamedExpression>> P4ParserDriver::parseKvList(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::IndexedVector<IR::NamedExpression>>(P4AnnotationLexer::KV_LIST, srcInfo,
                                                                 body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseConstantList(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseConstantList(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::INTEGER_LIST, srcInfo, body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseConstantOrStringLiteralList(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseConstantOrStringLiteralList(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(
         P4AnnotationLexer::INTEGER_OR_STRING_LITERAL_LIST, srcInfo, body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseStringLiteralList(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseStringLiteralList(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::STRING_LITERAL_LIST, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::Expression *P4ParserDriver::parseExpression(
+/* static */ IR::Ptr<IR::Expression> P4ParserDriver::parseExpression(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Expression>(P4AnnotationLexer::EXPRESSION, srcInfo, body);
 }
 
-/* static */ const IR::Constant *P4ParserDriver::parseConstant(
+/* static */ IR::Ptr<IR::Constant> P4ParserDriver::parseConstant(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Constant>(P4AnnotationLexer::INTEGER, srcInfo, body);
 }
 
-/* static */ const IR::Expression *P4ParserDriver::parseConstantOrStringLiteral(
+/* static */ IR::Ptr<IR::Expression> P4ParserDriver::parseConstantOrStringLiteral(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Expression>(P4AnnotationLexer::INTEGER_OR_STRING_LITERAL, srcInfo,
                                         body);
 }
 
-/* static */ const IR::StringLiteral *P4ParserDriver::parseStringLiteral(
+/* static */ IR::Ptr<IR::StringLiteral> P4ParserDriver::parseStringLiteral(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::StringLiteral>(P4AnnotationLexer::STRING_LITERAL, srcInfo, body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseExpressionPair(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseExpressionPair(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::EXPRESSION_PAIR, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseConstantPair(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseConstantPair(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::INTEGER_PAIR, srcInfo, body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseStringLiteralPair(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseStringLiteralPair(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::STRING_LITERAL_PAIR, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseExpressionTriple(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseExpressionTriple(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::EXPRESSION_TRIPLE, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseConstantTriple(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseConstantTriple(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::INTEGER_TRIPLE, srcInfo,
                                                     body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseStringLiteralTriple(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseStringLiteralTriple(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::STRING_LITERAL_TRIPLE,
                                                     srcInfo, body);
 }
 
-/* static */ const IR::Vector<IR::Expression> *P4ParserDriver::parseP4rtTranslationAnnotation(
+/* static */ IR::Ptr<IR::Vector<IR::Expression>> P4ParserDriver::parseP4rtTranslationAnnotation(
     const Util::SourceInfo &srcInfo, const IR::Vector<IR::AnnotationToken> &body) {
     P4ParserDriver driver;
     return driver.parse<IR::Vector<IR::Expression>>(P4AnnotationLexer::P4RT_TRANSLATION_ANNOTATION,

@@ -59,13 +59,13 @@ class FindGenericTuples : public Inspector {
         setName("FindGenericTuples");
     }
     bool preorder(const IR::P4Program *program) override {
-        for (const auto *declaration : program->objects) {
+        for (const IR::Node *declaration : program->objects) {
             if (mayContainTypeVariables(declaration)) visit(declaration);
         }
         return false;
     }
     bool preorder(const IR::Type_BaseList *tuple) override {
-        for (const auto *component : tuple->components) {
+        for (const IR::Type *component : tuple->components) {
             if (containsTypeVariable(typeMap->getTypeType(component, true))) {
                 tuples.push_back(tuple);
                 break;
@@ -90,7 +90,7 @@ void ReplacementMap::findGenericShapes(const IR::Node *program) {
 
 void ReplacementMap::addGenericShape(const IR::Type_BaseList *tuple) {
     genericShapes.insert(shapeOf(tuple));
-    for (const auto *component : tuple->components) {
+    for (const IR::Type *component : tuple->components) {
         if (const auto *nested = canonical(component)->to<IR::Type_BaseList>()) {
             addGenericShape(nested);
         }
@@ -100,7 +100,7 @@ void ReplacementMap::addGenericShape(const IR::Type_BaseList *tuple) {
 cstring ReplacementMap::shapeOf(const IR::Type_BaseList *tuple) const {
     std::string shape = "(";
     const char *separator = "";
-    for (const auto *component : tuple->components) {
+    for (const IR::Type *component : tuple->components) {
         shape += separator;
         separator = ",";
         if (const auto *nested = canonical(component)->to<IR::Type_BaseList>()) {
@@ -114,7 +114,7 @@ cstring ReplacementMap::shapeOf(const IR::Type_BaseList *tuple) const {
 
 void ReplacementMap::flattenComponents(const IR::Type_BaseList *tuple,
                                        std::vector<const IR::Type *> &components) const {
-    for (const auto *component : tuple->components) {
+    for (const IR::Type *component : tuple->components) {
         if (const auto *nested = canonical(component)->to<IR::Type_BaseList>()) {
             flattenComponents(nested, components);
         } else {
@@ -124,7 +124,7 @@ void ReplacementMap::flattenComponents(const IR::Type_BaseList *tuple,
 }
 
 const IR::Type *ReplacementMap::canonical(const IR::Type *type) const {
-    const auto *result = typeMap->getTypeType(type, false);
+    const IR::Type *result = typeMap->getTypeType(type, false);
     return result != nullptr ? result : type;
 }
 
@@ -141,7 +141,7 @@ const IR::Type_Struct *ReplacementMap::getGenericStruct(const IR::Type_BaseList 
     };
     IR::IndexedVector<IR::StructField> fields;
     size_t index = 0;
-    for (const auto *component : tuple->components) {
+    for (const IR::Type *component : tuple->components) {
         const IR::Type *fieldType = nullptr;
         if (const auto *nested = canonical(component)->to<IR::Type_BaseList>()) {
             // The field specializes the generic struct of the nested shape with new type
@@ -265,7 +265,8 @@ Visitor::profile_t DoReplaceTuples::init_apply(const IR::Node *node) {
 
 const IR::Node *DoReplaceTuples::postorder(IR::Type_BaseList * /*bl*/) {
     auto type = getOriginal<IR::Type_BaseList>();
-    return repl.getReplacement(type)->getP4Type();
+    auto st = repl.getReplacement(type)->getP4Type();
+    return guardReturn(st);
 }
 
 const IR::Node *DoReplaceTuples::insertReplacements(const IR::Node *before) {

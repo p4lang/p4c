@@ -1232,7 +1232,7 @@ class FindUninitialized : public Inspector {
     void reportWarningIfInvalidHeader(const IR::Member *expression) {
         if (!reportInvalidHeaders) return;
 
-        const auto *header = expression->expr;
+        const IR::Expression *header = expression->expr;
         LOG3("Checking if [" << header->id << "]: " << header << " is valid");
         auto valid = headerDefs->find(header);
         if (valid == TernaryBool::Yes) {
