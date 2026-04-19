@@ -79,12 +79,14 @@ inline std::ostream& operator<<(std::ostream& out, const OptionalConst& oc) {
 // forbidden in C++. We avoid the problem using a typedef.
 typedef const IR::Type ConstType;
 
-struct NameTypePair {
+struct DeclaratorInfo {
+    Util::SourceInfo srcInfo;
     IR::ID name;
     const IR::Type *type;
+    const IR::Expression *init;
 };
 
-inline std::ostream &operator<<(std::ostream &out, const NameTypePair &nt) {
+inline std::ostream &operator<<(std::ostream &out, const DeclaratorInfo &nt) {
     return out << nt.name << ":" << nt.type;
 }
 
@@ -107,7 +109,7 @@ class Token {
 
     Token() : Token(0, cstring::empty, nullptr) { }
     Token(int type, cstring text) : Token(type, text, nullptr) { }
-    Token(int type, const char* text) : Token(type, cstring(text), nullptr) { }    
+    Token(int type, const char* text) : Token(type, cstring(text), nullptr) { }
     Token(int type, UnparsedConstant unparsedConstant)
             : Token(type, unparsedConstant.text,
                     new UnparsedConstant(unparsedConstant)) { }
@@ -261,7 +263,8 @@ using namespace P4;
 
 
 %type<IR::ID>               name dot_name nonTypeName nonTableKwName annotationName
-%type<NameTypePair>         declarator
+%type<DeclaratorInfo>       declarator
+%type<std::vector<DeclaratorInfo>> declaratorList initDeclaratorList
 %type<IR::Direction>        direction
 %type<IR::Path*>            prefixedNonTypeName prefixedType
 %type<IR::TypeParameters*>  optTypeParameters typeParameters typeParameterList
@@ -296,18 +299,18 @@ using namespace P4;
                             forStatement breakStatement continueStatement
 %type<IR::BlockStatement*>  blockStatement parserBlockStatement controlBody
                             optObjInitializer
-%type<IR::StatOrDecl*>      statementOrDeclaration parserStatement
-                            declOrAssignmentOrMethodCallStatement
+%type<IR::StatOrDecl*>      declOrAssignmentOrMethodCallStatement
 %type<IR::IndexedVector<IR::StatOrDecl>>  forInitStatements forInitStatementsNonEmpty
                             forUpdateStatements forUpdateStatementsNonEmpty
+                            parserStatement statementOrDeclaration
 %type<IR::SwitchCase*>      switchCase
 %type<IR::Vector<IR::SwitchCase>> switchCases
 %type<IR::Vector<IR::Type>> typeArgumentList realTypeArgumentList
 %type<IR::ParserState*>     parserState
-%type<IR::Declaration*>     constantDeclaration actionDeclaration
-                            variableDeclaration variableDeclarationWithoutSemicolon instantiation functionDeclaration
-                            objDeclaration tableDeclaration controlLocalDeclaration
-                            parserLocalElement valueSetDeclaration
+%type<IR::IndexedVector<IR::Declaration>> constantDeclaration variableDeclaration parserLocalElement controlLocalDeclaration
+%type<IR::Declaration*>     actionDeclaration variableDeclarationWithoutSemicolon instantiation
+                            functionDeclaration objDeclaration tableDeclaration
+                            valueSetDeclaration
 %type<IR::Type_Declaration*>  headerTypeDeclaration structTypeDeclaration
                               headerUnionDeclaration derivedTypeDeclaration
                               parserDeclaration controlDeclaration enumDeclaration
@@ -318,7 +321,7 @@ using namespace P4;
 %type<IR::Node*>            declaration externDeclaration
 %type<IR::Type_Parser*>     parserTypeDeclaration
 %type<IR::Type_Control*>    controlTypeDeclaration
-%type<IR::StructField*>     structField
+%type<IR::IndexedVector<IR::StructField>>  structField
 %type<IR::SerEnumMember*>   specifiedIdentifier
 %type<IR::IndexedVector<IR::SerEnumMember>> specifiedIdentifierList
 %type<IR::Method*>          methodPrototype functionPrototype
@@ -477,13 +480,17 @@ input
     : %empty             { auto *prog = new IR::P4Program;
                            driver.result = $$ = prog;
                            driver.pushScope(prog); }
-    | input declaration  { if ($2) $1->objects.push_back($2->getNode());
-                           $$ = $1; }
-    | input ";"          { $$ = $1; }   // empty declaration
+    | input declaration   { $$ = $1;
+                            if (!$2) { /* do nothing */ }
+                            else if (auto *v = $2->to<IR::VectorBase>())
+                                $$->objects.append(*v);
+                            else
+                                $$->objects.push_back($2); }
+    | input ";"           { $$ = $1; }   // empty declaration
     ;
 
 declaration
-    : constantDeclaration     { $$ = $1; }
+    : constantDeclaration     { $$ = new IR::IndexedVector<IR::Declaration>(std::move($1)); }
     | externDeclaration       { $$ = $1; }
     | actionDeclaration       { $$ = $1; }
     | parserDeclaration       { $$ = $1; }
@@ -831,15 +838,15 @@ parserLocalElements
     : %empty
     | parserLocalElements parserLocalElement {
           auto *p = driver.currentScope<IR::P4Parser>();
-          p->parserLocals.push_back($2);
+          p->parserLocals.append($2);
           p->parserLocals.srcInfo += @2; }
     ;
 
 parserLocalElement
-    : constantDeclaration             { $$ = $1; }
-    | instantiation                   { $$ = $1; }
-    | variableDeclaration             { $$ = $1; }
-    | valueSetDeclaration             { $$ = $1; }
+    : constantDeclaration             { $$ = std::move($1); }
+    | instantiation                   { $$.push_back($1); }
+    | variableDeclaration             { $$ = std::move($1); }
+    | valueSetDeclaration             { $$.push_back($1); }
     ;
 
 parserTypeDeclaration
@@ -869,16 +876,16 @@ parserState
 
 parserStatements
     : %empty
-    | parserStatements parserStatement { driver.addStatement($2, @2); }
+    | parserStatements parserStatement { driver.addStatements($2); }
     ;
 
 parserStatement
-    : assignmentOrMethodCallStatement { $$ = $1; }
-    | emptyStatement                  { $$ = $1; }
-    | variableDeclaration             { $$ = $1; }
-    | constantDeclaration             { $$ = $1; }
-    | parserBlockStatement            { $$ = $1; }
-    | conditionalStatement            { $$ = $1; }
+    : assignmentOrMethodCallStatement { $$.push_back($1); }
+    | emptyStatement                  { $$.push_back($1); }
+    | variableDeclaration             { for (auto *decl : $1) $$.push_back(decl); }
+    | constantDeclaration             { for (auto *decl : $1) $$.push_back(decl); }
+    | parserBlockStatement            { $$.push_back($1); }
+    | conditionalStatement            { $$.push_back($1); }
     ;
 
 parserBlockStatement
@@ -993,15 +1000,15 @@ controlLocalDeclarations
     : %empty
     | controlLocalDeclarations controlLocalDeclaration {
           auto *c = driver.currentScope<IR::P4Control>();
-          c->controlLocals.push_back($2);
+          c->controlLocals.append($2);
           c->controlLocals.srcInfo += @2; }
     ;
 
 controlLocalDeclaration
     : constantDeclaration      { $$ = $1; }
-    | actionDeclaration        { $$ = $1; }
-    | tableDeclaration         { $$ = $1; }
-    | instantiation            { $$ = $1; }
+    | actionDeclaration        { $$.push_back($1); }
+    | tableDeclaration         { $$.push_back($1); }
+    | instantiation            { $$.push_back($1); }
     | variableDeclaration      { $$ = $1; }
     ;
 
@@ -1216,13 +1223,23 @@ structFieldList
     : %empty
     | structFieldList structField {
           auto *st = driver.currentScope<IR::Type_StructLike>();
-          st->fields.push_back($2);
+          st->fields.append($2);
           st->fields.srcInfo += @2; }
     ;
 
 structField
-    : optAnnotations typeRef declarator ";"  {
-                $$ = new IR::StructField(@3, $3.name, std::move($1), $3.type); }
+    : optAnnotations typeRef declaratorList ";"  {
+        for (auto &decl : $3)
+            $$.push_back(new IR::StructField(decl.srcInfo, decl.name, std::move($1), decl.type)); }
+    ;
+
+declaratorList
+    : declarator { $$.emplace_back($1); }
+    | declaratorList "," <ConstType*>{ $$ = $<ConstType*>0; } declarator {
+            if ($1.size() == 1)
+                warning(ErrorType::WARN_EXTENSION,
+                        "%1%Multiple declarators is a non-standard extension", @4);
+            ($$=$1).emplace_back($4); }
     ;
 
 enumDeclaration
@@ -1372,7 +1389,7 @@ blockStatement
 
 statOrDeclList
     : %empty
-    | statOrDeclList statementOrDeclaration { driver.addStatement($2, @2); }
+    | statOrDeclList statementOrDeclaration { driver.addStatements($2); }
     ;
 
 switchStatement
@@ -1396,14 +1413,14 @@ switchLabel
     ;
 
 statementOrDeclaration
-    : variableDeclaration      { $$ = $1; }
-    | constantDeclaration      { $$ = $1; }
-    | statement                { $$ = $1; }
+    : variableDeclaration      { for (auto *decl : $1) $$.push_back(decl); }
+    | constantDeclaration      { for (auto *decl : $1) $$.push_back(decl); }
+    | statement                { $$.push_back($1); }
       // The transition to instantiation below is not required by the
       // languge spec, but it does help p4c give a more clear error
       // message if one erroneously attempts to perform an
       // instantiation inside of a block.
-    | instantiation            { $$ = $1; }
+    | instantiation            { $$.push_back($1); }
     ;
 
 forStatement
@@ -1573,7 +1590,14 @@ actionDeclaration
 /************************* VARIABLES *****************************/
 
 variableDeclaration
-    : variableDeclarationWithoutSemicolon ";"    { $$ = $1; }
+    : annotations typeRef initDeclaratorList ";" {
+            for (auto &decl : $3)
+                $$.push_back(new IR::Declaration_Variable(decl.srcInfo, decl.name, std::move($1),
+                                                          decl.type, decl.init)); }
+    | typeRef initDeclaratorList ";" {
+            for (auto &decl : $2)
+                $$.push_back(new IR::Declaration_Variable(decl.srcInfo, decl.name,
+                                                          decl.type, decl.init)); }
     ;
 
 variableDeclarationWithoutSemicolon
@@ -1584,14 +1608,25 @@ variableDeclarationWithoutSemicolon
     ;
 
 constantDeclaration
-    : optAnnotations CONST typeRef declarator "=" initializer ";" {
-                $$ = new IR::Declaration_Constant(@4, $4.name, std::move($1), $4.type, $6); }
+    : optAnnotations CONST typeRef initDeclaratorList ";" {
+            for (auto &decl : $4) {
+                if (!decl.init)
+                    P4::error(ErrorType::ERR_EXPECTED,
+                              "Const %1% declaration requires an initializer", decl.name);
+                $$.push_back(new IR::Declaration_Constant(decl.srcInfo, decl.name, std::move($1),
+                                                          decl.type, decl.init)); } }
     ;
 
 declarator
-    : name                { $$.name = $1; $$.type = $<ConstType *>0; }
-    | declarator "[" expression "]"
-                          { $$ = $1; $$.type = new IR::Type_Array(@2+@4, $1.type, $3); }
+    : name    { $$.srcInfo = @1;
+                $$.name = $1;
+                $$.type = $<ConstType *>0;
+                $$.init = nullptr; }
+    | declarator "[" expression "]" {
+                $$ = $1;
+                $$.srcInfo += @4;
+                $$.type = new IR::Type_Array(@2+@4, $1.type, $3);
+                $$.init = nullptr; }
     ;
 
 optInitializer
@@ -1601,6 +1636,18 @@ optInitializer
 
 initializer
     : expression                          { $$ = $1; }
+    ;
+
+initDeclaratorList
+    : declarator optInitializer {
+            $$.emplace_back($1);
+            $$.back().init = $2; }
+    | initDeclaratorList "," <ConstType*>{ $$ = $<ConstType*>0; } declarator optInitializer {
+            if ($1.size() == 1)
+                warning(ErrorType::WARN_EXTENSION,
+                        "%1%Multiple declarators is a non-standard extension", @4);
+            ($$=$1).emplace_back($4);
+            $$.back().init = $5; }
     ;
 
 /**************** Expressions ****************/
