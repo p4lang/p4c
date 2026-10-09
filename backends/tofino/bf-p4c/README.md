@@ -22,10 +22,10 @@ The CI builds and tests the Tofino backend on x86_64 only.
 In addition to the [P4C dependencies](../../../README.md#dependencies), the
 Tofino backend requires:
 
-- Boost 1.83 or newer headers. On Ubuntu 24.04, this is the `libboost-dev`
-  package. On older systems, either install a newer Boost (and point CMake
-  to it with `BOOST_ROOT`), or configure with
-  `-DP4C_USE_PREINSTALLED_MULTIPRECISION=ON`.
+- Boost headers (`libboost-dev` on Ubuntu). The default build requires
+  Boost 1.83 or later. If your system has an older version, pass
+  `-DCPM_DOWNLOAD_multiprecision=OFF` to use the matching installed
+  Multiprecision headers, or point `BOOST_ROOT` to a newer Boost installation.
 
 - RapidJSON 1.1.0 (`rapidjson-dev` on Ubuntu).
 
