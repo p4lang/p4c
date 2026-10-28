@@ -33,6 +33,133 @@ struct P4CFrontend : P4CTest {
     PassManager pm;
 };
 
+TEST_F(P4CFrontend, ForLoopInitializerScope) {
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        void loops() {
+            for (bit<8> i = 0; i < 2; i += 1) {
+                bit<8> b = i;
+            }
+            for (bit<8> i = 0; i < 3; i += 1) {
+                bit<8> b = i;
+            }
+            bit<8> i = 7;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+}
+
+TEST_F(P4CFrontend, ForLoopInitializerScopeWithoutBraces) {
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        void loops(out bit<8> result) {
+            for (bit<8> i = 0; i < 2; i += 1)
+                result = i;
+            for (bit<8> i = 0; i < 3; i += 1)
+                result = i;
+            bit<8> i = 7;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+}
+
+TEST_F(P4CFrontend, ForLoopInitializerRejectsDuplicateDeclarations) {
+    RedirectStderr errors;
+    P4::parseP4String(P4_SOURCE(R"(
+        void loops() {
+            for (bit<8> i = 0, bit<8> i = 0; i < 2; i += 1) {}
+        }
+    )"),
+                      CompilerOptions::FrontendVersion::P4_16);
+    EXPECT_GT(::P4::errorCount(), 0);
+    EXPECT_TRUE(errors.contains("Duplicate declaration of i"));
+}
+
+TEST_F(P4CFrontend, ForLoopInitializerScopeAfterConditionalBody) {
+    for (const auto *body : {
+             "if (Index == 1) result = Index;",
+             "if (Index == 1) result = Index; else result = Index;",
+             "if (Index == 1) if (Index == 0) result = Index;",
+             "if (Index == 1) if (Index == 0) result = Index; else result = Index;",
+             "for (bit<8> j = 0; j < 2; j += 1) if (Index == 1) result = Index;",
+         }) {
+        SCOPED_TRACE(body);
+        const auto *program = parseAndProcess(std::string(R"(
+            typedef bit<8> Index;
+            void loops(out bit<8> result) {
+                for (bit<8> Index = 0; Index < 2; Index += 1)
+        )") + body + R"(
+                Index value = 7;
+                result = value;
+            }
+        )");
+        ASSERT_NE(program, nullptr);
+        EXPECT_EQ(::P4::errorCount(), 0);
+    }
+}
+
+TEST_F(P4CFrontend, ForLoopInitializerDoesNotEscapeConditionalBody) {
+    ReferenceMap refMap;
+    addPasses({new ResolveReferences(&refMap)});
+    RedirectStderr errors;
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        void loops(out bit<8> result) {
+            for (bit<8> i = 0; i < 2; i += 1)
+                if (i == 1) result = i;
+                else result = i;
+            result = i;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 1);
+    EXPECT_TRUE(errors.contains("i: declaration not found"));
+}
+
+TEST_F(P4CFrontend, ForLoopInitializerRestoresTemplateTypeAfterConditionalBody) {
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        struct Index<T> { T field; }
+        void loops(out bit<8> result) {
+            for (bit<8> Index = 0; Index < 2; Index += 1)
+                if (Index == 1) result = Index;
+            Index<bit<8>> value;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+}
+
+TEST_F(P4CFrontend, ForLoopNestedInitializerScope) {
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        void loops(out bit<8> result) {
+            for (bit<8> i = 0; i < 2; i += 1) {
+                for (bit<8> i = 0; i < 3; i += 1)
+                    result = i;
+                result = i;
+            }
+            bit<8> i = 7;
+            result = i;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+}
+
+TEST_F(P4CFrontend, ForInLoopParserScope) {
+    const auto *program = parseAndProcess(P4_SOURCE(R"(
+        void loops(out bit<8> result) {
+            for (bit<8> i in 0 .. 2)
+                result = i;
+            for (@name("index") bit<8> i in 0 .. 2) {
+                result = i;
+            }
+            bit<8> i = 7;
+            result = i;
+        }
+    )"));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+}
+
 struct P4CFrontendEnumValidation : P4CFrontend {
     P4CFrontendEnumValidation() {
         addPasses({new P4::DoConstantFolding(), new P4::TypeInference(&typeMap, false, false)});
