@@ -41,6 +41,29 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
 endforeach()
 add_codegen_test(register-init register_init.py)
 
+# The grammar test reads the emitted constants with iproute2's own parser, so it
+# needs a built iproute2 tree. The P4TC CI job builds one for the stf tests, so
+# take that tree when it is there; otherwise the test skips, and P4TC_IPROUTE2
+# names a tree from the environment instead. The negative half of the test needs
+# the bit<128>/IPv6-mask grammar fix in that tree: a parser that predates it is
+# reported and only fails when the test is asked to expect the fix.
+set(P4TC_IPROUTE2_DIR "${P4C_SOURCE_DIR}/backends/tc/runtime/iproute2-p4tc-pub"
+  CACHE PATH "A built iproute2 tree, used by p4tc-codegen/grammar")
+option(P4TC_GRAMMAR_EXPECT_FIXED
+  "Require the iproute2 parser to refuse malformed bit<128>/IPv6-mask text" OFF)
+set(__p4tc_grammar_args --compiler $<TARGET_FILE:p4c-pna-p4tc>)
+if (P4TC_IPROUTE2_DIR)
+  list(APPEND __p4tc_grammar_args --iproute2 "${P4TC_IPROUTE2_DIR}")
+endif()
+if (P4TC_GRAMMAR_EXPECT_FIXED)
+  list(APPEND __p4tc_grammar_args --expect-fixed)
+endif()
+add_test(NAME "p4tc-codegen/grammar"
+  COMMAND ${Python3_EXECUTABLE} "${tc_backend}/tests/codegen/grammar.py"
+    ${__p4tc_grammar_args})
+set_tests_properties("p4tc-codegen/grammar" PROPERTIES
+  SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS "p4tc-codegen")
+
 # Packet tests share a runtime fixture and must run one at a time.
 find_program(BRCTL_EXEC brctl)
 if(NOT BRCTL_EXEC)
