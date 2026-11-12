@@ -115,3 +115,15 @@ foreach(program tc-large-header-init tc-parser-advance tc-codegen-counter
       "${CMAKE_CURRENT_SOURCE_DIR}/${program}.p4" -tf "${CMAKE_CURRENT_SOURCE_DIR}/${program}.stf")
   set_tests_properties("${name}" PROPERTIES ${packet_properties} WORKING_DIRECTORY ${P4C_BINARY_DIR})
 endforeach()
+
+# Some fixtures have constants in their template and no stf file, so nothing
+# ever hands that template to tc. Load it in the guest and stop: the check is
+# that tc accepts every constant the compiler wrote.
+foreach(load_test tc/tc-register-init tc/compiler/const_typed_keys
+                   tc/compiler/test_ipv6_example)
+  add_test(NAME "p4tc-load/${load_test}"
+    COMMAND ${P4TC_COMPILER_DRIVER} ${P4C_SOURCE_DIR}
+      ${P4C_SOURCE_DIR}/testdata/${load_test}.p4 -P)
+  set_tests_properties("p4tc-load/${load_test}" PROPERTIES ${packet_properties}
+    WORKING_DIRECTORY ${P4C_BINARY_DIR})
+endforeach()
