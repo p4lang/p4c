@@ -1,0 +1,3 @@
+simple-firewall.p4(16): [--Wwarn=unused] warning: 'egressSpec_t' is unused
+typedef bit<9> egressSpec_t;
+               ^^^^^^^^^^^^

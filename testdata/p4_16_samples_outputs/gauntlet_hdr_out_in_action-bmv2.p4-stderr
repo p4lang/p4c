@@ -1,3 +1,0 @@
-gauntlet_hdr_out_in_action-bmv2.p4(41): [--Wwarn=unused] warning: 'val' is unused
-    action do_action(out ethernet_t val) {
-                                    ^^^

@@ -1,0 +1,36 @@
+stack-const-index-out-of-bounds.p4(53): [--Werror=type-error] error: h.hs[-1]: Negative array index -1
+        h.hs[-1].setValid();
+        ^^^^^^^^
+stack-const-index-out-of-bounds.p4(53)
+        h.hs[-1].setValid();
+              ^
+stack-const-index-out-of-bounds.p4(54): [--Werror=type-error] error: h.hs[-1]: Negative array index -1
+        h.hs[-1].f1 = 5;
+        ^^^^^^^^
+stack-const-index-out-of-bounds.p4(54)
+        h.hs[-1].f1 = 5;
+              ^
+stack-const-index-out-of-bounds.p4(55): [--Werror=type-error] error: h.hs[-1]: Negative array index -1
+        h.hs[-1].f2 = 8;
+        ^^^^^^^^
+stack-const-index-out-of-bounds.p4(55)
+        h.hs[-1].f2 = 8;
+              ^
+stack-const-index-out-of-bounds.p4(67): [--Werror=type-error] error: Array index 3 larger or equal to array size 3
+        h.hs[3].setValid();
+             ^
+stack-const-index-out-of-bounds.p4(17)
+    hdr[3] hs;
+        ^
+stack-const-index-out-of-bounds.p4(68): [--Werror=type-error] error: Array index 3 larger or equal to array size 3
+        h.hs[3].f1 = 5;
+             ^
+stack-const-index-out-of-bounds.p4(17)
+    hdr[3] hs;
+        ^
+stack-const-index-out-of-bounds.p4(69): [--Werror=type-error] error: Array index 3 larger or equal to array size 3
+        h.hs[3].f2 = 8;
+             ^
+stack-const-index-out-of-bounds.p4(17)
+    hdr[3] hs;
+        ^
