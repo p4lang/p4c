@@ -1,0 +1,3 @@
+bmv2_undefined_1.p4(36): [--Wwarn=uninitialized-use] warning: tmp may be uninitialized
+            h.eth_hdr.dst_addr = h.eth_hdr.src_addr + tmp;
+                                                      ^^^

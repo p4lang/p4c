@@ -1,0 +1,55 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 40433265
+    name: "ingress.default_table"
+    alias: "default_table"
+  }
+  action_refs {
+    id: 21257015
+  }
+  action_refs {
+    id: 26108522
+  }
+  action_refs {
+    id: 20476849
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+}
+actions {
+  preamble {
+    id: 20476849
+    name: "ingress.MyAction2"
+    alias: "MyAction2"
+  }
+  params {
+    id: 1
+    name: "input_val"
+    bitwidth: 8
+  }
+}
+type_info {
+}

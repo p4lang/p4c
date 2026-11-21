@@ -1,0 +1,6 @@
+bmv2_valid.p4(43): [--Wwarn=unused] warning: 'tmp' is unused
+    bit<16> tmp;
+            ^^^
+bmv2_valid.p4(44): [--Wwarn=unused] warning: 'res' is unused
+    bit<4> res;
+           ^^^

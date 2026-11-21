@@ -1,0 +1,85 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 39215123
+    name: "ingress.acl_ingress_table"
+    alias: "acl_ingress_table"
+  }
+  match_fields {
+    id: 1
+    name: "dst_mac"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "src_ip"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  match_fields {
+    id: 3
+    name: "dst_ip"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  match_fields {
+    id: 4
+    name: "ttl"
+    bitwidth: 8
+    match_type: OPTIONAL
+  }
+  match_fields {
+    id: 5
+    name: "dscp"
+    bitwidth: 6
+    match_type: OPTIONAL
+  }
+  match_fields {
+    id: 6
+    name: "ecn"
+    bitwidth: 2
+    match_type: OPTIONAL
+  }
+  match_fields {
+    id: 7
+    name: "ip_protocol"
+    bitwidth: 8
+    match_type: OPTIONAL
+  }
+  action_refs {
+    id: 30268069
+  }
+  action_refs {
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 30268069
+    name: "ingress.acl_drop"
+    alias: "acl_drop"
+  }
+}
+type_info {
+}
