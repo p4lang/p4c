@@ -854,6 +854,12 @@ add_dependencies(bfn_p4runtime barefootdir controlplane)
 if (ENABLE_GTESTS)
   # # Tofino-specific GTests.
 
+  add_executable(gtest-tofino-p4-14 test/gtest/p4_14_stateful_alu.cpp)
+  target_link_libraries(gtest-tofino-p4-14 PRIVATE gtest_main)
+  add_dependencies(gtest-tofino-p4-14 p4c_driver p4c-barefoot update_includes)
+  add_test(NAME tofino-p4-14-stateful-alu COMMAND gtest-tofino-p4-14)
+  set_tests_properties(tofino-p4-14-stateful-alu PROPERTIES LABELS "gtest")
+
   # bf_gtest_support library
   #
   # The bf_gtest_helpers.h encapsulates stringified tofino p4 header files.
