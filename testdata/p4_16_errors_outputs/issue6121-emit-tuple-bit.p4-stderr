@@ -1,0 +1,9 @@
+issue6121-emit-tuple-bit.p4(15): [--Werror=type-error] error: packet.emit(value): argument must be a header, stack or union, or a struct or tuple of such types
+        packet.emit(value);
+        ^^^^^^^^^^^^^^^^^^
+issue6121-emit-tuple-bit.p4(16): [--Werror=type-error] error: packet.emit({ hdr, value }): argument must be a header, stack or union, or a struct or tuple of such types
+        packet.emit({hdr, value});
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+issue6121-emit-tuple-bit.p4(17): [--Werror=type-error] error: packet.emit(pair): argument must be a header, stack or union, or a struct or tuple of such types
+        packet.emit(pair);
+        ^^^^^^^^^^^^^^^^^
