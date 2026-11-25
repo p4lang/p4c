@@ -28,9 +28,11 @@ bool DoExpandEmit::expandArg(const IR::Type *type, const IR::Argument *arg,
         return true;
     } else if (auto tup = type->to<IR::Type_BaseList>()) {
         auto le = arg->expression->to<IR::ListExpression>();
-        BUG_CHECK(le != nullptr && le->size() == tup->getSize(), "%1%: not a list?", arg);
-        for (size_t i = 0; i < le->size(); i++) {
-            auto expr = new IR::Argument(arg->srcInfo, arg->name, le->components.at(i));
+        BUG_CHECK(!le || le->size() == tup->getSize(), "%1%: tuple size mismatch", arg);
+        for (size_t i = 0; i < tup->getSize(); i++) {
+            auto element = le ? le->components.at(i)
+                              : new IR::ArrayIndex(arg->expression, new IR::Constant(i));
+            auto expr = new IR::Argument(arg->srcInfo, arg->name, element);
             auto type = tup->components.at(i);
             expandArg(type, expr, result, resultTypes);
         }
