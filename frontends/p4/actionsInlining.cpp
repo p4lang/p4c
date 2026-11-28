@@ -88,8 +88,6 @@ const IR::Node *ActionsInliner::preorder(IR::MethodCallStatement *statement) {
             subst.add(param,
                       new IR::Argument(argument->name, new IR::PathExpression(parameterName)));
         } else if (param->direction == IR::Direction::None) {
-            // This works because there can be no side-effects in the evaluation of this
-            // argument.
             if (!argument) {
                 ::P4::error(ErrorType::ERR_UNINITIALIZED, "%1%: No argument supplied for %2%",
                             statement, param);

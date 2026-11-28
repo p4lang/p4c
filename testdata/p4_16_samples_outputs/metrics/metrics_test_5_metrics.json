@@ -10,15 +10,15 @@
   },
   "halstead" : {
     "unique_operators" : 24,
-    "unique_operands" : 45,
-    "total_operators" : 105,
-    "total_operands" : 109,
-    "vocabulary" : 69,
-    "length" : 214,
-    "difficulty" : 29.0667,
-    "volume" : 1307.22,
-    "effort" : 37996.7,
-    "estimated_bugs" : 0.435741
+    "unique_operands" : 46,
+    "total_operators" : 106,
+    "total_operands" : 111,
+    "vocabulary" : 70,
+    "length" : 217,
+    "difficulty" : 28.9565,
+    "volume" : 1330.05,
+    "effort" : 38513.7,
+    "estimated_bugs" : 0.443351
   },
   "unused_code" : {
     "actions" : 2,

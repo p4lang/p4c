@@ -65,6 +65,18 @@ class DeparserMetadataEmitPSATest(P4EbpfTest):
         testutils.verify_packet(self, exp_pkt, PORT1)
 
 
+class EgressOwnTypesPSATest(P4EbpfTest):
+    """Egress uses other header and user metadata types than ingress"""
+
+    p4_file_path = "p4testdata/egress-own-types.p4"
+
+    def runTest(self):
+        pkt = testutils.simple_ip_packet()
+        testutils.send_packet(self, PORT0, pkt)
+        pkt[Ether].src = "11:22:33:44:55:66"
+        testutils.verify_packet(self, pkt, PORT1)
+
+
 class PSAResubmitTest(P4EbpfTest):
     p4_file_path = "p4testdata/resubmit.p4"
 
@@ -426,6 +438,22 @@ class WideFieldDigest(P4EbpfTest):
                         d["srcAddr"], d["info"]
                     )
                 )
+
+
+class DigestMetadataPSATest(P4EbpfTest):
+    p4_file_path = "p4testdata/digest-metadata.p4"
+
+    def runTest(self):
+        pkt = testutils.simple_ip_packet()
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_packet(self, pkt, PORT1)
+
+        digests = self.digest_get("IngressDeparserImpl_d")
+        if len(digests) != 1:
+            self.fail("Expected 1 digest message, got {}".format(len(digests)))
+        d = digests[0]
+        if int(d["a"], 0) != 0x11223344 or int(d["b"], 0) != 0x5566:
+            self.fail("Digest map stored wrong values: a->{}, b->{}".format(d["a"], d["b"]))
 
 
 class CountersPSATest(P4EbpfTest):

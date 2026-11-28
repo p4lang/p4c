@@ -67,9 +67,7 @@ ExecutionState::StackFrame::getExceptionHandlers() const {
 const NamespaceContext *ExecutionState::StackFrame::getNameSpaces() const { return namespaces; }
 
 ExecutionState::ExecutionState(const IR::P4Program *program)
-    : AbstractExecutionState(program),
-      body({program}),
-      stack(*(new std::stack<std::reference_wrapper<const StackFrame>>())) {
+    : AbstractExecutionState(program), body({program}) {
     env.set(&PacketVars::INPUT_PACKET_LABEL, IR::Constant::get(IR::Type_Bits::get(0), 0));
     env.set(&PacketVars::PACKET_BUFFER_LABEL, IR::Constant::get(IR::Type_Bits::get(0), 0));
     // We also add the taint property and set it to false.
@@ -86,8 +84,7 @@ ExecutionState::ExecutionState(const IR::P4Program *program)
     }
 }
 
-ExecutionState::ExecutionState(Continuation::Body body)
-    : body(std::move(body)), stack(*(new std::stack<std::reference_wrapper<const StackFrame>>())) {
+ExecutionState::ExecutionState(Continuation::Body body) : body(std::move(body)) {
     // We also add the taint property and set it to false.
     setProperty("inUndefinedState"_cs, false);
     // Drop is initialized to false, too.
@@ -129,7 +126,8 @@ const IR::Expression *ExecutionState::get(const IR::StateVariable &var) const {
     auto varType = resolveType(var->type);
 
     // In some cases, we may reference a complex expression. Convert it to a struct expression.
-    if (varType->is<IR::Type_StructLike>() || varType->to<IR::Type_Array>()) {
+    if (varType->is<IR::Type_StructLike>() || varType->is<IR::Type_Array>() ||
+        varType->is<IR::Type_BaseList>()) {
         return convertToComplexExpression(var);
     }
 
