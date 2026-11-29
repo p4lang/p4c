@@ -49,6 +49,7 @@
 #include "lib/error.h"
 #include "lib/log.h"
 #include "lib/nullstream.h"
+#include "midend/eliminateNewtype.h"
 
 namespace p4v1 = ::p4::v1;
 namespace p4configv1 = ::p4::config::v1;
@@ -1479,7 +1480,8 @@ P4RuntimeAPI P4RuntimeSerializer::generateP4Runtime(const IR::P4Program *program
     PassManager p4RuntimeFixups = {
         new ControlPlaneAPI::ParseP4RuntimeAnnotations(),
         // Update types and reevaluate the program.
-        new P4::TypeChecking(&refMap, &typeMap, /* updateExpressions = */ true), evaluator};
+        new P4::TypeChecking(&refMap, &typeMap, /* updateExpressions = */ true),
+        new P4::EliminateNewtype(&typeMap), evaluator};
     auto p4RuntimeProgram = program->apply(p4RuntimeFixups);
     auto evaluatedProgram = evaluator->getToplevelBlock();
 
