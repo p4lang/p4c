@@ -491,16 +491,29 @@ class ControlConverter : public Inspector {
                     if (k->is<IR::Mask>()) {
                         auto km = k->to<IR::Mask>();
                         key->emplace("key", stringRepr(km->left->to<IR::Constant>()->value, k8));
-                        auto trailing_zeros = [](unsigned long n, unsigned long keyWidth) {
-                            return n ? __builtin_ctzl(n) : static_cast<int>(keyWidth);
+                        auto mask = km->right->to<IR::Constant>()->value;
+                        mask &= ((big_int(1) << keyWidth) - 1);
+                        auto trailing_zeros = [](const big_int &n, unsigned keyWidth) {
+                            if (n == 0) return static_cast<int>(keyWidth);
+                            int zeros = 0;
+                            big_int m = n;
+                            while ((m & 1) == 0) {
+                                m >>= 1;
+                                ++zeros;
+                            }
+                            return zeros;
                         };
-                        auto count_ones = [](unsigned long n) {
-                            return n ? __builtin_popcountl(n) : 0;
+                        auto count_ones = [](const big_int &n) {
+                            int ones = 0;
+                            big_int m = n;
+                            while (m != 0) {
+                                if (m & 1) ++ones;
+                                m >>= 1;
+                            }
+                            return ones;
                         };
-                        auto mask =
-                            static_cast<unsigned long>(km->right->to<IR::Constant>()->value);
                         auto len = trailing_zeros(mask, keyWidth);
-                        if (len + count_ones(mask) != keyWidth)  // any remaining 0s in the prefix?
+                        if (len + count_ones(mask) != static_cast<int>(keyWidth))
                             ::P4::error(ErrorType::ERR_INVALID, "%1%: invalid mask for LPM key", k);
                         else
                             key->emplace("prefix_length", keyWidth - len);
