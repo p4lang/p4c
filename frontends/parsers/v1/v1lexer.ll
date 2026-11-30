@@ -60,11 +60,13 @@ using Parser = V1::V1Parser;
 <INITIAL>"# "         { BEGIN(LINE1); }
 <INITIAL>[ \t]*"#"    { BEGIN(LINE3); }
 <LINE1>[0-9]+         { BEGIN(LINE2); driver.onReadLineNumber(yytext); }
-<LINE2>\"[^"]*        { BEGIN(LINE3); driver.onReadFileName(yytext+1); }
+<LINE2>\"([^\"\\\r\n]|\\[^\r\n])*\" { BEGIN(LINE3); driver.onReadFileName(yytext); }
+<LINE2>\"           { BEGIN(LINE3); driver.onReadUnterminatedFileName(); }
 <LINE1,LINE2>[ \t]      ;
 <LINE1,LINE2>.        { BEGIN(LINE3); }
 <LINE3>.                ;
-<LINE1,LINE2,LINE3>\n { BEGIN(INITIAL); }
+<LINE2,LINE3>\n     { driver.onReadLineDirectiveEnd(); BEGIN(INITIAL); }
+<LINE1>\n           { BEGIN(INITIAL); }
 <LINE1,LINE2,LINE3,COMMENT,NORMAL><<EOF>> { BEGIN(INITIAL); }
 
 "@pragma"[ \t]*[A-Za-z_][A-Za-z0-9_]* {
