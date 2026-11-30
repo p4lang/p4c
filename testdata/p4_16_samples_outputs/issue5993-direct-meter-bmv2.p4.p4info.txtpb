@@ -1,0 +1,47 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 35331459
+    name: "IngressImpl.forwarding"
+    alias: "forwarding"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 27420538
+  }
+  initial_default_action {
+    action_id: 27420538
+  }
+  direct_resource_ids: 364650926
+  size: 1024
+}
+actions {
+  preamble {
+    id: 27420538
+    name: "IngressImpl.meter_and_forward"
+    alias: "meter_and_forward"
+  }
+}
+direct_meters {
+  preamble {
+    id: 364650926
+    name: "IngressImpl.meter"
+    alias: "meter"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 35331459
+}
+type_info {
+}

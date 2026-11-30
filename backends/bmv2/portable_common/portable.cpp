@@ -655,8 +655,14 @@ void ExternConverter_DirectMeter::convertExternInstance(UNUSED ConversionContext
     auto inst = c->to<IR::Declaration_Instance>();
     cstring name = inst->controlPlaneName();
     auto info = ctxt->structure->directMeterMap.getInfo(c);
-    CHECK_NULL(info);
-    CHECK_NULL(info->table);
+    if (info == nullptr) return;
+    if (info->table == nullptr) {
+        ::P4::error(ErrorType::ERR_INVALID,
+                    "%1%: direct meter is not associated with any table"
+                    " via a direct-meter table property",
+                    inst);
+        return;
+    }
     CHECK_NULL(info->destinationField);
 
     auto jmtr = new Util::JsonObject();
