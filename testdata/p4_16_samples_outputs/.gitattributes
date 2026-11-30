@@ -1,0 +1,2 @@
+# P4Runtime text output deliberately ends with a blank line for empty messages.
+assignment-index-order-bmv2.p4.entries.txtpb whitespace=-blank-at-eof
