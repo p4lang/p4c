@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Exercise the default action containing DirectMeter.execute().
 packet 0 00112233445566778899aabb0800
 expect 1 00112233445566778899aabb0800
