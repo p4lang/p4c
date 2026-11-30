@@ -224,6 +224,13 @@ def main():
         default=[],
     )
     parser.add_argument(
+        "-U",
+        dest="preprocessor_undefines",
+        help="undefine a macro to be used by the preprocessor",
+        action="append",
+        default=[],
+    )
+    parser.add_argument(
         "-E",
         dest="run_preprocessor_only",
         help="Only run the preprocessor",

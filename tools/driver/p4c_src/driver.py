@@ -156,6 +156,9 @@ class BackendDriver:
         for d in opts.preprocessor_defines:
             self.add_command_option("preprocessor", "-D" + quote(d))
             self.add_command_option("compiler", "-D" + quote(d))
+        for u in opts.preprocessor_undefines:
+            self.add_command_option("preprocessor", "-U" + quote(u))
+            self.add_command_option("compiler", "-U" + quote(u))
 
         # Preserve comments: -C
         # Unix and std C keywords should be allowed in P4 (-undef and -nostdinc)
