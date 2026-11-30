@@ -1546,6 +1546,13 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
         typeError("%1%: negative width %2%", expression, width);
         return expression;
     }
+    if (auto lsb = expression->e1->to<IR::Constant>()) {
+        int top = lsb->asInt() + w - 1;
+        if (top >= type->width_bits()) {
+            typeError("Bit index %1% greater than width %2%", top, type->width_bits());
+            return expression;
+        }
+    }
 
     const IR::Type *resultType = IR::Type_Bits::get(type->srcInfo, w, false);
     resultType = canonicalize(resultType);

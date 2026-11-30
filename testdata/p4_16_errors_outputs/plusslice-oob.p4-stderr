@@ -1,0 +1,4 @@
+plusslice-oob.p4(6): [--Wwarn=unused] warning: 'f' is unused
+bit<4> f(in bit<8> x) { return x[6+:4]; }
+       ^
+[--Werror=type-error] error: Bit index 9 greater than width 8
