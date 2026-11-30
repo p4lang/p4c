@@ -634,6 +634,14 @@ bool UBPFControl::build() {
 
     auto it = pl->parameters.begin();
     headers = *it;
+    ++it;
+    if (it != pl->parameters.end()) {
+        // skip metadata parameter
+        ++it;
+    }
+    if (it != pl->parameters.end()) {
+        const_cast<UBPFProgram *>(program)->stdMetadataVar = (*it)->name.name;
+    }
 
     codeGen = new UBPFControlBodyTranslator(this);
     codeGen->substitute(headers, parserHeaders);
