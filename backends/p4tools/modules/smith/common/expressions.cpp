@@ -589,19 +589,34 @@ IR::Expression *ExpressionGenerator::constructBinaryBitExpr(const IR::Type_Bits 
             expr = new IR::Shr(tb, left, right);
         } break;
         case 9: {
+            // bitwise operations are not defined on int, so we cast
             IR::Expression *left = constructBitExpr(tb);
+            if (P4Scope::prop.width_unknown) {
+                left = new IR::Cast(tb, left);
+                P4Scope::prop.width_unknown = false;
+            }
             IR::Expression *right = constructBitExpr(tb);
             // pick an binary And that matches the type
             expr = new IR::BAnd(tb, left, right);
         } break;
         case 10: {
+            // bitwise operations are not defined on int, so we cast
             IR::Expression *left = constructBitExpr(tb);
+            if (P4Scope::prop.width_unknown) {
+                left = new IR::Cast(tb, left);
+                P4Scope::prop.width_unknown = false;
+            }
             IR::Expression *right = constructBitExpr(tb);
             // pick a binary Or and that matches the type
             expr = new IR::BOr(tb, left, right);
         } break;
         case 11: {
+            // bitwise operations are not defined on int, so we cast
             IR::Expression *left = constructBitExpr(tb);
+            if (P4Scope::prop.width_unknown) {
+                left = new IR::Cast(tb, left);
+                P4Scope::prop.width_unknown = false;
+            }
             IR::Expression *right = constructBitExpr(tb);
             // pick an binary Xor that matches the type
             expr = new IR::BXor(tb, left, right);

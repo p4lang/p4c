@@ -824,6 +824,11 @@ const IR::Node *TypeInferenceBase::binaryArith(const IR::Operation_Binary *expre
                   expression->getStringOp(), expression->right, rtype->toString());
         return expression;
     } else if (ltype->is<IR::Type_InfInt>() && rtype->is<IR::Type_InfInt>()) {
+        if (expression->is<IR::BAnd>() || expression->is<IR::BOr>() || expression->is<IR::BXor>()) {
+            typeError("%s: '%s' operation cannot be applied to operands with an unknown width",
+                      expression, expression->getStringOp());
+            return expression;
+        }
         auto t = IR::Type_InfInt::get();
         auto result = constantFold(expression);
         setType(getOriginal(), t);

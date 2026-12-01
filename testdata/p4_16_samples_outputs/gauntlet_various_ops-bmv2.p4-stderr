@@ -1,5 +1,5 @@
 gauntlet_various_ops-bmv2.p4(148): [--Wwarn=unused] warning: 'tmp2' is unused
-        bit<48> tmp2 = (1 | 2) |+| 48w0;
+        bit<48> tmp2 = (1 + 2) |+| 48w0;
                 ^^^^
 gauntlet_various_ops-bmv2.p4(149): [--Wwarn=unused] warning: 'int_def' is unused
         const int int_def = 1;
