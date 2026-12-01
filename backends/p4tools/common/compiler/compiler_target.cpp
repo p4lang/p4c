@@ -102,6 +102,9 @@ MidEnd CompilerTarget::mkMidEnd(const CompilerOptions &options) const {
 const IR::P4Program *CompilerTarget::runMidEnd(const CompilerOptions &options,
                                                const IR::P4Program *program) const {
     auto midEnd = mkMidEnd(options);
+    if (options.excludeMidendPasses) {
+        midEnd.removePasses(options.passesToExcludeMidend);
+    }
     midEnd.addPasses({
         new P4::MidEndLast(),
     });
