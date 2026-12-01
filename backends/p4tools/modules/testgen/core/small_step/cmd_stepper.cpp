@@ -112,7 +112,7 @@ bool CmdStepper::preorder(const IR::P4Parser *p4parser) {
     // Initialize parser-local declarations.
     for (const auto *decl : p4parser->parserLocals) {
         if (const auto *declVar = decl->to<IR::Declaration_Variable>()) {
-            nextState.declareVariable(TestgenTarget::get(), *declVar);
+            declareVariable(nextState, *declVar);
         }
     }
 
@@ -126,7 +126,6 @@ bool CmdStepper::preorder(const IR::P4Parser *p4parser) {
 }
 
 bool CmdStepper::preorder(const IR::P4Control *p4control) {
-    const auto &target = TestgenTarget::get();
     auto blockName = p4control->getName().name;
 
     // Add trace events.
@@ -147,7 +146,7 @@ bool CmdStepper::preorder(const IR::P4Control *p4control) {
     std::vector<Continuation::Command> cmds;
     for (const auto *decl : p4control->controlLocals) {
         if (const auto *declVar = decl->to<IR::Declaration_Variable>()) {
-            state.declareVariable(target, *declVar);
+            declareVariable(state, *declVar);
         }
     }
     // Add the body, if it is not empty
@@ -373,7 +372,7 @@ bool CmdStepper::preorder(const IR::ParserState *parserState) {
             continue;
         }
         if (const auto *declVar = component->to<IR::Declaration_Variable>()) {
-            nextState.declareVariable(TestgenTarget::get(), *declVar);
+            declareVariable(nextState, *declVar);
         } else {
             cmds.emplace_back(component);
         }
@@ -418,7 +417,7 @@ bool CmdStepper::preorder(const IR::BlockStatement *block) {
             continue;
         }
         if (const auto *declVar = component->to<IR::Declaration_Variable>()) {
-            nextState.declareVariable(TestgenTarget::get(), *declVar);
+            declareVariable(nextState, *declVar);
         } else {
             cmds.emplace_back(component);
         }
@@ -442,6 +441,11 @@ bool CmdStepper::preorder(const IR::ExitStatement *e) {
     nextState.replaceTopBody(Continuation::Exception::Exit);
     result->emplace_back(nextState);
     return false;
+}
+
+void CmdStepper::declareVariable(ExecutionState &nextState,
+                                 const IR::Declaration_Variable &declVar) const {
+    nextState.declareVariable(TestgenTarget::get(), declVar);
 }
 
 const Constraint *CmdStepper::startParser(const IR::P4Parser *parser, ExecutionState &nextState) {
