@@ -61,6 +61,11 @@ class CmdStepper : public AbstractStepper {
     virtual std::map<Continuation::Exception, Continuation> getExceptionHandlers(
         const IR::P4Parser *parser, Continuation::Body normalContinuation,
         const ExecutionState &state) const = 0;
+
+    /// Initializes the variable declared by @p declVar in @p nextState. Targets can override
+    /// this to give a declaration a target-specific initial value, e.g. based on its annotations.
+    virtual void declareVariable(ExecutionState &nextState,
+                                 const IR::Declaration_Variable &declVar) const;
 };
 
 }  // namespace P4::P4Tools::P4Testgen
