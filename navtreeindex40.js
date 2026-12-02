@@ -1,5 +1,7 @@
 var NAVTREEINDEX40 =
 {
+"struct_slice_extracts.html#adde90f3bacb46785113ee4b3431e3667":[13,0,621,1],
+"struct_slice_extracts.html#adfbca27c095692fa4f7b41d32adf5bb2":[13,0,621,0],
 "struct_slice_list_accumulator.html":[13,0,622],
 "struct_sort_extracts.html":[13,0,624],
 "struct_stage_use.html":[13,0,635],
@@ -247,7 +249,5 @@ var NAVTREEINDEX40 =
 "structstd_1_1hash_3_01std_1_1pair_3_01_t1_00_01_t2_01_4_01_4.html":[13,0,19,6],
 "structstd_1_1hash_3_01std_1_1tuple_3_01_types_8_8_8_01_4_01_4.html":[12,0,21,7],
 "structstd_1_1hash_3_01std_1_1tuple_3_01_types_8_8_8_01_4_01_4.html":[13,0,19,7],
-"structubits.html":[13,0,690],
-"structubits__base.html":[13,0,691],
-"structwidereg.html":[13,0,714]
+"structubits.html":[13,0,690]
 };

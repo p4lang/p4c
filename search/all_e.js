@@ -35,7 +35,7 @@ var searchData=
   ['declarations_32',['declarations',['../struct_p4_1_1_specialization_info.html#a793ca534528571407010973e0945b1a2',1,'P4::SpecializationInfo']]],
   ['declarebasetype_33',['declareBaseType',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_abstract_stepper.html#a6a841dd9b8eca73f5b473cf7fcf17b74',1,'P4::P4Tools::P4Testgen::AbstractStepper']]],
   ['declarestructlike_34',['declareStructLike',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_abstract_stepper.html#a1d2a1f0c88f5c426cdfdeb71a8d16dd7',1,'P4::P4Tools::P4Testgen::AbstractStepper']]],
-  ['declarevariable_35',['declareVariable',['../class_p4_1_1_p4_tools_1_1_abstract_execution_state.html#a1b6c4881b1690b0aafbf5d0a0e5c2010',1,'P4::P4Tools::AbstractExecutionState']]],
+  ['declarevariable_35',['declareVariable',['../class_p4_1_1_p4_tools_1_1_abstract_execution_state.html#a1b6c4881b1690b0aafbf5d0a0e5c2010',1,'P4::P4Tools::AbstractExecutionState::declareVariable()'],['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_cmd_stepper.html#a51525076620b134af6a14f27c6e8a919',1,'P4::P4Tools::P4Testgen::CmdStepper::declareVariable()']]],
   ['declidtogress_36',['declIdToGress',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_tofino_1_1_tofino_shared_program_info.html#abea68dea3c48501e7d864c7e7fdbd47a',1,'P4::P4Tools::P4Testgen::Tofino::TofinoSharedProgramInfo']]],
   ['declidtopipe_37',['declIdToPipe',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_tofino_1_1_tofino_shared_program_info.html#a22e85f2bcd0a41c5169d2969f846d4ea',1,'P4::P4Tools::P4Testgen::Tofino::TofinoSharedProgramInfo']]],
   ['decllist_38',['decllist',['../namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1decllist',1,'P4::TC']]],

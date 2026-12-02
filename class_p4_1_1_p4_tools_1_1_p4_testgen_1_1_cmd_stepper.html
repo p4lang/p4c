@@ -377,6 +377,8 @@ template&lt;class T, typename = std::enable_if_t&lt;Util::has_SourceInfo_v&lt;T&
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
+<tr class="memitem:a51525076620b134af6a14f27c6e8a919" id="r_a51525076620b134af6a14f27c6e8a919"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51525076620b134af6a14f27c6e8a919">declareVariable</a> (<a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_execution_state.html">ExecutionState</a> &amp;nextState, const IR::Declaration_Variable &amp;declVar) const</td></tr>
+<tr class="separator:a51525076620b134af6a14f27c6e8a919"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6e34243904c38009527d1809b950677a" id="r_a6e34243904c38009527d1809b950677a"><td class="memItemLeft" align="right" valign="top">virtual std::map&lt; <a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_continuation.html#a4c257b773ed9193a3b56f31e343db949">Continuation::Exception</a>, <a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_continuation.html">Continuation</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e34243904c38009527d1809b950677a">getExceptionHandlers</a> (const IR::P4Parser *parser, <a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_continuation_1_1_body.html">Continuation::Body</a> normalContinuation, const <a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_execution_state.html">ExecutionState</a> &amp;<a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_abstract_stepper.html#a2f94e901074fdc58e4653543866bdbdf">state</a>) const =0</td></tr>
 <tr class="separator:a6e34243904c38009527d1809b950677a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1fbfd1e501b9d30664cb599f7f55fd73" id="r_a1fbfd1e501b9d30664cb599f7f55fd73"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1fbfd1e501b9d30664cb599f7f55fd73">initializeTargetEnvironment</a> (<a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_execution_state.html">ExecutionState</a> &amp;<a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_abstract_stepper.html#a2f94e901074fdc58e4653543866bdbdf">state</a>) const =0</td></tr>
@@ -499,6 +501,36 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>visitDagOnce</b> = tr
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Implements small-step operational semantics for commands. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a51525076620b134af6a14f27c6e8a919" name="a51525076620b134af6a14f27c6e8a919"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51525076620b134af6a14f27c6e8a919">&#9670;&#160;</a></span>declareVariable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::P4Tools::P4Testgen::CmdStepper::declareVariable </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_execution_state.html">ExecutionState</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>nextState</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const IR::Declaration_Variable &amp;</td>          <td class="paramname"><span class="paramname"><em>declVar</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Initializes the variable declared by <code class="param">declVar</code> in <code class="param">nextState</code>. Targets can override this to give a declaration a target-specific initial value, e.g. based on its annotations. </p>
+
+</div>
+</div>
 <a id="a6e34243904c38009527d1809b950677a" name="a6e34243904c38009527d1809b950677a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6e34243904c38009527d1809b950677a">&#9670;&#160;</a></span>getExceptionHandlers()</h2>
 
