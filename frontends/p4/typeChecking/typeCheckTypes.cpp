@@ -440,12 +440,18 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructField *field) {
     return field;
 }
 
+/// Externs, parsers, controls and packages can be specialized too, but cannot be fields.
+static bool isSpecializedStructLike(const IR::Type *type) {
+    const auto *spec = type->to<IR::Type_SpecializedCanonical>();
+    return spec != nullptr && spec->baseType->is<IR::Type_StructLike>();
+}
+
 const IR::Node *TypeInferenceBase::postorder(const IR::Type_Header *type) {
     auto canon = setTypeType(type);
     auto validator = [this](const IR::Type *t) {
         while (t->is<IR::Type_Newtype>()) t = getTypeType(t->to<IR::Type_Newtype>()->type);
         return onlyBitsOrBitStructs(t) || t->is<IR::Type_Varbits>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>();
+               isSpecializedStructLike(t);
     };
     validateFields(canon, validator);
     return type;
@@ -459,8 +465,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Struct *type) {
                t->is<IR::Type_HeaderUnion>() || t->is<IR::Type_Enum>() || t->is<IR::Type_Error>() ||
                t->is<IR::Type_Boolean>() || t->is<IR::Type_Array>() || t->is<IR::Type_Varbits>() ||
                t->is<IR::Type_ActionEnum>() || t->is<IR::Type_Tuple>() ||
-               t->is<IR::Type_SerEnum>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>() || t->is<IR::Type_MatchKind>();
+               t->is<IR::Type_SerEnum>() || t->is<IR::Type_Var>() || isSpecializedStructLike(t) ||
+               t->is<IR::Type_MatchKind>();
     };
     (void)validateFields(canon, validator);
     return type;
@@ -469,8 +475,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Struct *type) {
 const IR::Node *TypeInferenceBase::postorder(const IR::Type_HeaderUnion *type) {
     auto canon = setTypeType(type);
     auto validator = [](const IR::Type *t) {
-        return t->is<IR::Type_Header>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>();
+        return t->is<IR::Type_Header>() || t->is<IR::Type_Var>() || isSpecializedStructLike(t);
     };
     (void)validateFields(canon, validator);
     return type;
