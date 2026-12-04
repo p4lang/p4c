@@ -1,5 +1,11 @@
 var NAVTREEINDEX22 =
 {
+"class_p4_1_1_pattern.html":[12,0,14,374],
+"class_p4_1_1_pattern.html":[13,0,12,387],
+"class_p4_1_1_pattern.html#ad13bfa77bc32b1ad3d3a019f48e94a42":[12,0,14,374,2],
+"class_p4_1_1_pattern.html#ad13bfa77bc32b1ad3d3a019f48e94a42":[13,0,12,387,2],
+"class_p4_1_1_pattern_1_1_assign.html":[12,0,14,374,0],
+"class_p4_1_1_pattern_1_1_assign.html":[13,0,12,387,0],
 "class_p4_1_1_pattern_1_1_match.html":[12,0,14,374,1],
 "class_p4_1_1_pattern_1_1_match.html":[13,0,12,387,1],
 "class_p4_1_1_portable_program_structure.html":[12,0,14,377],
@@ -168,6 +174,10 @@ var NAVTREEINDEX22 =
 "class_p4_1_1_replace_type_uses.html":[13,0,12,440],
 "class_p4_1_1_replacement_map.html":[12,0,14,424],
 "class_p4_1_1_replacement_map.html":[13,0,12,437],
+"class_p4_1_1_replacement_map.html#a3799fdbb445e3a0e9cd89c3a32e23e61":[12,0,14,424,1],
+"class_p4_1_1_replacement_map.html#a3799fdbb445e3a0e9cd89c3a32e23e61":[13,0,12,437,1],
+"class_p4_1_1_replacement_map.html#a6dfa91bbc78442df97b2b9b586cadd0c":[12,0,14,424,0],
+"class_p4_1_1_replacement_map.html#a6dfa91bbc78442df97b2b9b586cadd0c":[13,0,12,437,0],
 "class_p4_1_1_reset_headers.html":[12,0,14,428],
 "class_p4_1_1_reset_headers.html":[13,0,12,441],
 "class_p4_1_1_resolution_context.html":[12,0,14,429],
@@ -239,15 +249,5 @@ var NAVTREEINDEX22 =
 "class_p4_1_1_simplify_key.html":[12,0,14,452],
 "class_p4_1_1_simplify_key.html":[13,0,12,465],
 "class_p4_1_1_simplify_parsers.html":[12,0,14,454],
-"class_p4_1_1_simplify_parsers.html":[13,0,12,467],
-"class_p4_1_1_simplify_select_cases.html":[12,0,14,455],
-"class_p4_1_1_simplify_select_cases.html":[13,0,12,468],
-"class_p4_1_1_simplify_select_list.html":[12,0,14,456],
-"class_p4_1_1_simplify_select_list.html":[13,0,12,469],
-"class_p4_1_1_simplify_switch.html":[12,0,14,457],
-"class_p4_1_1_simplify_switch.html":[13,0,12,470],
-"class_p4_1_1_single_argument_select.html":[12,0,14,458],
-"class_p4_1_1_single_argument_select.html":[13,0,12,471],
-"class_p4_1_1_specialization_map.html":[12,0,14,461],
-"class_p4_1_1_specialization_map.html":[13,0,12,474]
+"class_p4_1_1_simplify_parsers.html":[13,0,12,467]
 };

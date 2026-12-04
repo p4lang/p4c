@@ -1,5 +1,15 @@
 var NAVTREEINDEX40 =
 {
+"struct_reduction_or_info.html#a5f6744d54013d73b99ede79f5a783623":[13,0,576,0],
+"struct_remove_empty_stall_state.html":[13,0,584],
+"struct_remove_empty_start_state_and_match_extract.html":[13,0,585],
+"struct_resolve_out_of_buffer_saves.html":[13,0,600],
+"struct_resolve_out_of_buffer_saves_1_1_get_max_saved_r_val.html":[13,0,600,0],
+"struct_shift.html":[13,0,615],
+"struct_shift_packet_r_val.html":[13,0,616],
+"struct_simplify_references.html":[13,0,618],
+"struct_simplify_references.html#a8fe13c25ef4d1b73d12c5f22cbb437c6":[13,0,618,0],
+"struct_slice_extracts.html":[13,0,621],
 "struct_slice_extracts.html#adde90f3bacb46785113ee4b3431e3667":[13,0,621,1],
 "struct_slice_extracts.html#adfbca27c095692fa4f7b41d32adf5bb2":[13,0,621,0],
 "struct_slice_list_accumulator.html":[13,0,622],
@@ -239,15 +249,5 @@ var NAVTREEINDEX40 =
 "structstd_1_1hash_3_01_p4_1_1_compute_def_use_1_1loc__t_01_4.html":[13,0,19,1],
 "structstd_1_1hash_3_01_p4_1_1_half_open_range_3_01_unit_00_01_order_01_4_01_4.html":[12,0,21,3],
 "structstd_1_1hash_3_01_p4_1_1_half_open_range_3_01_unit_00_01_order_01_4_01_4.html":[13,0,19,3],
-"structstd_1_1hash_3_01_p4_1_1_program_point_01_4.html":[12,0,21,5],
-"structstd_1_1hash_3_01_p4_1_1_program_point_01_4.html":[13,0,19,5],
-"structstd_1_1hash_3_01_p4_1_1cstring_01_4.html":[12,0,21,2],
-"structstd_1_1hash_3_01_p4_1_1cstring_01_4.html":[13,0,19,2],
-"structstd_1_1hash_3_01_p4_1_1loc__t_01_4.html":[12,0,21,4],
-"structstd_1_1hash_3_01_p4_1_1loc__t_01_4.html":[13,0,19,4],
-"structstd_1_1hash_3_01std_1_1pair_3_01_t1_00_01_t2_01_4_01_4.html":[12,0,21,6],
-"structstd_1_1hash_3_01std_1_1pair_3_01_t1_00_01_t2_01_4_01_4.html":[13,0,19,6],
-"structstd_1_1hash_3_01std_1_1tuple_3_01_types_8_8_8_01_4_01_4.html":[12,0,21,7],
-"structstd_1_1hash_3_01std_1_1tuple_3_01_types_8_8_8_01_4_01_4.html":[13,0,19,7],
-"structubits.html":[13,0,690]
+"structstd_1_1hash_3_01_p4_1_1_program_point_01_4.html":[12,0,21,5]
 };

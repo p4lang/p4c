@@ -1,5 +1,15 @@
 var NAVTREEINDEX25 =
 {
+"class_p4_1_1_type_check_1_1_infer_expressions_bottom_up.html":[12,0,14,521,4],
+"class_p4_1_1_type_check_1_1_infer_expressions_bottom_up.html":[13,0,12,534,4],
+"class_p4_1_1_type_check_1_1_infer_expressions_top_down.html":[12,0,14,521,5],
+"class_p4_1_1_type_check_1_1_infer_expressions_top_down.html":[13,0,12,534,5],
+"class_p4_1_1_type_check_1_1_make_implicit_casts_explicit.html":[12,0,14,521,6],
+"class_p4_1_1_type_check_1_1_make_implicit_casts_explicit.html":[13,0,12,534,6],
+"class_p4_1_1_type_checking.html":[12,0,14,522],
+"class_p4_1_1_type_checking.html":[13,0,12,535],
+"class_p4_1_1_type_constraint.html":[12,0,14,523],
+"class_p4_1_1_type_constraint.html":[13,0,12,536],
 "class_p4_1_1_type_constraint.html#a0ee16f599d0c1c462799b7b36c781a79":[12,0,14,523,0],
 "class_p4_1_1_type_constraint.html#a0ee16f599d0c1c462799b7b36c781a79":[13,0,12,536,0],
 "class_p4_1_1_type_constraint.html#a42620cb00ed24cb05a32f3cb1d740a29":[12,0,14,523,2],
@@ -239,15 +249,5 @@ var NAVTREEINDEX25 =
 "class_p4_1_1_validate_parsed_program.html#a4a80db6dc702f22cdf00401ad10259ff":[13,0,12,564,6],
 "class_p4_1_1_validate_parsed_program.html#a4bcd35cbe149fdd56343d71361ea666c":[12,0,14,551,4],
 "class_p4_1_1_validate_parsed_program.html#a4bcd35cbe149fdd56343d71361ea666c":[13,0,12,564,4],
-"class_p4_1_1_validate_parsed_program.html#a51a6bd49c3d304cfe3cabda6dc2d2041":[12,0,14,551,11],
-"class_p4_1_1_validate_parsed_program.html#a51a6bd49c3d304cfe3cabda6dc2d2041":[13,0,12,564,11],
-"class_p4_1_1_validate_parsed_program.html#a83bf8cd8d7889a8e1f554fcfc7516116":[12,0,14,551,8],
-"class_p4_1_1_validate_parsed_program.html#a83bf8cd8d7889a8e1f554fcfc7516116":[13,0,12,564,8],
-"class_p4_1_1_validate_parsed_program.html#aa6fb854a0256cbc9e3383c55e1da3da9":[12,0,14,551,9],
-"class_p4_1_1_validate_parsed_program.html#aa6fb854a0256cbc9e3383c55e1da3da9":[13,0,12,564,9],
-"class_p4_1_1_validate_parsed_program.html#ab2f9cf3d60c745bd9d832ba87d8f986e":[12,0,14,551,5],
-"class_p4_1_1_validate_parsed_program.html#ab2f9cf3d60c745bd9d832ba87d8f986e":[13,0,12,564,5],
-"class_p4_1_1_validate_parsed_program.html#ab5ac6819bfbe4fcc142244b5f6ef842b":[12,0,14,551,12],
-"class_p4_1_1_validate_parsed_program.html#ab5ac6819bfbe4fcc142244b5f6ef842b":[13,0,12,564,12],
-"class_p4_1_1_validate_parsed_program.html#ac19e7cbb6c2bedc748b73e9e2c8af64a":[12,0,14,551,0]
+"class_p4_1_1_validate_parsed_program.html#a51a6bd49c3d304cfe3cabda6dc2d2041":[12,0,14,551,11]
 };

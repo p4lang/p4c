@@ -1,5 +1,15 @@
 var NAVTREEINDEX23 =
 {
+"class_p4_1_1_simplify_select_cases.html":[12,0,14,455],
+"class_p4_1_1_simplify_select_cases.html":[13,0,12,468],
+"class_p4_1_1_simplify_select_list.html":[12,0,14,456],
+"class_p4_1_1_simplify_select_list.html":[13,0,12,469],
+"class_p4_1_1_simplify_switch.html":[12,0,14,457],
+"class_p4_1_1_simplify_switch.html":[13,0,12,470],
+"class_p4_1_1_single_argument_select.html":[12,0,14,458],
+"class_p4_1_1_single_argument_select.html":[13,0,12,471],
+"class_p4_1_1_specialization_map.html":[12,0,14,461],
+"class_p4_1_1_specialization_map.html":[13,0,12,474],
 "class_p4_1_1_specialization_map.html#a8fbf23112051da1fe47a2458145efc4d":[12,0,14,461,1],
 "class_p4_1_1_specialization_map.html#a8fbf23112051da1fe47a2458145efc4d":[13,0,12,474,1],
 "class_p4_1_1_specialization_map.html#a994c4c536a1d59610d1814e16d24e86d":[12,0,14,461,0],
@@ -239,15 +249,5 @@ var NAVTREEINDEX23 =
 "class_p4_1_1_tables_in_keys.html":[12,0,14,515],
 "class_p4_1_1_tables_in_keys.html":[13,0,12,528],
 "class_p4_1_1_tag_global_actions.html":[12,0,14,516],
-"class_p4_1_1_tag_global_actions.html":[13,0,12,529],
-"class_p4_1_1_test_1_1_action_analysis_test.html":[12,0,14,12,0],
-"class_p4_1_1_test_1_1_action_analysis_test.html":[13,0,12,23,1],
-"class_p4_1_1_test_1_1_action_mutex_test.html":[12,0,14,12,1],
-"class_p4_1_1_test_1_1_action_mutex_test.html":[13,0,12,23,2],
-"class_p4_1_1_test_1_1_action_phv.html":[12,0,14,12,2],
-"class_p4_1_1_test_1_1_action_phv.html":[13,0,12,23,3],
-"class_p4_1_1_test_1_1_action_source_tracker_test.html":[12,0,14,12,3],
-"class_p4_1_1_test_1_1_action_source_tracker_test.html":[13,0,12,23,4],
-"class_p4_1_1_test_1_1_add_always_run_test.html":[12,0,14,12,4],
-"class_p4_1_1_test_1_1_add_always_run_test.html":[13,0,12,23,5]
+"class_p4_1_1_tag_global_actions.html":[13,0,12,529]
 };

@@ -1,5 +1,15 @@
 var NAVTREEINDEX30 =
 {
+"class_phv_info.html#a98bcbec0cc3860fda012e0618004c317":[13,0,531,15],
+"class_phv_info.html#a997f17c94ce957d1fcad30b604c01bc8":[13,0,531,11],
+"class_phv_info.html#aa61d0ae3935c0b7d681ef6a85d4204e3":[13,0,531,4],
+"class_phv_info.html#aaa280711d491a362aef4319dbe1c50ae":[13,0,531,28],
+"class_phv_info.html#aad9a4304c2bd8bb21a01cab4ccdf4fdf":[13,0,531,18],
+"class_phv_info.html#ab696b987caed2f6f0c7dcc0497650b0d":[13,0,531,7],
+"class_phv_info.html#ac6c8221e34a1ae941dfa3f1da8e2e335":[13,0,531,17],
+"class_phv_info.html#aca7b6bbf945307f19ae8ff6e03d35b3f":[13,0,531,14],
+"class_phv_info.html#ad8d6afb66d68a93342dc4d0943d7f0c4":[13,0,531,30],
+"class_phv_info.html#ada7517c9520ed20edf594b0f0b67998d":[13,0,531,29],
 "class_phv_info.html#addcff1783b1263013c1aa6845f734e82":[13,0,531,21],
 "class_phv_info.html#ae51f65b459fd72f24f8ea1aaf3c12491":[13,0,531,24],
 "class_phv_info.html#af87f472d448257e83f13857eac88dd8f":[13,0,531,23],
@@ -239,15 +249,5 @@ var NAVTREEINDEX30 =
 "class_tofino_arch_spec.html":[13,0,672],
 "class_tofino_device.html":[13,0,673],
 "class_tofino_i_mem_spec.html":[13,0,674],
-"class_tofino_i_x_bar_spec.html":[13,0,675],
-"class_tofino_mau_power_spec.html":[13,0,676],
-"class_tofino_mau_power_spec.html#a0eefe9056dceb24e76300017e4279fd1":[13,0,676,4],
-"class_tofino_mau_power_spec.html#a209e6b7a2f0b54ec5c9828003566f0d1":[13,0,676,0],
-"class_tofino_mau_power_spec.html#a47d30a2714b907bdaa442ecb05ec4de3":[13,0,676,5],
-"class_tofino_mau_power_spec.html#a660c82cb6a4295b2fb654e2cf9850eea":[13,0,676,2],
-"class_tofino_mau_power_spec.html#a6f4ba77b83e414ae77def35139ccbedd":[13,0,676,1],
-"class_tofino_mau_power_spec.html#a78fb084d188e6a46d454931055940708":[13,0,676,3],
-"class_tofino_mau_spec.html":[13,0,677],
-"class_tofino_parde_spec.html":[13,0,678],
-"class_tofino_parde_spec.html#a172448b01f081383c207ed75b78804d0":[13,0,678,19]
+"class_tofino_i_x_bar_spec.html":[13,0,675]
 };

@@ -1,5 +1,15 @@
 var NAVTREEINDEX31 =
 {
+"class_tofino_mau_power_spec.html":[13,0,676],
+"class_tofino_mau_power_spec.html#a0eefe9056dceb24e76300017e4279fd1":[13,0,676,4],
+"class_tofino_mau_power_spec.html#a209e6b7a2f0b54ec5c9828003566f0d1":[13,0,676,0],
+"class_tofino_mau_power_spec.html#a47d30a2714b907bdaa442ecb05ec4de3":[13,0,676,5],
+"class_tofino_mau_power_spec.html#a660c82cb6a4295b2fb654e2cf9850eea":[13,0,676,2],
+"class_tofino_mau_power_spec.html#a6f4ba77b83e414ae77def35139ccbedd":[13,0,676,1],
+"class_tofino_mau_power_spec.html#a78fb084d188e6a46d454931055940708":[13,0,676,3],
+"class_tofino_mau_spec.html":[13,0,677],
+"class_tofino_parde_spec.html":[13,0,678],
+"class_tofino_parde_spec.html#a172448b01f081383c207ed75b78804d0":[13,0,678,19],
 "class_tofino_parde_spec.html#a1bbd1065c41438b944a8d2ca807eb560":[13,0,678,8],
 "class_tofino_parde_spec.html#a2aa05e733c0ae36553d570dc9ba26af9":[13,0,678,10],
 "class_tofino_parde_spec.html#a2ee19e374cbf7521fbaa34a1f2d50490":[13,0,678,11],
@@ -239,15 +249,5 @@ var NAVTREEINDEX31 =
 "functions_vars_n.html":[13,3,2,14],
 "functions_vars_o.html":[13,3,2,15],
 "functions_vars_p.html":[13,3,2,16],
-"functions_vars_r.html":[13,3,2,17],
-"functions_vars_s.html":[13,3,2,18],
-"functions_vars_t.html":[13,3,2,19],
-"functions_vars_u.html":[13,3,2,20],
-"functions_vars_v.html":[13,3,2,21],
-"functions_vars_w.html":[13,3,2,22],
-"functions_vars_y.html":[13,3,2,23],
-"functions_w.html":[13,3,0,22],
-"functions_y.html":[13,3,0,23],
-"functions_z.html":[13,3,0,24],
-"functions_~.html":[13,3,0,25]
+"functions_vars_r.html":[13,3,2,17]
 };

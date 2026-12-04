@@ -141,12 +141,18 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:af6e7e329194acec3dbff1ee094321dde" id="r_af6e7e329194acec3dbff1ee094321dde"><td class="memItemLeft" align="right" valign="top"><a id="af6e7e329194acec3dbff1ee094321dde" name="af6e7e329194acec3dbff1ee094321dde"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>ReplacementMap</b> (<a class="el" href="class_p4_1_1_name_generator.html">NameGenerator</a> &amp;ng, <a class="el" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap)</td></tr>
 <tr class="separator:af6e7e329194acec3dbff1ee094321dde"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6dfa91bbc78442df97b2b9b586cadd0c" id="r_a6dfa91bbc78442df97b2b9b586cadd0c"><td class="memItemLeft" align="right" valign="top"><a id="a6dfa91bbc78442df97b2b9b586cadd0c" name="a6dfa91bbc78442df97b2b9b586cadd0c"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>findGenericShapes</b> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *program)</td></tr>
+<tr class="memdesc:a6dfa91bbc78442df97b2b9b586cadd0c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Finds the generic shapes of <code class="param">program</code>. Call this before the first getReplacement. <br /></td></tr>
+<tr class="separator:a6dfa91bbc78442df97b2b9b586cadd0c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac58b75b9c8cbe0d51ac490a5f341a5ae" id="r_ac58b75b9c8cbe0d51ac490a5f341a5ae"><td class="memItemLeft" align="right" valign="top"><a id="ac58b75b9c8cbe0d51ac490a5f341a5ae" name="ac58b75b9c8cbe0d51ac490a5f341a5ae"></a>
 <a class="el" href="class_p4_1_1_i_r_1_1_indexed_vector.html">IR::IndexedVector</a>&lt; <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> &gt; *&#160;</td><td class="memItemRight" valign="bottom"><b>getNewReplacements</b> ()</td></tr>
 <tr class="separator:ac58b75b9c8cbe0d51ac490a5f341a5ae"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:accec62917f85e86d6dd57d4da5a51878" id="r_accec62917f85e86d6dd57d4da5a51878"><td class="memItemLeft" align="right" valign="top"><a id="accec62917f85e86d6dd57d4da5a51878" name="accec62917f85e86d6dd57d4da5a51878"></a>
-const IR::Type_Struct *&#160;</td><td class="memItemRight" valign="bottom"><b>getReplacement</b> (const IR::Type_BaseList *tt)</td></tr>
-<tr class="separator:accec62917f85e86d6dd57d4da5a51878"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a158576acb04efb67b1e95776d3589b4b" id="r_a158576acb04efb67b1e95776d3589b4b"><td class="memItemLeft" align="right" valign="top"><a id="a158576acb04efb67b1e95776d3589b4b" name="a158576acb04efb67b1e95776d3589b4b"></a>
+const IR::Type *&#160;</td><td class="memItemRight" valign="bottom"><b>getReplacement</b> (const IR::Type_BaseList *tt)</td></tr>
+<tr class="separator:a158576acb04efb67b1e95776d3589b4b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3799fdbb445e3a0e9cd89c3a32e23e61" id="r_a3799fdbb445e3a0e9cd89c3a32e23e61"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3799fdbb445e3a0e9cd89c3a32e23e61">hasGenericShapes</a> () const</td></tr>
+<tr class="separator:a3799fdbb445e3a0e9cd89c3a32e23e61"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -158,8 +164,36 @@ Public Attributes</h2></td></tr>
 <tr class="separator:ac33ed4053627b7841ea9dff3a5629e86"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Maintains for each type that may contain a tuple (or is a tuple) the corresponding struct replacement. </p>
-</div></div><!-- contents -->
+<div class="textblock"><p>Maintains for each type that may contain a tuple (or is a tuple) the corresponding struct replacement.</p>
+<p>The shape of a tuple is its nesting structure, e.g. "(_,(_,_))" for tuple&lt;T, tuple&lt;bit&lt;8&gt;, bool&gt;&gt;. A shape is generic if a tuple of that shape contains a type variable, or is nested in such a tuple. A tuple of a generic shape is replaced by a specialization of the generic struct of the shape. Every other tuple is replaced by a struct. </p>
+</div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a3799fdbb445e3a0e9cd89c3a32e23e61" name="a3799fdbb445e3a0e9cd89c3a32e23e61"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3799fdbb445e3a0e9cd89c3a32e23e61">&#9670;&#160;</a></span>hasGenericShapes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool P4::ReplacementMap::hasGenericShapes </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<dl class="section return"><dt>Returns</dt><dd>true if the program has a generic shape. </dd></dl>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <!--
 SPDX-FileCopyrightText: 2017 Barefoot Networks, Inc.
