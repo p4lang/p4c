@@ -53,11 +53,12 @@ void AbstractParserDriver::onReadIdentifier(cstring id) { lastIdentifier = id; }
 void AbstractParserDriver::onParseError(const Util::SourceInfo &location,
                                         const std::string &message) {
     static const std::string_view unexpectedIdentifierError = "syntax error, unexpected IDENTIFIER";
+    static const std::string_view unexpectedTypeIdentifierError =
+        "syntax error, unexpected TYPE_IDENTIFIER";
     auto &context = BaseCompileContext::get();
-    if (message == unexpectedIdentifierError) {
+    if (message == unexpectedIdentifierError || message == unexpectedTypeIdentifierError) {
         context.errorReporter().parser_error(
-            location,
-            absl::StrFormat("%s \"%s\"", unexpectedIdentifierError, lastIdentifier.c_str()));
+            location, absl::StrFormat("%s \"%s\"", message, lastIdentifier.c_str()));
     } else {
         context.errorReporter().parser_error(location, message);
     }
