@@ -398,24 +398,33 @@ Dependencies</h2>
 <li>A C++20 compiler. P4C is built with <code>CMAKE_CXX_STANDARD 20</code>.</li>
 <li><code>git</code> for version control</li>
 <li>CMake 3.16.3 or higher</li>
-<li>Boehm-Weiser garbage-collector C++ library</li>
 <li>GNU Bison and Flex for the parser and lexical analyzer generators.</li>
-<li>Google Protocol Buffers v3.25.3 or higher for control plane API generation</li>
-<li>Boost.Multiprecision library for arbitrary precision arithmetic</li>
 <li>Python 3 and uv for scripting and running tests</li>
 <li>Optional: Documentation generation requires Doxygen (1.13.2) and Graphviz (2.38.0 or higher).</li>
 </ul>
+<p>The following libraries are integral to P4C. By default, CMake downloads and builds pinned versions of them as part of the P4C build, so they do not need to be installed beforehand. To use versions installed on the system instead, see the dependency options in <a class="el" href="#installing-p4c-from-source">Installing P4C from source</a>.</p>
+<ul>
+<li>The Boehm-Weiser garbage collector (<a href="https://github.com/ivmai/bdwgc">bdwgc</a>). See also <a class="el" href="#garbage-collector">Garbage collector</a>.</li>
+<li>Google Abseil.</li>
+<li>Boost.Multiprecision for arbitrary precision arithmetic.</li>
+<li>Google Protocol Buffers (v3.25.3) for control plane API generation. Protobuf is only required when the control-plane library is enabled (<code>-DENABLE_CONTROL_PLANE=ON</code>, the default).</li>
+</ul>
 <p>Backends may have additional dependencies. The dependencies for the backends included with <code>P4C</code> are documented here:</p><ul>
 <li>BMv2</li>
-<li>eBPF</li>
+<li><a class="el" href="#dependencies">eBPF</a></li>
+<li><a class="el" href="#dependencies">uBPF</a></li>
+<li>TC</li>
+<li>DPDK</li>
 <li>graphs</li>
+<li>P4Tools</li>
+<li><a class="el" href="#dependencies">Tofino</a></li>
 </ul>
 <h3><a class="anchor" id="ubuntu-dependencies"></a>
 Ubuntu dependencies</h3>
 <p>Most dependencies can be installed using <code>apt-get install</code>:</p>
-<div class="fragment"><div class="line">sudo apt-get install cmake g++ git automake libtool libgc-dev bison flex \</div>
+<div class="fragment"><div class="line">sudo apt-get install cmake g++ git automake libtool bison flex \</div>
 <div class="line">libfl-dev libboost-dev llvm pkg-config python3 python3-pip \</div>
-<div class="line">tcpdump</div>
+<div class="line">tcpdump curl</div>
 </div><!-- fragment --><p> Python dependencies can be installed using <code>uv</code>: </p><div class="fragment"><div class="line">curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh</div>
 <div class="line">uv sync</div>
 </div><!-- fragment --><p> The Python dependency versions are pinned in <code>pyproject.toml</code>.</p>
@@ -448,7 +457,7 @@ CMake</h4>
 <p>P4C requires a CMake version of at least 3.16.3 or higher. On older systems, a newer version of CMake can be installed using <code>pip3 install --user cmake==3.16.3</code>, but there is no guarantee that this will lead to a successful build.</p>
 <h3><a class="anchor" id="fedora-dependencies"></a>
 Fedora dependencies</h3>
-<div class="fragment"><div class="line">sudo dnf install -y cmake g++ git automake libtool gc-devel bison flex \</div>
+<div class="fragment"><div class="line">sudo dnf install -y cmake g++ git automake libtool bison flex \</div>
 <div class="line">libfl-devel gmp-devel boost-devel llvm pkg-config \</div>
 <div class="line">python3 python3-pip tcpdump uv</div>
 <div class="line"> </div>
@@ -475,8 +484,8 @@ macOS dependencies</h3>
 </div><!-- fragment --></li>
 <li>Install Homebrew: <div class="fragment"><div class="line">/usr/bin/ruby -e &quot;$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)&quot;</div>
 </div><!-- fragment --> Be sure to add <code>/usr/local/bin/</code> to your <code>$PATH</code>.</li>
-<li><p class="startli">Install dependencies using Homebrew: </p><div class="fragment"><div class="line">brew install autoconf automake libtool bdw-gc boost bison pkg-config</div>
-</div><!-- fragment --><p> or with MacPorts </p><div class="fragment"><div class="line">sudo port install autoconf automake coreutils libtool boehmgc boost bison pkg-config</div>
+<li><p class="startli">Install dependencies using Homebrew: </p><div class="fragment"><div class="line">brew install autoconf automake libtool boost bison pkg-config</div>
+</div><!-- fragment --><p> or with MacPorts </p><div class="fragment"><div class="line">sudo port install autoconf automake coreutils libtool boost bison pkg-config</div>
 </div><!-- fragment --><p class="startli">By default, Homebrew doesn't link programs into <code>/usr/local/bin</code> if they would conflict with a version provided by the base system. This includes Bison, since an older version ships with macOS. <code>cmake --build build --target check</code> depends on the newer Bison we just installed from Homebrew (see <a href="http://github.com/p4lang/p4c/issues/83">#83</a>), so you'll want to add it to your <code>$PATH</code> one way or another. One simple way to do that is to request that Homebrew link it into <code>/usr/local/bin</code>: </p><div class="fragment"><div class="line">brew link --force bison</div>
 </div><!-- fragment --><p class="startli"><b>Optional documentation building tools:</b></p><ul>
 <li>Download and install the Doxygen 1.13.2 DMG file from <a href="https://github.com/doxygen/doxygen/releases/download/Release_1_13_0/Doxygen-1.13.2.dmg">here</a>.</li>

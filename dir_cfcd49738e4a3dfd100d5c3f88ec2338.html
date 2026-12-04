@@ -180,29 +180,22 @@ Files</h2></td></tr>
 Overview of bf-p4c</h1>
 <h2><a class="anchor" id="setup-1"></a>
 Setup</h2>
-<p>This repo contains the tofino backend for p4c v1.2 compiler. It contains <em>just</em> the backend and can only be built within the p4c build infrastructure in <a href="#" onclick="location.href='mai'+'lto:'+'git'+'@g'+'ith'+'ub'+'.co'+'m'; return false;">git@g<span class="obfuscator">.nosp@m.</span>ithu<span class="obfuscator">.nosp@m.</span>b.com</a>:p4lang/p4c. To use this repo: </p><pre class="fragment">git clone git@github.com:barefootnetworks/p4c-extension-tofino.git
-cd p4c-extension-tofino
-./bootstrap.sh
-</pre><p>This will check out the p4lang/p4c repository, move the p4c-extension-tofino to <code>p4c/extensions/bfn</code>, install the necessary dependences, and build the project.</p>
-<h2><a class="anchor" id="dependencies-8"></a>
+<p>This directory contains the Tofino backend of P4C, together with the Tofino assembler (<code>backends/tofino/bf-asm</code>). It is built as part of P4C and is disabled by default. To enable it, configure P4C with <code>-DENABLE_TOFINO=ON</code>: </p><pre class="fragment">cmake -B build -DENABLE_TOFINO=ON
+cmake --build build
+</pre><p>The CI builds and tests the Tofino backend on x86_64 only.</p>
+<h2><a class="anchor" id="dependencies-9"></a>
 Dependencies</h2>
+<p>In addition to the <a class="el" href="getting_started.html#dependencies">P4C dependencies</a>, the Tofino backend requires:</p>
 <ul>
-<li>Tofino assembler and Harlyn model for testing the output of the Tofino backend. The test scripts will look for sibling repos (in preference to installed versions), so the easiest is to check out these repos in parent of the <code>p4c</code> folder and build them there:</li>
+<li>Boost 1.83 or newer headers. On Ubuntu 24.04, this is the <code>libboost-dev</code> package. On older systems, either install a newer Boost (and point CMake to it with <code>BOOST_ROOT</code>), or configure with <code>-DP4C_USE_PREINSTALLED_MULTIPRECISION=ON</code>.</li>
+<li>RapidJSON 1.1.0 (<code>rapidjson-dev</code> on Ubuntu).</li>
+<li>The Python packages <code>jsl</code>, <code>pyinstaller</code>, <code>jsonschema</code> and <code>pyyaml</code>, which are used during the build to generate code from the JSON schemas in <code>backends/tofino/compiler_interfaces</code> and to package the <code>p4c-build-logs</code> tool.</li>
 </ul>
-<div class="fragment"><div class="line">git clone git@github.com:barefootnetworks/tofino-asm.git</div>
-<div class="line">git clone git@github.com:barefootnetworks/model.git</div>
-<div class="line">cd tofino-asm</div>
-<div class="line">make all</div>
-<div class="line">cd ..</div>
-<div class="line">cd model</div>
-<div class="line">./autogen.sh</div>
-<div class="line">./configure</div>
-<div class="line">make</div>
-</div><!-- fragment --><ul>
-<li>It may be desirable to checkout the "cdodd-simple_harness" branch of the model to get the latest code for the test harness we're using.</li>
-<li>The Harlyn model requires additional dependences; please refer to its own documentation: <a href="https://barefootnetworks.atlassian.net/wiki/pages/viewpage.action?pageId=17006668">https://barefootnetworks.atlassian.net/wiki/pages/viewpage.action?pageId=17006668</a>. Only the dependences required by the "model" are needed (i.e., we don't use the driver in the compiler tests).</li>
-<li>The tests depend on GNU utilities. On macOS, these can be installed with <code>brew install coreutils</code>.</li>
-</ul>
+<p>On Ubuntu, they can be installed from the root of the P4C repository with:</p>
+<div class="fragment"><div class="line">sudo apt-get install libboost-dev rapidjson-dev</div>
+<div class="line">uv pip install jsl==0.2.4 pyinstaller==6.11.0 jsonschema==4.23.0 pyyaml==6.0.2</div>
+</div><!-- fragment --><p>These are the versions used by the CI (see <code>build_tofino</code> in <a href="../../../tools/ci-build.sh"><code>tools/ci-build.sh</code></a>).</p>
+<p>The tests depend on GNU utilities. On macOS, these can be installed with <code>brew install coreutils</code>.</p>
 <h2><a class="anchor" id="tofino-mid-end-and-back-end-design"></a>
 Tofino mid-end and back-end design</h2>
 <p>The mid-end and back-end of the compiler are where all the Tofino-specific work is done. To some extenet the boundary between mid-end and back-end is arbitrary, but the most logical place to put it is at the point where we transform the IR from frontend P4-oriented form (generally, a global scope containing a bunch of named symbols of various types) to Tofino-oriented form (a Pipe object containing ingress and egress parsers, deparsers, and tables).</p>
