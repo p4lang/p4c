@@ -1,0 +1,15 @@
+issue5297.p4(22): [--Wwarn=unused] warning: parser 'prs' is unused
+parser prs(packet_in p, out Headers h)() {
+       ^^^
+issue5297.p4(26): [--Werror=type-error] error: EthTypes.ARP: Invalid enum tag
+            (EthTypes.ARP): accept;
+            ^^^^^^^^^^^^^^
+issue5297.p4(25): [--Werror=type-error] error: 'SelectExpression'
+        transition select(e.type) {
+                   ^
+  ---- Actual error:
+  Cannot cast implicitly type 'Type(EthTypes)' to type 'bit<16>'
+  ---- Originating from:
+issue5297.p4(26): 'match' case label 'EthTypes.ARP' has type 'Type(EthTypes)' which does not match the expected type 'bit<16>'
+              (EthTypes.ARP): accept;
+              ^^^^^^^^^^^^^^
