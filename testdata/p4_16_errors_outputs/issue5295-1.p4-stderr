@@ -1,0 +1,18 @@
+issue5295-1.p4(14): [--Wwarn=unused] warning: 'x' is unused
+const bool x = MyC.apply();
+           ^
+issue5295-1.p4(16): [--Wwarn=unused] warning: parser 'Q' is unused
+parser Q()() {
+       ^
+issue5295-1.p4(12): [--Werror=invalid] error: MyC.apply(): a parser or control can only be invoked directly in a parser state or in the apply block of a control
+action a() { MyC.apply(); }
+             ^^^^^^^^^^^
+issue5295-1.p4(13): [--Werror=invalid] error: MyC.apply(): a parser or control can only be invoked directly in a parser state or in the apply block of a control
+void f() { MyC.apply(); }
+           ^^^^^^^^^^^
+issue5295-1.p4(14): [--Werror=invalid] error: MyC.apply(): a parser or control can only be invoked directly in a parser state or in the apply block of a control
+const bool x = MyC.apply();
+               ^^^^^^^^^^^
+issue5295-1.p4(24): [--Werror=invalid] error: MyC.apply(): a parser or control can only be invoked directly in a parser state or in the apply block of a control
+    action b() { MyC.apply(); }
+                 ^^^^^^^^^^^
