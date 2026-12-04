@@ -1,3 +1,5 @@
+# P4Runtime text output deliberately ends with a blank line for empty messages.
+assignment-index-order-bmv2.p4.entries.txtpb whitespace=-blank-at-eof
 # Preserve byte-exact compiler output, including generated whitespace.
 tc-large-header-init_control_blocks.c whitespace=-blank-at-eol,-blank-at-eof
 tc-large-header-init_parser.h whitespace=-blank-at-eol,-blank-at-eof
