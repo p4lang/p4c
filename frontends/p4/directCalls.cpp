@@ -36,9 +36,8 @@ const IR::Node *InstantiateDirectCalls::postorder(IR::MethodCallExpression *expr
     CHECK_NULL(tname);
     auto ref = getDeclaration(tname->path, true);
     if (!ref->is<IR::P4Control>() && !ref->is<IR::P4Parser>()) return expression;
-    // The new instance is declared in the enclosing parser or control, after its
-    // other local declarations. The spec only allows a direct call in a parser
-    // state or in the apply block of a control, which is its `body` field.
+    // The spec only allows a direct call in a parser
+    // state or in the apply block of a control.
     const Context *ctxt = nullptr;
     bool inApply = findContext<IR::P4Control>(ctxt) && ctxt->child_name != nullptr &&
                    strcmp(ctxt->child_name, "body") == 0;
