@@ -26,6 +26,7 @@
 
 #include "backends/p4tools/modules/testgen/core/program_info.h"
 #include "backends/p4tools/modules/testgen/core/small_step/small_step.h"
+#include "backends/p4tools/modules/testgen/core/target.h"
 #include "backends/p4tools/modules/testgen/lib/continuation.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
 
@@ -221,16 +222,19 @@ void setHeaderValidityHelper(const IR::StateVariable &headerRef, bool validity,
     const auto &headerRefValidity = ToolsVariables::getHeaderValidity(headerRef);
     nextState.set(headerRefValidity, IR::BoolLiteral::get(validity));
 
-    // The header is going to be invalid. Set all fields to taint constants.
-    // TODO: Should we make this target specific? Some targets set the header fields to 0...
+    // The header is going to be invalid. Set all fields to taint constants, unless the target
+    // preserves the fields of invalid headers.
+    // TODO: Some targets set the header fields to 0...
     if (!validity) {
         std::vector<IR::StateVariable> validityVector;
         auto fieldsVector = nextState.getFlatFields(headerRef, &validityVector);
         for (const auto &field : validityVector) {
             nextState.set(field, IR::BoolLiteral::get(false));
         }
-        for (const auto &field : fieldsVector) {
-            nextState.set(field, programInfo.createTargetUninitialized(field->type, true));
+        if (!TestgenTarget::preservesInvalidHeaderFields()) {
+            for (const auto &field : fieldsVector) {
+                nextState.set(field, programInfo.createTargetUninitialized(field->type, true));
+            }
         }
     }
 }

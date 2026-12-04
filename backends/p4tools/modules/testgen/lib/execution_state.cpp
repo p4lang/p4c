@@ -33,6 +33,7 @@
 #include "lib/ordered_map.h"
 #include "lib/source_file.h"
 
+#include "backends/p4tools/modules/testgen/core/target.h"
 #include "backends/p4tools/modules/testgen/lib/continuation.h"
 #include "backends/p4tools/modules/testgen/lib/packet_vars.h"
 #include "backends/p4tools/modules/testgen/lib/test_spec.h"
@@ -148,7 +149,7 @@ const IR::Expression *ExecutionState::get(const IR::StateVariable &var) const {
             if (const auto *validBool = validVar->to<IR::BoolLiteral>()) {
                 isTainted = !validBool->value;
             }
-            if (isTainted) {
+            if (isTainted && !TestgenTarget::preservesInvalidHeaderFields()) {
                 return ToolsVariables::getTaintExpression(varType);
             }
         }
