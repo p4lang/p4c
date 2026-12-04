@@ -315,6 +315,26 @@ def main():
         default=None,
     )
     parser.add_argument(
+        "--p4runtime-entries-file",
+        help=(
+            "Write static table entries as a P4Runtime WriteRequest message "
+            "to the specified file. "
+            "[Deprecated; use '--p4runtime-entries-files' instead]"
+        ),
+        action="store",
+        default=None,
+    )
+    parser.add_argument(
+        "--p4runtime-entries-files",
+        help=(
+            "Write static table entries as a P4Runtime WriteRequest message "
+            "to the specified files (comma-separated list); the file format is "
+            "inferred from the suffix. Legal suffixes are .json, .txt and .bin."
+        ),
+        action="store",
+        default=None,
+    )
+    parser.add_argument(
         "--p4runtime-format",
         choices=["binary", "json", "text"],
         help=(
