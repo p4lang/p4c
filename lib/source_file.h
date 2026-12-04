@@ -302,6 +302,8 @@ class InputSources final {
         Map the next line in the file to the line with number 'originalSourceLine'
         from file 'file'. */
     void mapLine(std::string_view file, unsigned originalSourceLineNo);
+    /// Map the line following an already-read directive.
+    void mapLine(std::string_view file, unsigned originalSourceLineNo, unsigned directiveLine);
 
     /**
        The following return a nice (multi-line, newline-terminated)
