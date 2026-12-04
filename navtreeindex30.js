@@ -1,5 +1,7 @@
 var NAVTREEINDEX30 =
 {
+"class_phv_info.html#a78cd4b6a97af1ea47c1c17388d5f47cc":[13,0,531,13],
+"class_phv_info.html#a8ce72a9c408c2e591e3ab75185eb650f":[13,0,531,10],
 "class_phv_info.html#a924be472f4e65181618d530e968be702":[13,0,531,19],
 "class_phv_info.html#a92a8b6df5c19905e6fd5404033767913":[13,0,531,8],
 "class_phv_info.html#a98bcbec0cc3860fda012e0618004c317":[13,0,531,15],
@@ -247,7 +249,5 @@ var NAVTREEINDEX30 =
 "class_tofino_1_1_mau_asm_output.html":[12,0,23,3],
 "class_tofino_1_1_mau_asm_output.html":[13,0,20,3],
 "class_tofino_1_1_setup_attached_tables.html":[12,0,23,5],
-"class_tofino_1_1_setup_attached_tables.html":[13,0,20,5],
-"class_tofino_arch_spec.html":[13,0,672],
-"class_tofino_device.html":[13,0,673]
+"class_tofino_1_1_setup_attached_tables.html":[13,0,20,5]
 };

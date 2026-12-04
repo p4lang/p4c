@@ -1726,6 +1726,7 @@ var hierarchy =
     [ "P4::P4Tools::ArchSpec", "class_p4_1_1_p4_tools_1_1_arch_spec.html", null ],
     [ "P4::P4Tools::ArchSpec::ArchMember", "class_p4_1_1_p4_tools_1_1_arch_spec.html#struct_p4_1_1_p4_tools_1_1_arch_spec_1_1_arch_member", null ],
     [ "P4::P4Tools::detail::LogArgument< T >", "struct_p4_1_1_p4_tools_1_1detail_1_1_log_argument.html", null ],
+    [ "P4::P4Tools::FeatureLabel", "class_p4_1_1_p4_tools_1_1_feature_label.html", null ],
     [ "P4::P4Tools::FormatOptions", "namespace_p4_1_1_p4_tools.html#struct_p4_1_1_p4_tools_1_1_format_options", null ],
     [ "P4::P4Tools::Model", "class_p4_1_1_p4_tools_1_1_model.html", null ],
     [ "P4::P4Tools::NamespaceContext", "class_p4_1_1_p4_tools_1_1_namespace_context.html", null ],

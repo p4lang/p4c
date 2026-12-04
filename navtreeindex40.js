@@ -1,5 +1,7 @@
 var NAVTREEINDEX40 =
 {
+"struct_ram.html":[13,0,571],
+"struct_ram.html#accc5793d890d3622a0cc4c62b5adc26e":[13,0,571,0],
 "struct_random_number_gen.html":[13,0,573],
 "struct_reduction_or_info.html":[13,0,576],
 "struct_reduction_or_info.html#a5f6744d54013d73b99ede79f5a783623":[13,0,576,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX40 =
 "structsolver_1_1_result.html":[13,0,17,14],
 "structstd_1_1hash_3_01_p4_1_1_closed_range_3_01_unit_00_01_order_01_4_01_4.html":[12,0,21,0],
 "structstd_1_1hash_3_01_p4_1_1_closed_range_3_01_unit_00_01_order_01_4_01_4.html":[13,0,19,0],
-"structstd_1_1hash_3_01_p4_1_1_compute_def_use_1_1loc__t_01_4.html":[12,0,21,1],
-"structstd_1_1hash_3_01_p4_1_1_compute_def_use_1_1loc__t_01_4.html":[13,0,19,1],
-"structstd_1_1hash_3_01_p4_1_1_half_open_range_3_01_unit_00_01_order_01_4_01_4.html":[12,0,21,3]
+"structstd_1_1hash_3_01_p4_1_1_compute_def_use_1_1loc__t_01_4.html":[12,0,21,1]
 };

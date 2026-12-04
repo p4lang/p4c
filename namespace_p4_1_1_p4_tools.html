@@ -173,6 +173,8 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_p4_tools_1_1_extended_call_graph.html">ExtendedCallGraph</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_p4_tools_1_1_feature_label.html">FeatureLabel</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:struct_p4_1_1_p4_tools_1_1_format_options" id="r_struct_p4_1_1_p4_tools_1_1_format_options"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#struct_p4_1_1_p4_tools_1_1_format_options">FormatOptions</a></td></tr>
 <tr class="memdesc:struct_p4_1_1_p4_tools_1_1_format_options"><td class="mdescLeft">&#160;</td><td class="mdescRight">Defines common formatting options.  <a href="#struct_p4_1_1_p4_tools_1_1_format_options">More...</a><br /></td></tr>
 <tr class="separator:struct_p4_1_1_p4_tools_1_1_format_options"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -321,9 +323,9 @@ std::ostream &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operato
 <tr class="memitem:a4df6cd6cbb14b6b13851bca7441c8109" id="r_a4df6cd6cbb14b6b13851bca7441c8109"><td class="memTemplParams" colspan="2">template&lt;typename... Arguments&gt; </td></tr>
 <tr class="memitem:a4df6cd6cbb14b6b13851bca7441c8109"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a4df6cd6cbb14b6b13851bca7441c8109">printDebug</a> (const std::string &amp;fmt, Arguments &amp;&amp;...args)</td></tr>
 <tr class="separator:a4df6cd6cbb14b6b13851bca7441c8109"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a5360e4fcc47cc5519d39cd840de0943e" id="r_a5360e4fcc47cc5519d39cd840de0943e"><td class="memTemplParams" colspan="2">template&lt;typename... Arguments&gt; </td></tr>
-<tr class="memitem:a5360e4fcc47cc5519d39cd840de0943e"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a5360e4fcc47cc5519d39cd840de0943e">printFeature</a> (const std::string &amp;label, int level, const std::string &amp;fmt, Arguments &amp;&amp;...args)</td></tr>
-<tr class="separator:a5360e4fcc47cc5519d39cd840de0943e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac391df8b8cc86c7f259fbd518221011a" id="r_ac391df8b8cc86c7f259fbd518221011a"><td class="memTemplParams" colspan="2">template&lt;typename... Arguments&gt; </td></tr>
+<tr class="memitem:ac391df8b8cc86c7f259fbd518221011a"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#ac391df8b8cc86c7f259fbd518221011a">printFeature</a> (<a class="el" href="class_p4_1_1_p4_tools_1_1_feature_label.html">FeatureLabel</a> label, int level, const std::string &amp;fmt, Arguments &amp;&amp;...args)</td></tr>
+<tr class="separator:ac391df8b8cc86c7f259fbd518221011a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a624f88447940aa36a38ae9f1f63ae3f2" id="r_a624f88447940aa36a38ae9f1f63ae3f2"><td class="memTemplParams" colspan="2">template&lt;typename... Arguments&gt; </td></tr>
 <tr class="memitem:a624f88447940aa36a38ae9f1f63ae3f2"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#a624f88447940aa36a38ae9f1f63ae3f2">printInfo</a> (const std::string &amp;fmt, Arguments &amp;&amp;...args)</td></tr>
 <tr class="separator:a624f88447940aa36a38ae9f1f63ae3f2"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -821,8 +823,8 @@ template&lt;typename... Arguments&gt; </div>
 
 </div>
 </div>
-<a id="a5360e4fcc47cc5519d39cd840de0943e" name="a5360e4fcc47cc5519d39cd840de0943e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5360e4fcc47cc5519d39cd840de0943e">&#9670;&#160;</a></span>printFeature()</h2>
+<a id="ac391df8b8cc86c7f259fbd518221011a" name="ac391df8b8cc86c7f259fbd518221011a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac391df8b8cc86c7f259fbd518221011a">&#9670;&#160;</a></span>printFeature()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -832,7 +834,7 @@ template&lt;typename... Arguments&gt; </div>
         <tr>
           <td class="memname">void P4::P4Tools::printFeature </td>
           <td>(</td>
-          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>label</em></span>, </td>
+          <td class="paramtype"><a class="el" href="class_p4_1_1_p4_tools_1_1_feature_label.html">FeatureLabel</a></td>          <td class="paramname"><span class="paramname"><em>label</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>

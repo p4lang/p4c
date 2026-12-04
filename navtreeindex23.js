@@ -1,5 +1,7 @@
 var NAVTREEINDEX23 =
 {
+"class_p4_1_1_simplify_key.html":[12,0,14,452],
+"class_p4_1_1_simplify_key.html":[13,0,12,465],
 "class_p4_1_1_simplify_parsers.html":[12,0,14,454],
 "class_p4_1_1_simplify_parsers.html":[13,0,12,467],
 "class_p4_1_1_simplify_select_cases.html":[12,0,14,455],
@@ -247,7 +249,5 @@ var NAVTREEINDEX23 =
 "class_p4_1_1_table_key_names.html":[12,0,14,513],
 "class_p4_1_1_table_key_names.html":[13,0,12,526],
 "class_p4_1_1_tables_in_actions.html":[12,0,14,514],
-"class_p4_1_1_tables_in_actions.html":[13,0,12,527],
-"class_p4_1_1_tables_in_keys.html":[12,0,14,515],
-"class_p4_1_1_tables_in_keys.html":[13,0,12,528]
+"class_p4_1_1_tables_in_actions.html":[13,0,12,527]
 };

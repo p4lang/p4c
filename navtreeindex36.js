@@ -1,5 +1,7 @@
 var NAVTREEINDEX36 =
 {
+"struct_get_max_buffer_pos.html":[13,0,329],
+"struct_get_min_buffer_pos.html":[13,0,330],
 "struct_group_info.html":[13,0,334],
 "struct_hash_col.html":[13,0,347],
 "struct_hash_col.html#a1bd7bc2f952c53335af22d1be46d0218":[13,0,347,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX36 =
 "struct_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_builder_iface.html#a21b092c70f9fc11c2c36992185eac351":[13,0,12,3,10,0],
 "struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html":[12,0,14,1,16],
 "struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html":[13,0,12,3,16],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html#a0dea86d37cb14fbef0f3f1527678a406":[12,0,14,1,16,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html#a0dea86d37cb14fbef0f3f1527678a406":[13,0,12,3,16,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_action_profile.html":[12,0,14,1,1,0]
+"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html#a0dea86d37cb14fbef0f3f1527678a406":[12,0,14,1,16,0]
 };

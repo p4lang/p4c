@@ -1214,6 +1214,7 @@ var annotated_dup =
         [ "ConvertStructExpr", "class_p4_1_1_p4_tools_1_1_convert_struct_expr.html", null ],
         [ "ConvertVarbits", "class_p4_1_1_p4_tools_1_1_convert_varbits.html", null ],
         [ "ExtendedCallGraph", "class_p4_1_1_p4_tools_1_1_extended_call_graph.html", "class_p4_1_1_p4_tools_1_1_extended_call_graph" ],
+        [ "FeatureLabel", "class_p4_1_1_p4_tools_1_1_feature_label.html", null ],
         [ "FormatOptions", "namespace_p4_1_1_p4_tools.html#struct_p4_1_1_p4_tools_1_1_format_options", "namespace_p4_1_1_p4_tools_struct_p4_1_1_p4_tools_1_1_format_options_dup" ],
         [ "HSIndexToMember", "class_p4_1_1_p4_tools_1_1_h_s_index_to_member.html", null ],
         [ "MaskBuilder", "class_p4_1_1_p4_tools_1_1_mask_builder.html", null ],
