@@ -1,5 +1,7 @@
 var NAVTREEINDEX35 =
 {
+"struct_b_f_n_1_1_metadata_field.html":[13,0,4,142],
+"struct_b_f_n_1_1_move_bridge_metadata_assignment.html":[12,0,4,142],
 "struct_b_f_n_1_1_move_bridge_metadata_assignment.html":[13,0,4,146],
 "struct_b_f_n_1_1_p_s_a_1_1_action_profile___model.html":[13,0,4,1,0],
 "struct_b_f_n_1_1_p_s_a_1_1_action_selector___model.html":[13,0,4,1,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX35 =
 "struct_format_hash.html":[13,0,310],
 "struct_from_to.html":[13,0,311],
 "struct_get_max_buffer_pos.html":[13,0,329],
-"struct_get_min_buffer_pos.html":[13,0,330],
-"struct_group_info.html":[13,0,334],
-"struct_hash_col.html":[13,0,347]
+"struct_get_min_buffer_pos.html":[13,0,330]
 };

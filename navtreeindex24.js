@@ -1,5 +1,7 @@
 var NAVTREEINDEX24 =
 {
+"class_p4_1_1_tag_global_actions.html":[12,0,14,516],
+"class_p4_1_1_tag_global_actions.html":[13,0,12,529],
 "class_p4_1_1_test_1_1_action_analysis_test.html":[12,0,14,12,0],
 "class_p4_1_1_test_1_1_action_analysis_test.html":[13,0,12,23,1],
 "class_p4_1_1_test_1_1_action_mutex_test.html":[12,0,14,12,1],
@@ -247,7 +249,5 @@ var NAVTREEINDEX24 =
 "class_p4_1_1_type_check_1_1_assign_initial_types.html":[12,0,14,521,1],
 "class_p4_1_1_type_check_1_1_assign_initial_types.html":[13,0,12,534,1],
 "class_p4_1_1_type_check_1_1_infer_action_args_bottom_up.html":[12,0,14,521,2],
-"class_p4_1_1_type_check_1_1_infer_action_args_bottom_up.html":[13,0,12,534,2],
-"class_p4_1_1_type_check_1_1_infer_action_args_top_down.html":[12,0,14,521,3],
-"class_p4_1_1_type_check_1_1_infer_action_args_top_down.html":[13,0,12,534,3]
+"class_p4_1_1_type_check_1_1_infer_action_args_bottom_up.html":[13,0,12,534,2]
 };

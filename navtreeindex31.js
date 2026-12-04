@@ -1,5 +1,7 @@
 var NAVTREEINDEX31 =
 {
+"class_tofino_i_mem_spec.html":[13,0,674],
+"class_tofino_i_x_bar_spec.html":[13,0,675],
 "class_tofino_mau_power_spec.html":[13,0,676],
 "class_tofino_mau_power_spec.html#a0eefe9056dceb24e76300017e4279fd1":[13,0,676,4],
 "class_tofino_mau_power_spec.html#a209e6b7a2f0b54ec5c9828003566f0d1":[13,0,676,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX31 =
 "functions_vars_l.html":[13,3,2,12],
 "functions_vars_m.html":[13,3,2,13],
 "functions_vars_n.html":[13,3,2,14],
-"functions_vars_o.html":[13,3,2,15],
-"functions_vars_p.html":[13,3,2,16],
-"functions_vars_r.html":[13,3,2,17]
+"functions_vars_o.html":[13,3,2,15]
 };
