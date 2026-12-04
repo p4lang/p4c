@@ -213,14 +213,14 @@ std::vector<const IR::Declaration_Variable *> getDiscardLocals(const IR::P4Parse
     return result;
 }
 
-bool hasNonConstantStackIndex(const IR::P4Parser *parser) {
+bool hasNonConstantStackIndex(const IR::Node *node) {
     struct Finder : public Inspector {
         bool found = false;
         void postorder(const IR::ArrayIndex *ai) override {
             if (!ai->right->is<IR::Constant>()) found = true;
         }
     } finder;
-    parser->apply(finder);
+    node->apply(finder);
     return finder.found;
 }
 
@@ -379,6 +379,80 @@ TEST_F(P4CParserUnroll, OutOfRangeLoopWithoutSubsequentOobReadBailsOut) {
     EXPECT_EQ(getDiscardLocals(parser).size(), 0U);
     EXPECT_EQ(parser->states.getDeclaration("parse_loop1"_cs), nullptr);
     EXPECT_EQ(parser->states.getDeclaration("parse_loop2"_cs), nullptr);
+}
+
+TEST_F(P4CParserUnroll, UnknownTripCountFallbackDiscardsSiblingScratchExtract) {
+    // The worklist visits the last select case first, so parse_scratch is rewritten
+    // before the sibling loop forces the parser to fall back.
+    auto source = P4_SOURCE(P4Headers::V1MODEL, R"(
+        header Ctrl { bit<8> mode; }
+        header H { bit<8> a; }
+        header Tail { bit<8> v; }
+        struct Headers { Ctrl ctrl; H[1] stack; Tail tail; }
+        struct Meta {}
+        parser P(packet_in packet, out Headers h, inout Meta m,
+                 inout standard_metadata_t sm) {
+            int<32> scratch_index;
+            int<32> loop_index;
+            state start {
+                packet.extract(h.ctrl);
+                scratch_index = 32s1;
+                loop_index = 32s0;
+                transition select(h.ctrl.mode) {
+                    8w0: parse_loop;
+                    default: parse_scratch;
+                }
+            }
+            state parse_scratch {
+                packet.extract(h.stack[scratch_index]);
+                packet.extract(h.tail);
+                transition accept;
+            }
+            state parse_loop {
+                packet.extract(h.stack[loop_index]);
+                loop_index = loop_index + 32s1;
+                transition select(h.ctrl.mode) {
+                    8w0: parse_loop;
+                    default: accept;
+                }
+            }
+        }
+        control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) { apply {} }
+        control E(inout Headers h, inout Meta m, inout standard_metadata_t sm) { apply {} }
+        control V(inout Headers h, inout Meta m) { apply {} }
+        control U(inout Headers h, inout Meta m) { apply {} }
+        control D(packet_out packet, in Headers h) { apply {} }
+        V1Switch(P(), V(), I(), E(), U(), D()) main;
+    )");
+    const auto *parser = runParsersUnrollOnSource(source);
+    ASSERT_NE(parser, nullptr);
+    EXPECT_EQ(parser->states.size(), 5U);
+    EXPECT_NE(parser->states.getDeclaration(IR::ParserState::accept), nullptr);
+    EXPECT_NE(parser->states.getDeclaration(IR::ParserState::reject), nullptr);
+
+    const auto *start = parser->states.getDeclaration<IR::ParserState>(IR::ParserState::start);
+    ASSERT_NE(start, nullptr);
+    const auto *startSelect = start->selectExpression->to<IR::SelectExpression>();
+    ASSERT_NE(startSelect, nullptr);
+    ASSERT_EQ(startSelect->selectCases.size(), 2U);
+    EXPECT_EQ(startSelect->selectCases.at(0)->state->path->name.name, "parse_loop"_cs);
+    EXPECT_EQ(startSelect->selectCases.at(1)->state->path->name.name, "parse_scratch"_cs);
+
+    const auto *loop = parser->states.getDeclaration<IR::ParserState>("parse_loop"_cs);
+    ASSERT_NE(loop, nullptr);
+    const auto *loopSelect = loop->selectExpression->to<IR::SelectExpression>();
+    ASSERT_NE(loopSelect, nullptr);
+    ASSERT_EQ(loopSelect->selectCases.size(), 2U);
+    EXPECT_EQ(loopSelect->selectCases.at(0)->state->path->name.name, "parse_loop"_cs);
+    EXPECT_EQ(loopSelect->selectCases.at(1)->state->path->name.name, IR::ParserState::accept);
+
+    const auto *scratch = parser->states.getDeclaration<IR::ParserState>("parse_scratch"_cs);
+    ASSERT_NE(scratch, nullptr);
+    const auto *scratchTransition = scratch->selectExpression->to<IR::PathExpression>();
+    ASSERT_NE(scratchTransition, nullptr);
+    EXPECT_EQ(scratchTransition->path->name.name, IR::ParserState::accept);
+    EXPECT_TRUE(hasNonConstantStackIndex(scratch));
+    EXPECT_TRUE(getDiscardLocals(parser).empty());
 }
 
 TEST_F(P4CParserUnroll, ScratchLocalsNotLeakedWhenUnrollDisabledOrOrderedOrStartFallback) {
