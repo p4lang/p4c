@@ -59,7 +59,8 @@ template <typename T>
 // T is the type of objects that will be replaced.  E.g., IR::Type_Struct
 struct StructTypeReplacement : public IHasDbPrint {
     StructTypeReplacement(const P4::TypeMap *typeMap, const IR::Type_StructLike *type,
-                          AnnotationSelectionPolicy *policy) {
+                          AnnotationSelectionPolicy *policy, bool flattenArrays = false)
+        : flattenArrays(flattenArrays) {
         IR::IndexedVector<IR::StructField> vec;
         flatten(typeMap, cstring::empty, type, type->annotations, vec, policy);
         if (type->is<IR::Type_Struct>()) {
@@ -90,6 +91,7 @@ struct StructTypeReplacement : public IHasDbPrint {
     //    bit<3> _x3;
     // }
     const IR::Type *replacementType;
+    bool flattenArrays = false;
     virtual void dbprint(std::ostream &out) const { out << replacementType; }
 
     // Helper for constructor
@@ -113,6 +115,17 @@ struct StructTypeReplacement : public IHasDbPrint {
                 flatten(typeMap, prefix + "." + f->name, ft, fann, fields, policy);
             }
             return;
+        }
+        if (flattenArrays) {
+            if (auto at = type->to<IR::Type_Array>()) {
+                if (at->sizeKnown() && at->elementType->is<IR::Type_Bits>()) {
+                    for (size_t i = 0; i < at->getSize(); i++) {
+                        flatten(typeMap, prefix + "." + std::to_string(i), at->elementType, ann,
+                                fields, policy);
+                    }
+                    return;
+                }
+            }
         }
         cstring fieldName = prefix.replace('.', '_') + std::to_string(fieldNameRemap.size());
         fieldNameRemap.emplace(prefix, fieldName);
