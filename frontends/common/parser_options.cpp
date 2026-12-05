@@ -14,6 +14,7 @@
 
 #include <cctype>
 #include <cerrno>
+#include <cstdlib>
 #include <filesystem>
 #include <limits>
 #include <memory>
@@ -464,11 +465,12 @@ std::optional<ParserOptions::PreprocessorResult> ParserOptions::preprocess() con
     if (doNotCompile) {
         char *line = nullptr;
         size_t len = 0;
-        ssize_t read = 0;
 
-        while ((read = getline(&line, &len, in)) != -1) {
+        while (getline(&line, &len, in) != -1) {
             printf("%s", line);
         }
+        std::free(line);
+        if (in != stdin) closeFile(in);
         return std::nullopt;
     }
     return ParserOptions::PreprocessorResult(in, &closeFile);
