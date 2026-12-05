@@ -130,7 +130,7 @@ PnaNicMidEnd::PnaNicMidEnd(CompilerOptions &options, std::ostream *outStream)
             new P4::NestedStructs(&typeMap),
             new P4::SimplifySelectList(&typeMap),
             new P4::RemoveSelectBooleans(&typeMap),
-            new P4::FlattenHeaders(&typeMap),
+            new P4::FlattenHeaders(&typeMap, nullptr, true),
             new P4::FlattenInterfaceStructs(&typeMap),
             new P4::ReplaceSelectRange(),
             new P4::Predication(),

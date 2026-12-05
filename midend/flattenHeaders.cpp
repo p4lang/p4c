@@ -11,17 +11,23 @@ using namespace literals;
 void FindHeaderTypesToReplace::createReplacement(const IR::Type_Header *type,
                                                  AnnotationSelectionPolicy *policy) {
     if (replacement.count(type->name)) return;
-    replacement.emplace(type->name,
-                        new StructTypeReplacement<IR::Type_StructLike>(typeMap, type, policy));
+    replacement.emplace(type->name, new StructTypeReplacement<IR::Type_StructLike>(
+                                        typeMap, type, policy, flattenArrays));
 }
 
 bool FindHeaderTypesToReplace::preorder(const IR::Type_Header *type) {
-    // check if header has structs in it and create flat replacement if it does
+    // check if header has structs or field arrays in it and create flat replacement if it does
     for (auto f : type->fields) {
         auto ft = typeMap->getType(f, true);
         if (ft->is<IR::Type_Struct>()) {
             createReplacement(type, policy);
             break;
+        }
+        if (auto at = flattenArrays ? ft->to<IR::Type_Array>() : nullptr) {
+            if (at->sizeKnown() && at->elementType->is<IR::Type_Bits>()) {
+                createReplacement(type, policy);
+                break;
+            }
         }
     }
     return false;
@@ -35,6 +41,39 @@ const IR::Node *ReplaceHeaders::preorder(IR::P4Program *program) {
         prune();
     }
     return program;
+}
+
+const IR::Node *ReplaceHeaders::postorder(IR::ArrayIndex *expression) {
+    const IR::Expression *e = expression->left;
+    std::string prefix;
+    const IR::Type_Header *h = nullptr;
+    while (auto mem = e->to<IR::Member>()) {
+        e = mem->expr;
+        prefix = "." + mem->member + prefix;
+        auto type = typeMap->getType(e, true);
+        if ((h = type->to<IR::Type_Header>())) break;
+    }
+    if (h == nullptr) return expression;
+
+    auto repl = findHeaderTypesToReplace->getReplacement(h->name);
+    if (repl == nullptr) return expression;
+
+    auto cst = expression->right->to<IR::Constant>();
+    if (cst == nullptr) {
+        if (::P4::get(repl->fieldNameRemap, cstring(prefix + ".0")) != nullptr)
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: an array in a header can only be indexed by a constant",
+                        getOriginal());
+        return expression;
+    }
+
+    auto newFieldName =
+        ::P4::get(repl->fieldNameRemap, cstring(prefix + "." + std::to_string(cst->asInt())));
+    if (newFieldName.isNullOrEmpty()) return expression;
+
+    auto result = new IR::Member(e, newFieldName);
+    LOG3("Replacing " << expression << " with " << result);
+    return result;
 }
 
 const IR::Node *ReplaceHeaders::postorder(IR::Type_Header *type) {

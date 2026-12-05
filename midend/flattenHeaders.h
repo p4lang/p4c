@@ -20,11 +20,13 @@ Find the types to replace and insert them in the nested struct map.
 class FindHeaderTypesToReplace : public Inspector {
     P4::TypeMap *typeMap;
     AnnotationSelectionPolicy *policy;
+    bool flattenArrays;
     ordered_map<cstring, StructTypeReplacement<IR::Type_StructLike> *> replacement;
 
  public:
-    explicit FindHeaderTypesToReplace(P4::TypeMap *typeMap, AnnotationSelectionPolicy *policy)
-        : typeMap(typeMap), policy(policy) {
+    FindHeaderTypesToReplace(P4::TypeMap *typeMap, AnnotationSelectionPolicy *policy,
+                             bool flattenArrays = false)
+        : typeMap(typeMap), policy(policy), flattenArrays(flattenArrays) {
         setName("FindHeaderTypesToReplace");
         CHECK_NULL(typeMap);
     }
@@ -123,13 +125,15 @@ class ReplaceHeaders : public Transform, P4WriteContext {
 
     const IR::Node *preorder(IR::P4Program *program) override;
     const IR::Node *postorder(IR::Member *expression) override;
+    const IR::Node *postorder(IR::ArrayIndex *expression) override;
     const IR::Node *postorder(IR::Type_Header *type) override;
 };
 
 class FlattenHeaders final : public PassManager {
  public:
-    FlattenHeaders(TypeMap *typeMap, AnnotationSelectionPolicy *policy = nullptr) {
-        auto findHeadersToReplace = new FindHeaderTypesToReplace(typeMap, policy);
+    FlattenHeaders(TypeMap *typeMap, AnnotationSelectionPolicy *policy = nullptr,
+                   bool flattenArrays = false) {
+        auto findHeadersToReplace = new FindHeaderTypesToReplace(typeMap, policy, flattenArrays);
         passes.push_back(new TypeChecking(nullptr, typeMap));
         passes.push_back(findHeadersToReplace);
         passes.push_back(new ReplaceHeaders(typeMap, findHeadersToReplace));
