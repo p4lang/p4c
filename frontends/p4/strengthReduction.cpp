@@ -323,6 +323,8 @@ const IR::Node *DoStrengthReduction::postorder(IR::Mod *expr) {
         return expr;
     }
     if (isZero(expr->left) && !hasSideEffects(expr->right)) return expr->left;
+    // A mask cannot replace % on int values, since & is not defined on int.
+    if (expr->type->is<IR::Type_InfInt>()) return expr;
     auto exp = isPowerOf2(expr->right);
     if (exp >= 0) {
         big_int mask = 1;
