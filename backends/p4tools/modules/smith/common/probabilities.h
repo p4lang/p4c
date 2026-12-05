@@ -87,10 +87,6 @@ struct Probabilities {
     uint16_t EXPRESSION_INT_BINARY_SUB = 10;
     uint16_t EXPRESSION_INT_BINARY_LSHIFT = 0;
     uint16_t EXPRESSION_INT_BINARY_RSHIFT = 0;
-    // bitwise operations are not defined on int
-    uint16_t EXPRESSION_INT_BINARY_BAND = 0;
-    uint16_t EXPRESSION_INT_BINARY_BOR = 0;
-    uint16_t EXPRESSION_INT_BINARY_BXOR = 0;
     // probabilities for ternary int expressions
     uint16_t EXPRESSION_INT_BINARY_MUX = 50;
     // probabilities for int expressions

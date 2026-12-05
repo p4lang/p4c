@@ -958,10 +958,7 @@ IR::Expression *ExpressionGenerator::constructBinaryIntExpr() {
                                     Probabilities::get().EXPRESSION_INT_BINARY_ADD,
                                     pctSub,
                                     Probabilities::get().EXPRESSION_INT_BINARY_LSHIFT,
-                                    Probabilities::get().EXPRESSION_INT_BINARY_RSHIFT,
-                                    Probabilities::get().EXPRESSION_INT_BINARY_BAND,
-                                    Probabilities::get().EXPRESSION_INT_BINARY_BOR,
-                                    Probabilities::get().EXPRESSION_INT_BINARY_BXOR};
+                                    Probabilities::get().EXPRESSION_INT_BINARY_RSHIFT};
 
     switch (Utils::getRandInt(percent)) {
         case 0: {
@@ -1029,24 +1026,6 @@ IR::Expression *ExpressionGenerator::constructBinaryIntExpr() {
             right = new IR::Cast(IR::Type_Bits::get(8, false), right);
             P4Scope::req.not_negative = savedNotNegative;
             expr = new IR::Shr(tp, left, right);
-        } break;
-        case 7: {
-            IR::Expression *left = constructIntExpr();
-            IR::Expression *right = constructIntExpr();
-            // pick an binary And that matches the type
-            expr = new IR::BAnd(tp, left, right);
-        } break;
-        case 8: {
-            IR::Expression *left = constructIntExpr();
-            IR::Expression *right = constructIntExpr();
-            // pick a binary Or and that matches the type
-            expr = new IR::BOr(tp, left, right);
-        } break;
-        case 9: {
-            IR::Expression *left = constructIntExpr();
-            IR::Expression *right = constructIntExpr();
-            // pick an binary Xor that matches the type
-            expr = new IR::BXor(tp, left, right);
         } break;
     }
     return expr;
