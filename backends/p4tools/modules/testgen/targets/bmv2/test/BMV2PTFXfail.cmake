@@ -129,13 +129,6 @@ p4tools_add_xfail_reason(
   loop-3-clause-tricky2.p4
 )
 
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-ptf"
-  "BMV2 does not support arrays in a header"
-  array1.p4
-  array2.p4
-)
-
 ####################################################################################################
 # 3. WONTFIX
 # These are failures that can not be solved by changing P4Testgen

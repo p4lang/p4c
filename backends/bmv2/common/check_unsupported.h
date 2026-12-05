@@ -23,9 +23,11 @@ class CheckUnsupported : public Inspector {
 
     bool preorder(const IR::Type_Header *h) override {
         for (const auto *f : h->fields) {
-            if (f->type->is<IR::Type_Array>())
-                error(ErrorType::ERR_UNSUPPORTED, "%sBMV2 does not support arrays in a header",
-                      f->srcInfo);
+            if (const auto *at = f->type->to<IR::Type_Array>()) {
+                if (!at->sizeKnown() || !at->elementType->is<IR::Type_Bits>())
+                    error(ErrorType::ERR_UNSUPPORTED, "%sBMV2 does not support arrays in a header",
+                          f->srcInfo);
+            }
         }
         return false;
     }
