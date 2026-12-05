@@ -489,6 +489,14 @@ if (ENABLE_GTESTS)
   add_subdirectory (test)
 endif ()
 
+foreach (compiler p4test p4c-bm2-ss p4c-bm2-psa p4c-bm2-pna)
+  if (TARGET ${compiler})
+    add_test(NAME ${compiler}/preprocessor-exit-status
+      COMMAND ${PYTHON_EXECUTABLE} ${P4C_SOURCE_DIR}/test/preprocessor_exit_status.py
+        $<TARGET_FILE:${compiler}> ${P4C_SOURCE_DIR}/testdata/p4_16_samples/issue6046.p4)
+  endif ()
+endforeach ()
+
 ####################################### IR Generation Begin #######################################
 
 set (IR_GENERATED_SRCS
