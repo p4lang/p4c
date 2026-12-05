@@ -1,0 +1,23 @@
+issue5287.p4(11): [--Wwarn=unused] warning: 'x' is unused
+const S<bit<32>> x = { a = ... };
+                 ^
+issue5287.p4(11): [--Werror=type-error] error: 'x'
+const S<bit<32>> x = { a = ... };
+                 ^
+  ---- Actual error:
+issue5287.p4(11): Field a in initializer is not a member of structure struct S
+  const S<bit<32>> x = { a = ... };
+                         ^
+issue5287.p4(7)
+  struct S<T> {
+         ^
+  ---- Originating from:
+issue5287.p4(11): Source expression '{ a = ... }' produces a result of type 'unknown struct' which cannot be assigned to a left-value with type 'struct S<...>'
+  const S<bit<32>> x = { a = ... };
+                       ^^^^^^^^^^^
+issue5287.p4(11)
+  const S<bit<32>> x = { a = ... };
+                       ^^^^^^^^^^^
+issue5287.p4(11)
+  const S<bit<32>> x = { a = ... };
+        ^^^^^^^^^^

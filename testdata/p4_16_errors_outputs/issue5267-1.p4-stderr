@@ -1,0 +1,17 @@
+issue5267-1.p4(8): [--Werror=type-error] error: '(bool){ ... }'
+    b = ((bool) ({ , ... })),
+        ^^^^^^^^^^^^^^^^^^^^
+  ---- Actual error:
+issue5267-1.p4(8): Cannot unify type 'tuple<ANYTYPE>' with type 'bool'
+      b = ((bool) ({ , ... })),
+                  ^^^^^^^^^^^
+issue5267-1.p4(8)
+      b = ((bool) ({ , ... })),
+            ^^^^
+  ---- Originating from:
+issue5267-1.p4(8): Cannot cast from 'tuple<ANYTYPE>' to 'bool'
+      b = ((bool) ({ , ... })),
+                  ^^^^^^^^^^^
+issue5267-1.p4(8)
+      b = ((bool) ({ , ... })),
+            ^^^^
