@@ -130,6 +130,9 @@ void PsaSwitchBackend::convert(const IR::ToplevelBlock *tlb) {
         }
     }
     program->apply(toJson);
+    for (const auto &[decl, code] : structure.errorCodesMap) {
+        json->add_error(decl->toString(), code);
+    }
     json->add_program_info(cstring(options.file));
     json->add_meta_info();
 }

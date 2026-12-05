@@ -285,6 +285,11 @@ else()
   MESSAGE(WARNING "BMv2 simple switch grpc is not available, not adding v1model BMv2 PTF tests")
 endif()
 
+add_test(NAME bmv2_psa_parser_error_json
+  COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test_psa_parser_error_json.py
+    $<TARGET_FILE:p4c-bm2-psa> ${P4C_SOURCE_DIR}/testdata/p4_16_samples/psa-dpdk-errorcode-2.p4
+    ${P4C_SOURCE_DIR}/p4include)
+
 if (HAVE_PSA_SWITCH)
   p4c_add_tests("bmv2" ${BMV2_DRIVER} "${BMV2_PSA_TEST_SUITES}" "${XFAIL_TESTS}" ${testExtraFlagsPSA})
   p4c_add_tests("bmv2" ${BMV2_DRIVER}
