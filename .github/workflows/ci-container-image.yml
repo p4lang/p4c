@@ -40,15 +40,25 @@ jobs:
         with:
           key: container-image
 
+      - name: Test Python environment setup
+        run: ./tools/test_ci_python_env.sh
+
       - name: Build Docker test image
         run: |
           docker build --network host -t p4c-test --build-arg IMAGE_TYPE=test \
             --build-arg CCACHE_MAXSIZE --build-arg CCACHE_COMPILERCHECK .
+      - name: Check Python environment (Docker test image)
+        run: |
+          docker run --rm p4c-test bash -c 'apt-get update -qq &&
+            apt-get install -y -qq --no-install-recommends sudo > /dev/null &&
+            /p4c/tools/ci-check-docker-python.sh'
       - name: Run p4c tests (Docker image)
+        # --active: use the image's virtual environment ($VIRTUAL_ENV) instead
+        # of creating /p4c/.venv.
         run: |
           sudo docker run --privileged -w /p4c/build \
             -e CTEST_PARALLEL_LEVEL="$CTEST_PARALLEL_LEVEL" p4c-test \
-            uv run ctest --output-on-failure --schedule-random
+            uv run --active ctest --output-on-failure --schedule-random
       - name: Export ccache
         run: ./tools/export_ccache.sh p4c-test
       - name: Save compiler cache
@@ -117,6 +127,8 @@ jobs:
                    MyComputeChecksum(), MyDeparser()) main;
           EOF
           docker run --rm -v /tmp/smoke.p4:/tmp/smoke.p4:ro $IMAGE p4test /tmp/smoke.p4
+          docker run --rm -v "$PWD/tools/ci-check-docker-python.sh:/check.sh:ro" \
+            $IMAGE bash /check.sh
       - name: Push Docker image to registry
         if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
         run: |
