@@ -133,20 +133,10 @@ fi
 
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends ${P4C_DEPS}
-if ! command -v uv &> /dev/null; then
-  # Set up uv for Python dependency management.
-  sudo apt-get install -y python3-dev curl ca-certificates
-  curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh
-  # Ensure uv is in the PATH
-  export PATH="${PATH}:$HOME/.local/bin"
-  export VIRTUAL_ENV=$HOME/p4-python-venv
-  uv venv --seed $VIRTUAL_ENV
-fi
-# Set this variable to enable `uv sync` and other commands to use the
-# venv.
-export UV_PROJECT_ENVIRONMENT="${VIRTUAL_ENV}"
-uv sync
-uv tool update-shell
+# Set up uv and the Python virtual environment (see tools/ci-python-env.sh).
+# shellcheck source=tools/ci-python-env.sh
+. "${THIS_DIR}/ci-python-env.sh"
+p4c_setup_python_env
 
 if [ "${BUILD_GENERATOR,,}" == "ninja" ] && [ ! $(command -v ninja) ]
 then
