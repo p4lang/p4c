@@ -4,6 +4,8 @@
 
 #include "interpreter.h"
 
+#include <algorithm>
+
 #include "frontends/common/constantFolding.h"
 #include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/methodInstance.h"
@@ -473,17 +475,21 @@ SymbolicArray::SymbolicArray(const IR::Type_Array *type, bool uninitialized,
 }
 
 void SymbolicArray::shift(int amount) {
+    // Compute the magnitude without negating INT_MIN. Counts at least as large as
+    // the stack invalidate every header (P4-16 section 8.18), in either direction.
+    const auto magnitude =
+        amount < 0 ? 0U - static_cast<unsigned>(amount) : static_cast<unsigned>(amount);
+    const size_t count = std::min<size_t>(magnitude, values.size());
     if (amount < 0) {
-        for (unsigned i = 0; i < values.size() + amount; i++) values[i] = values[i - amount];
-        for (unsigned i = values.size() + amount; i < values.size(); i++) {
+        for (size_t i = 0; i < values.size() - count; i++) values[i]->assign(values[i + count]);
+        for (size_t i = values.size() - count; i < values.size(); i++) {
             if (values[i]->is<SymbolicHeader>()) {
                 values[i]->to<SymbolicHeader>()->setValid(false);
             }
         }
     } else if (amount > 0) {
-        for (unsigned i = 0; i < values.size() - amount; i++)
-            values[values.size() - i - 1] = values[values.size() - i - amount - 1];
-        for (unsigned i = 0; i < (unsigned)amount; i++) {
+        for (size_t i = values.size(); i > count; i--) values[i - 1]->assign(values[i - count - 1]);
+        for (size_t i = 0; i < count; i++) {
             if (values[i]->is<SymbolicHeader>()) {
                 values[i]->to<SymbolicHeader>()->setValid(false);
             }
@@ -607,9 +613,10 @@ bool AnyElement::equals(const SymbolicValue *) const {
     return true;
 }
 
-SymbolicValue *AnyElement::collapse() const {
-    auto result = parent->get(nullptr, 0)->clone();
-    for (size_t i = 1; i < parent->values.size(); i++) (void)result->merge(parent->get(nullptr, i));
+SymbolicValue *SymbolicArray::collapse() const {
+    if (values.empty()) return SymbolicVoid::get();
+    auto result = values.at(0)->clone();
+    for (size_t i = 1; i < values.size(); i++) (void)result->merge(values.at(i));
     return result;
 }
 
@@ -788,7 +795,7 @@ void ExpressionEvaluator::postorder(const IR::Operation_Binary *expression) {
     }
     auto r = get(expression->right);
     if (r->is<SymbolicError>()) {
-        set(expression, l);
+        set(expression, r);
         return;
     }
     auto clone = expression->clone();
@@ -912,7 +919,7 @@ void ExpressionEvaluator::postorder(const IR::Operation_Relation *expression) {
     }
     auto r = get(expression->right);
     if (r->is<SymbolicError>()) {
-        set(expression, l);
+        set(expression, r);
         return;
     }
     BUG_CHECK(l->is<ScalarValue>(), "%1%: expected a scalar", l);
@@ -1040,6 +1047,7 @@ void ExpressionEvaluator::postorder(const IR::ArrayIndex *expression) {
     }
     auto rv = r->to<ScalarValue>();
     auto lv = l->to<SymbolicArray>();
+    CHECK_NULL(lv);
 
     if (rv->isUninitialized() || rv->isUnknown()) {
         if (rv->isUninitialized()) {
@@ -1047,21 +1055,28 @@ void ExpressionEvaluator::postorder(const IR::ArrayIndex *expression) {
             set(expression, result);
             return;
         }
+        if (auto arrayType = lv->type->to<IR::Type_Array>()) {
+            if (arrayType->elementType->is<IR::Type_HeaderUnion>()) {
+                auto result = new SymbolicStaticError(
+                    expression, "Non-constant index into a header union stack is not supported");
+                set(expression, result);
+                return;
+            }
+        }
+        if (!evaluatingLeftValue) {
+            set(expression, lv->collapse());
+            return;
+        }
         if (lv->elemType == nullptr) {
-            // AnyElement can't model header union stack elements (null elemType)
-            auto result = new SymbolicStaticError(
-                expression, "Non-constant index into a header union stack is not supported");
+            lv->setAllUnknown();
+            auto result = new SymbolicStaticError(expression->right, "Unknown array index");
             set(expression, result);
             return;
         }
         auto v0 = new AnyElement(lv);
-        if (!evaluatingLeftValue)
-            set(expression, v0->collapse());
-        else
-            set(expression, v0);
+        set(expression, v0);
         return;
     }
-    CHECK_NULL(lv);
     auto ix = r->to<SymbolicInteger>();
     CHECK_NULL(ix);
     auto result = lv->get(expression, ix->constant->asInt());
@@ -1229,7 +1244,7 @@ void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) 
 
     // For all other methods we act conservatively:
     // in arguments are unchanged, and the out arguments have an unknown value.
-    for (auto p : *mi->substitution.getParametersInArgumentOrder()) {
+    for (auto p : mi->substitution.getParametersInArgumentOrder()) {
         if (p->direction == IR::Direction::Out || p->direction == IR::Direction::InOut) {
             auto arg = mi->substitution.lookup(p);
             auto val = get(arg->expression);

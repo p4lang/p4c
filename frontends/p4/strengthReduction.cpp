@@ -422,7 +422,7 @@ const IR::Node *DoStrengthReduction::postorder(IR::Slice *expr) {
         }
         if (hi + shift_amt < 0) {
             if (!hasSideEffects(shift_of))
-                return new IR::Constant(IR::Type_Bits::get(hi - lo + 1), 0);
+                return new IR::Constant(expr->srcInfo, IR::Type_Bits::get(hi - lo + 1), 0);
             // TODO: here we could promote the side-effect into a
             // separate statement.  and still return the constant.
             // But for now we only produce expressions.
@@ -513,17 +513,25 @@ const IR::Node *DoStrengthReduction::postorder(IR::PlusSlice *expr) {
         auto *rv = new IR::Slice(expr->srcInfo, expr->e0, expr->getH(), expr->getL());
         return postorder(rv);
     }
+    if (policy->enablePlusSliceToShiftTransform) {
+        if (isWrite()) return expr;
+
+        auto *width = expr->e2->checkedTo<IR::Constant>();
+        if (width->value == 0) return expr;
+
+        const IR::Expression *source = expr->e0;
+        if (!source->type->is<IR::Type_Bits>()) return expr;
+        auto *shift = new IR::Shr(expr->srcInfo, source->type, source, expr->e1);
+        return new IR::Slice(expr->srcInfo, shift, width->asInt() - 1, 0);
+    }
     if (auto sh = expr->e0->to<IR::Shr>()) {
         if (!sh->left->type->is<IR::Type_Bits>()) return expr;
         if (sh->left->type->to<IR::Type_Bits>()->isSigned) return expr;
         expr->e0 = sh->left;
         expr->e1 = new IR::Add(sh->srcInfo, expr->e1, sh->right);
     }
-    if (auto sh = expr->e0->to<IR::Shl>()) {
-        if (!sh->left->type->is<IR::Type_Bits>()) return expr;
-        expr->e0 = sh->left;
-        expr->e1 = new IR::Sub(sh->srcInfo, expr->e1, sh->right);
-    }
+    // Keep left shifts: the slice may include zero-filled bits, which cannot be
+    // represented by subtracting the shift amount from an unsigned offset.
     return expr;
 }
 

@@ -98,12 +98,12 @@ const IR::IDeclaration *NamespaceContext::findDecl(const IR::Path *path) const {
 const std::set<cstring> &NamespaceContext::getUsedNames() const {
     if (!usedNames) {
         if (this == Empty) {
-            usedNames = *new std::set<cstring>();
+            usedNames.emplace();
         } else {
             usedNames = outer->getUsedNames();
 
             // Add names in curNamespace.
-            for (const auto *decl : *curNamespace->getDeclarations()) {
+            for (const auto *decl : curNamespace->getDeclarations()) {
                 usedNames->insert(decl->getName());
             }
         }

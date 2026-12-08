@@ -27,6 +27,8 @@ jobs:
       IMAGE_TYPE: test
       BUILD_GENERATOR: Ninja
       SUPPORT_P4_14: ON
+      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
+      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
 
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +39,7 @@ jobs:
       - name: Setup and baseline build
         uses: ./.github/actions/setup-p4c-build
         with:
-          ccache-key: "test-ubuntu24"
+          ccache-key: "ubuntu-24.04-gcc-unity-p4-14"
 
       - name: Run tests (Ubuntu 24.04)
         # Need to use sudo for the eBPF kernel tests.
@@ -64,6 +66,8 @@ jobs:
       ENABLE_GTESTS: ${{ matrix.gtest }}
       CMAKE_UNITY_BUILD: ${{ matrix.unity }}
       BUILD_GENERATOR: Ninja
+      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
+      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,7 +77,9 @@ jobs:
       - name: Setup and baseline build
         uses: ./.github/actions/setup-p4c-build
         with:
-          ccache-key: "test-${{ matrix.unity }}"
+          ccache-key: ${{ matrix.unity == 'ON' && 'ubuntu-22.04-gcc-unity-core' || 'ubuntu-22.04-gcc-nounity' }}
+          max-size: ${{ matrix.unity == 'ON' && '2G' || '750M' }}
+          save-main: ${{ matrix.unity != 'ON' }}
 
       - name: Run tests (Ubuntu 22.04)
         run: |
@@ -108,7 +114,7 @@ jobs:
       - name: Setup and baseline build
         uses: ./.github/actions/setup-p4c-build
         with:
-          ccache-key: "test-tofino"
+          ccache-key: "ubuntu-22.04-gcc-unity-tofino"
 
       - name: Run tests (Ubuntu 22.04)
         run: uv run ctest --output-on-failure --schedule-random -R tofino

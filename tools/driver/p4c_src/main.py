@@ -224,6 +224,13 @@ def main():
         default=[],
     )
     parser.add_argument(
+        "-U",
+        dest="preprocessor_undefines",
+        help="undefine a macro to be used by the preprocessor",
+        action="append",
+        default=[],
+    )
+    parser.add_argument(
         "-E",
         dest="run_preprocessor_only",
         help="Only run the preprocessor",
@@ -303,6 +310,26 @@ def main():
             "(comma-separated list); the format is detected based"
             " on the filename suffix. "
             " Legal suffixes are \".txt\", \".json\", and \".bin\"."
+        ),
+        action="store",
+        default=None,
+    )
+    parser.add_argument(
+        "--p4runtime-entries-file",
+        help=(
+            "Write static table entries as a P4Runtime WriteRequest message "
+            "to the specified file. "
+            "[Deprecated; use '--p4runtime-entries-files' instead]"
+        ),
+        action="store",
+        default=None,
+    )
+    parser.add_argument(
+        "--p4runtime-entries-files",
+        help=(
+            "Write static table entries as a P4Runtime WriteRequest message "
+            "to the specified files (comma-separated list); the file format is "
+            "inferred from the suffix. Legal suffixes are .json, .txt and .bin."
         ),
         action="store",
         default=None,

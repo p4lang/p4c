@@ -233,7 +233,9 @@ sudo dpkg -i /path/to/package.deb
      - `-DENABLE_GTESTS=ON|OFF`. Enable building and running GTest unit tests.
        Default is ON.
      - `-DP4C_USE_PREINSTALLED_ABSEIL=ON|OFF`. Try to find a system version of Abseil instead of a fetched one. Default is OFF.
+     - `-DP4C_USE_PREINSTALLED_MULTIPRECISION=ON|OFF`. Use installed Multiprecision headers and their matching Boost dependencies instead of fetching standalone Multiprecision. Default is OFF.
      - `-DP4C_USE_PREINSTALLED_PROTOBUF=ON|OFF`. Try to find a system version of Protobuf instead of a CMake version. Default is OFF.
+     - `-DP4C_USE_PREINSTALLED_P4RUNTIME=ON|OFF`. Use an installed P4Runtime CMake package with C++ bindings instead of fetching it. Default is OFF.
      - `-DENABLE_ABSEIL_STATIC=ON|OFF`. Enable the use of static abseil libraries. Default is ON. Only has an effect when `P4C_USE_PREINSTALLED_ABSEIL` is enabled.
      - `-DENABLE_PROTOBUF_STATIC=ON|OFF`. Enable the use of static protobuf libraries. Default is ON.
        Only has an effect when `P4C_USE_PREINSTALLED_PROTOBUF` is enabled.
@@ -277,33 +279,47 @@ platforms are untested; you can try to use them, but YMMV.
 
 - CMake 3.16.3 or higher
 
-- Boehm-Weiser garbage-collector C++ library
-
 - GNU Bison and Flex for the parser and lexical analyzer generators.
-
-- Google Protocol Buffers v3.25.3 or higher for control plane API generation
-
-- C++ boost library
 
 - Python 3 and uv for scripting and running tests
 
 - Optional: Documentation generation requires Doxygen (1.13.2) and Graphviz (2.38.0 or higher).
 
+The following libraries are integral to P4C. By default, CMake downloads and
+builds pinned versions of them as part of the P4C build, so they do not need
+to be installed beforehand. To use versions installed on the system instead,
+see the dependency options in [Installing P4C from source](#installing-p4c-from-source).
+
+- The Boehm-Weiser garbage collector ([bdwgc](https://github.com/ivmai/bdwgc)).
+  See also [Garbage collector](#garbage-collector).
+
+- Google Abseil.
+
+- Boost.Multiprecision for arbitrary precision arithmetic.
+
+- Google Protocol Buffers (v3.25.3) for control plane API generation. Protobuf
+  is only required when the control-plane library is enabled
+  (`-DENABLE_CONTROL_PLANE=ON`, the default).
+
 Backends may have additional dependencies. The dependencies for the backends
 included with `P4C` are documented here:
   * [BMv2](backends/bmv2/README.md)
-  * [eBPF](backends/ebpf/README.md)
+  * [eBPF](backends/ebpf/README.md#dependencies)
+  * [uBPF](backends/ubpf/README.md#dependencies)
+  * [TC](backends/tc/README.md)
+  * [DPDK](backends/dpdk/README.md)
   * [graphs](backends/graphs/README.md)
+  * [P4Tools](backends/p4tools/README.md)
+  * [Tofino](backends/tofino/bf-p4c/README.md#dependencies)
 
 ### Ubuntu dependencies
 
 Most dependencies can be installed using `apt-get install`:
 
 ```bash
-sudo apt-get install cmake g++ git automake libtool libgc-dev bison flex \
-libfl-dev libboost-dev libboost-iostreams-dev \
-libboost-graph-dev llvm pkg-config python3 python3-pip \
-tcpdump
+sudo apt-get install cmake g++ git automake libtool bison flex \
+libfl-dev libboost-dev llvm pkg-config python3 python3-pip \
+tcpdump curl
 
 ```
 Python dependencies can be installed using `uv`:
@@ -311,6 +327,7 @@ Python dependencies can be installed using `uv`:
 curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh
 uv sync
 ```
+The Python dependency versions are pinned in `pyproject.toml`.
 
 **For documentation building:**
 
@@ -350,14 +367,27 @@ projects unless you install version 3.25.3.
 
 P4C also depends on Google Abseil library. This library is also a pre-requisite for Protobuf of any version newer than 3.21. Therefore the use of Protobuf of suitable version automatically fulfils Abseil dependency. P4C typically installs its own version of Abseil using CMake's `FetchContent` module (Abseil LTS 20240722.1 at the moment).
 
+#### P4Runtime
+
+P4C fetches P4Runtime and links its `p4runtime::cpp` target by default. The bindings are built with P4C's Protobuf library and `protoc`.
+
+To instead use an installed package (requires P4runtime 1.6 or newer) configure P4C with:
+
+```sh
+cmake -S . -B build \
+  -DP4C_USE_PREINSTALLED_P4RUNTIME=ON \
+  -DCMAKE_PREFIX_PATH=/path/to/p4runtime/install
+```
+
+
 #### CMake
 P4C requires a CMake version of at least 3.16.3 or higher. On older systems, a newer version of CMake can be installed using `pip3 install --user cmake==3.16.3`, but there is no guarantee that this will lead to a successful build.
 
 ### Fedora dependencies
 
 ```bash
-sudo dnf install -y cmake g++ git automake libtool gc-devel bison flex \
-libfl-devel gmp-devel boost-devel boost-iostreams boost-graph llvm pkg-config \
+sudo dnf install -y cmake g++ git automake libtool bison flex \
+libfl-devel gmp-devel boost-devel llvm pkg-config \
 python3 python3-pip tcpdump uv
 
 uv sync
@@ -406,11 +436,11 @@ Installing on macOS:
 
 - Install dependencies using Homebrew:
   ```
-  brew install autoconf automake libtool bdw-gc boost bison pkg-config
+  brew install autoconf automake libtool boost bison pkg-config
   ```
   or with MacPorts
   ```
-  sudo port install autoconf automake coreutils libtool boehmgc boost bison pkg-config
+  sudo port install autoconf automake coreutils libtool boost bison pkg-config
   ```
 
   By default, Homebrew doesn't link programs into `/usr/local/bin` if
@@ -585,11 +615,39 @@ add_black_files (${CMAKE_CURRENT_SOURCE_DIR} "${MY_SOURCES_AND_HEADERS}")
 
 The P4C CMakeLists.txt will use that name to figure the full path of the files to lint.
 
-clang-format, black, and isort need to be installed before the linter can be used. They can be installed with the following command:
+The precise version of the formatting tools is specified in `pyproject.toml`, use `uv run` to run the tools with the correct version:
+
+```sh
+uv run cmake -S . -B build
 ```
-uv pip install "clang-format==18.1.8" "black==24.3.0" "isort==5.13.2"
+
+Check C++ and Python formatting:
+
+```sh
+uv run cmake --build build --target clang-format black isort
 ```
-clang-format can be checked using `cmake --build build --target clang-format`. Complaints can be fixed by running `cmake --build build --target clang-format-fix-errors`. black and isort can be checked using `cmake --build build --target black` or `cmake --build build --target isort` respectively. Complaints can be fixed by running `cmake --build build --target black-fix-errors` or `cmake --build build --target isort-fix-errors`.
+
+Apply formatting fixes:
+
+```sh
+uv run cmake --build build --target \
+  clang-format-fix-errors black-fix-errors isort-fix-errors
+```
+
+To run just one formatter, specify only its target.
+
+<details>
+<summary>If an existing build still uses a system-installed formatter</summary>
+
+CMake caches the paths to formatter executables when you first configure a build.
+If you configured before installing the tools above, the build may still use a
+system-installed formatter with a different version. Use this command to clear the cached paths and reconfigure the build:
+
+```sh
+uv run cmake -S . -B build -U CLANG_FORMAT_CMD -U BLACK_CMD -U ISORT_CMD
+```
+
+</details>
 
 cpplint, clang-format, and black/isort run as checks as port of P4C's continuous integration process. To make sure that these tests pass, we recommend installing the appropriate git hooks. This can be done by running
 ```

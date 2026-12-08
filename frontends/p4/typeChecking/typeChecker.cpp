@@ -30,6 +30,25 @@ class HasTypeVariables : public Inspector {
         return htv.found;
     }
 };
+
+/// Parameters of type int must be directionless. Substituting an explicit int type argument can
+/// produce such a parameter in an extern method, e.g., 'in I index' in MyCounter<int>. Type
+/// variables bound to unsized literals by inference are not checked here; they are reported as
+/// width inference errors instead.
+/// @return the first offending parameter of the specialized extern, or nullptr if there is none.
+const IR::Parameter *findDirectedIntParameter(const IR::Vector<IR::Type> *args,
+                                              const IR::Type *specialized) {
+    bool intArg = std::any_of(args->begin(), args->end(),
+                              [](const IR::Type *a) { return a->is<IR::Type_InfInt>(); });
+    const auto *ext = specialized ? specialized->to<IR::Type_Extern>() : nullptr;
+    if (!intArg || ext == nullptr) return nullptr;
+    for (const auto *m : ext->methods) {
+        for (const auto *p : m->type->parameters->parameters) {
+            if (p->direction != IR::Direction::None && p->type->is<IR::Type_InfInt>()) return p;
+        }
+    }
+    return nullptr;
+}
 }  // namespace
 
 #if DEBUG_TYPES
@@ -455,14 +474,29 @@ const IR::Type *TypeInferenceBase::canonicalize(const IR::Type *type) {
         }
 
         IR::Vector<IR::Type> *args = new IR::Vector<IR::Type>();
+        const bool specializingPackage = baseCanon->is<IR::Type_Package>();
         for (const IR::Type *a : *st->arguments) {
             auto atype = getTypeType(a);
             if (atype == nullptr) return nullptr;
+            // Control/parser implementations are IContainers used for instantiation; as type
+            // arguments they denote their signatures (Type_Control / Type_Parser).
+            if (auto *ctrl = atype->to<IR::P4Control>())
+                atype = ctrl->type;
+            else if (auto *parser = atype->to<IR::P4Parser>())
+                atype = parser->type;
             auto checkType = atype;
             if (auto tsc = atype->to<IR::Type_SpecializedCanonical>()) checkType = tsc->baseType;
-            if (checkType->is<IR::Type_Control>() || checkType->is<IR::Type_Parser>() ||
+            // Packages may take control/parser/package types as type arguments; other generics
+            // may not.
+            const bool archTypeArg =
+                checkType->is<IR::Type_Control>() || checkType->is<IR::Type_Parser>() ||
                 checkType->is<IR::Type_Package>() || checkType->is<IR::P4Parser>() ||
-                checkType->is<IR::P4Control>()) {
+                checkType->is<IR::P4Control>();
+            const bool allowedForPackage =
+                specializingPackage &&
+                (checkType->is<IR::Type_Control>() || checkType->is<IR::Type_Parser>() ||
+                 checkType->is<IR::Type_Package>());
+            if (archTypeArg && !allowedForPackage) {
                 typeError("%1%: Cannot use %2% as a type parameter", type, checkType);
                 return nullptr;
             }
@@ -471,6 +505,10 @@ const IR::Type *TypeInferenceBase::canonicalize(const IR::Type *type) {
             args->push_back(canon);
         }
         auto specialized = specialize(gt, args, getChildContext());
+        if (const auto *p = findDirectedIntParameter(args, specialized)) {
+            typeError("%1%: parameters with type %2% must be directionless", p, p->type);
+            return nullptr;
+        }
 
         auto result =
             new IR::Type_SpecializedCanonical(type->srcInfo, baseCanon, args, specialized);
@@ -499,7 +537,7 @@ TypeInferenceBase::PreorderResult TypeInferenceBase::preorder(const IR::P4Progra
 
 const IR::Node *TypeInferenceBase::postorder(const IR::Declaration_MatchKind *decl) {
     if (done()) return decl;
-    for (auto id : *decl->getDeclarations()) setType(id->getNode(), IR::Type_MatchKind::get());
+    for (auto id : decl->getDeclarations()) setType(id->getNode(), IR::Type_MatchKind::get());
     return decl;
 }
 
@@ -651,7 +689,7 @@ const IR::Expression *TypeInferenceBase::assignment(const IR::Node *errorPositio
                 if (src != compI->expression) changes = true;
                 vec.push_back(new IR::NamedExpression(fieldI->name, src));
             }
-            if (hasDots) vec.push_back(si->getField("..."_cs));
+            if (hasDots) vec.push_back(si->getField(IR::Dots::name));
             if (!changes) vec = si->components;
             if (initType->is<IR::Type_UnknownStruct>() || changes) {
                 sourceExpression =
@@ -804,7 +842,7 @@ TypeInferenceBase::checkExternConstructor(const IR::Node *errorPosition, const I
 
     auto args = new IR::Vector<IR::ArgumentInfo>();
     size_t i = 0;
-    for (auto pi : *methodType->parameters->getEnumerator()) {
+    for (auto pi : methodType->parameters->getEnumerator()) {
         if (i >= arguments->size()) {
             BUG_CHECK(pi->isOptional() || pi->defaultValue != nullptr, "Missing nonoptional arg %s",
                       pi);
@@ -819,8 +857,17 @@ TypeInferenceBase::checkExternConstructor(const IR::Node *errorPosition, const I
 
         if (paramType->is<IR::Type_Control>() || paramType->is<IR::Type_Parser>() ||
             paramType->is<IR::P4Control>() || paramType->is<IR::P4Parser>() ||
-            paramType->is<IR::Type_Package>())
+            paramType->is<IR::Type_Package>()) {
             typeError("%1%: parameter cannot have type %2%", pi, paramType);
+        } else {
+            auto checkArgType = argType;
+            if (auto sc = argType->to<IR::Type_SpecializedCanonical>()) checkArgType = sc->baseType;
+            if (checkArgType->is<IR::Type_Control>() || checkArgType->is<IR::Type_Parser>() ||
+                checkArgType->is<IR::Type_Package>() || checkArgType->is<IR::P4Parser>() ||
+                checkArgType->is<IR::P4Control>()) {
+                typeError("%1%: argument cannot have type %2%", arg, checkArgType);
+            }
+        }
 
         auto argInfo = new IR::ArgumentInfo(arg->srcInfo, arg->expression, true, argType, arg);
         args->push_back(argInfo);
@@ -1005,7 +1052,39 @@ TypeInferenceBase::containerInstantiation(
 
     auto returnType = tvs->lookup(rettype);
     BUG_CHECK(returnType != nullptr, "Cannot infer constructor result type %1%", node);
-    return std::pair<const IR::Type *, const IR::Vector<IR::Argument> *>(returnType, newArgs);
+
+    // The package is generic.  If all of its type parameters have been inferred from the
+    // constructor arguments, then the type of the constructed object is the package type
+    // specialized with the inferred type arguments -- exactly as if those arguments had been
+    // supplied explicitly in the program.
+    if (const auto *package = container->to<IR::Type_Package>()) {
+        if (!constructor->typeParameters->empty()) {
+            auto typeArgs = new IR::Vector<IR::Type>();
+            bool allInferred = true;
+            TypeVariableSubstitutionVisitor substVisitor(tvs);
+            substVisitor.setCalledBy(this);
+            for (auto tv : constructor->typeParameters->parameters) {
+                const IR::Type *arg = tvs->lookup(tv);
+                if (arg != nullptr) {
+                    // The binding may itself contain type variables.
+                    arg = arg->apply(substVisitor, getChildContext())->to<IR::Type>();
+                }
+                if (arg == nullptr || HasTypeVariables::find(arg)) {
+                    allInferred = false;
+                    break;
+                }
+                typeArgs->push_back(arg);
+            }
+            if (allInferred) {
+                auto specialized = specialize(package, typeArgs, getChildContext());
+                if (specialized == nullptr) return {nullptr, nullptr};
+                returnType = new IR::Type_SpecializedCanonical(package->srcInfo, package, typeArgs,
+                                                               specialized);
+            }
+        }
+    }
+
+    return {returnType, newArgs};
 }
 
 const IR::Node *TypeInferenceBase::postorder(const IR::Argument *arg) {

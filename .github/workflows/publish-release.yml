@@ -26,6 +26,9 @@ jobs:
     uses: p4lang/.github/.github/workflows/publish-release.yml@main
     with:
       version_file: Version.txt
+      dispatch_package: p4c
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
   docker-push:
     if: ${{ github.repository == 'p4lang/p4c' }}
@@ -58,4 +61,4 @@ jobs:
           tags: p4lang/p4c:${{ env.VERSION }}
           cache-from: type=gha
           # A cache write must not fail the build.
-          cache-to: type=gha,mode=max,ignore-error=true
+          cache-to: type=gha,mode=min,ignore-error=true

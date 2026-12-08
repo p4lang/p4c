@@ -9,6 +9,7 @@
 #define IR_JSON_LOADER_H_
 
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -47,20 +48,21 @@ class JSONLoader {
         static const bool value = sizeof(test<T>(0)) == sizeof(char);
     };
 
-    std::unordered_map<int, IR::Node *> &node_refs;
+    using NodeReferences = std::unordered_map<int, IR::Node *>;
+    std::shared_ptr<NodeReferences> node_refs;
     std::unique_ptr<JsonData> json_root;
     const JsonData *json = nullptr;
     JsonData::LocationInfo *locinfo = nullptr;
     std::unique_ptr<absl::flat_hash_set<P4::cstring, Util::Hash>> decoded;
     bool (*errfn)(const JSONLoader &, std::string_view msg) = nullptr;
 
-    JSONLoader(const JsonData *json, std::unordered_map<int, IR::Node *> &refs,
+    JSONLoader(const JsonData *json, std::shared_ptr<NodeReferences> refs,
                JsonData::LocationInfo *locinfo)
-        : node_refs(refs), json(json), locinfo(locinfo) {}
+        : node_refs(std::move(refs)), json(json), locinfo(locinfo) {}
 
  public:
     explicit JSONLoader(std::istream &in, JsonData::LocationInfo *li = nullptr)
-        : node_refs(*(new std::unordered_map<int, IR::Node *>())), locinfo(li) {
+        : node_refs(std::make_shared<NodeReferences>()), locinfo(li) {
         in >> json_root;
         json = json_root.get();
     }
@@ -83,6 +85,7 @@ class JSONLoader {
     }
     template <typename T>
     [[nodiscard]] const T &as() const {
+        if (!is<T>()) error("type mismatch in json");
         return json->as<T>();
     }
     template <typename T>
@@ -129,11 +132,11 @@ class JSONLoader {
             return nullptr;
         }
         track_decode();
-        int id;
+        int id = -1;  // load() leaves id untouched if Node_ID is absent.
         auto success = load("Node_ID", id) || error("missing field Node_ID");
         if (!success) return nullptr;
         if (id >= 0) {
-            if (node_refs.find(id) == node_refs.end()) {
+            if (node_refs->find(id) == node_refs->end()) {
                 cstring type;
                 if (!factory) {
                     auto success = load("Node_Type", type) || error("missing field Node_Type");
@@ -143,17 +146,17 @@ class JSONLoader {
                 if (factory) {
                     auto *node = factory(*this)->to<IR::Node>();
                     CHECK_NULL(node);
-                    node_refs[id] = node;
+                    node_refs->emplace(id, node);
                     // Creating JsonObject from source_info read from jsonFile
                     // and setting SourceInfo for each node
                     // when "--fromJSON" flag is used
-                    node_refs[id]->sourceInfoFromJSON(*this);
+                    node->sourceInfoFromJSON(*this);
                 } else {
                     error("no Node factory for " + type);
                     return nullptr;
                 }
             }
-            return node_refs[id];
+            return node_refs->at(id);
         }
         error("invalid Node_ID " + std::to_string(id));
         return nullptr;
@@ -342,7 +345,8 @@ class JSONLoader {
 
     template <typename T>
     std::enable_if_t<std::is_integral_v<T>> unpack_json(T &v) {
-        v = as<JsonNumber>();
+        // Use the full-precision value to avoid truncation through int.
+        v = static_cast<T>(as<JsonNumber>().val);
     }
     void unpack_json(big_int &v) { v = as<JsonNumber>().val; }
     void unpack_json(std::string &v) {
@@ -359,20 +363,32 @@ class JSONLoader {
     }
 
     void unpack_json(LTBitMatrix &m) {
-        if (auto *s = json->to<JsonString>()) s->c_str() >> m;
+        if (auto *s = json->to<JsonString>())
+            s->c_str() >> m;
+        else
+            error("bit matrix value not a string");
     }
 
     void unpack_json(bitvec &v) {
-        if (auto *s = json->to<JsonString>()) s->c_str() >> v;
+        if (auto *s = json->to<JsonString>())
+            s->c_str() >> v;
+        else
+            error("bitvec value not a string");
     }
 
     template <typename T>
     std::enable_if_t<std::is_enum_v<T>> unpack_json(T &v) {
-        if (auto *s = json->to<JsonString>()) *s >> v;
+        if (auto *s = json->to<JsonString>())
+            *s >> v;
+        else
+            error("enum tag not a string");
     }
 
     void unpack_json(match_t &v) {
-        if (auto *s = json->to<JsonString>()) s->c_str() >> v;
+        if (auto *s = json->to<JsonString>())
+            s->c_str() >> v;
+        else
+            error("match name not a string");
     }
 
     template <typename T>

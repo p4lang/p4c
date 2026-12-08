@@ -98,6 +98,7 @@ bool TypeInferenceBase::containsActionEnum(const IR::Type *type) const {
     if (auto st = type->to<IR::Type_Struct>()) {
         if (auto field = st->getField(IR::Type_Table::action_run)) {
             auto ft = getTypeType(field->type);
+            if (ft == nullptr) return false;
             if (ft->is<IR::Type_ActionEnum>()) return true;
         }
     }
@@ -546,6 +547,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Invalid *expression) {
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_Header>()) {
@@ -562,6 +564,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeaderUnion *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerUnionType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_HeaderUnion>()) {
@@ -1312,9 +1315,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Cast *expression) {
 
 const IR::Node *TypeInferenceBase::postorder(const IR::PathExpression *expression) {
     if (done()) return expression;
-    auto decl = getDeclaration(expression->path, !errorOnNullDecls);
-    if (errorOnNullDecls && decl == nullptr) {
-        typeError("%1%: Cannot resolve declaration", expression);
+    auto decl = getDeclaration(expression->path);
+    if (decl == nullptr) {
+        if (errorOnNullDecls) typeError("%1%: Cannot resolve declaration", expression);
         return expression;
     }
     const IR::Type *type = nullptr;
@@ -1545,6 +1548,13 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
     if (w < 0) {
         typeError("%1%: negative width %2%", expression, width);
         return expression;
+    }
+    if (auto lsb = expression->e1->to<IR::Constant>()) {
+        int top = lsb->asInt() + w - 1;
+        if (top >= type->width_bits()) {
+            typeError("Bit index %1% greater than width %2%", top, type->width_bits());
+            return expression;
+        }
     }
 
     const IR::Type *resultType = IR::Type_Bits::get(type->srcInfo, w, false);
@@ -2397,6 +2407,18 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SelectExpression *express
     BUG_CHECK(tuple != nullptr, "%1%: Expected a tuple type for the select expression, got %2%",
               expression, selectType);
     if (!validateSelectTypes(selectType, expression)) return expression;
+
+    if (tuple->components.empty()) {
+        for (const auto *sc : expression->selectCases) {
+            if (!sc->keyset->is<IR::DefaultExpression>()) {
+                typeError(
+                    "%1%: key set expression must be default or _ when select expression list is "
+                    "empty",
+                    sc->keyset);
+                return expression;
+            }
+        }
+    }
 
     bool changes = false;
     IR::Vector<IR::SelectCase> vec;

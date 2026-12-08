@@ -10,9 +10,17 @@
 using namespace P4;
 
 int main(int argc, char *const argv[]) {
-    AutoCompileContext autoP4FmtContext(new P4Fmt::P4FmtContext);
+    AutoCompileContext autoP4FmtContext(std::make_unique<P4Fmt::P4FmtContext>());
     auto &options = P4Fmt::P4FmtContext::get().options();
     if (options.process(argc, argv) == nullptr) {
+        return EXIT_FAILURE;
+    }
+    auto cppOptions = options.preprocessor_options;
+    if (cppOptions.isNullOrEmpty() && options.doNotCompile) cppOptions += "-E";
+    if (options.doNotPreprocess) cppOptions += " --nocpp";
+    if (!cppOptions.isNullOrEmpty()) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED, "p4fmt does not support preprocessor options: %1%",
+                    cppOptions.trim());
         return EXIT_FAILURE;
     }
     options.setInputFile();

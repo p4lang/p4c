@@ -50,6 +50,26 @@ bool TypeInferenceBase::checkParameters(const IR::ParameterList *paramList, bool
             typeError("%1%: parameter cannot have type %2%", p, type);
             return false;
         }
+        const IR::IApply *applyType = nullptr;
+        const char *kindName = nullptr;
+        if (auto parserType = type->to<IR::Type_Parser>()) {
+            applyType = parserType;
+            kindName = "parser";
+        } else if (auto controlType = type->to<IR::Type_Control>()) {
+            applyType = controlType;
+            kindName = "control";
+        }
+        if (applyType != nullptr) {
+            for (auto param : applyType->getApplyParameters()->parameters) {
+                if (param->defaultValue != nullptr) {
+                    typeError(
+                        "%1%: %2% type declarations cannot have parameters "
+                        "with default values",
+                        param, kindName);
+                    return false;
+                }
+            }
+        }
     }
     return true;
 }
@@ -60,7 +80,7 @@ const IR::ParameterList *TypeInferenceBase::canonicalizeParameters(
 
     bool changes = false;
     IR::IndexedVector<IR::Parameter> vec;
-    for (auto p : *params->getEnumerator()) {
+    for (auto p : params->getEnumerator()) {
         auto paramType = getTypeType(p->type);
         if (paramType == nullptr) return nullptr;
         BUG_CHECK(!paramType->is<IR::Type_Type>(), "%1%: Unexpected parameter type", paramType);
@@ -429,6 +449,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SerEnumMember *member) {
         return member;
     }
     const auto *exprType = getType(member->value);
+    if (exprType == nullptr) return member;
     auto *tvs = unifyCast(member, type, exprType,
                           "Enum member '%1%' has type '%2%' and not the expected type '%3%'",
                           {member, exprType, type});

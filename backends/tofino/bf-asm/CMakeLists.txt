@@ -53,7 +53,6 @@ endif()
 message(STATUS "P4C ${P4C_SOURCE_DIR}")
 # Now force cmake to rerun if any of the files that we depend on versions for
 # change: context and manifest for now
-# We generate a pair of dummy dependency files will be ignored
 set(SCHEMA_FILES
   ${BFN_P4C_SOURCE_DIR}/compiler_interfaces/schemas/context_schema.py
   ${BFN_P4C_SOURCE_DIR}/compiler_interfaces/schemas/manifest_schema.py
@@ -61,9 +60,7 @@ set(SCHEMA_FILES
   ${BFN_P4C_SOURCE_DIR}/compiler_interfaces/schemas/power_schema.py
   ${BFN_P4C_SOURCE_DIR}/compiler_interfaces/schemas/resources_schema.py
   )
-foreach (f ${SCHEMA_FILES})
-  configure_file(${f} ${CMAKE_BINARY_DIR}/${f}.dep)
-endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SCHEMA_FILES})
 
 get_schema_version(context_schema CONTEXT_SCHEMA_VERSION)
 MESSAGE(STATUS "Found context schema version ${CONTEXT_SCHEMA_VERSION}")
@@ -76,13 +73,13 @@ if (ASAN_ENABLED)
 endif()
 
 # json_diff
-set (JSONDIFF_SOURCES json_diff.cpp json.cpp fdstream.cpp)
+set (JSONDIFF_SOURCES json_diff.cpp json.cpp)
 
 # bfdumpbin
-set (BFDUMPBIN_SOURCES bfdumpbin.cpp fdstream.cpp json.cpp bson.cpp)
+set (BFDUMPBIN_SOURCES bfdumpbin.cpp json.cpp bson.cpp)
 
 # bfdis
-set (BFDIS_SOURCES bfdis.cpp disasm.cpp fdstream.cpp)
+set (BFDIS_SOURCES bfdis.cpp disasm.cpp)
 
 # reflow
 set (REFLOW_SOURCES reflow.cpp)
@@ -98,11 +95,13 @@ set (MKSIZES_SOURCES mksizes.cpp)
 
 # json_diff
 add_executable (json_diff ${JSONDIFF_SOURCES})
+target_link_libraries(json_diff PRIVATE p4ctoolkit)
 # Disable errors for warnings. FIXME: Get rid of this.
 target_compile_options(json_diff PUBLIC "-Wno-error")
 
 # bfdumpbin
 add_executable (bfdumpbin ${BFDUMPBIN_SOURCES})
+target_link_libraries(bfdumpbin PRIVATE p4ctoolkit)
 # Disable errors for warnings. FIXME: Get rid of this.
 target_compile_options(bfdumpbin PUBLIC "-Wno-error")
 

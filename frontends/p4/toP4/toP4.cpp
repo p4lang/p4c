@@ -141,7 +141,18 @@ bool ToP4::preorder(const IR::P4Program *program) {
     for (auto a : program->objects) {
         // Check where this declaration originates
         auto sourceFileOpt = ifSystemFile(a);
-        // Errors and match_kinds can come from multiple files
+        // Errors and match_kinds can come from multiple files.
+        // Do not print a system-defined declaration whose members are also all system-defined.
+        if (sourceFileOpt.has_value() &&
+            (a->is<IR::Type_Error>() || a->is<IR::Declaration_MatchKind>())) {
+            const bool hasUserDecls = a->checkedTo<IR::ISimpleNamespace>()
+                                          ->getDeclarations()
+                                          ->where([this](const IR::IDeclaration *e) {
+                                              return !ifSystemFile(e->getNode()).has_value();
+                                          })
+                                          ->any();
+            if (!hasUserDecls) continue;
+        }
         if (!a->is<IR::Type_Error>() && !a->is<IR::Declaration_MatchKind>() &&
             sourceFileOpt.has_value()) {
             /* FIXME -- when including a user header file (sourceFile !=
@@ -340,7 +351,7 @@ bool ToP4::preorder(const IR::Type_Enum *t) {
     builder.spc();
     builder.blockStart();
     bool first = true;
-    for (auto a : *t->getDeclarations()) {
+    for (auto a : t->getDeclarations()) {
         dump(2, a->getNode(), 1);
         if (!first) builder.append(",\n");
         first = false;
@@ -950,12 +961,12 @@ bool ToP4::preorder(const IR::Invalid *) {
 }
 
 bool ToP4::preorder(const IR::Dots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 
 bool ToP4::preorder(const IR::NamedDots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 
@@ -1411,7 +1422,7 @@ bool ToP4::preorder(const IR::P4Control *c) {
 bool ToP4::preorder(const IR::ParameterList *p) {
     builder.append("(");
     bool first = true;
-    for (auto param : *p->getEnumerator()) {
+    for (auto param : p->getEnumerator()) {
         if (!first) builder.append(", ");
         first = false;
         visit(param);

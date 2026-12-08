@@ -88,6 +88,20 @@ p4tools_add_xfail_reason(
 # These are failures in P4Testgen that need to be fixed.
 ####################################################################################################
 
+# P4Testgen does not support array expressions as state variables.
+p4tools_add_xfail_reason(
+  "testgen-p4c-bmv2-ptf"
+  "ArrayExpression is not a valid StateVariable"
+  stack-swap-alias-bmv2.p4
+)
+
+p4tools_add_xfail_reason(
+  "testgen-p4c-bmv2-ptf"
+  "with type .* is not a Constant"
+  issue5558-bmv2.p4  # Variable-offset slices are not supported by P4Testgen.
+  shifted-dynamic-slice-bmv2.p4  # Variable-offset slices are not supported by P4Testgen.
+)
+
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-ptf"
   "Computations are not supported in update_checksum"
@@ -117,8 +131,7 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-ptf"
-  "nested stack"
-  # testgen has issues with arrays
+  "BMV2 does not support arrays in a header"
   array1.p4
   array2.p4
 )
@@ -194,6 +207,13 @@ p4tools_add_xfail_reason(
   "Unknown or unimplemented extern method: fn_foo"
   # user defined extern
   issue3091.p4
+)
+
+p4tools_add_xfail_reason(
+  "testgen-p4c-bmv2-ptf"
+  # P4Testgen reaches this error only if it skips the generic extern argument.
+  "Unknown or unimplemented extern method: observe"
+  generic-extern-instance-argument.p4
 )
 
 p4tools_add_xfail_reason(

@@ -18,9 +18,9 @@ header u_short instanceof O2
 struct metadata {
 	bit<32> pna_main_input_metadata_input_port
 	bit<32> pna_main_output_metadata_output_port
-	bit<8> ingress_debug_hdr_base_t
-	bit<8> ingress_debug_hdr_u_short_isValid
-	bit<8> ingress_debug_hdr_u_byte_isValid
+	bit<8> ingress_debug_hdr_0_base_t
+	bit<8> ingress_debug_hdr_0_u_short_isValid
+	bit<8> ingress_debug_hdr_0_u_byte_isValid
 }
 metadata instanceof metadata
 
@@ -29,11 +29,11 @@ action NoAction args none {
 	return
 }
 
-table debug_hdr {
+table debug_hdr_0 {
 	key {
-		m.ingress_debug_hdr_base_t exact
-		m.ingress_debug_hdr_u_short_isValid exact
-		m.ingress_debug_hdr_u_byte_isValid exact
+		m.ingress_debug_hdr_0_base_t exact
+		m.ingress_debug_hdr_0_u_short_isValid exact
+		m.ingress_debug_hdr_0_u_byte_isValid exact
 	}
 	actions {
 		NoAction
@@ -50,16 +50,18 @@ apply {
 	jmpeq PARSERIMPL_PARSEO2 h.base.t 0x1
 	jmp PARSERIMPL_ACCEPT
 	PARSERIMPL_PARSEO2 :	extract h.u_short
+	invalidate h.u_byte
 	jmp PARSERIMPL_ACCEPT
 	PARSERIMPL_PARSEO1 :	extract h.u_byte
-	PARSERIMPL_ACCEPT :	mov m.ingress_debug_hdr_base_t h.base.t
-	mov m.ingress_debug_hdr_u_short_isValid 1
+	invalidate h.u_short
+	PARSERIMPL_ACCEPT :	mov m.ingress_debug_hdr_0_base_t h.base.t
+	mov m.ingress_debug_hdr_0_u_short_isValid 1
 	jmpv LABEL_END h.u_short
-	mov m.ingress_debug_hdr_u_short_isValid 0
-	LABEL_END :	mov m.ingress_debug_hdr_u_byte_isValid 1
+	mov m.ingress_debug_hdr_0_u_short_isValid 0
+	LABEL_END :	mov m.ingress_debug_hdr_0_u_byte_isValid 1
 	jmpv LABEL_END_0 h.u_byte
-	mov m.ingress_debug_hdr_u_byte_isValid 0
-	LABEL_END_0 :	table debug_hdr
+	mov m.ingress_debug_hdr_0_u_byte_isValid 0
+	LABEL_END_0 :	table debug_hdr_0
 	jmpnv LABEL_FALSE h.u_short
 	validate h.u_short
 	mov h.u_short.data 0xFFFF

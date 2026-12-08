@@ -10,6 +10,8 @@ on:
     - cron: "0 0 * * *"
   pull_request:
     branches: [main]
+    # "labeled" so adding run-sanitizer to an open PR starts a run.
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -25,11 +27,13 @@ jobs:
     if: ${{ github.event_name == 'schedule' || contains(github.event.pull_request.labels.*.name, 'run-sanitizer') }}
     runs-on: ubuntu-24.04
     env:
-      CTEST_PARALLEL_LEVEL: 2
+      CTEST_PARALLEL_LEVEL: 4
       IMAGE_TYPE: test
       COMPILE_WITH_CLANG: ON
       BUILD_AUTO_VAR_INIT_PATTERN: ON
       ENABLE_SANITIZERS: ON
+      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
+      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
       UBSAN_OPTIONS: print_stacktrace=1
       ASAN_OPTIONS: print_stacktrace=1:detect_leaks=0
     steps:
@@ -40,7 +44,7 @@ jobs:
       - name: Setup and baseline build
         uses: ./.github/actions/setup-p4c-build
         with:
-          ccache-key: "test-clang"
+          ccache-key: "ubuntu-24.04-clang-unity-sanitizer"
 
       - name: Run tests (Ubuntu 24.04)
         # Need to use sudo for the eBPF kernel tests.

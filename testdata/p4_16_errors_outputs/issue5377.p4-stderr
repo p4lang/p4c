@@ -1,0 +1,12 @@
+issue5377.p4(7): [--Wwarn=unused] warning: 'T' is unused
+extern register<T> {}
+                ^
+issue5377.p4(11): [--Werror=type-error] error: Field 'tbl' of 'struct Headers' cannot have type 'register<...>'
+  Mac_table tbl;
+            ^^^
+issue5377.p4(8)
+typedef register<_> Mac_table;
+        ^^^^^^^^^^^
+issue5377.p4(10): [--Werror=type-error] error: Error while analyzing struct Headers
+struct Headers {
+       ^^^^^^^
