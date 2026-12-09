@@ -19,12 +19,16 @@ struct metadata_t {
 struct empty_t {
 }
 
+struct tuple_0 {
+    bit<16> f0;
+}
+
 parser IngressParserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, in psa_ingress_parser_input_metadata_t istd, in empty_t resubmit_meta, in empty_t recirculate_meta) {
     @name("IngressParserImpl.ck") InternetChecksum() ck_0;
     state start {
         packet.extract<test_t>(hdr.test);
         ck_0.clear();
-        ck_0.add<bit<16>>(hdr.test.data);
+        ck_0.add<tuple_0>((tuple_0){f0 = hdr.test.data});
         verify(ck_0.get() == hdr.test.checksum, error.BadChecksum);
         transition accept;
     }

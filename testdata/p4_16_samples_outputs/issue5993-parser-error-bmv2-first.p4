@@ -24,7 +24,7 @@ parser IngressParserImpl(packet_in packet, out headers_t hdr, inout metadata_t m
     state start {
         packet.extract<test_t>(hdr.test);
         ck.clear();
-        ck.add<bit<16>>(hdr.test.data);
+        ck.add<tuple<bit<16>>>({ hdr.test.data });
         verify(ck.get() == hdr.test.checksum, error.BadChecksum);
         transition accept;
     }
