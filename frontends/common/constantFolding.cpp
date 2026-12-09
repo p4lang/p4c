@@ -684,6 +684,8 @@ const IR::Node *DoConstantFolding::postorder(IR::Slice *e) {
         return e;
     }
     if (overflowWidth(e, m) || overflowWidth(e, l)) return e;
+    // Leave a slice past the width of the value to the type checker, which reports it.
+    if (auto tb = cbase->type->to<IR::Type_Bits>(); tb && m >= tb->width_bits()) return e;
     big_int value = cbase->value >> l;
     big_int mask = 1;
     mask = (mask << (m - l + 1)) - 1;
@@ -733,6 +735,10 @@ const IR::Node *DoConstantFolding::postorder(IR::PlusSlice *e) {
         return e;
     }
     if (overflowWidth(e, l) || overflowWidth(e, l + w)) return e;
+    // Leave a slice past the width of the value to the type checker, which reports it.
+    if (auto tb = cbase->type->to<IR::Type_Bits>();
+        tb && (l >= tb->width_bits() || l + w > tb->width_bits()))
+        return e;
     big_int value = cbase->value >> l;
     big_int mask = 1;
     mask = (mask << w) - 1;
