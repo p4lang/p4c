@@ -10,6 +10,7 @@
 
 #include <cstdio>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -53,6 +54,8 @@ class AbstractParserDriver {
 
     /// Notify that the lexer read a filename from a #line directive.
     void onReadFileName(const char *text);
+    void onReadUnterminatedFileName();
+    void onReadLineDirectiveEnd();
 
     /// Notify that the lexer read an identifier, @id.
     void onReadIdentifier(cstring id);
@@ -75,10 +78,8 @@ class AbstractParserDriver {
     int saveState = -1;
 
  private:
-    /// The line number from the most recent #line directive.
-    int lineDirectiveLine = 0;
-
-    /// The file name from the most recent #line directive.
+    /// The pending mapping for the directive currently being read.
+    std::optional<unsigned> lineDirectiveLine;
     cstring lineDirectiveFile;
 
     /// The last identifier we encountered. This is used for error reporting.
