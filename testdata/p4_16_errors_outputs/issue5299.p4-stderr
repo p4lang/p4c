@@ -1,0 +1,9 @@
+issue5299.p4(10): [--Werror=type-error] error: '{}.isValid(DefaultExpression)'
+    return ((h) { }).isValid(_);
+           ^^^^^^^^^^^^^^^^^^^^
+  ---- Actual error:
+  isValid: 1 arguments supplied while 0 are expected
+  ---- Originating from:
+issue5299.p4(10): Function type 'isValid' does not match invocation type '<Method call>'
+      return ((h) { }).isValid(_);
+             ^^^^^^^^^^^^^^^^^^^^
