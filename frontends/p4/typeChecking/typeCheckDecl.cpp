@@ -227,6 +227,12 @@ bool TypeInferenceBase::checkAbstractMethods(const IR::Declaration_Instance *ins
                 unify(inst, methtype, ftype, "Method '%1%' does not have the expected type '%2%'",
                       {func, methtype});
             if (tvs == nullptr) return false;
+            for (auto tv : methtype->checkedTo<IR::Type_MethodBase>()->typeParameters->parameters) {
+                if (tvs->containsKey(tv)) {
+                    typeError("%1%: cannot implement generic abstract method %2%", func, meth);
+                    return false;
+                }
+            }
             BUG_CHECK(errorCount() > 0 || tvs->isIdentity(), "%1%: expected no type variables",
                       tvs);
         }
