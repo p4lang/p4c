@@ -1,5 +1,6 @@
 var NAVTREEINDEX31 =
 {
+"class_tofino_1_1_setup_attached_tables.html":[13,0,20,5],
 "class_tofino_arch_spec.html":[13,0,672],
 "class_tofino_device.html":[13,0,673],
 "class_tofino_i_mem_spec.html":[13,0,674],
@@ -248,6 +249,5 @@ var NAVTREEINDEX31 =
 "functions_vars_i.html":[13,3,2,9],
 "functions_vars_j.html":[13,3,2,10],
 "functions_vars_k.html":[13,3,2,11],
-"functions_vars_l.html":[13,3,2,12],
-"functions_vars_m.html":[13,3,2,13]
+"functions_vars_l.html":[13,3,2,12]
 };

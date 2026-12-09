@@ -18,7 +18,7 @@ var searchData=
   ['makesingleexpr_15',['makeSingleExpr',['../namespace_p4_1_1_p4_tools_1_1_p4_testgen_1_1_bmv2.html#a41caff43d5397712546e827a0272adcb',1,'P4::P4Tools::P4Testgen::Bmv2']]],
   ['maketransaction_16',['makeTransaction',['../class_p_h_v_1_1_allocation.html#af0e7021614988fd7456cd5c9c9833970',1,'PHV::Allocation']]],
   ['map_17',['map',['../class_p4_1_1_util_1_1_enumerator.html#a7a8931978c18a70bd46f08256e3457a8',1,'P4::Util::Enumerator']]],
-  ['mapline_18',['mapLine',['../class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce',1,'P4::Util::InputSources']]],
+  ['mapline_18',['mapLine',['../class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce',1,'P4::Util::InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo)'],['../class_p4_1_1_util_1_1_input_sources.html#ae623854fc6201862840810b9556469b3',1,'P4::Util::InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo, unsigned directiveLine)']]],
   ['mark_5fadjacencies_19',['mark_adjacencies',['../class_clot_candidate.html#ae48f365276c4a8e5fcb1b3640913cb88',1,'ClotCandidate']]],
   ['markdefined_20',['markDefined',['../struct_p4_1_1_type_specialization_map.html#a9db378cdb96444b380007b3280bccc08',1,'P4::TypeSpecializationMap']]],
   ['markvisited_21',['markVisited',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_execution_state.html#a49308b3747b81f0daf590f40c8324174',1,'P4::P4Tools::P4Testgen::ExecutionState']]],
