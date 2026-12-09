@@ -1,5 +1,4 @@
 #include <core.p4>
-
 #define V1MODEL_VERSION 20180101
 #include <v1model.p4>
 
@@ -17,24 +16,26 @@ struct metadata_t {
 }
 
 const bit<8> i = 8w5;
-bit<8> foofunc(in bit<8> i, out bit<8> out1, out bit<8> out2) {
+bit<8> foofunc(in bit<8> i, out bit<8> out1, out bit<8> out2, out bit<8> out3, out bit<8> out4) {
     bit<8> tmp = i;
     bit<8> i = i + 8w1;
+    out1 = tmp;
+    out2 = i;
     {
-        out1 = tmp;
         bit<8> i = i + 8w2;
-        out2 = i;
+        out3 = i;
     }
+    out4 = i;
     return i;
 }
 parser fooparser(inout bit<8> i, out bit<8> out1, out bit<8> out2, out bit<8> out3, out bit<8> out4) {
     bit<8> tmp = i;
-    bit<8> i = i + 8w1;
+    bit<8> i = i + 8w4;
     state start {
         out1 = tmp;
         out2 = i;
         {
-            bit<8> i = i + 8w2;
+            bit<8> i = i + 8w8;
             out3 = i;
         }
         out4 = i;
@@ -60,12 +61,12 @@ parser parserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, in
 
 control fooctrl(inout bit<8> i, out bit<8> out1, out bit<8> out2, out bit<8> out3, out bit<8> out4) {
     bit<8> tmp = i;
-    bit<8> i = i + 8w1;
+    bit<8> i = i + 8w16;
     apply {
         out1 = tmp;
         out2 = i;
         {
-            bit<8> i = i + 8w2;
+            bit<8> i = i + 8w32;
             out3 = i;
         }
         out4 = i;
@@ -73,18 +74,20 @@ control fooctrl(inout bit<8> i, out bit<8> out1, out bit<8> out2, out bit<8> out
 }
 
 control ingressImpl(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t stdmeta) {
+    bit<8> tmp1 = 8w5;
     bit<8> i;
     bit<8> out1;
     bit<8> out2;
     bit<8> out3;
     bit<8> out4;
+    bit<8> out5;
     @name("fooctrl") fooctrl() fooctrl_inst;
     apply {
         i = hdr.eth.srcAddr[7:0];
         fooctrl_inst.apply(i, out1, out2, out3, out4);
         log_msg<tuple<bit<8>, bit<8>, bit<8>, bit<8>, bit<8>>>("i={} out1={} out2={} out3={} out4={}", { i, out1, out2, out3, out4 });
-        out3 = foofunc(i, out1, out2);
-        log_msg<tuple<bit<8>, bit<8>, bit<8>, bit<8>>>("i={} out1={} out2={} out3={}", { i, out1, out2, out3 });
+        out5 = foofunc(i, out1, out2, out3, out4);
+        log_msg<tuple<bit<8>, bit<8>, bit<8>, bit<8>, bit<8>, bit<8>, bit<8>>>("i={} out1={} out2={} out3={} out4={} out5={} tmp1={}", { i, out1, out2, out3, out4, out5, tmp1 });
     }
 }
 
