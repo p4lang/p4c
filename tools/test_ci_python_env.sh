@@ -41,6 +41,7 @@ if [[ "$1" == "venv" ]]; then
   mkdir -p "$3/bin"
   echo "home = /usr/bin" > "$3/pyvenv.cfg"
   ln -s "${SYSTEM_PYTHON}" "$3/bin/python"
+  ln -s python "$3/bin/python3"
 fi
 EOF
 cat > "${WORK}/tools/install-uv.sh" <<EOF
@@ -52,12 +53,24 @@ cp "${STUBBIN}/uv" "\${HOME}/.local/bin/uv"
 EOF
 chmod +x "${STUBBIN}/uv" "${WORK}/tools/install-uv.sh"
 
-# A minimal virtual environment, as recognized by CPython.
+# A minimal virtual environment, as recognized by CPython. Like a real one, its
+# interpreters are symlinks to the system interpreter.
 make_venv() {
   mkdir -p "$1/bin"
   echo "home = /usr/bin" > "$1/pyvenv.cfg"
   ln -s "${SYSTEM_PYTHON}" "$1/bin/python"
+  ln -s python "$1/bin/python3"
 }
+
+# A PATH entry like /usr/bin: the system python3 and the other commands, but
+# no venv.
+SYSTEM_BIN="${BASE_PATH}"
+# The same commands without python3.
+NO_PYTHON_PATH="${WORK}/sandbox-bin-no-python"
+mkdir -p "${NO_PYTHON_PATH}"
+for cmd in bash cat chmod cp dirname grep ln mkdir rm touch tr; do
+  ln -s "$(command -v "${cmd}")" "${NO_PYTHON_PATH}/${cmd}"
+done
 sudo() { "$@"; }
 # shellcheck disable=SC2032  # Called through the sudo function above.
 apt-get() { echo "apt-get $*" >> "${UV_LOG}"; }
@@ -163,6 +176,54 @@ docker_spaces() {
 uses_spaced_venv() { check test "${UV_PROJECT_ENVIRONMENT:-}" == "${DIR}/my venv/"; }
 run_case "Docker: a venv path with spaces and a trailing slash is accepted" ok \
   docker_spaces uses_spaced_venv
+
+# python3 on PATH must run in VIRTUAL_ENV, whatever the PATH order.
+python3_rejected() {
+  rejected
+  check grep -q "python3" "${DIR}/stderr"
+}
+
+docker_system_first() { docker_valid; export PATH="${SYSTEM_BIN}:${PATH}"; }
+run_case "Docker: system python3 before the venv on PATH is rejected" fail \
+  docker_system_first python3_rejected
+
+docker_other_venv_first() {
+  docker_valid; make_venv "${DIR}/other"; export PATH="${DIR}/other/bin:${PATH}"
+}
+run_case "Docker: another venv's python3 before the venv on PATH is rejected" fail \
+  docker_other_venv_first python3_rejected
+
+docker_no_python3() {
+  docker_unset; make_venv "${DIR}/venv"; rm "${DIR}/venv/bin/python3"
+  export VIRTUAL_ENV="${DIR}/venv" PATH="${DIR}/venv/bin:${STUBBIN}:${NO_PYTHON_PATH}"
+}
+run_case "Docker: no python3 on PATH is rejected" fail docker_no_python3 python3_rejected
+
+docker_broken_python3() {
+  docker_valid; rm "${DIR}/venv/bin/python3"
+  printf '#!/bin/sh\nexit 1\n' > "${DIR}/venv/bin/python3"
+  chmod +x "${DIR}/venv/bin/python3"
+}
+run_case "Docker: a python3 that does not run is rejected" fail \
+  docker_broken_python3 python3_rejected
+
+docker_spaces_system_first() { docker_spaces; export PATH="${SYSTEM_BIN}:${PATH}"; }
+run_case "Docker: a venv path with spaces after system python3 on PATH is rejected" fail \
+  docker_spaces_system_first python3_rejected
+
+# A venv reached through a symlinked directory is the same venv.
+docker_symlinked_venv() {
+  docker_unset; make_venv "${DIR}/real-venv"; ln -s real-venv "${DIR}/venv"
+  export VIRTUAL_ENV="${DIR}/venv" PATH="${DIR}/venv/bin:${PATH}"
+}
+run_case "Docker: VIRTUAL_ENV through a symlinked directory is accepted" ok \
+  docker_symlinked_venv uses_venv
+
+docker_symlinked_path() {
+  docker_symlinked_venv; export PATH="${DIR}/real-venv/bin:${PATH#*:}"
+}
+run_case "Docker: venv on PATH by its real path, VIRTUAL_ENV by a symlink is accepted" ok \
+  docker_symlinked_path uses_venv
 
 docker_no_uv_valid() { docker_valid; export PATH="${PATH/${STUBBIN}:/}"; }
 reuses_venv() {

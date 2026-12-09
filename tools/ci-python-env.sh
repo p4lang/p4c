@@ -10,10 +10,13 @@
 _P4C_PYTHON_ENV_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 # Fail with an actionable message unless VIRTUAL_ENV names a usable virtual
-# environment whose bin directory is on PATH.
+# environment and `python3` on PATH runs in it. The second check compares
+# sys.prefix, with symlinks resolved, instead of the interpreter's path:
+# PATH order decides which python3 runs, and a venv's bin/python3 is usually a
+# symlink to the base interpreter.
 p4c_check_virtual_env() {
   local venv="${VIRTUAL_ENV%/}"
-  local problem=""
+  local problem="" python3_path="" prefix=""
   if [[ -z "${venv}" ]]; then
     problem="VIRTUAL_ENV is not set."
   elif [[ "${venv}" != /* ]]; then
@@ -23,8 +26,13 @@ p4c_check_virtual_env() {
   elif [[ ! -x "${venv}/bin/python" ]] ||
        ! "${venv}/bin/python" -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)'; then
     problem="VIRTUAL_ENV='${venv}' does not contain a working Python interpreter."
-  elif [[ ":${PATH}:" != *":${venv}/bin:"* ]]; then
-    problem="'${venv}/bin' is not on PATH, so the image's python3 would not use it."
+  elif ! python3_path=$(command -v python3); then
+    problem="python3 is not on PATH; put '${venv}/bin' first on PATH."
+  elif ! prefix=$(python3 -c 'import os, sys; print(os.path.realpath(sys.prefix))'); then
+    problem="python3 on PATH ('${python3_path}') does not run."
+  elif [[ "${prefix}" != "$(cd -- "${venv}" && pwd -P)" ]]; then
+    problem="python3 on PATH ('${python3_path}') runs in '${prefix}', not in
+VIRTUAL_ENV='${venv}'; put '${venv}/bin' first on PATH."
   fi
   if [[ -n "${problem}" ]]; then
     cat >&2 <<EOF
