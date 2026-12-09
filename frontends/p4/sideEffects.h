@@ -30,14 +30,20 @@ class HasTableApply : public Inspector, public ResolutionContext {
         setName("HasTableApply");
     }
 
+    /// The table applied by @p expression, or nullptr if it is not a table.apply() call.
+    static const IR::P4Table *appliedTable(const IR::MethodCallExpression *expression,
+                                           const DeclarationLookup *lookup, TypeMap *typeMap) {
+        auto mi = MethodInstance::resolve(expression, lookup, typeMap);
+        if (!mi->isApply()) return nullptr;
+        return mi->to<P4::ApplyMethod>()->object->to<IR::P4Table>();
+    }
+
     void postorder(const IR::MethodCallExpression *expression) override {
-        auto mi = MethodInstance::resolve(expression, this, typeMap);
-        if (!mi->isApply()) return;
-        auto am = mi->to<P4::ApplyMethod>();
-        if (!am->object->is<IR::P4Table>()) return;
+        auto applied = appliedTable(expression, this, typeMap);
+        if (applied == nullptr) return;
         BUG_CHECK(table == nullptr, "%1% and %2%: multiple table applications in one expression",
-                  table, am->object);
-        table = am->object->to<IR::P4Table>();
+                  table, applied);
+        table = applied;
         call = expression;
         LOG3("Invoked table is " << dbp(table));
     }
@@ -298,7 +304,7 @@ class KeySideEffect : public Transform, public ResolutionContext {
 /// table Y { ... }
 /// table X { key = { ... Y.apply.hit() ... } }
 /// This inserts Y into the map invokedInKey;
-class TablesInKeys : public Inspector {
+class TablesInKeys : public Inspector, public ResolutionContext {
     TypeMap *typeMap;
     std::set<const IR::P4Table *> *invokedInKey;
 
@@ -314,12 +320,10 @@ class TablesInKeys : public Inspector {
     }
     void postorder(const IR::MethodCallExpression *mce) override {
         if (!isInContext<IR::Key>()) return;
-        HasTableApply hta(typeMap);
-        hta.setCalledBy(this);
-        (void)mce->apply(hta, getContext());
-        if (hta.table != nullptr) {
-            LOG2("Table " << hta.table << " invoked in key of another table");
-            invokedInKey->emplace(hta.table);
+        // Nested calls are visited separately.
+        if (auto table = HasTableApply::appliedTable(mce, this, typeMap)) {
+            LOG2("Table " << table << " invoked in key of another table");
+            invokedInKey->emplace(table);
         }
     }
 };
@@ -329,20 +333,16 @@ class TablesInKeys : public Inspector {
 /// table s { ... }
 /// table t {
 ///    actions { a(s.apply().hit ? ... ); }
-class TablesInActions : public Inspector {
+class TablesInActions : public Inspector, public ResolutionContext {
     TypeMap *typeMap;
 
  public:
     explicit TablesInActions(TypeMap *typeMap) : typeMap(typeMap) {}
     void postorder(const IR::MethodCallExpression *expression) override {
-        if (isInContext<IR::ActionList>()) {
-            HasTableApply hta(typeMap);
-            hta.setCalledBy(this);
-            (void)expression->apply(hta, getContext());
-            if (hta.table != nullptr) {
-                ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: table invocation in action argument",
-                            expression);
-            }
+        if (isInContext<IR::ActionList>() &&
+            HasTableApply::appliedTable(expression, this, typeMap) != nullptr) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: table invocation in action argument",
+                        expression);
         }
     }
 };
