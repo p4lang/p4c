@@ -1,0 +1,12 @@
+issue5300-1.p4(14): [--Werror=invalid] error: 6 & 3: Operation cannot be applied to values with unknown width;
+please specify width explicitly
+        sink(6 & 3);
+             ^^^^^
+issue5300-1.p4(15): [--Werror=invalid] error: 6 | 3: Operation cannot be applied to values with unknown width;
+please specify width explicitly
+        sink(6 | 3);
+             ^^^^^
+issue5300-1.p4(16): [--Werror=invalid] error: 6 ^ 3: Operation cannot be applied to values with unknown width;
+please specify width explicitly
+        sink(6 ^ 3);
+             ^^^^^

@@ -145,7 +145,7 @@ control ingress(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         h.div.b = (3 - 8w2 / 2);
         h.div.c = (8w2 / 2 - 3 );
         // nested int operations
-        bit<48> tmp2 = (1 | 2) |+| 48w0;
+        bit<48> tmp2 = (1 + 2) |+| 48w0;
         const int int_def = 1;
 
         // bool evaluation

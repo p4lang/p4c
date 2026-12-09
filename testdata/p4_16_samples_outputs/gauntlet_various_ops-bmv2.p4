@@ -139,7 +139,7 @@ control ingress(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         h.div.a = (bit<8>)(4 / 1w1);
         h.div.b = 3 - 8w2 / 2;
         h.div.c = 8w2 / 2 - 3;
-        bit<48> tmp2 = (1 | 2) |+| 48w0;
+        bit<48> tmp2 = 1 + 2 |+| 48w0;
         const int int_def = 1;
         h.b.a = 1 == 1;
     }
