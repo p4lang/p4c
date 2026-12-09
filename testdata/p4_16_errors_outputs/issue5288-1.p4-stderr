@@ -1,0 +1,12 @@
+issue5288-1.p4(18): [--Wwarn=unused] warning: control 'test' is unused
+control test(inout hdrs hdr)() {
+        ^^^^
+issue5288-1.p4(20): [--Werror=type-error] error: Invalid: Cannot infer the type of {#}
+        hdr.crc = crc_poly({#}).hash(hdr.h1);
+                           ^^^
+issue5288-1.p4(20): [--Werror=type-error] error: Field h1 is not a member of structure struct hdrs
+        hdr.crc = crc_poly({#}).hash(hdr.h1);
+                                         ^^
+issue5288-1.p4(14)
+struct hdrs {
+       ^^^^

@@ -1,0 +1,9 @@
+issue5288.p4(12): [--Wwarn=unused] warning: control 'c' is unused
+control c()() {
+        ^
+issue5288.p4(15): [--Wwarn=unused] warning: 'v' is unused
+        bit<16> v = r2.read();
+                ^
+issue5288.p4(13): [--Werror=type-error] error: Invalid: Cannot infer the type of {#}
+    Random({#}) r2;
+           ^^^
