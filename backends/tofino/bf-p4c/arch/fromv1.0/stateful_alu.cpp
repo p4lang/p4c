@@ -31,14 +31,10 @@ P4V1::StatefulAluConverter::StatefulAluConverter() { addConverter("stateful_alu"
 
 const IR::Type_Extern *P4V1::StatefulAluConverter::convertExternType(
     P4V1::ProgramStructure *structure, const IR::Type_Extern *, cstring) {
-    if (!has_stateful_alu) {
-        has_stateful_alu = true;
-        if (use_v1model()) {
-            auto &options = BackendOptions();
-            std::stringstream versionArg;
-            versionArg << "-DV1MODEL_VERSION=" << options.v1ModelVersion;
-            structure->include("tofino/stateful_alu.p4"_cs, versionArg.str());
-        }
+    if (use_v1model()) {
+        std::stringstream versionArg;
+        versionArg << "-DV1MODEL_VERSION=" << BackendOptions().v1ModelVersion;
+        structure->include("tofino/stateful_alu.p4"_cs, versionArg.str());
     }
     return nullptr;
 }
