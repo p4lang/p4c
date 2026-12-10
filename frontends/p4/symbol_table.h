@@ -19,6 +19,7 @@
 #include "ir/ir.h"
 #include "lib/cstring.h"
 #include "lib/source_file.h"
+#include "frontends/parsers/p4/p4parser.hpp"
 
 namespace P4::Util {
 class NamedSymbol;
@@ -61,8 +62,8 @@ class ProgramStructure final {
     void declareObject(IR::ID id, cstring type);
     void markAsTemplate(IR::ID id);  // the symbol expects template args
 
-    // the last namespace has been exited
-    void pop();
+    // the last namespace has been exited.  Lookahead symbol may need reclassification
+    void pop(P4ParserDriver &driver, P4Parser::symbol_type &lookahead);
     // Declares these types in the current scope
     void declareTypes(const IR::IndexedVector<IR::Type_Var> &typeVars);
     void declareParameters(const IR::IndexedVector<IR::Parameter> &params);

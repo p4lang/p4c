@@ -7,6 +7,7 @@
 
 #include <sstream>
 
+#include "frontends/parsers/parserDriver.h"
 #include "lib/cstring.h"
 #include "lib/error.h"
 #include "lib/exceptions.h"
@@ -165,7 +166,7 @@ void ProgramStructure::pushContainerType(IR::ID id, bool allowDuplicates) {
     push(ct);
 }
 
-void ProgramStructure::pop() {
+void ProgramStructure::pop(P4::P4ParserDriver &driver, P4Parser::symbol_type &lookahead) {
     Namespace *parent = currentNamespace->getParent();
     BUG_CHECK(parent != nullptr, "Popping root namespace");
     if (debug)
@@ -173,6 +174,34 @@ void ProgramStructure::pop() {
                 currentNamespace->toString().c_str());
     LOG4("ProgramStructure: popping " << currentNamespace->toString());
     currentNamespace = parent;
+
+    // if the lookahead symbol was looked up in the scope just ended, it may have been
+    // classified based on a definition in that scope, which might be shadowing a definition
+    // in an enclosing scope that should be used for further parsing.  So re-lookup and
+    // reclassify if it has changed
+    if (lookahead.kind() == P4Parser::symbol_kind::S_IDENTIFIER) {
+        auto name = lookahead.value.as<cstring>();
+        auto kind = lookupIdentifier(name);
+        if (kind == SymbolKind::Type || kind == SymbolKind::TemplateType) {
+            auto token = P4Parser::make_TYPE_IDENTIFIER(name, lookahead.location);
+            lookahead.clear();
+            lookahead.move(token);
+            driver.template_args = kind == SymbolKind::TemplateType;
+        } else {
+            driver.template_args = kind == SymbolKind::TemplateIdentifier;
+        }
+    } else if (lookahead.kind() == P4Parser::symbol_kind::S_TYPE_IDENTIFIER) {
+        auto name = lookahead.value.as<cstring>();
+        auto kind = lookupIdentifier(name);
+        if (kind == SymbolKind::Identifier || kind == SymbolKind::TemplateIdentifier) {
+            auto token = P4Parser::make_IDENTIFIER(name, lookahead.location);
+            lookahead.clear();
+            lookahead.move(token);
+            driver.template_args = kind == SymbolKind::TemplateIdentifier;
+        } else {
+            driver.template_args = kind == SymbolKind::TemplateType;
+        }
+    }
 }
 
 void ProgramStructure::declareType(IR::ID id) {

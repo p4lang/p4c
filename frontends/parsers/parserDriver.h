@@ -178,6 +178,7 @@ class P4ParserDriver final : public AbstractParserDriver {
  protected:
     friend class P4::P4Lexer;
     friend class P4::P4Parser;
+    friend class P4::Util::ProgramStructure;
 
     /// Notify that the parser parsed a P4 `error` declaration.
     //  @return true if this is the first error declaration, false if it has

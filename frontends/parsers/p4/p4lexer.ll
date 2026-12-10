@@ -210,15 +210,14 @@ using Parser = P4::P4Parser;
                   cstring name = cstring(yytext);
                   Util::ProgramStructure::SymbolKind kind =
                       driver.structure->lookupIdentifier(name);
+                  driver.onReadIdentifier(name);
                   switch (kind)
                   {
                   /* FIXME: if the type is a reserved keyword this doesn't work */
                   case Util::ProgramStructure::SymbolKind::TemplateIdentifier:
                       driver.template_args = true;
-                      driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
                   case Util::ProgramStructure::SymbolKind::Identifier:
-                      driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
                   case Util::ProgramStructure::SymbolKind::TemplateType:
                       driver.template_args = true;
