@@ -2053,7 +2053,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
                 setCompileTimeConstant(result);
                 return result;
             }
-            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>()) {
+            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>() &&
+                expression->typeArguments->empty() && expression->arguments->empty()) {
                 const IR::BoolLiteral *lit = nullptr;
                 if (mem->expr->is<IR::InvalidHeader>())
                     lit = new IR::BoolLiteral(expression->srcInfo, false);
