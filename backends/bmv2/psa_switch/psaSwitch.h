@@ -107,6 +107,7 @@ class ConvertPsaToJson : public Inspector {
         auto conv = new PsaSwitchExpressionConverter(refMap, typeMap, structure, scalarsName);
         auto ctxt = new ConversionContext(refMap, typeMap, toplevel, structure, conv, json);
         codeGenerator->create(ctxt, structure);
+        json->add_meta_info(conv->usesLastHeader);
     }
 };
 

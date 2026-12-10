@@ -24,6 +24,7 @@ parser MyParser(packet_in packet, out headers hdr, inout metadata meta, inout st
     }
     state extract_item {
         packet.extract(hdr.stack.next);
+        verify(hdr.stack.last.isValid(), error.NoMatch);
         transition copy_last;
     }
     state copy_last {

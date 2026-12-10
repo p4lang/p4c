@@ -31,7 +31,6 @@ class LowerExpressions : public Transform {
     }
 
     const IR::Node *postorder(IR::Expression *expression) override;
-    const IR::Node *postorder(IR::AssignmentStatement *statement) override;
     const IR::Node *postorder(IR::Shl *expression) override { return shift(expression); }
     const IR::Node *postorder(IR::Shr *expression) override { return shift(expression); }
     const IR::Node *postorder(IR::Cast *expression) override;

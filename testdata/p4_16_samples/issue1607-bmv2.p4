@@ -43,6 +43,7 @@ parser MyParser(packet_in packet,
 
     state extract_item {
         packet.extract(hdr.stack.next);
+        verify(hdr.stack.last.isValid(), error.NoMatch);
         transition copy_last;
     }
 

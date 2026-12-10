@@ -26,6 +26,7 @@ parser MyParser(packet_in packet, out headers hdr, inout metadata meta, inout st
     }
     state extract_item {
         packet.extract<elem>(hdr.stack.next);
+        verify(hdr.stack.last.isValid(), error.NoMatch);
         transition copy_last;
     }
     state copy_last {
@@ -40,29 +41,29 @@ control MyVerifyChecksum(inout headers hdr, inout metadata meta) {
 }
 
 control MyIngress(inout headers hdr, inout metadata meta, inout standard_metadata_t standard_metadata) {
-    @hidden action issue1607bmv2l74() {
+    @hidden action issue1607bmv2l75() {
         standard_metadata.egress_spec = 9w2;
     }
-    @hidden action issue1607bmv2l76() {
+    @hidden action issue1607bmv2l77() {
         standard_metadata.egress_spec = (bit<9>)meta.temp.bos;
     }
-    @hidden table tbl_issue1607bmv2l74 {
+    @hidden table tbl_issue1607bmv2l75 {
         actions = {
-            issue1607bmv2l74();
+            issue1607bmv2l75();
         }
-        const default_action = issue1607bmv2l74();
+        const default_action = issue1607bmv2l75();
     }
-    @hidden table tbl_issue1607bmv2l76 {
+    @hidden table tbl_issue1607bmv2l77 {
         actions = {
-            issue1607bmv2l76();
+            issue1607bmv2l77();
         }
-        const default_action = issue1607bmv2l76();
+        const default_action = issue1607bmv2l77();
     }
     apply {
         if (standard_metadata.parser_error == error.StackOutOfBounds) {
-            tbl_issue1607bmv2l74.apply();
+            tbl_issue1607bmv2l75.apply();
         } else {
-            tbl_issue1607bmv2l76.apply();
+            tbl_issue1607bmv2l77.apply();
         }
     }
 }
