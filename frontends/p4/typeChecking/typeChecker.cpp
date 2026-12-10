@@ -622,7 +622,14 @@ const IR::Expression *TypeInferenceBase::convertUntypedInvalid(const IR::Express
 const IR::Expression *TypeInferenceBase::assignment(const IR::Node *errorPosition,
                                                     const IR::Type *destType,
                                                     const IR::Expression *sourceExpression) {
-    if (destType->is<IR::Type_Unknown>()) BUG("Unknown destination type");
+    if (destType->is<IR::Type_Unknown>()) {
+        // A type variable is unknown when only an untyped {#} was passed for it.
+        if (sourceExpression->is<IR::Invalid>())
+            typeError("%1%: Cannot infer the type of {#}", sourceExpression);
+        else
+            BUG_CHECK(::P4::errorCount() > 0, "Unknown destination type");
+        return sourceExpression;
+    }
     if (destType->is<IR::Type_Dontcare>()) return sourceExpression;
     // Convert untyped {#} literals to typed InvalidHeader/InvalidHeaderUnion
     sourceExpression = convertUntypedInvalid(sourceExpression, destType);
