@@ -1,0 +1,9 @@
+issue4596-1.p4(21): [--Wwarn=unused] warning: 'v' is unused
+    action a(in bit<8> v) {}
+                       ^
+issue4596-1.p4(24): [--Werror=unsupported] error: tb1.apply(): table invocation in action argument
+        actions = { a(f(tb1.apply().hit, tb2.apply().hit)); }
+                        ^^^^^^^^^^^
+issue4596-1.p4(24): [--Werror=unsupported] error: tb2.apply(): table invocation in action argument
+        actions = { a(f(tb1.apply().hit, tb2.apply().hit)); }
+                                         ^^^^^^^^^^^
