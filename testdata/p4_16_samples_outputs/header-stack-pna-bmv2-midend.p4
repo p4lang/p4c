@@ -21,16 +21,30 @@ struct metadata_t {
 }
 
 parser MainParserImpl(packet_in pkt, out headers_t hdr, inout metadata_t meta, in pna_main_parser_input_metadata_t istd) {
-    state start {
-        pkt.extract<ethernet_t>(hdr.ethernet);
-        transition select(hdr.ethernet.etherType) {
-            16w0x8100: parse_vlan;
+    state stateOutOfBound {
+        verify(false, error.StackOutOfBounds);
+        transition reject;
+    }
+    state parse_vlan {
+        pkt.extract<vlan_t>(hdr.vlan[32w0]);
+        transition select(hdr.vlan[32w0].etherType) {
+            16w0x8100: parse_vlan1;
             default: accept;
         }
     }
-    state parse_vlan {
-        pkt.extract<vlan_t>(hdr.vlan.next);
-        transition select(hdr.vlan.last.etherType) {
+    state parse_vlan1 {
+        pkt.extract<vlan_t>(hdr.vlan[32w1]);
+        transition select(hdr.vlan[32w1].etherType) {
+            16w0x8100: parse_vlan2;
+            default: accept;
+        }
+    }
+    state parse_vlan2 {
+        transition stateOutOfBound;
+    }
+    state start {
+        pkt.extract<ethernet_t>(hdr.ethernet);
+        transition select(hdr.ethernet.etherType) {
             16w0x8100: parse_vlan;
             default: accept;
         }

@@ -105,12 +105,533 @@ parser ParserImpl(packet_in packet, out headers hdr, inout metadata meta, inout 
     @name("ParserImpl.Tcp_option_parser.tcp_hdr_bytes_left") bit<7> Tcp_option_parser_tcp_hdr_bytes_left;
     @name("ParserImpl.Tcp_option_parser.tmp_0") bit<8> Tcp_option_parser_tmp_0;
     bit<16> tmp;
-    state start {
-        packet.extract<ethernet_t>(hdr.ethernet);
-        transition select(hdr.ethernet.etherType) {
-            16w0x800: parse_ipv4;
-            default: accept;
+    state stateOutOfBound {
+        verify(false, error.StackOutOfBounds);
+        transition reject;
+    }
+    state Tcp_option_parser_next_option {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part2;
         }
+    }
+    state Tcp_option_parser_next_option1 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part21;
+        }
+    }
+    state Tcp_option_parser_next_option2 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part22;
+        }
+    }
+    state Tcp_option_parser_next_option3 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part23;
+        }
+    }
+    state Tcp_option_parser_next_option4 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part24;
+        }
+    }
+    state Tcp_option_parser_next_option5 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part25;
+        }
+    }
+    state Tcp_option_parser_next_option6 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part26;
+        }
+    }
+    state Tcp_option_parser_next_option7 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part27;
+        }
+    }
+    state Tcp_option_parser_next_option8 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part28;
+        }
+    }
+    state Tcp_option_parser_next_option9 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part29;
+        }
+    }
+    state Tcp_option_parser_next_option10 {
+        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
+            7w0: parse_tcp_0;
+            default: Tcp_option_parser_next_option_part210;
+        }
+    }
+    state Tcp_option_parser_next_option_part2 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end;
+            8w1: Tcp_option_parser_parse_tcp_option_nop;
+            8w2: Tcp_option_parser_parse_tcp_option_ss;
+            8w3: Tcp_option_parser_parse_tcp_option_s;
+            8w5: Tcp_option_parser_parse_tcp_option_sack;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part21 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end1;
+            8w1: Tcp_option_parser_parse_tcp_option_nop1;
+            8w2: Tcp_option_parser_parse_tcp_option_ss1;
+            8w3: Tcp_option_parser_parse_tcp_option_s1;
+            8w5: Tcp_option_parser_parse_tcp_option_sack1;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part22 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end2;
+            8w1: Tcp_option_parser_parse_tcp_option_nop2;
+            8w2: Tcp_option_parser_parse_tcp_option_ss2;
+            8w3: Tcp_option_parser_parse_tcp_option_s2;
+            8w5: Tcp_option_parser_parse_tcp_option_sack2;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part23 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end3;
+            8w1: Tcp_option_parser_parse_tcp_option_nop3;
+            8w2: Tcp_option_parser_parse_tcp_option_ss3;
+            8w3: Tcp_option_parser_parse_tcp_option_s3;
+            8w5: Tcp_option_parser_parse_tcp_option_sack3;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part24 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end4;
+            8w1: Tcp_option_parser_parse_tcp_option_nop4;
+            8w2: Tcp_option_parser_parse_tcp_option_ss4;
+            8w3: Tcp_option_parser_parse_tcp_option_s4;
+            8w5: Tcp_option_parser_parse_tcp_option_sack4;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part25 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end5;
+            8w1: Tcp_option_parser_parse_tcp_option_nop5;
+            8w2: Tcp_option_parser_parse_tcp_option_ss5;
+            8w3: Tcp_option_parser_parse_tcp_option_s5;
+            8w5: Tcp_option_parser_parse_tcp_option_sack5;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part26 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end6;
+            8w1: Tcp_option_parser_parse_tcp_option_nop6;
+            8w2: Tcp_option_parser_parse_tcp_option_ss6;
+            8w3: Tcp_option_parser_parse_tcp_option_s6;
+            8w5: Tcp_option_parser_parse_tcp_option_sack6;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part27 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end7;
+            8w1: Tcp_option_parser_parse_tcp_option_nop7;
+            8w2: Tcp_option_parser_parse_tcp_option_ss7;
+            8w3: Tcp_option_parser_parse_tcp_option_s7;
+            8w5: Tcp_option_parser_parse_tcp_option_sack7;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part28 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end8;
+            8w1: Tcp_option_parser_parse_tcp_option_nop8;
+            8w2: Tcp_option_parser_parse_tcp_option_ss8;
+            8w3: Tcp_option_parser_parse_tcp_option_s8;
+            8w5: Tcp_option_parser_parse_tcp_option_sack8;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part29 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end9;
+            8w1: Tcp_option_parser_parse_tcp_option_nop9;
+            8w2: Tcp_option_parser_parse_tcp_option_ss9;
+            8w3: Tcp_option_parser_parse_tcp_option_s9;
+            8w5: Tcp_option_parser_parse_tcp_option_sack9;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_next_option_part210 {
+        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
+        transition select(Tcp_option_parser_tmp_0) {
+            8w0: Tcp_option_parser_parse_tcp_option_end10;
+            8w1: Tcp_option_parser_parse_tcp_option_nop10;
+            8w2: Tcp_option_parser_parse_tcp_option_ss10;
+            8w3: Tcp_option_parser_parse_tcp_option_s10;
+            8w5: Tcp_option_parser_parse_tcp_option_sack10;
+            default: noMatch;
+        }
+    }
+    state Tcp_option_parser_parse_tcp_option_end {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w0].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end1 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w1].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end2 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w2].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end3 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w3].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end4 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w4].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end5 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w5].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end6 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w6].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end7 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w7].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end8 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w8].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end9 {
+        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec[32w9].end);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
+        transition parse_tcp_0;
+    }
+    state Tcp_option_parser_parse_tcp_option_end10 {
+        transition stateOutOfBound;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w0].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option1;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop1 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w1].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option2;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop2 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w2].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option3;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop3 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w3].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option4;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop4 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w4].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option5;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop5 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w5].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option6;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop6 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w6].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option7;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop7 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w7].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option8;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop8 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w8].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option9;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop9 {
+        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec[32w9].nop);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
+        transition Tcp_option_parser_next_option10;
+    }
+    state Tcp_option_parser_parse_tcp_option_nop10 {
+        transition stateOutOfBound;
+    }
+    state Tcp_option_parser_parse_tcp_option_s {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w0].s);
+        transition Tcp_option_parser_next_option1;
+    }
+    state Tcp_option_parser_parse_tcp_option_s1 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w1].s);
+        transition Tcp_option_parser_next_option2;
+    }
+    state Tcp_option_parser_parse_tcp_option_s2 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w2].s);
+        transition Tcp_option_parser_next_option3;
+    }
+    state Tcp_option_parser_parse_tcp_option_s3 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w3].s);
+        transition Tcp_option_parser_next_option4;
+    }
+    state Tcp_option_parser_parse_tcp_option_s4 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w4].s);
+        transition Tcp_option_parser_next_option5;
+    }
+    state Tcp_option_parser_parse_tcp_option_s5 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w5].s);
+        transition Tcp_option_parser_next_option6;
+    }
+    state Tcp_option_parser_parse_tcp_option_s6 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w6].s);
+        transition Tcp_option_parser_next_option7;
+    }
+    state Tcp_option_parser_parse_tcp_option_s7 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w7].s);
+        transition Tcp_option_parser_next_option8;
+    }
+    state Tcp_option_parser_parse_tcp_option_s8 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w8].s);
+        transition Tcp_option_parser_next_option9;
+    }
+    state Tcp_option_parser_parse_tcp_option_s9 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec[32w9].s);
+        transition Tcp_option_parser_next_option10;
+    }
+    state Tcp_option_parser_parse_tcp_option_s10 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
+        transition stateOutOfBound;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w0].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option1;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack1 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w1].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option2;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack2 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w2].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option3;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack3 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w3].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option4;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack4 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w4].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option5;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack5 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w5].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option6;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack6 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w6].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option7;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack7 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w7].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option8;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack8 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w8].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option9;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack9 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec[32w9].sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
+        transition Tcp_option_parser_next_option10;
+    }
+    state Tcp_option_parser_parse_tcp_option_sack10 {
+        tmp = packet.lookahead<bit<16>>();
+        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
+        transition stateOutOfBound;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w0].ss);
+        transition Tcp_option_parser_next_option1;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss1 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w1].ss);
+        transition Tcp_option_parser_next_option2;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss2 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w2].ss);
+        transition Tcp_option_parser_next_option3;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss3 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w3].ss);
+        transition Tcp_option_parser_next_option4;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss4 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w4].ss);
+        transition Tcp_option_parser_next_option5;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss5 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w5].ss);
+        transition Tcp_option_parser_next_option6;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss6 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w6].ss);
+        transition Tcp_option_parser_next_option7;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss7 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w7].ss);
+        transition Tcp_option_parser_next_option8;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss8 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w8].ss);
+        transition Tcp_option_parser_next_option9;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss9 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec[32w9].ss);
+        transition Tcp_option_parser_next_option10;
+    }
+    state Tcp_option_parser_parse_tcp_option_ss10 {
+        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
+        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
+        transition stateOutOfBound;
+    }
+    state noMatch {
+        verify(false, error.NoMatch);
+        transition reject;
     }
     state parse_ipv4 {
         packet.extract<ipv4_t>(hdr.ipv4);
@@ -176,60 +697,15 @@ parser ParserImpl(packet_in packet, out headers hdr, inout metadata meta, inout 
         Tcp_option_parser_tcp_hdr_bytes_left = (bit<7>)(hdr.tcp.dataOffset + 4w11) << 2;
         transition Tcp_option_parser_next_option;
     }
-    state Tcp_option_parser_next_option {
-        transition select(Tcp_option_parser_tcp_hdr_bytes_left) {
-            7w0: parse_tcp_0;
-            default: Tcp_option_parser_next_option_part2;
-        }
-    }
-    state Tcp_option_parser_next_option_part2 {
-        Tcp_option_parser_tmp_0 = packet.lookahead<bit<8>>();
-        transition select(Tcp_option_parser_tmp_0) {
-            8w0: Tcp_option_parser_parse_tcp_option_end;
-            8w1: Tcp_option_parser_parse_tcp_option_nop;
-            8w2: Tcp_option_parser_parse_tcp_option_ss;
-            8w3: Tcp_option_parser_parse_tcp_option_s;
-            8w5: Tcp_option_parser_parse_tcp_option_sack;
-            default: noMatch;
-        }
-    }
-    state Tcp_option_parser_parse_tcp_option_end {
-        packet.extract<Tcp_option_end_h>(hdr.tcp_options_vec.next.end);
-        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
-        packet.extract<Tcp_option_padding_h>(hdr.tcp_options_padding, (bit<32>)((bit<9>)Tcp_option_parser_tcp_hdr_bytes_left << 3));
-        transition parse_tcp_0;
-    }
-    state Tcp_option_parser_parse_tcp_option_nop {
-        packet.extract<Tcp_option_nop_h>(hdr.tcp_options_vec.next.nop);
-        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w127;
-        transition Tcp_option_parser_next_option;
-    }
-    state Tcp_option_parser_parse_tcp_option_ss {
-        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w5, error.TcpOptionTooLongForHeader);
-        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w123;
-        packet.extract<Tcp_option_ss_h>(hdr.tcp_options_vec.next.ss);
-        transition Tcp_option_parser_next_option;
-    }
-    state Tcp_option_parser_parse_tcp_option_s {
-        verify(Tcp_option_parser_tcp_hdr_bytes_left >= 7w4, error.TcpOptionTooLongForHeader);
-        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left + 7w124;
-        packet.extract<Tcp_option_s_h>(hdr.tcp_options_vec.next.s);
-        transition Tcp_option_parser_next_option;
-    }
-    state Tcp_option_parser_parse_tcp_option_sack {
-        tmp = packet.lookahead<bit<16>>();
-        verify(tmp[7:0] == 8w10 || tmp[7:0] == 8w18 || tmp[7:0] == 8w26 || tmp[7:0] == 8w34, error.TcpBadSackOptionLength);
-        verify(Tcp_option_parser_tcp_hdr_bytes_left >= (bit<7>)tmp[7:0], error.TcpOptionTooLongForHeader);
-        Tcp_option_parser_tcp_hdr_bytes_left = Tcp_option_parser_tcp_hdr_bytes_left - (bit<7>)tmp[7:0];
-        packet.extract<Tcp_option_sack_h>(hdr.tcp_options_vec.next.sack, (bit<32>)((tmp[7:0] << 3) + 8w240));
-        transition Tcp_option_parser_next_option;
-    }
     state parse_tcp_0 {
         transition accept;
     }
-    state noMatch {
-        verify(false, error.NoMatch);
-        transition reject;
+    state start {
+        packet.extract<ethernet_t>(hdr.ethernet);
+        transition select(hdr.ethernet.etherType) {
+            16w0x800: parse_ipv4;
+            default: accept;
+        }
     }
 }
 
