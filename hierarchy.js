@@ -2562,6 +2562,7 @@ var hierarchy =
           [ "P4::DefaultValues", "class_p4_1_1_default_values.html", null ],
           [ "P4::EBPF::Lower", "class_p4_1_1_e_b_p_f_1_1_lower.html", null ],
           [ "P4::ElimActionRun", "class_p4_1_1_elim_action_run.html", null ],
+          [ "P4::ElimDeadSetInvalid", "class_p4_1_1_elim_dead_set_invalid.html", null ],
           [ "P4::EliminateInvalidHeaders", "class_p4_1_1_eliminate_invalid_headers.html", null ],
           [ "P4::EliminateNewtype", "class_p4_1_1_eliminate_newtype.html", null ],
           [ "P4::EliminateSerEnums", "class_p4_1_1_eliminate_ser_enums.html", null ],

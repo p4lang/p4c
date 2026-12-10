@@ -1,5 +1,7 @@
 var NAVTREEINDEX30 =
 {
+"class_phv_info.html#a40f992ecdef1cd0f498b6dd4e4ac89ea":[13,0,531,6],
+"class_phv_info.html#a4aacb1ed600b8f20829640aadc7990b7":[13,0,531,5],
 "class_phv_info.html#a775a06ad960e37416fccbd0c41f2fcb5":[13,0,531,22],
 "class_phv_info.html#a78cd4b6a97af1ea47c1c17388d5f47cc":[13,0,531,13],
 "class_phv_info.html#a8ce72a9c408c2e591e3ab75185eb650f":[13,0,531,10],
@@ -247,7 +249,5 @@ var NAVTREEINDEX30 =
 "class_test_f_e_policy.html":[13,0,669],
 "class_thread_visitor.html":[13,0,670],
 "class_to_funnel_shift_instruction.html":[13,0,682],
-"class_tofino_1_1_mau_asm_output.html":[12,0,23,3],
-"class_tofino_1_1_mau_asm_output.html":[13,0,20,3],
-"class_tofino_1_1_setup_attached_tables.html":[12,0,23,5]
+"class_tofino_1_1_mau_asm_output.html":[12,0,23,3]
 };
