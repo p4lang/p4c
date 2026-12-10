@@ -1336,6 +1336,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PathExpression *expressio
     } else if (decl->is<IR::Type_Enum>() || decl->is<IR::Type_SerEnum>()) {
         setCompileTimeConstant(expression);
         setCompileTimeConstant(getOriginal<IR::Expression>());
+    } else if (decl->is<IR::Property>()) {
+        typeError("%1%: Cannot refer to the table property %2%", expression, decl);
+        return expression;
     }
     // For MatchKind and Errors all ids have a type that has been set
     // while processing Type_Error or Declaration_Matchkind
