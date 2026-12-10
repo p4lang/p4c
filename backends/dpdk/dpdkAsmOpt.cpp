@@ -425,13 +425,15 @@ void EmitDpdkTableConfig::addAction(const IR::Expression *actionRef, P4::Referen
         }
         for (auto args : *actionCall->arguments) {
             for (auto arg : args->expression->to<IR::ListExpression>()->components) {
-                auto ei = P4::EnumInstance::resolve(arg, typeMap);
-                if (arg->is<IR::Constant>()) {
-                    auto constant = arg->to<IR::Constant>();
+                auto expr = arg;
+                while (auto cast = expr->to<IR::Cast>()) expr = cast->expr;
+                auto ei = P4::EnumInstance::resolve(expr, typeMap);
+                if (expr->is<IR::Constant>()) {
+                    auto constant = expr->to<IR::Constant>();
                     auto argValue = constant->value;
                     argVals.push_back(argValue);
-                } else if (arg->is<IR::BoolLiteral>()) {
-                    auto constant = arg->to<IR::BoolLiteral>();
+                } else if (expr->is<IR::BoolLiteral>()) {
+                    auto constant = expr->to<IR::BoolLiteral>();
                     auto argValue = static_cast<big_int>(constant->value ? 1 : 0);
                     argVals.push_back(argValue);
                 } else if (ei != nullptr && ei->is<P4::SerEnumInstance>()) {
