@@ -17,4 +17,14 @@ TEST(P4v14StatefulAlu, RegisterInitializer) {
     EXPECT_TRUE(result.success) << test.extract_code(TestCode::CodeBlock::MauAsm);
 }
 
+TEST(P4v14StatefulAlu, SignedPredicateComparesFullSum) {
+    TestCode test(std::filesystem::path(sourcePath) /
+                  "testdata/p4_16_samples/tofino/p4-14-signed-salu-predicate.p4");
+    ASSERT_TRUE(test.CreateBackend());
+    ASSERT_TRUE(test.apply_pass(TestCode::Pass::FullBackend));
+    // lss.s compares the full signed sum; lss.uus tests the sign after truncation.
+    auto result = test.match(TestCode::CodeBlock::MauAsm, {"`.*`", "- lss.s "});
+    EXPECT_TRUE(result.success) << test.extract_code(TestCode::CodeBlock::MauAsm);
+}
+
 }  // namespace P4::Test
