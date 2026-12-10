@@ -2,6 +2,20 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+# Generation, replay and validation must only see files from this invocation.
+function(p4tools_testgen_script_begin content folder output_root)
+  string(CONCAT script
+    "#!/usr/bin/env bash\n"
+    "set -e\n"
+    "cd \"${P4C_BINARY_DIR}\"\n"
+    "mkdir -p \"${output_root}\"\n"
+    "test_dir=$(mktemp -d \"${output_root}/run.XXXXXXXX\")\n"
+    "echo \"Test output: $test_dir\"\n"
+    "trap 'if [[ $? == 0 && -z \${P4TESTGEN_KEEP_OUTPUT:-} ]]; then rm -rf -- \"$test_dir\"; fi' EXIT\n")
+  set(${content} "${script}" PARENT_SCOPE)
+  set(${folder} [["$test_dir"]] PARENT_SCOPE)
+endfunction()
+
 # generate all the tests specified in the testsuites: builds a list of tests from the testsuite
 # patterns by calling p4c_find_test_names then pass the list to p4tools_add_test_list Arguments: -
 # tag is a label for the set of test suite where this test belongs (for example, p4ctest) - driver

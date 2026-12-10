@@ -123,13 +123,7 @@ function(p4tools_add_test_with_args)
   p4c_test_set_name(__testname ${tag} ${alias})
   string(REGEX REPLACE ".p4" "" aliasname ${alias})
   set(__testfile "${P4TESTGEN_DIR}/${tag}/${alias}.test")
-  set(__testfolder "${P4TESTGEN_DIR}/${tag}/${aliasname}.out")
-  get_filename_component(__testdir ${p4test} DIRECTORY)
-  string(CONCAT __testcontent
-    "#! /usr/bin/env bash\n"
-    "# Generated file, modify with care\n\n"
-    "set -e\n"
-    "cd ${P4C_BINARY_DIR}\n")
+  p4tools_testgen_script_begin(__testcontent __testfolder "${P4TESTGEN_DIR}/${tag}/${aliasname}.out")
 
   if(${TOOLS_BMV2_TESTS_USE_ASSERT_MODE})
     set(test_args "${test_args} --assertion-mode")

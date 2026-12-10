@@ -160,6 +160,10 @@ with `--assertion-mode` enabled, P4Testgen will try to generate tests that viola
 ### Interacting with Test Frameworks
 Generally, P4Testgen **only** generates tests. It does not invoke test frameworks or run end-to-end tests. However, many of the extensions supply tests that do so. Each extension has their own scripts and CMake implementation for these test scripts. These can be run with `ctest -R testgen-p4c-[extension]`. Concretely, `ctest  -V -R testgen-p4c-bmv2/` will run the v1model BMv2 STF tests.
 
+Each CTest invocation of a test prints the directory containing its generated files.
+Failed runs keep that directory for inspection. To keep the files from a successful run,
+use `P4TESTGEN_KEEP_OUTPUT=1 ctest -V -R <test-name>`.
+
 ### Detecting P4 Program Flaws
 P4Testgen can also be used to detect flaws in P4 program. P4Testgen supplies a strict mode (enabled with the flag `--strict`), which fails when the interpreter encounters unrecoverable tainted behavior in the program.
 

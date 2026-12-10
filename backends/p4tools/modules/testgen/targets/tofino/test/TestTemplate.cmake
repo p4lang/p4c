@@ -90,13 +90,7 @@ macro(p4tools_add_test_with_args)
   p4c_test_set_name(__testname ${tag} ${alias})
   string(REPLACE ".p4" "" aliasname ${alias})
   set(__testfile "${P4TESTGEN_DIR}/${tag}/${alias}.test")
-  set(__testfolder "${P4TESTGEN_DIR}/${tag}/${aliasname}.out")
-  get_filename_component(__testdir ${p4test} DIRECTORY)
-  string(CONCAT __testcontent
-    "#! /usr/bin/env bash\n"
-    "# Generated file, modify with care\n\n"
-    "set -e\n"
-    "cd ${P4C_BINARY_DIR}\n")
+  p4tools_testgen_script_begin(__testcontent __testfolder "${P4TESTGEN_DIR}/${tag}/${aliasname}.out")
   string(APPEND __testcontent "${driver} --target ${target} --arch ${arch} "
     "--std p4-16 ${test_args} --out-dir ${__testfolder} \"$@\" ${p4test}\n"
   )
