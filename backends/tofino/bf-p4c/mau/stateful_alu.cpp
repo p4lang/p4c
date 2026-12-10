@@ -1312,8 +1312,9 @@ bool CreateSaluInstruction::preorder(const IR::Operation::Relation *rel, cstring
                                   "%sCan't do %d-bit comparison in a %d-bit SALU", rel->srcInfo,
                                   t->size, salu->source_width());
                         } else if (t->size == salu->source_width() && !BackendOptions().isv1()) {
-                            // P4-16 wraps a sum or difference to the operand width. P4-14
-                            // blackbox predicates compare the full intermediate result.
+                            // In P4-16, .uus compares the sum or difference after it wraps
+                            // to the operands' width. A P4-14 stateful ALU uses .s because
+                            // it compares the signed result before it wraps.
                             type_suffix = ".uus";
                         }
                     }
