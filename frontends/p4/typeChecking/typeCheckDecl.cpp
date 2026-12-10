@@ -291,7 +291,10 @@ TypeInferenceBase::PreorderResult TypeInferenceBase::preorderDeclarationInstance
             if (auto *specialized = sc->substituted->template to<IR::Type_Extern>())
                 et = specialized;
         }
-        if (arrayType) type = relayerArrayType(type, arrayType);
+        if (arrayType) {
+            type = relayerArrayType(type, arrayType);
+            learn(type, this, getChildContext());
+        }
         setType(orig, type);
         setType(decl, type);
 

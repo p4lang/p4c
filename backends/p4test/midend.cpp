@@ -79,7 +79,7 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
 
     auto v1controls = new std::set<cstring>();
     auto defUse = new P4::ComputeDefUse;
-    ParserConfig config;
+    ParserConfig config{.onlyWithLoops = !options.loopsUnrolling};
     P4::CopyStructuresConfig copyConfig;
     copyConfig.errorOnMethodCall = false;
     // FlattenHeaderUnion requires union copies to be expanded into member assignments.
@@ -170,7 +170,7 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
          new P4::HSIndexSimplifier(&typeMap),
          new P4::SynthesizeActions(&refMap, &typeMap, new SkipControls(v1controls)),
          new P4::MoveActionsToTables(&refMap, &typeMap),
-         options.loopsUnrolling ? new P4::ParsersUnroll(config, &refMap, &typeMap) : nullptr,
+         new P4::ParsersUnroll(config, &refMap, &typeMap),
          evaluator,
          [this, evaluator]() { toplevel = evaluator->getToplevelBlock(); },
          new P4::FlattenHeaderUnion(&refMap, &typeMap, options.loopsUnrolling),

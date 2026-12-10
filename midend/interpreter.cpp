@@ -457,6 +457,7 @@ SymbolicArray::SymbolicArray(const IR::Type_Array *type, bool uninitialized,
                              const SymbolicValueFactory *factory)
     : SymbolicValue(type),
       size(type->getSize()),
+      nextIndex(uninitialized ? std::optional<size_t>(0) : std::nullopt),
       elemType(type->elementType->to<IR::Type_Header>()) {
     for (unsigned i = 0; i < size; i++) {
         if (type->elementType->to<IR::Type_Header>()) {
@@ -481,6 +482,7 @@ void SymbolicArray::shift(int amount) {
         amount < 0 ? 0U - static_cast<unsigned>(amount) : static_cast<unsigned>(amount);
     const size_t count = std::min<size_t>(magnitude, values.size());
     if (amount < 0) {
+        if (nextIndex) *nextIndex -= std::min(*nextIndex, count);
         for (size_t i = 0; i < values.size() - count; i++) values[i]->assign(values[i + count]);
         for (size_t i = values.size() - count; i < values.size(); i++) {
             if (values[i]->is<SymbolicHeader>()) {
@@ -488,6 +490,7 @@ void SymbolicArray::shift(int amount) {
             }
         }
     } else if (amount > 0) {
+        if (nextIndex) *nextIndex += std::min(size - *nextIndex, count);
         for (size_t i = values.size(); i > count; i--) values[i - 1]->assign(values[i - count - 1]);
         for (size_t i = 0; i < count; i++) {
             if (values[i]->is<SymbolicHeader>()) {
@@ -497,64 +500,14 @@ void SymbolicArray::shift(int amount) {
     }
 }
 
-SymbolicValue *SymbolicArray::next(const IR::Node *node) {
-    for (unsigned i = 0; i < values.size(); i++) {
-        auto v = values.at(i);
-        if (values[i]->is<SymbolicHeader>()) {
-            if (v->to<SymbolicHeader>()->valid->isUnknown() ||
-                v->to<SymbolicHeader>()->valid->isUninitialized())
-                return new AnyElement(this);
-            if (!v->to<SymbolicHeader>()->valid->value) return v;
-        }
-        if (values[i]->is<SymbolicHeaderUnion>()) {
-            return v;
-        }
-    }
-    return new SymbolicException(node, P4::StandardExceptions::StackOutOfBounds);
-}
-
-SymbolicValue *SymbolicArray::lastIndex(const IR::Node *node) {
-    for (unsigned i = 0; i < values.size(); i++) {
-        unsigned index = values.size() - i - 1;
-        auto v = values.at(index);
-        if (values[i]->is<SymbolicHeader>()) {
-            if (v->to<SymbolicHeader>()->valid->isUnknown() ||
-                v->to<SymbolicHeader>()->valid->isUninitialized())
-                return new AnyElement(this);
-            if (v->to<SymbolicHeader>()->valid->value)
-                return new SymbolicInteger(new IR::Constant(IR::Type_Bits::get(32), index));
-        }
-
-        if (values[i]->is<SymbolicHeaderUnion>()) {
-            return new SymbolicInteger(new IR::Constant(IR::Type_Bits::get(32), index));
-        }
-    }
-    return new SymbolicException(node, P4::StandardExceptions::StackOutOfBounds);
-}
-
-SymbolicValue *SymbolicArray::last(const IR::Node *node) {
-    for (unsigned i = 0; i < values.size(); i++) {
-        unsigned index = values.size() - i - 1;
-        auto v = values.at(index);
-        if (values[i]->is<SymbolicHeader>()) {
-            if (v->to<SymbolicHeader>()->valid->isUnknown() ||
-                v->to<SymbolicHeader>()->valid->isUninitialized())
-                return new AnyElement(this);
-            if (v->to<SymbolicHeader>()->valid->value) return v;
-        }
-        if (values[i]->is<SymbolicHeaderUnion>()) {
-            return v;
-        }
-    }
-    return new SymbolicException(node, P4::StandardExceptions::StackOutOfBounds);
-}
-
 void SymbolicArray::setAllUnknown() {
+    nextIndex.reset();
     for (unsigned i = 0; i < values.size(); i++) values.at(i)->setAllUnknown();
 }
 
 SymbolicValue *SymbolicArray::clone() const {
     auto result = new SymbolicArray(type->to<IR::Type_Array>());
+    result->nextIndex = nextIndex;
     for (unsigned i = 0; i < values.size(); i++) result->values.push_back(get(nullptr, i)->clone());
     return result;
 }
@@ -562,21 +515,24 @@ SymbolicValue *SymbolicArray::clone() const {
 void SymbolicArray::assign(const SymbolicValue *other) {
     if (other->is<SymbolicError>()) return;
     BUG_CHECK(other->is<SymbolicArray>(), "%1%: expected an array", other);
+    nextIndex = other->to<SymbolicArray>()->nextIndex;
     for (unsigned i = 0; i < values.size(); i++)
         values.at(i)->assign(other->to<SymbolicArray>()->get(nullptr, i));
 }
 
 bool SymbolicArray::merge(const SymbolicValue *other) {
     BUG_CHECK(other->is<SymbolicArray>(), "%1%: expected an array", other);
-    bool changes = false;
+    bool changes = nextIndex && nextIndex != other->to<SymbolicArray>()->nextIndex;
+    if (changes) nextIndex.reset();
     for (unsigned i = 0; i < values.size(); i++)
-        changes = changes || values.at(i)->merge(other->to<SymbolicArray>()->get(nullptr, i));
+        changes |= values.at(i)->merge(other->to<SymbolicArray>()->get(nullptr, i));
     return changes;
 }
 
 bool SymbolicArray::equals(const SymbolicValue *other) const {
     if (!other->is<SymbolicArray>()) return false;
     auto sa = other->to<SymbolicArray>();
+    if (nextIndex != sa->nextIndex) return false;
     for (unsigned i = 0; i < values.size(); i++) {
         if (!values.at(i)->equals(sa->get(nullptr, i))) return false;
     }
@@ -990,29 +946,26 @@ void ExpressionEvaluator::postorder(const IR::Member *expression) {
     if (basetype->is<IR::Type_Array>()) {
         BUG_CHECK(l->is<SymbolicArray>(), "%1%: expected an array", l);
         auto array = l->to<SymbolicArray>();
-        SymbolicValue *v;
-        if (expression->member.name == IR::Type_Array::next) {
-            v = array->next(expression);
-            if (v->is<SymbolicError>()) {
-                set(expression, v);
-                return;
-            }
-        } else if (expression->member.name == IR::Type_Array::last) {
-            v = array->last(expression);
-            if (v->is<SymbolicError>()) {
-                set(expression, v);
-                return;
-            }
-        } else if (expression->member.name == IR::Type_Array::lastIndex) {
-            v = array->lastIndex(expression);
-            if (v->is<SymbolicError>()) {
-                set(expression, v);
-                return;
-            }
-        } else {
-            BUG("%1%: unexpected expression", expression);
+        const auto member = expression->member.name;
+        if (member == IR::Type_Array::arraySize) {
+            set(expression,
+                new SymbolicInteger(new IR::Constant(IR::Type_Bits::get(32), array->size)));
+            return;
         }
-        set(expression, v);
+        BUG_CHECK(member == IR::Type_Array::next || member == IR::Type_Array::last ||
+                      member == IR::Type_Array::lastIndex,
+                  "%1%: unexpected array member", expression);
+        if (!array->nextIndex || (member == IR::Type_Array::lastIndex && *array->nextIndex == 0)) {
+            set(expression, new SymbolicStaticError(expression, "Unknown stack index"));
+            return;
+        }
+        size_t index = *array->nextIndex;
+        if (member != IR::Type_Array::next) index = index == 0 ? array->size : index - 1;
+        stackIndices.emplace(expression, index);
+        if (member == IR::Type_Array::lastIndex)
+            set(expression, new SymbolicInteger(new IR::Constant(IR::Type_Bits::get(32), index)));
+        else
+            set(expression, array->get(expression, index));
     } else if (basetype->is<IR::Type_HeaderUnion>()) {
         BUG_CHECK(l->is<SymbolicHeaderUnion>(), "%1%: expected a header union", l);
         auto v = l->to<SymbolicHeaderUnion>()->get(expression, expression->member.name);
@@ -1109,6 +1062,10 @@ void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) 
     if (mi->is<BuiltInMethod>()) {
         auto bim = mi->to<BuiltInMethod>();
         auto base = get(bim->appliedTo);
+        if (base->is<SymbolicError>()) {
+            set(expression, base);
+            return;
+        }
         cstring name = bim->name.name;
         // Needed to get Header from HeaderUnion
         const auto node = expression->method->checkedTo<IR::Member>()->expr;
@@ -1227,6 +1184,14 @@ void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) 
                 }
                 sh->setAllUnknown();
                 sh->setValid(true);
+                // Only an extract into stack.next (or one of its union members)
+                // advances the cursor. A plain read or write leaves it alone.
+                auto *member = arg0->expression->to<IR::Member>();
+                if (member && typeMap->getType(member->expr, true)->is<IR::Type_HeaderUnion>())
+                    member = member->expr->to<IR::Member>();
+                if (member && member->member == IR::Type_Array::next &&
+                    typeMap->getType(member->expr, true)->is<IR::Type_Array>())
+                    ++*get(member->expr)->checkedTo<SymbolicArray>()->nextIndex;
                 set(expression, SymbolicVoid::get());
                 return;
             } else if (em->method->name.name == P4CoreLibrary::instance().packetIn.lookahead.name) {

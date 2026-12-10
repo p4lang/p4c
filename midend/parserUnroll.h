@@ -20,9 +20,6 @@
 
 namespace P4 {
 
-/// Name of out of bound state
-const char outOfBoundsStateName[] = "stateOutOfBound";
-
 //////////////////////////////////////////////
 // The following are for a single parser
 
@@ -134,22 +131,33 @@ class ParserStructure {
     friend class ParserSymbolicInterpreter;
     friend class AnalyzeParser;
     std::map<cstring, const IR::ParserState *> stateMap;
+    MinimalNameGenerator stateNames;
+    std::map<std::pair<cstring, size_t>, cstring> cloneNames;
 
  public:
     const IR::P4Parser *parser;
     const IR::ParserState *start;
-    const ParserInfo *result;
+    const ParserInfo *result = nullptr;
     StateCallGraph *callGraph;
     std::map<cstring, std::set<cstring>> statesWithHeaderStacks;
     std::map<cstring, size_t> callsIndexes;  // map for curent calls of state insite current one
+    cstring outOfBoundsStateName;
     void setParser(const IR::P4Parser *parser) {
         CHECK_NULL(parser);
         callGraph = new StateCallGraph(parser->name.name);
         this->parser = parser;
         start = nullptr;
+        parser->apply(stateNames);
+        outOfBoundsStateName = stateNames.newName("stateOutOfBound");
     }
     void addState(const IR::ParserState *state) { stateMap.emplace(state->name, state); }
     const IR::ParserState *get(cstring state) const { return ::P4::get(stateMap, state); }
+    IR::ID stateName(IR::ID original, size_t index) {
+        if (index == 0) return original;
+        auto [it, inserted] = cloneNames.try_emplace({original.name, index});
+        if (inserted) it->second = stateNames.newName(original.name + std::to_string(index));
+        return IR::ID(it->second);
+    }
     void calls(const IR::ParserState *caller, const IR::ParserState *callee) {
         callGraph->calls(caller, callee);
     }
@@ -191,23 +199,34 @@ class AnalyzeParser : public Inspector {
     void postorder(const IR::PathExpression *expression) override;
 };
 
+struct ParserConfig {
+    bool unroll = true;
+    bool order_states = false;
+    // Leave acyclic parsers alone when the caller only wants to unroll loops.
+    bool onlyWithLoops = false;
+};
+
 // Applied to a P4Parser object.
 class ParserRewriter : public PassManager {
     ParserStructure current;
     friend class RewriteAllParsers;
 
  public:
-    bool hasOutOfboundState;
+    bool hasOutOfboundState = false;
     bool wasError;
-    ParserRewriter(ReferenceMap *refMap, TypeMap *typeMap, bool unroll) {
+    ParserRewriter(ReferenceMap *refMap, TypeMap *typeMap, ParserConfig config) {
         CHECK_NULL(refMap);
         CHECK_NULL(typeMap);
         wasError = false;
         setName("ParserRewriter");
         addPasses({
             new AnalyzeParser(refMap, &current),
-            [this, refMap, typeMap, unroll](void) {
-                hasOutOfboundState = current.analyze(refMap, typeMap, unroll, wasError);
+            [this, refMap, typeMap, config] {
+                if (config.onlyWithLoops) {
+                    std::vector<const IR::ParserState *> states;
+                    if (!current.callGraph->sccSort(current.start, states)) return;
+                }
+                hasOutOfboundState = current.analyze(refMap, typeMap, config.unroll, wasError);
             },
         });
     }
@@ -215,11 +234,6 @@ class ParserRewriter : public PassManager {
 
 ///////////////////////////////////////////////////////
 // The following are applied to the entire program
-
-struct ParserConfig {
-    bool unroll = true;
-    bool order_states = false;
-};
 
 class RewriteAllParsers : public Transform {
     ReferenceMap *refMap;
@@ -237,15 +251,13 @@ class RewriteAllParsers : public Transform {
     // start generation of a code
     const IR::Node *postorder(IR::P4Parser *parser) override {
         // making rewriting
-        auto rewriter = new ParserRewriter(refMap, typeMap, config.unroll);
+        auto rewriter = new ParserRewriter(refMap, typeMap, config);
         rewriter->setCalledBy(this);
         parser->apply(*rewriter);
-        if (rewriter->wasError) {
+        if (rewriter->wasError || !rewriter->current.result) {
             return parser;
         }
         /// make a new parser
-        BUG_CHECK(rewriter->current.result,
-                  "No result was found after unrolling of the parser loop");
         IR::P4Parser *newParser = parser->clone();
         IR::IndexedVector<IR::ParserState> states = newParser->states;
         newParser->states.clear();
@@ -270,7 +282,7 @@ class RewriteAllParsers : public Transform {
                     new IR::Path(IR::ID("verify"))),
                 arguments)));
             auto *outOfBoundsState = new IR::ParserState(
-                IR::ID(outOfBoundsStateName), components,
+                IR::ID(rewriter->current.outOfBoundsStateName), components,
                 new IR::PathExpression(IR::Type_State::get(),
                                        new IR::Path(IR::ParserState::reject, false)));
             newParser->states.push_back(outOfBoundsState);
@@ -279,22 +291,13 @@ class RewriteAllParsers : public Transform {
         if (config.order_states) {
             if (rewriter->current.result->ordered_states) {
                 for (auto &i : *rewriter->current.result->ordered_states) {
-                    if (rewriter->hasOutOfboundState && i->name == "stateOutOfBound") {
-                        continue;
-                    }
                     newParser->states.push_back(i->state);
                 }
             }
         } else {
             for (auto &i : rewriter->current.result->states) {
                 for (auto &j : *i.second)
-                    if (j->newState) {
-                        if (rewriter->hasOutOfboundState &&
-                            j->newState->name.name == "stateOutOfBound") {
-                            continue;
-                        }
-                        newParser->states.push_back(j->newState);
-                    }
+                    if (j->newState) newParser->states.push_back(j->newState);
             }
         }
         // adding accept/reject
