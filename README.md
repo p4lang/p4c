@@ -324,7 +324,8 @@ tcpdump curl
 ```
 Python dependencies can be installed using `uv`:
 ```bash
-curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh
+./tools/install-uv.sh  # Installs a pinned uv version into ~/.local/bin.
+export PATH="$HOME/.local/bin:$PATH"  # If ~/.local/bin is not on PATH yet.
 uv sync
 ```
 The Python dependency versions are pinned in `pyproject.toml`.
@@ -550,6 +551,50 @@ containers used during the `docker build` process. On macOS in particular the
 default is 2GB, which is not enough to build P4C. Increase the memory limit to
 at least 4GB via Docker preferences or you are likely to see "internal compiler
 errors" from GCC which are caused by low memory.
+
+### Python in the Docker image
+
+The image keeps all Python packages (PTF, Scapy, protobuf, gRPC, P4Runtime,
+Thrift, and the BMv2 `bm_runtime` modules) in a uv-managed virtual environment
+inherited from the `p4lang/third-party` base image. `VIRTUAL_ENV` points to it
+(currently `/root/p4-python-venv`) and its `bin` directory is on `PATH` ahead
+of `/usr/bin`, so `python3`, `pip` and `ptf` all refer to it. The P4C build
+(`tools/ci-build.sh`) installs the versions pinned in `pyproject.toml` into this
+environment, so some versions differ from those in the base image. None of
+these packages are installed into the system Python's `site-packages` or
+`dist-packages` directories.
+
+- Check which interpreter is active:
+  ```bash
+  command -v python3   # /root/p4-python-venv/bin/python3
+  python3 -c 'import sys; print(sys.prefix)'
+  ```
+- Install additional packages into the same environment, including packages
+  that are not on PyPI:
+  ```bash
+  uv pip install <package>                # or: pip install <package>
+  uv pip install git+https://github.com/<org>/<repo>.git
+  ```
+  Do not use `--break-system-packages`, and do not move files between
+  `site-packages` and `dist-packages`. Do not run `uv sync` for another
+  project against this environment: it removes packages that the project does
+  not declare, such as PTF, Scapy, P4Runtime and Thrift.
+- The image does not include `sudo`. If you install it, note that `sudo` resets
+  `PATH`, so `sudo python3` and `sudo ptf` do not use the virtual environment.
+  Use one of these forms instead:
+  ```bash
+  sudo "$(command -v ptf)" ...                # ptf's shebang points into the venv
+  sudo "$VIRTUAL_ENV/bin/python" script.py
+  sudo -E env PATH="$PATH" python3 script.py
+  ```
+- In the test image, which contains the source tree at `/p4c`, run project
+  commands with `uv run --active` (for example `uv run --active ctest`).
+  Without `--active`, uv ignores `VIRTUAL_ENV` and creates a separate
+  `/p4c/.venv`.
+- Limitation: the virtual environment is under `/root`, which only root can
+  read, so it is not usable by non-root users of the image (for example with
+  `docker run --user`). Changing this requires moving the environment in the
+  base images.
 
 ## Bazel
 [![Bazel Build](https://github.com/p4lang/p4c/actions/workflows/ci-bazel.yml/badge.svg)](https://github.com/p4lang/p4c/actions/workflows/ci-bazel.yml)
