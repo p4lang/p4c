@@ -854,6 +854,13 @@ add_dependencies(bfn_p4runtime barefootdir controlplane)
 if (ENABLE_GTESTS)
   # # Tofino-specific GTests.
 
+  add_executable(gtest-tofino-p4-14 test/gtest/p4_14_stateful_alu.cpp)
+  target_link_libraries(gtest-tofino-p4-14 PRIVATE gtest_main bf_gtest_support)
+  add_dependencies(gtest-tofino-p4-14 linkp4cbarefoot update_includes)
+  add_test(NAME tofino-p4-14-stateful-alu COMMAND gtest-tofino-p4-14)
+  set_tests_properties(tofino-p4-14-stateful-alu PROPERTIES LABELS "gtest"
+    ENVIRONMENT "P4C_14_INCLUDE_PATH=${P4C_BINARY_DIR}/p4_14include;P4C_16_INCLUDE_PATH=${P4C_BINARY_DIR}/p4include")
+
   # bf_gtest_support library
   #
   # The bf_gtest_helpers.h encapsulates stringified tofino p4 header files.
@@ -1035,12 +1042,14 @@ if (ENABLE_GTESTS)
     ${CMAKE_CURRENT_SOURCE_DIR}/test/gtest/union_find.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/test/gtest/v1model_translate.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/test/utils/super_cluster_builder.cpp
-    ${BF_P4C_GRAPHS_SRCS}
     )
-  if (NOT BUILD_STATIC_BFP4C_LIBS)
-    # objlibs cannot be linked, need to add objects here explicitly
-    set (GTEST_BF_P4C_SOURCES ${GTEST_BF_P4C_SOURCES}
-                                $<TARGET_OBJECTS:tofinobackend> $<TARGET_OBJECTS:bfn_p4runtime>)
+  # Include the P4-14 converters even if they are referenced only by their static registrars.
+  if (BUILD_STATIC_BFP4C_LIBS)
+    target_link_libraries(bf_gtest_support INTERFACE -Wl,--whole-archive bfp4c -Wl,--no-whole-archive)
+  else()
+    target_sources(bf_gtest_support INTERFACE $<TARGET_OBJECTS:bfp4c>
+                   $<TARGET_OBJECTS:tofinobackend> $<TARGET_OBJECTS:bfn_p4runtime>)
+    target_link_libraries(bf_gtest_support INTERFACE ${P4C_LIBRARIES} ${P4C_LIB_DEPS})
   endif()
 
   # Do not use a unity build for bf-p4c gtest (for now).
@@ -1048,7 +1057,7 @@ if (ENABLE_GTESTS)
 
   set (GTEST_SOURCES ${GTEST_SOURCES} ${GTEST_BF_P4C_SOURCES} PARENT_SCOPE)
   set (GTEST_LDADD ${GTEST_LDADD}
-      "bf_gtest_support;tofinobackend;bfn_p4runtime" PARENT_SCOPE)
+      bf_gtest_support PARENT_SCOPE)
 
   # TODO: re-enable this test once p4-test is added to the build system
   # add_test(NAME test_p4c_driver

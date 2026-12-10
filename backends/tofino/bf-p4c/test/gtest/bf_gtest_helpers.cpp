@@ -34,6 +34,7 @@
 #include "backends/tofino/bf-p4c/common/bridged_packing.h"
 #include "backends/tofino/bf-p4c/common/front_end_policy.h"
 #include "backends/tofino/bf-p4c/common/parse_annotations.h"
+#include "backends/tofino/bf-p4c/frontend.h"
 #include "backends/tofino/bf-p4c/logging/phv_logging.h"
 #include "backends/tofino/bf-p4c/logging/source_info_logging.h"
 #include "backends/tofino/bf-p4c/midend.h"
@@ -500,6 +501,22 @@ TestCode::TestCode(Hdr header, std::string code,
     }
 }
 
+TestCode::TestCode(const std::filesystem::path &p4_14Source) : context(new BFNContext()) {
+    auto &options = BackendOptions();
+    options.langVersion = CompilerOptions::FrontendVersion::P4_14;
+    options.target = "tofino"_cs;
+    options.arch = "v1model"_cs;
+    options.disable_parse_min_depth_limit = true;
+    char name[] = "TestCode";
+    auto file = p4_14Source.string();
+    char *args[] = {name, file.data(), nullptr};
+    options.process(2, args);
+    options.setInputFile();
+    Device::init(options.target,
+                 {options.phv_scale_factor, options.no_tagalong, options.tof2lab44_workaround});
+    BFN::Architecture::init(options.arch);
+}
+
 std::string TestCode::min_control_shell() {
     return R"(
     %0%                                                 // Defines 'struct Headers'
@@ -567,6 +584,10 @@ bool TestCode::apply_pass(Pass pass) {
             backend = nullptr;
             mauasm = nullptr;
             auto before = ::errorCount();
+            if (options.isv1() && !options.file.empty()) {
+                program = run_frontend();
+                return program && ::errorCount() == before;
+            }
             // The 'frontendPasses' are encapsulated in a run method, so we have to call that.
             auto parseAnnotations = BFN::ParseAnnotations();
             auto policy = BFN::FrontEndPolicy(&parseAnnotations, skip_side_effect_ordering);
@@ -579,8 +600,8 @@ bool TestCode::apply_pass(Pass pass) {
             pipe = nullptr;
             backend = nullptr;
             mauasm = nullptr;
-            BFN::MidEnd midend{options};
             program->apply(*new BFN::FindArchitecture());
+            BFN::MidEnd midend{options};
             return apply_pass(midend);
         }
 

@@ -23,6 +23,7 @@
  *  See test-bf_getst_helper.cpp for example usage.
  */
 
+#include <filesystem>
 #include <initializer_list>
 #include <iosfwd>
 #include <regex>
@@ -238,6 +239,9 @@ class TestCode {
              const std::string &blockMarker = "",                       ///< Default: all code.
              /// Default: P4_16, tofino, tna (or tofinoX, tXna when using TofinoXarch header file)
              const std::initializer_list<std::string> &options = {});
+
+    /// Load a P4-14 file through the Tofino frontend when FullFrontend runs.
+    explicit TestCode(const std::filesystem::path &p4_14Source);
 
     /** See test_bf_gtest_helpers.cpp for example usage of 'TestControlBlock'.
      *  TestControlBlock() is a handy wrapper for testing minimal control block P4 programs.
