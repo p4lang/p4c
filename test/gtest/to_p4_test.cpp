@@ -116,6 +116,11 @@ TEST_F(ToP4Test, SharedIndentWidth) {
     parseLayoutProgram()->apply(irPrinter);
     EXPECT_NE(irBuilder.toString().find("\n  bit<8>"), std::string::npos);
 
+    std::ostringstream stream;
+    ToP4 streamPrinter(&stream, false, options);
+    parseLayoutProgram()->apply(streamPrinter);
+    EXPECT_EQ(stream.str(), irBuilder.toString());
+
     Util::SourceCodeBuilder sourceBuilder;
     ToP4 sourcePrinter(sourceBuilder, false, options);
     sourcePrinter.printSource({{"control C() {", "", SourceFragment::Break::None, 0},
@@ -123,6 +128,17 @@ TEST_F(ToP4Test, SharedIndentWidth) {
                                {"}", "", SourceFragment::Break::Line, 0},
                                {"", "", SourceFragment::Break::Line, 0}});
     EXPECT_EQ(sourceBuilder.toString(), "control C() {\n  apply {}\n}\n");
+}
+
+TEST_F(ToP4Test, PrintSourceBreaks) {
+    Util::SourceCodeBuilder builder;
+    ToP4 printer(builder, false);
+    printer.printSource({{"a", "", SourceFragment::Break::None, 0},
+                         {"b", " /* c */ ", SourceFragment::Break::Original, 0},
+                         {"c", "", SourceFragment::Break::Space, 0},
+                         {"d", "", SourceFragment::Break::BlankLine, 1},
+                         {"", "", SourceFragment::Break::Line, 0}});
+    EXPECT_EQ(builder.toString(), "a /* c */ b c\n\n    d\n");
 }
 
 TEST_F(ToP4Test, IndependentAlignmentOptions) {
