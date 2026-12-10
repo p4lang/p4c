@@ -37,6 +37,27 @@ const IR::Expression *LowerExpressions::shift(const IR::Operation_Binary *expres
     return expression;
 }
 
+const IR::Node *LowerExpressions::postorder(IR::AssignmentStatement *statement) {
+    const auto *last = statement->right->to<IR::Member>();
+    if (!last || last->member != IR::Type_Array::last) return statement;
+    const auto *stack = typeMap->getType(last->expr, true)->to<IR::Type_Array>();
+    if (!stack || !stack->elementType->is<IR::Type_Header>()) return statement;
+
+    // BMv2's stack_field operand refers to a field, but assign_header needs a header.
+    // Its last_stack_index operator returns count - 1, which wraps for an empty stack.
+    const auto src = last->srcInfo;
+    auto *index = new IR::Member(src, last->expr, IR::Type_Array::lastIndex);
+    auto *inBounds =
+        new IR::Lss(src, index, new IR::Constant(IR::Type_Bits::get(32), stack->getSize()));
+    auto *error = new IR::Member(src, new IR::TypeNameExpression(IR::Type_Error::error),
+                                 P4CoreLibrary::instance().stackOutOfBounds.Id());
+    auto *verify =
+        new IR::MethodCallStatement(src, new IR::PathExpression(IR::ParserState::verify),
+                                    {new IR::Argument(inBounds), new IR::Argument(error)});
+    statement->right = new IR::ArrayIndex(src, last->expr, index);
+    return new IR::BlockStatement(src, {verify, statement});
+}
+
 const IR::Node *LowerExpressions::postorder(IR::Neg *expression) {
     auto type = typeMap->getType(getOriginal(), true);
     auto zero = new IR::Constant(type, 0);

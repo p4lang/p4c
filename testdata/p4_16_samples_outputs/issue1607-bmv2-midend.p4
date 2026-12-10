@@ -16,8 +16,19 @@ struct headers {
 }
 
 parser MyParser(packet_in packet, out headers hdr, inout metadata meta, inout standard_metadata_t standard_metadata) {
+    @name("MyParser.tmp_0") bit<8> tmp_0;
     state start {
+        tmp_0 = packet.lookahead<bit<8>>();
+        transition select(tmp_0) {
+            8w0: copy_last;
+            default: extract_item;
+        }
+    }
+    state extract_item {
         packet.extract<elem>(hdr.stack.next);
+        transition copy_last;
+    }
+    state copy_last {
         meta.temp = hdr.stack.last;
         transition accept;
     }
@@ -29,7 +40,30 @@ control MyVerifyChecksum(inout headers hdr, inout metadata meta) {
 }
 
 control MyIngress(inout headers hdr, inout metadata meta, inout standard_metadata_t standard_metadata) {
+    @hidden action issue1607bmv2l74() {
+        standard_metadata.egress_spec = 9w2;
+    }
+    @hidden action issue1607bmv2l76() {
+        standard_metadata.egress_spec = (bit<9>)meta.temp.bos;
+    }
+    @hidden table tbl_issue1607bmv2l74 {
+        actions = {
+            issue1607bmv2l74();
+        }
+        const default_action = issue1607bmv2l74();
+    }
+    @hidden table tbl_issue1607bmv2l76 {
+        actions = {
+            issue1607bmv2l76();
+        }
+        const default_action = issue1607bmv2l76();
+    }
     apply {
+        if (standard_metadata.parser_error == error.StackOutOfBounds) {
+            tbl_issue1607bmv2l74.apply();
+        } else {
+            tbl_issue1607bmv2l76.apply();
+        }
     }
 }
 

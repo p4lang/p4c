@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+packet 0 80123456aabbccddeeff001122334455
+expect 1 80123456aabbccddeeff001122334455
+
+# Copying from an empty stack sets parser_error and leaves the packet unconsumed.
+packet 0 00123456aabbccddeeff001122334455
+expect 2 00123456aabbccddeeff001122334455
