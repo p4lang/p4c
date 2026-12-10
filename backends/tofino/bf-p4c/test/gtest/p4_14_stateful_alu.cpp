@@ -19,7 +19,7 @@ TEST(P4v14StatefulAlu, RegisterInitializer) {
 
 TEST(P4v14StatefulAlu, SignedPredicateComparesFullSum) {
     TestCode test(std::filesystem::path(sourcePath) /
-                  "testdata/p4_16_samples/tofino/p4-14-signed-salu-predicate.p4");
+                  "testdata/tofino/p4-14-signed-salu-predicate.p4");
     ASSERT_TRUE(test.CreateBackend());
     ASSERT_TRUE(test.apply_pass(TestCode::Pass::FullBackend));
     // For INT32_MIN + (-1) < 0, lss.s sees a negative sum. With lss.uus,
