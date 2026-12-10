@@ -204,7 +204,7 @@ class ConstantLogicValue : public Inspector {
 };
 
 class CreateSaluApplyFunction : public Inspector {
-    // Append register initializers to the annotations on the enclosing action instance.
+    // The caller uses this list to declare the action after we add the register initializers.
     IR::Vector<IR::Annotation> &annots;
     P4V1::ProgramStructure *structure;
     const IR::Type *rtype;
