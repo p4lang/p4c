@@ -15,11 +15,16 @@ macro(p4tc_add_test_with_args tag driver isXfail alias p4test test_args cmake_ar
   set_tests_properties(${__testname} PROPERTIES TIMEOUT 1000)
 endmacro(p4tc_add_test_with_args)
 
-add_test(NAME p4tc/structured_tc_type_annotations
-  COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/structured_tc_type_annotations.py
-    $<TARGET_FILE:p4c-pna-p4tc>
-    ${P4C_SOURCE_DIR}/testdata/p4tc_samples/simple_exact_example.p4)
-set_tests_properties(p4tc/structured_tc_type_annotations PROPERTIES LABELS p4tc)
+if (ENABLE_GTESTS)
+  add_executable(p4tc-gtest tests/structured_tc_type_annotations.cpp)
+  target_link_libraries(p4tc-gtest PRIVATE gtest_main gmock)
+  target_compile_definitions(p4tc-gtest PRIVATE
+    P4TC_TEST_PROGRAM="${CMAKE_CURRENT_SOURCE_DIR}/tests/structured_tc_type_annotations.p4")
+  add_dependencies(p4tc-gtest p4c-pna-p4tc update_includes)
+  add_test(NAME p4tc/gtest COMMAND p4tc-gtest
+    WORKING_DIRECTORY $<TARGET_FILE_DIR:p4c-pna-p4tc>)
+  set_tests_properties(p4tc/gtest PROPERTIES LABELS "p4tc;gtest" TIMEOUT 60)
+endif()
 
 include(CheckLinuxKernel)
 check_minimum_kernel_version("5.0.0" SUPPORTS_KERNEL)
