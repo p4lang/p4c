@@ -113,7 +113,7 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
          new P4::StrengthReduction(&typeMap),
          new P4::SimplifySelectList(&typeMap),
          new P4::RemoveSelectBooleans(&typeMap),
-         new P4::FlattenHeaders(&typeMap),
+         new P4::FlattenHeaders(&typeMap, nullptr, true),
          new P4::FlattenInterfaceStructs(&typeMap),
          new P4::EliminateTypedef(&typeMap),
          new P4::ReplaceSelectRange(),
