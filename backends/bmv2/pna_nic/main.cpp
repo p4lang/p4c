@@ -53,7 +53,8 @@ int main(int argc, char *const argv[]) {
     if (options.loadIRFromJson == false) {
         program = P4::parseP4File(options);
 
-        if (program == nullptr || ::P4::errorCount() > 0) return 1;
+        if (::P4::errorCount() > 0) return 1;
+        if (program == nullptr) return options.doNotCompile ? 0 : 1;
         try {
             P4::P4COptionPragmaParser optionsPragmaParser(true);
             program->apply(P4::ApplyOptionsPragmas(optionsPragmaParser));
