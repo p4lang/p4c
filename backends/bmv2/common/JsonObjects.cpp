@@ -80,9 +80,9 @@ Util::JsonArray *JsonObjects::create_parameters(Util::JsonObject *object) {
 
 void JsonObjects::add_program_info(const cstring &name) { toplevel->emplace("program", name); }
 
-void JsonObjects::add_meta_info() {
+void JsonObjects::add_meta_info(bool usesLastHeader) {
     static constexpr int version_major = JSON_MAJOR_VERSION;
-    static constexpr int version_minor = JSON_MINOR_VERSION;
+    const int version_minor = usesLastHeader ? 25 : JSON_MINOR_VERSION;
     auto version = insert_array_field(meta, "version"_cs);
     version->append(version_major);
     version->append(version_minor);

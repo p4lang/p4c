@@ -15,11 +15,6 @@
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-stf"
   "simple_switch died with return code -6"
-  # Assertion 'Default switch case should not be reachable' failed,
-  # file '../../include/bm/bm_sim/actions.h' line '369'.
-  issue1607-bmv2.p4
-  bmv2_copy_headers.p4
-
   # terminate called after throwing an instance of 'std::out_of_range'
   # h.array[h.h.a].index
   # It turns out that h.h.a matters more than the size of the array

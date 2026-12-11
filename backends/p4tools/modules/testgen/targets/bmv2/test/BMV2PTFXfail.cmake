@@ -13,15 +13,6 @@
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-ptf"
-  "Assertion"
-  # Assertion 'Default switch case should not be reachable' failed,
-  # file '../../include/bm/bm_sim/actions.h' line '369'.
-  issue1607-bmv2.p4
-  bmv2_copy_headers.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-ptf"
   "Error when adding match entry to target"
   # Non-const entries not yet supported
   init-entries-bmv2.p4
