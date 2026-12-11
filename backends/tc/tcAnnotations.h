@@ -42,6 +42,11 @@ class ParseTCAnnotations : public P4::ParseAnnotations {
                PARSE_EMPTY(tc_numel)}) {}
 };
 
+class ValidateTCTypeAnnotations final : public Inspector {
+ public:
+    void postorder(const IR::Annotation *annotation) override;
+};
+
 }  // namespace P4::TC
 
 #endif /* BACKENDS_TC_TCANNOTATIONS_H_ */
