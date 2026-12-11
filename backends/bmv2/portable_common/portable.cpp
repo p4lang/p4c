@@ -124,9 +124,9 @@ void PortableCodeGenerator::createTypes(ConversionContext *ctxt,
         }
         ctxt->json->add_union_type(st->name, fields);
     }
-    /* TODO */
-    // add errors to json
-    // add enums to json
+    for (const auto &error : structure->errorCodesMap) {
+        ctxt->json->add_error(error.first->toString(), error.second);
+    }
 }
 
 void PortableCodeGenerator::createScalars(ConversionContext *ctxt,

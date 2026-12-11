@@ -250,12 +250,6 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-ptf"
-  "error.NoError: unsupported exact key expression"
-  issue1062-bmv2.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-ptf"
   "expected type to be a struct"
   issue3394.p4
 )
