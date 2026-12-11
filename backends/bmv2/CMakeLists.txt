@@ -32,7 +32,6 @@ set (PORTABLE_COMMON
     )
 
 set (BMV2_PSA_SWITCH_SRCS
-    psa_switch/main.cpp
     psa_switch/midend.cpp
     psa_switch/midend.h
     psa_switch/psaSwitch.cpp
@@ -101,8 +100,11 @@ install(TARGETS p4c-bm2-ss RUNTIME DESTINATION ${P4C_RUNTIME_OUTPUT_DIRECTORY})
 add_library(portable-common STATIC ${PORTABLE_COMMON})
 target_link_libraries(portable-common bmv2backend)
 
-add_executable(p4c-bm2-psa ${BMV2_PSA_SWITCH_SRCS})
-target_link_libraries (p4c-bm2-psa portable-common ${P4C_LIBRARIES} ${P4C_LIB_DEPS})
+add_library(bmv2psa STATIC ${BMV2_PSA_SWITCH_SRCS})
+target_link_libraries(bmv2psa portable-common)
+
+add_executable(p4c-bm2-psa psa_switch/main.cpp)
+target_link_libraries (p4c-bm2-psa bmv2psa ${P4C_LIBRARIES} ${P4C_LIB_DEPS})
 install(TARGETS p4c-bm2-psa RUNTIME DESTINATION ${P4C_RUNTIME_OUTPUT_DIRECTORY})
 
 add_executable(p4c-bm2-pna ${BMV2_PNA_NIC_SRCS})
@@ -305,6 +307,7 @@ endif()
 
 set (GTEST_BMV2_SOURCES
   gtest/load_ir_from_json.cpp
+  gtest/bmv2_psa_parser_errors.cpp
 )
 set (GTEST_SOURCES ${GTEST_SOURCES} ${GTEST_BMV2_SOURCES} PARENT_SCOPE)
-set (GTEST_LDADD ${GTEST_LDADD} bmv2backend PARENT_SCOPE)
+set (GTEST_LDADD ${GTEST_LDADD} bmv2psa bmv2backend PARENT_SCOPE)
