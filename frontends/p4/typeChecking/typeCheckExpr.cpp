@@ -58,6 +58,11 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Parameter *param) {
     if (param->defaultValue) {
         if (!typeMap->isCompileTimeConstant(param->defaultValue))
             typeError("%1%: expression must be a compile-time constant", param->defaultValue);
+        // A default value is otherwise only checked where it is used as an argument,
+        // which also inserts any casts, so an unused one was never checked. Defaults
+        // of generic parameters are left to that check, once the type variables are bound.
+        else if (!param->defaultValue->is<IR::Dots>() && !hasTypeVariables(paramType))
+            assignment(param, paramType, param->defaultValue);
     }
 
     setType(getOriginal(), paramType);
