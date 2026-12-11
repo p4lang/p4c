@@ -29,7 +29,9 @@ def find_bin(exe: str) -> Optional[Path]:
             continue
         for root, dirs, files in os.walk(pp_path):
             if exe in files:
-                return Path(root) / exe
+                candidate = Path(root) / exe
+                if os.access(candidate, os.X_OK):
+                    return candidate
     return None
 
 
