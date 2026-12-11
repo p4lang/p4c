@@ -529,8 +529,39 @@ const IR::Node *DoStrengthReduction::postorder(IR::PlusSlice *expr) {
     if (auto sh = expr->e0->to<IR::Shr>()) {
         if (!sh->left->type->is<IR::Type_Bits>()) return expr;
         if (sh->left->type->to<IR::Type_Bits>()->isSigned) return expr;
+
+        if (auto *k = sh->right->to<IR::Constant>(); k && k->value == 0) {
+            expr->e0 = sh->left;
+            return expr;
+        }
+
+        auto unsignedBitWidth = [](const IR::Expression *e) -> int {
+            if (auto *tb = e->type->to<IR::Type_Bits>()) {
+                return tb->isSigned ? -1 : tb->size;
+            }
+            if (e->type->is<IR::Type_InfInt>()) {
+                if (auto *k = e->to<IR::Constant>(); k && k->value >= 0) {
+                    return k->value == 0
+                               ? 1
+                               : static_cast<int>(boost::multiprecision::msb(k->value)) + 1;
+                }
+            }
+            return -1;
+        };
+
+        int w1 = unsignedBitWidth(expr->e1);
+        int w2 = unsignedBitWidth(sh->right);
+        if (w1 < 0 || w2 < 0) return expr;
+
+        // Widen both operands to max(w1, w2) + 1 bits so the sum is well-typed
+        // even when widths differ and cannot wrap around to a smaller offset.
+        auto *sumType = IR::Type_Bits::get(std::max(w1, w2) + 1);
+        const IR::Expression *lhs = expr->e1;
+        const IR::Expression *rhs = sh->right;
+        if (lhs->type != sumType) lhs = new IR::Cast(lhs->srcInfo, sumType, lhs);
+        if (rhs->type != sumType) rhs = new IR::Cast(rhs->srcInfo, sumType, rhs);
         expr->e0 = sh->left;
-        expr->e1 = new IR::Add(sh->srcInfo, expr->e1, sh->right);
+        expr->e1 = new IR::Add(sh->srcInfo, sumType, lhs, rhs);
     }
     // Keep left shifts: the slice may include zero-filled bits, which cannot be
     // represented by subtracting the shift amount from an unsigned offset.
