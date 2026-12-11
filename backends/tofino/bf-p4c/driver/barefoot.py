@@ -1036,7 +1036,7 @@ class BarefootBackend(BackendDriver):
         """
         # this should be in the parent class!!
         cmd = self._commands[command]
-        if cmd[0].find('/') != 0 and (find_bin(cmd[0]) == None):
+        if not os.path.dirname(cmd[0]) and find_bin(cmd[0]) is None:
             error_msg = "{}: command not found".format(cmd[0])
             print(str(error_msg), file=sys.stderr)
             sys.exit(100)  # environment missconfiguration.

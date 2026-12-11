@@ -396,7 +396,7 @@ class BackendDriver:
 
             # run the command
             cmd = self._commands[c]
-            if cmd[0].find("/") != 0 and (util.find_bin(cmd[0]) == None):
+            if not os.path.dirname(cmd[0]) and util.find_bin(cmd[0]) is None:
                 print(f"{cmd[0]}: command not found", file=sys.stderr)
                 sys.exit(1)
 
