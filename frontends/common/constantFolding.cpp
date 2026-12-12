@@ -108,9 +108,11 @@ const IR::Node *DoConstantFolding::postorder(IR::PathExpression *e) {
         LOG4("cfold path " << e->path << " -> " << cst);
         const IR::Expression *result = CloneConstants::clone(cst, this);
         if (typesKnown) {
-            auto pathType = typeMap->getType(e, false);
+            auto pathType = typeMap->getType(dc, false);
             auto cstType = typeMap->getType(cst, false);
-            if (pathType != nullptr && cstType != nullptr && !pathType->equiv(*cstType)) {
+            if (pathType != nullptr && cstType != nullptr &&
+                (cstType->is<IR::Type_Enum>() || cstType->is<IR::Type_SerEnum>()) &&
+                !pathType->equiv(*cstType)) {
                 result = new IR::Cast(e->srcInfo, pathType->clone(), result, /* implicit */ true);
             }
         }
