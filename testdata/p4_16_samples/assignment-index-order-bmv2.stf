@@ -2,10 +2,13 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Parser, field, computed index, slice, whole header, nested index, and table side effects.
+# The even byte selects element 0 and hits the table. The hit writes a5 to
+# element 0, leaves a4 in element 1, and changes the index to 1.
+# The compound assignment then selects element 0 and adds 1, leaving index 2.
 packet 0 1020
-expect 0 a0a1a21ba3a4a6
+expect 0 a0a120a21ba3a4a5a401a602$
 
-# Odd second byte selects element 1 in ingress; element 0 must stay unchanged.
+# The odd byte selects element 1 for the field assignment and misses the table.
+# The default action changes the index to 1 while the assignment writes a6 to element 0.
 packet 0 1021
-expect 0 a0a0a21ba3a4a6
+expect 0 a0a0a1a21ba3a4a6a401a702$

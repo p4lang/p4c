@@ -140,6 +140,7 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     TypeMap *typeMap;
     // Expressions holding temporaries that are already added.
     std::set<const IR::Expression *> *added;
+    bool preserveLhsIndices = false;
 
     IR::IndexedVector<IR::Declaration> toInsert;  // temporaries
     IR::IndexedVector<IR::StatOrDecl> statements;
@@ -154,12 +155,14 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     bool mayAlias(const IR::Expression *left, const IR::Expression *right,
                   const Visitor::Context *ctxt) const;
     bool containsHeaderType(const IR::Type *type);
-    bool hasAssignmentSideEffects();
 
  public:
     DoSimplifyExpressions(TypeMap *typeMap, std::set<const IR::Expression *> *added)
         : typeMap(typeMap), added(added) {
         CHECK_NULL(typeMap);
+        // Shared expressions can occur in both destination and value contexts.
+        visitDagOnce = false;
+        dontForwardChildrenBeforePreorder = true;
         setName("DoSimplifyExpressions");
     }
 
@@ -196,7 +199,7 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     const IR::Node *postorder(IR::P4Control *control) override;
     const IR::Node *postorder(IR::P4Action *action) override;
     const IR::Node *postorder(IR::ParserState *state) override;
-    const IR::Node *postorder(IR::BaseAssignmentStatement *statement) override;
+    const IR::Node *preorder(IR::BaseAssignmentStatement *statement) override;
     const IR::Node *postorder(IR::MethodCallStatement *statement) override;
     const IR::Node *postorder(IR::ReturnStatement *statement) override;
     const IR::Node *preorder(IR::SwitchStatement *statement) override;

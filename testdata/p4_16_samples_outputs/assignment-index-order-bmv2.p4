@@ -9,11 +9,16 @@ header H {
 header Result {
     bit<8> parser_value;
     bit<8> field_value;
+    bit<8> other_field_value;
     bit<8> expression_value;
     bit<8> slice_value;
     bit<8> header_value;
     bit<8> nested_value;
     bit<8> table_value;
+    bit<8> other_table_value;
+    bit<8> table_index;
+    bit<8> compound_value;
+    bit<8> compound_index;
 }
 
 struct Headers {
@@ -22,6 +27,7 @@ struct Headers {
 }
 
 struct Meta {
+    bit<8> input_key;
 }
 
 bit<8> update(inout bit<8> index, in bit<8> value) {
@@ -32,11 +38,17 @@ H replace(inout bit<8> index) {
     index = 1;
     return (H){value = 0xa3};
 }
+bit<8> next_index(inout bit<8> index) {
+    bit<8> previous = index;
+    index = index + 1;
+    return previous;
+}
 parser P(packet_in packet, out Headers h, inout Meta m, inout standard_metadata_t sm) {
     bit<8> index;
     state start {
         packet.extract(h.stack[0]);
         packet.extract(h.stack[1]);
+        m.input_key = h.stack[1].value;
         index = 0;
         h.stack[index].value = update(index, 0xa0);
         h.result.setValid();
@@ -51,20 +63,27 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         index = 1;
     }
     table t {
+        key = {
+            m.input_key: exact;
+        }
         actions = {
             advance;
+        }
+        const entries = {
+                        0x20 : advance();
         }
         const default_action = advance();
     }
     apply {
-        index = h.stack[1].value & 1;
+        index = m.input_key & 1;
         h.stack[index].value = update(index, 0xa1);
         h.result.field_value = h.stack[0].value;
+        h.result.other_field_value = h.stack[1].value;
         index = 0;
         h.stack[index ^ 1].value = update(index, 0xa2);
         h.result.expression_value = h.stack[1].value;
-        h.stack[0].value = 0x10;
         index = 0;
+        h.stack[index].value = 0x10;
         h.stack[index].value[3:0] = update(index, 0xb)[3:0];
         h.result.slice_value = h.stack[0].value;
         index = 0;
@@ -79,6 +98,12 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         index = 0;
         h.stack[index].value = (t.apply().hit ? 8w0xa5 : 8w0xa6);
         h.result.table_value = h.stack[0].value;
+        h.result.other_table_value = h.stack[1].value;
+        h.result.table_index = index;
+        index = 0;
+        h.stack[next_index(index)].value += next_index(index);
+        h.result.compound_value = h.stack[0].value;
+        h.result.compound_index = index;
         sm.egress_spec = 0;
     }
 }

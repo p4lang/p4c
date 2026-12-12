@@ -10,6 +10,12 @@ tables {
     name: "I.t"
     alias: "t"
   }
+  match_fields {
+    id: 1
+    name: "m.input_key"
+    bitwidth: 8
+    match_type: EXACT
+  }
   action_refs {
     id: 18790319
   }
@@ -18,6 +24,8 @@ tables {
     action_id: 18790319
   }
   size: 1024
+  is_const_table: true
+  has_initial_entries: true
 }
 actions {
   preamble {
