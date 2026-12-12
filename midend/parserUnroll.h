@@ -75,8 +75,9 @@ struct ParserStateInfo {
     StackVariableMap statesIndexes;  // global map in state indexes
     // set of parsers' states names with are in current path.
     std::unordered_set<cstring> scenarioStates;
-    std::unordered_set<cstring> scenarioHS;    // scenario header stack's operations
-    StackVariableIndexMap substitutedIndexes;  // values of the evaluated indexes
+    std::unordered_set<cstring> scenarioHS;        // scenario header stack's operations
+    StackVariableIndexMap substitutedIndexes;      // values of the evaluated indexes
+    IR::IndexedVector<IR::Declaration> newLocals;  // scratch headers for out-of-range extracts
     ParserStateInfo(cstring name, const IR::P4Parser *parser, const IR::ParserState *state,
                     const ParserStateInfo *predecessor, ValueMap *before, size_t index)
         : name(name),
@@ -292,6 +293,11 @@ class RewriteAllParsers : public Transform {
                         if (rewriter->hasOutOfboundState &&
                             j->newState->name.name == "stateOutOfBound") {
                             continue;
+                        }
+                        if (config.unroll) {
+                            for (const auto *decl : j->newLocals) {
+                                newParser->parserLocals.push_back(decl);
+                            }
                         }
                         newParser->states.push_back(j->newState);
                     }
