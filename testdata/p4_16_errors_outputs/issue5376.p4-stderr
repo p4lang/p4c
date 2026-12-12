@@ -1,0 +1,9 @@
+issue5376.p4(8): [--Wwarn=unused] warning: 'f' is unused
+const bit<32> f = t[0];
+              ^
+issue5376.p4(7): [--Werror=type-error] error: tuple<_, bit<32>>: Cannot declare constants of a type that contains '_'
+const tuple<_, bit<32>> t = { 0, 1 };
+      ^^^^^^^^^^^^^^^^^
+issue5376.p4(8): [--Werror=type-error] error: t[0]: Cannot evaluate initializer to a compile-time constant
+const bit<32> f = t[0];
+                  ^^^^
