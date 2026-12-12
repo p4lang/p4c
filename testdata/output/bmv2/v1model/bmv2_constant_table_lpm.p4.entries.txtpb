@@ -1,0 +1,59 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 33938762
+      match {
+        field_id: 1
+        lpm {
+          value: "\020"
+          prefix_len: 4
+        }
+      }
+      action {
+        action {
+          action_id: 26108522
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 33938762
+      match {
+        field_id: 1
+        lpm {
+          value: "\022"
+          prefix_len: 8
+        }
+      }
+      action {
+        action {
+          action_id: 20476849
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 33938762
+      action {
+        action {
+          action_id: 25501259
+        }
+      }
+      is_const: true
+    }
+  }
+}

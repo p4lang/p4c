@@ -14,16 +14,19 @@ Refer to the specific section here: [P4Testgen BMv2 target tests - Subsection](h
 
 ## CMake Files
 
-+ P4Tests.cmake - Common test suite to add P4 tests from P4C submodules.
-  + Run p4testgen on P4-16 V1Model p4s with the BMv2 target.
-+ BMV2...Xfail.cmake - BMv2 xfails for the various BMv2 V1Model back ends.
+Add V1Model programs to `testdata/bmv2/v1model/`. The BMv2 compiler,
+`p4test`, and P4Testgen share the input patterns in `Inputs.cmake`.
+See the [test guide](../../../../../../../docs/AddingTestGuide.md) for how
+to generate the reference outputs.
+
++ `Testgen.cmake` selects V1Model programs and registers each output format.
++ `AssumeAssertTests.cmake` runs programs in `assert_assume_tests/` with specific assertion and assumption modes.
++ `BMV2*Xfail.cmake` lists expected failures for each output format.
 
 ## How to Run tests
 
 + All P4C submodule tests are tagged with 'testgen-p4c-bmv2' label
 
 ```bash
-cd build/testgen
-ctest -R testgen-p4c-bmv2
+ctest --test-dir build -R testgen-p4c-bmv2
 ```
-

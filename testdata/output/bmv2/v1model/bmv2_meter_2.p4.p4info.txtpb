@@ -1,0 +1,19 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+meters {
+  preamble {
+    id: 348138723
+    name: "ingress.simple_meter"
+    alias: "simple_meter"
+  }
+  spec {
+    unit: BYTES
+  }
+  size: 1024
+}
+type_info {
+}

@@ -1,0 +1,64 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 37073389
+    name: "ingress.selector_table"
+    alias: "selector_table"
+  }
+  match_fields {
+    id: 1
+    name: "dst_prefix"
+    bitwidth: 8
+    match_type: LPM
+  }
+  action_refs {
+    id: 26108522
+  }
+  action_refs {
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 297808402
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+  params {
+    id: 1
+    name: "val"
+    bitwidth: 8
+  }
+}
+action_profiles {
+  preamble {
+    id: 297808402
+    name: "hashed_selector"
+    alias: "hashed_selector"
+  }
+  table_ids: 37073389
+  with_selector: true
+  size: 1024
+}
+type_info {
+}

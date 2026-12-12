@@ -117,7 +117,7 @@ void FinalizePhysicalLiverange::mark_access(const PHV::Field *f, le_bitrange bit
         // (3) We did not handle digest type field perfectly so that there might be
         //     duplicated padding fields added, although allocation are still correct.
         //     An example case:
-        //     remove `(f->padding && f->is_digest())` and run p4_16_samples/issue1043-bmv2.p4
+        //     remove `(f->padding && f->is_digest())` and run testdata/bmv2/v1model/issue1043-bmv2.p4
         BUG_CHECK(
             phv_i.isTempVar(f) ||
                 (unit->is<IR::BFN::Deparser>() && clot_i.allocated_unmodified_undigested(f)) ||

@@ -1,0 +1,180 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 35959751
+    name: "ingress.t0"
+    alias: "t0"
+  }
+  action_refs {
+    id: 23480586
+  }
+  action_refs {
+    id: 31887854
+  }
+  action_refs {
+    id: 17904707
+  }
+  initial_default_action {
+    action_id: 23480586
+  }
+  size: 8
+}
+tables {
+  preamble {
+    id: 39755323
+    name: "ingress.t1"
+    alias: "t1"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.a"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 20241077
+  }
+  action_refs {
+    id: 20852913
+  }
+  action_refs {
+    id: 18256994
+  }
+  const_default_action_id: 20852913
+  initial_default_action {
+    action_id: 20852913
+  }
+  size: 8
+}
+tables {
+  preamble {
+    id: 42400396
+    name: "ingress.t2"
+    alias: "t2"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.a"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 17830479
+  }
+  action_refs {
+    id: 33007122
+  }
+  action_refs {
+    id: 30247358
+  }
+  action_refs {
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 8
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 23480586
+    name: "ingress.t0_a0"
+    alias: "t0_a0"
+  }
+}
+actions {
+  preamble {
+    id: 31887854
+    name: "ingress.t0_a1"
+    alias: "t0_a1"
+  }
+}
+actions {
+  preamble {
+    id: 17904707
+    name: "ingress.t0_a2"
+    alias: "t0_a2"
+  }
+}
+actions {
+  preamble {
+    id: 20241077
+    name: "ingress.t1_a0"
+    alias: "t1_a0"
+  }
+}
+actions {
+  preamble {
+    id: 20852913
+    name: "ingress.t1_a1"
+    alias: "t1_a1"
+  }
+}
+actions {
+  preamble {
+    id: 18256994
+    name: "ingress.t1_a2"
+    alias: "t1_a2"
+  }
+}
+actions {
+  preamble {
+    id: 17830479
+    name: "ingress.t2_a0"
+    alias: "t2_a0"
+  }
+}
+actions {
+  preamble {
+    id: 33007122
+    name: "ingress.t2_a1"
+    alias: "t2_a1"
+  }
+}
+actions {
+  preamble {
+    id: 30247358
+    name: "ingress.t2_a2"
+    alias: "t2_a2"
+  }
+}
+actions {
+  preamble {
+    id: 21047974
+    name: "ingress.free_a0"
+    alias: "free_a0"
+  }
+}
+actions {
+  preamble {
+    id: 17534523
+    name: "ingress.free_a1"
+    alias: "free_a1"
+  }
+}
+actions {
+  preamble {
+    id: 16948262
+    name: "ingress.free_a2"
+    alias: "free_a2"
+  }
+}
+type_info {
+}

@@ -1,0 +1,74 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 48823397
+    name: "ingress.ternary_table"
+    alias: "ternary_table"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.a"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "h.h.a1"
+    bitwidth: 8
+    match_type: TERNARY
+  }
+  action_refs {
+    id: 21257015
+  }
+  action_refs {
+    id: 26108522
+  }
+  action_refs {
+    id: 20476849
+  }
+  action_refs {
+    id: 25501259
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+}
+actions {
+  preamble {
+    id: 20476849
+    name: "ingress.MyAction2"
+    alias: "MyAction2"
+  }
+}
+actions {
+  preamble {
+    id: 25501259
+    name: "ingress.MyAction3"
+    alias: "MyAction3"
+  }
+}
+type_info {
+}

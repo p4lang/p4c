@@ -1,0 +1,3 @@
+bmv2_read_write_1.p4(48): [--Wwarn=unused] warning: 'MyAction1' is unused
+    action MyAction1 () {
+           ^^^^^^^^^

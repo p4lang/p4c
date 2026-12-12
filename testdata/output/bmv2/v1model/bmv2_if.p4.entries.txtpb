@@ -1,0 +1,83 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 38023373
+      match {
+        field_id: 1
+        exact {
+          value: "\003"
+        }
+      }
+      action {
+        action {
+          action_id: 25501259
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 38023373
+      match {
+        field_id: 1
+        exact {
+          value: "\004"
+        }
+      }
+      action {
+        action {
+          action_id: 24054816
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 43638137
+      match {
+        field_id: 1
+        exact {
+          value: "\005"
+        }
+      }
+      action {
+        action {
+          action_id: 28747951
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 43638137
+      match {
+        field_id: 1
+        exact {
+          value: "\006"
+        }
+      }
+      action {
+        action {
+          action_id: 21881311
+        }
+      }
+      is_const: true
+    }
+  }
+}
