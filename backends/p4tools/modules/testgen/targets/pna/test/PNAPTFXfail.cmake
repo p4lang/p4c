@@ -166,3 +166,11 @@ p4tools_add_xfail_reason(
     "Expected packet was not received on device 0, port 0."
     pna-dpdk-leq-lor.p4
 )
+
+# DPDK PTF: const table entries are emitted to a table config file that this
+# harness does not load, so forwarding hits the const default drop action.
+p4tools_add_xfail_reason(
+    "testgen-p4c-pna-ptf"
+    "Expected packet was not received on device 0, port 1."
+    pna-dpdk-issue4022.p4
+)
