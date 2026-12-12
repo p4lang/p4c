@@ -448,7 +448,7 @@ void ReachabilityEngine::annotationToStatements(DCGVertexType node,
             continue;
         }
         // TODO: This is nasty. I am not sure why a const cast should be allowed here.
-        const auto *v = const_cast<NodesCallGraph *>(&dcg)->getCallers(nd);
+        const auto *v = dcg.getCallers(nd);
         if (v != nullptr) {
             if (!(*v->begin())->is<IR::MethodCallStatement>() &&
                 nd->is<IR::MethodCallExpression>()) {
