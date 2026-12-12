@@ -65,25 +65,25 @@ Visitor *MidEnd::mkConvertKeys() {
 }
 
 P4::ChooseEnumRepresentation *MidEnd::mkConvertEnumsPolicy() {
-    /// Implements the default enum-conversion policy, which converts all enums to bit<32>.
     class EnumOn32Bits : public P4::ChooseEnumRepresentation {
         bool convert(const IR::Type_Enum * /*type*/) const override { return true; }
 
         [[nodiscard]] unsigned enumSize(unsigned /*enumCount*/) const override { return 32; }
     };
 
-    return new EnumOn32Bits();
+    static EnumOn32Bits policy;
+    return &policy;
 }
 
 P4::ChooseErrorRepresentation *MidEnd::mkConvertErrorPolicy() {
-    /// Implements the default enum-conversion policy, which converts all enums to bit<32>.
     class ErrorOn32Bits : public P4::ChooseErrorRepresentation {
         bool convert(const IR::Type_Error * /*type*/) const override { return true; }
 
         [[nodiscard]] unsigned errorSize(unsigned /*errorCount*/) const override { return 32; }
     };
 
-    return new ErrorOn32Bits();
+    static ErrorOn32Bits policy;
+    return &policy;
 }
 
 bool MidEnd::localCopyPropPolicy(const Visitor::Context * /*ctx*/,

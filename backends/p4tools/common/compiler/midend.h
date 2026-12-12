@@ -32,25 +32,21 @@ class MidEnd : public PassManager {
     P4::ReferenceMap refMap;
     P4::TypeMap typeMap;
 
-    /// Provides a target-specific pass that converts P4 enums to bit<n>. The default
-    /// implementation returns P4::ConvertEnums, instantiated with the policy provided by
-    /// @mkChooseEnumRepresentation.
+    /// By default, use P4::ConvertEnums with the policy returned by mkConvertEnumsPolicy().
     virtual Visitor *mkConvertEnums();
 
-    /// Provides a target-specific pass that converts P4 errors to bit<n>. The default
-    /// implementation returns P4Tools::ConvertErrors, instantiated with the policy provided by
-    /// @mkChooseEnumRepresentation.
+    /// By default, use P4::ConvertErrors with the policy returned by mkConvertErrorPolicy().
     virtual Visitor *mkConvertErrors();
 
     /// Provides a target-specific pass that simplifies keys in table calls under a custom policy.
     virtual Visitor *mkConvertKeys();
 
-    /// Provides a target-specific policy for converting P4 enums to bit<n>. The default
-    /// implementation converts all enums to bit<32>.
+    /// The default policy converts all enums to bit<32>.
+    /// The policy must outlive the ConvertEnums pass.
     virtual P4::ChooseEnumRepresentation *mkConvertEnumsPolicy();
 
-    /// Provides a target-specific policy for converting P4 error to bit<n>. The default
-    /// implementation converts all errors to bit<32>.
+    /// The default policy converts all errors to bit<32>.
+    /// The policy must outlive the ConvertErrors pass.
     virtual P4::ChooseErrorRepresentation *mkConvertErrorPolicy();
 
     /// Provides a target-specific policy for determining when to do local copy propagation.
