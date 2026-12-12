@@ -855,7 +855,7 @@ if (ENABLE_GTESTS)
   # # Tofino-specific GTests.
 
   add_executable(gtest-tofino-p4-14 test/gtest/p4_14_stateful_alu.cpp)
-  target_link_libraries(gtest-tofino-p4-14 PRIVATE gtest_main bf_gtest_support)
+  target_link_libraries(gtest-tofino-p4-14 PRIVATE gtest_main bf_gtest_support ir-generated)
   add_dependencies(gtest-tofino-p4-14 linkp4cbarefoot update_includes)
   add_test(NAME tofino-p4-14-stateful-alu COMMAND gtest-tofino-p4-14)
   set_tests_properties(tofino-p4-14-stateful-alu PROPERTIES LABELS "gtest"
