@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -90,6 +91,29 @@ TEST(UtilSourceFile, SourceInfo) {
 
     SourceInfo invalid;
     EXPECT_FALSE(invalid.isValid());
+}
+
+TEST(UtilSourceFile, PhysicalSourceLines) {
+    InputSources sources;
+    sources.appendText("  caf\xC3\xA9\r\n\nlast");
+    sources.mapLine("mapped.p4", 42, 0);
+    sources.seal();
+    SourceInfo same(&sources, SourcePosition(1, 2), SourcePosition(1, 7));
+    EXPECT_EQ("  caf\xC3\xA9\r\n", same.getStartLine());
+    EXPECT_EQ(same.getStartLine(), same.getEndLine());
+    EXPECT_EQ(42u, same.toPosition().sourceLine);
+    SourceInfo multiple(&sources, SourcePosition(1, 2), SourcePosition(3, 4));
+    EXPECT_EQ("  caf\xC3\xA9\r\n", multiple.getStartLine());
+    EXPECT_EQ("last", multiple.getEndLine());
+    SourceInfo empty(&sources, SourcePosition(2, 0));
+    EXPECT_EQ("\n", empty.getStartLine());
+    EXPECT_TRUE(SourceInfo().getStartLine().empty());
+    EXPECT_TRUE(SourceInfo().getEndLine().empty());
+    SourceInfo deserialized("saved.p4"_cs, 1, 2, ""_cs);
+    EXPECT_TRUE(deserialized.getStartLine().empty());
+    EXPECT_TRUE(deserialized.getEndLine().empty());
+    SourceInfo missing(&sources, SourcePosition(1, 0), SourcePosition(99, 0));
+    EXPECT_THROW(missing.getEndLine(), std::out_of_range);
 }
 
 namespace {
