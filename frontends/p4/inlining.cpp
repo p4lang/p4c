@@ -518,7 +518,7 @@ void GeneralInliner::inline_subst(P4Block *caller,
                 }
             }
             CHECK_NULL(firstCall);
-            MethodInstance *mi = MethodInstance::resolve(firstCall, refMap, typeMap);
+            auto mi = MethodInstance::resolve(firstCall, refMap, typeMap);
             if (call != nullptr) {
                 // All call sites are the same (call is one of them), so we use the
                 // same arguments in all cases.  So we can avoid copies if args do
