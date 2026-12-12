@@ -633,10 +633,6 @@ bool UBPFControl::build() {
     }
 
     headers = pl->parameters.at(0);
-    // Control block parameters are (headers, metadata, standard_metadata).
-    if (numberOfArgs == 3) {
-        const_cast<UBPFProgram *>(program)->stdMetadataVar = pl->parameters.at(2)->name.name;
-    }
 
     codeGen = new UBPFControlBodyTranslator(this);
     codeGen->substitute(headers, parserHeaders);
