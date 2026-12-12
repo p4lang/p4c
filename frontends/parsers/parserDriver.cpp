@@ -21,7 +21,7 @@
 
 namespace P4 {
 
-AbstractParserDriver::AbstractParserDriver() : sources(new Util::InputSources()) {}
+AbstractParserDriver::AbstractParserDriver() : sources(std::make_shared<Util::InputSources>()) {}
 
 AbstractParserDriver::~AbstractParserDriver() {}
 
@@ -29,7 +29,7 @@ void AbstractParserDriver::onReadToken(const char *text) {
     auto posBeforeToken = sources->getCurrentPosition();
     sources->appendText(text);
     auto posAfterToken = sources->getCurrentPosition();
-    yylloc = Util::SourceInfo(sources, posBeforeToken, posAfterToken);
+    yylloc = Util::SourceInfo(sources.get(), posBeforeToken, posAfterToken);
 }
 
 void AbstractParserDriver::onReadLineNumber(const char *text) {
@@ -39,7 +39,7 @@ void AbstractParserDriver::onReadLineNumber(const char *text) {
     const bool consumedEntireToken = strlen(last) == 0;
     if (errno != 0 || !consumedEntireToken || line > std::numeric_limits<unsigned>::max()) {
         auto &context = BaseCompileContext::get();
-        context.errorReporter().parser_error(sources, "Error parsing line number %s", text);
+        context.errorReporter().parser_error(sources.get(), "Error parsing line number %s", text);
         return;
     }
     lineDirectiveLine = line;
@@ -136,9 +136,8 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return parse(inputStream, sourceFile, sourceLine);
 }
 
-/* static */ std::pair<const IR::P4Program *, const Util::InputSources *>
-P4ParserDriver::parseProgramSources(std::istream &in, std::string_view sourceFile,
-                                    unsigned sourceLine /* = 1 */) {
+/* static */ P4ParserDriver::ProgramSources P4ParserDriver::parseProgramSources(
+    std::istream &in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     P4ParserDriver driver;
     P4Lexer lexer(in);
     if (!driver.parse(lexer, sourceFile, sourceLine)) {
@@ -147,14 +146,11 @@ P4ParserDriver::parseProgramSources(std::istream &in, std::string_view sourceFil
 
     auto *program = driver.result->to<IR::P4Program>();
     BUG_CHECK(program, "parse result is not a program?");
-    const Util::InputSources *sources = driver.sources;
-
-    return {program, sources};
+    return {program, driver.sources};
 }
 
-/*static */ std::pair<const IR::P4Program *, const Util::InputSources *>
-P4ParserDriver::parseProgramSources(FILE *in, std::string_view sourceFile,
-                                    unsigned sourceLine /* = 1 */) {
+/* static */ P4ParserDriver::ProgramSources P4ParserDriver::parseProgramSources(
+    FILE *in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     FdStream inputStream(in);
     return parseProgramSources(inputStream, sourceFile, sourceLine);
 }

@@ -13,8 +13,7 @@
 
 namespace P4::P4Fmt {
 
-std::optional<std::pair<const IR::P4Program *, const Util::InputSources *>> parseProgram(
-    const ParserOptions &options) {
+std::optional<P4ParserDriver::ProgramSources> parseProgram(const ParserOptions &options) {
     if (!std::filesystem::exists(options.file)) {
         ::P4::error(ErrorType::ERR_NOT_FOUND, "%1%: No such file found.", options.file);
         return std::nullopt;
