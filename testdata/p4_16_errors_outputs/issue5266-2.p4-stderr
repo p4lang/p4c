@@ -1,0 +1,14 @@
+issue5266-2.p4(10): [--Werror=type-error] error: 'data'
+    E(list<S> data = "ParserInvalidArgument");
+              ^^^^
+  ---- Actual error:
+issue5266-2.p4(10): Cannot cast implicitly type 'string' to type 'list<struct S>'
+      E(list<S> data = "ParserInvalidArgument");
+        ^^^^^^^
+  ---- Originating from:
+issue5266-2.p4(10): Source expression '"ParserInvalidArgument"' produces a result of type 'string' which cannot be assigned to a left-value with type 'list<struct S>'
+      E(list<S> data = "ParserInvalidArgument");
+                                             ^
+issue5266-2.p4(10)
+      E(list<S> data = "ParserInvalidArgument");
+        ^^^^^^^

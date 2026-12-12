@@ -1,0 +1,14 @@
+issue5266.p4(13): [--Werror=type-error] error: 'ck'
+package top(C ck = true);
+              ^^
+  ---- Actual error:
+issue5266.p4(9): Cannot cast implicitly type 'bool' to type 'control C'
+  control C();
+          ^
+  ---- Originating from:
+issue5266.p4(13): Source expression 'true' produces a result of type 'bool' which cannot be assigned to a left-value with type 'control C'
+  package top(C ck = true);
+                     ^^^^
+issue5266.p4(9)
+  control C();
+          ^

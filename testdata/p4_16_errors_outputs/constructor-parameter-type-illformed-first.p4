@@ -1,4 +1,4 @@
 extern E {
-    E(tuple<string> x=0);
+    E(tuple<string> x={ "a" });
 }
 
