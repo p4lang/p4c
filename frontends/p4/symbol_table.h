@@ -13,6 +13,7 @@
 /* A very simple symbol table that recognizes types; necessary because
    the v1.2 grammar is ambiguous without type information */
 
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -31,6 +32,7 @@ class ProgramStructure final {
  private:
     bool debug;
     FILE *debugStream;
+    std::vector<std::unique_ptr<NamedSymbol>> symbols;
     Namespace *rootNamespace;
     Namespace *currentNamespace;
 
@@ -40,6 +42,8 @@ class ProgramStructure final {
         PathContext() : previousSymbol(nullptr), lookupContext(nullptr) {}
     } identifierContext;
 
+    template <typename T, typename... Args>
+    T *makeSymbol(Args &&...args);
     void push(Namespace *ns);
     NamedSymbol *lookup(const cstring identifier);
     void declare(NamedSymbol *symbol);
@@ -53,6 +57,7 @@ class ProgramStructure final {
     };
 
     ProgramStructure();
+    ~ProgramStructure();
 
     void setDebug(bool debug) { this->debug = debug; }
     void pushNamespace(SourceInfo info, bool allowDuplicates);
