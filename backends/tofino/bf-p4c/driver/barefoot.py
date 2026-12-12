@@ -28,6 +28,7 @@ import os.path
 import re
 import sys
 import time
+from pathlib import Path
 
 import p4c_src.bfn_version as p4c_version
 from p4c_src.driver import BackendDriver
@@ -1036,7 +1037,8 @@ class BarefootBackend(BackendDriver):
         """
         # this should be in the parent class!!
         cmd = self._commands[command]
-        if not os.path.dirname(cmd[0]) and find_bin(cmd[0]) is None:
+        # A bare name carries no directory part, so it has to come from PATH.
+        if Path(cmd[0]).name == cmd[0] and find_bin(cmd[0]) is None:
             error_msg = "{}: command not found".format(cmd[0])
             print(str(error_msg), file=sys.stderr)
             sys.exit(100)  # environment missconfiguration.

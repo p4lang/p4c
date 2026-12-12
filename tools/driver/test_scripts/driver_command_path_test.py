@@ -31,9 +31,11 @@ class TestCommandPathResolution(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.tmpdir = Path(self.tmp.name)
         self.cwd = os.getcwd()
+        self.path = os.environ["PATH"]
 
     def tearDown(self):
         os.chdir(self.cwd)
+        os.environ["PATH"] = self.path
         self.tmp.cleanup()
 
     def enable(self, cmd: str) -> None:
@@ -51,6 +53,13 @@ class TestCommandPathResolution(unittest.TestCase):
         os.chdir(self.tmpdir)
 
         self.enable("./bin/p4c-fake")
+        self.assertEqual(self.run_driver(), 0)
+
+    def test_relative_path_in_current_directory(self):
+        make_executable(self.tmpdir / "p4c-fake")
+        os.chdir(self.tmpdir)
+
+        self.enable("./p4c-fake")
         self.assertEqual(self.run_driver(), 0)
 
     def test_relative_path_without_leading_dot(self):
