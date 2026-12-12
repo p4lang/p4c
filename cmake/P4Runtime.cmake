@@ -3,68 +3,46 @@
 # SPDX-License-Identifier: Apache-2.0
 
 function(p4c_obtain_p4runtime)
-  option(
-    P4C_USE_PREINSTALLED_P4RUNTIME
-    "Use an installed P4Runtime CMake package instead of fetching it."
-    OFF
+  p4c_find_package(
+    NAME p4runtime
+    LEGACY_OPTION P4C_USE_PREINSTALLED_P4RUNTIME
+    VERSION 1.6.0
+    # Use a checkout so --version can identify the selected revision.
+    GIT_REPOSITORY https://github.com/p4lang/p4runtime.git
+    GIT_TAG 0bea6a3be25d6f852615a8d6b55fd68dfd624350
+    FIND_PACKAGE_ARGUMENTS "CONFIG COMPONENTS cpp"
+    EXCLUDE_FROM_ALL YES
+    SYSTEM YES
+    OPTIONS
+      "CMAKE_UNITY_BUILD OFF"
+      "P4RUNTIME_BUILD_CPP ON"
+      "P4RUNTIME_BUILD_GRPC OFF"
+      "P4RUNTIME_INSTALL OFF"
   )
-
-  if(P4C_USE_PREINSTALLED_P4RUNTIME)
-    find_package(p4runtime 1.6 CONFIG REQUIRED COMPONENTS cpp)
-    set(proto_dir "${p4runtime_PROTO_DIR}")
-  else()
-    # These settings are local to this function and its subdirectories.
-    set(P4RUNTIME_BUILD_CPP ON)
-    set(P4RUNTIME_BUILD_GRPC OFF)
-    set(P4RUNTIME_INSTALL OFF)
-    set(CMAKE_UNITY_BUILD OFF)
-    set(FETCHCONTENT_QUIET OFF)
-
-    # DOWNLOAD_EXTRACT_TIMESTAMP is introduced in CMake 3.24.
-    set(P4C_P4RUNTIME_DOWNLOAD_OPTIONS)
-    if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
-      set(P4C_P4RUNTIME_DOWNLOAD_OPTIONS DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    endif()
-
-    FetchContent_Declare(
-      p4runtime
-      # P4Runtime 1.6.0 with CMake packaging
-      URL https://github.com/p4lang/p4runtime/archive/0bea6a3be25d6f852615a8d6b55fd68dfd624350.tar.gz
-      URL_HASH SHA256=e64fac0ce4abf47aa0e2ed9920473edbba67aa1c79767f198f8606a8beea986e
-      ${P4C_P4RUNTIME_DOWNLOAD_OPTIONS}
-    )
-    FetchContent_MakeAvailable(p4runtime)
+  if(p4runtime_SOURCE_DIR)
+    get_directory_property(p4runtime_VERSION DIRECTORY "${p4runtime_SOURCE_DIR}" DEFINITION p4runtime_VERSION)
     set(proto_dir "${p4runtime_SOURCE_DIR}/proto")
-
-    # Generated Protobuf code is outside P4C's warning policy.
-    target_compile_options(p4runtime_cpp PRIVATE
-      -Wno-unused-parameter
-      -Wno-array-bounds
-      -Wno-error
-    )
+    if(p4runtime_ADDED)
+      # Generated Protobuf code is outside P4C's warning policy.
+      target_compile_options(p4runtime_cpp PRIVATE
+        -Wno-unused-parameter
+        -Wno-array-bounds
+        -Wno-error
+      )
+    endif()
+  else()
+    # Repeat discovery in this scope to obtain p4runtime_PROTO_DIR.
+    find_package(p4runtime 1.6.0 CONFIG REQUIRED COMPONENTS cpp)
+    set(proto_dir "${p4runtime_PROTO_DIR}")
+  endif()
+  if(NOT TARGET p4runtime::cpp)
+    message(FATAL_ERROR "P4Runtime must provide the p4runtime::cpp target")
   endif()
 
   # Backend schemas and Python bindings still need the .proto import directory.
+  # Refresh the old cache entry when switching dependency providers.
+  set(P4RUNTIME_STD_DIR "${proto_dir}" CACHE INTERNAL "Path to P4Runtime schemas")
   set(P4RUNTIME_STD_DIR "${proto_dir}" PARENT_SCOPE)
-  set(P4C_P4RUNTIME_VERSION "1.6.0" PARENT_SCOPE)
-  if (EXISTS "${p4runtime_SOURCE_DIR}/.git")
-    execute_process (COMMAND git rev-parse --short HEAD
-      OUTPUT_VARIABLE P4C_P4RUNTIME_GIT_SHA
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      RESULT_VARIABLE rc
-      WORKING_DIRECTORY ${p4runtime_SOURCE_DIR})
-  else()
-    set(P4C_P4RUNTIME_GIT_SHA "0bea6a3")
-  endif()
-  set(P4C_P4RUNTIME_GIT_SHA "${P4C_P4RUNTIME_GIT_SHA}" PARENT_SCOPE)
-
-  if(P4C_USE_PREINSTALLED_P4RUNTIME)
-    set(_p4rt_ver "unknown")
-    if(p4runtime_VERSION)
-      set(_p4rt_ver "${p4runtime_VERSION}")
-    endif()
-    p4c_record_dependency(NAME p4runtime VERSION "${_p4rt_ver}" REVISION "unknown")
-  else()
-    p4c_record_dependency(NAME p4runtime VERSION "1.6.0" REVISION "${P4C_P4RUNTIME_GIT_SHA}")
-  endif()
+  p4c_record_dependency(NAME p4runtime VERSION "${p4runtime_VERSION}" SOURCE_DIR "${p4runtime_SOURCE_DIR}")
+  message(STATUS "P4Runtime schemas: ${proto_dir}")
 endfunction()

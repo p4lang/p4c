@@ -41,6 +41,11 @@ jobs:
         with:
           ccache-key: "ubuntu-24.04-gcc-unity-p4-14"
 
+      - name: Check CPM dependency workflows
+        run: |
+          uv run cmake -S cmake/tests -B build/cpm-tests
+          uv run ctest --test-dir build/cpm-tests --output-on-failure
+
       - name: Run tests (Ubuntu 24.04)
         # Need to use sudo for the eBPF kernel tests.
         run: |

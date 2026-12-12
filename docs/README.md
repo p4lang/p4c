@@ -103,6 +103,9 @@ p4c
 
 # Additional documentation
 
+* [Managing dependencies with CPM](CPM.md) explains how to select libraries,
+  reuse downloads, build offline and include P4C in another CMake project.
+
 * the P4_14 and P4_16 languages are described in their respective
   specifications, available [here](https://p4.org/specs).
 

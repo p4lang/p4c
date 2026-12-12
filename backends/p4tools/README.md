@@ -57,12 +57,14 @@ make
 ```
 
 ## Dependencies
-* [z3](https://github.com/Z3Prover/z3) SMT solver to compute path constraints.
-    * System installations require Z3 4.8.14 or newer (`-DUSE_PREINSTALLED_Z3=ON`).
-    * With garbage collection enabled, system Z3 4.12 or newer requires glibc.
-      On other platforms, disable garbage collection.
 
-These dependencies are automatically installed via CMakelist's [FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html) module.
+* [Z3](https://github.com/Z3Prover/z3) SMT solver to compute path constraints.
+    * Pass `-DCPM_DOWNLOAD_Z3=OFF` to prefer a system installation of Z3 4.8.12 or newer.
+    * With garbage collection enabled, system Z3 4.12 or newer requires glibc,
+      macOS or FreeBSD. On other platforms, use the pinned version or disable
+      garbage collection with `-DENABLE_GC=OFF`.
+
+By default, P4C fetches these dependencies automatically via [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake).
 
 ## Development Style
 Currently, each C++ source directory has a few subdirectories, including:

@@ -424,15 +424,6 @@ macro(p4c_add_xfail_reason tag reason)
   endforeach()
 endmacro(p4c_add_xfail_reason)
 
-# Effectively emulates fetchcontent_makeavailable but does not add the module to install.
-macro(fetchcontent_makeavailable_but_exclude_install content)
-  FetchContent_GetProperties(${content})
-  if(NOT ${content}_POPULATED)
-    FetchContent_Populate(${content})
-    add_subdirectory(${${content}_SOURCE_DIR} ${${content}_BINARY_DIR} EXCLUDE_FROM_ALL)
-  endif()
-endmacro(fetchcontent_makeavailable_but_exclude_install)
-
 # Collect all currently added targets in all subdirectories
 #
 # Parameters: - _result the list containing all found targets - _dir root directory to start
@@ -450,7 +441,7 @@ endfunction()
 
 # Record dependency metadata for --version output.
 function(p4c_record_dependency)
-  cmake_parse_arguments(ARG "" "NAME;VERSION;REVISION" "" ${ARGN})
+  cmake_parse_arguments(ARG "" "NAME;VERSION;REVISION;SOURCE_DIR" "" ${ARGN})
   if(NOT ARG_NAME)
     message(FATAL_ERROR "p4c_record_dependency requires NAME")
   endif()
@@ -459,6 +450,16 @@ function(p4c_record_dependency)
     set(ARG_VERSION "unknown")
   endif()
 
+  # Only inspect the dependency's own checkout. An archive can be unpacked
+  # inside the P4C repository, in which case Git would return P4C's revision.
+  if(NOT ARG_REVISION AND ARG_SOURCE_DIR AND EXISTS "${ARG_SOURCE_DIR}/.git")
+    execute_process(COMMAND git --git-dir=.git rev-parse --short HEAD WORKING_DIRECTORY "${ARG_SOURCE_DIR}"
+      OUTPUT_VARIABLE ARG_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
+      RESULT_VARIABLE result)
+    if(NOT result STREQUAL "0")
+      unset(ARG_REVISION)
+    endif()
+  endif()
   if(NOT ARG_REVISION OR ARG_REVISION STREQUAL "")
     set(ARG_REVISION "unknown")
   endif()
