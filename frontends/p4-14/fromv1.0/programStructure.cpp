@@ -768,9 +768,7 @@ void ProgramStructure::createDeparserInternal(
     HeaderRepresentation hr(hdrsParam);
 
     P4::CallGraph<const IR::Expression *> headerOrder("headerOrder");
-    for (auto it : parsers) {
-        cstring caller = it.first;
-
+    for (const auto &[caller, callees] : parsers) {
         const IR::Expression *lastExtract = nullptr;
         if (extracts.count(caller) == 0) {
             lastExtract = hr.getFakeHeader(caller);
@@ -786,7 +784,7 @@ void ProgramStructure::createDeparserInternal(
                 lastExtract = h;
             }
         }
-        for (auto callee : *it.second) {
+        for (auto callee : callees) {
             const IR::Expression *firstExtract;
             if (extracts.count(callee) == 0) {
                 firstExtract = hr.getFakeHeader(callee);
