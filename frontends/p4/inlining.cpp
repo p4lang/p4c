@@ -626,12 +626,12 @@ const IR::Node *GeneralInliner::preorder(IR::MethodCallStatement *statement) {
     auto callee = called->to<IR::P4Control>();
     IR::IndexedVector<IR::StatOrDecl> body;
     // clone the substitution: it may be reused for multiple invocations
-    auto substs = new PerInstanceSubstitutions(*workToDo->substitutions[decl]);
+    PerInstanceSubstitutions substs(*workToDo->substitutions[decl]);
 
     auto mi = MethodInstance::resolve(statement->methodCall, refMap, typeMap);
     for (auto param : mi->substitution.getParametersInArgumentOrder()) {
         LOG3("Looking for " << param->name);
-        auto initializer = substs->paramSubst.lookup(param);
+        auto initializer = substs.paramSubst.lookup(param);
         auto arg = mi->substitution.lookup(param);
         if ((param->direction == IR::Direction::In || param->direction == IR::Direction::InOut)) {
             if (!initializer->expression->equiv(*arg->expression)) {
@@ -646,7 +646,7 @@ const IR::Node *GeneralInliner::preorder(IR::MethodCallStatement *statement) {
         } else if (param->direction == IR::Direction::None) {
             // already set; the value must be the same, or else we cannot compile
             auto initializer = mi->substitution.lookup(param);
-            auto prev = substs->paramSubst.lookup(param);
+            auto prev = substs.paramSubst.lookup(param);
             if (!initializer->equiv(*prev))
                 // This is a compile-time constant, since this is a non-directional
                 // parameter, so the value should be independent on the context.
@@ -660,14 +660,14 @@ const IR::Node *GeneralInliner::preorder(IR::MethodCallStatement *statement) {
     }
 
     // inline actual body
-    callee = substs->rename<IR::P4Control>(refMap, callee);
+    callee = substs.rename<IR::P4Control>(refMap, callee);
     body.append(callee->body->components);
 
     // Copy values of out and inout parameters
     for (auto param : mi->substitution.getParametersInArgumentOrder()) {
         if (param->direction == IR::Direction::InOut || param->direction == IR::Direction::Out) {
             auto left = mi->substitution.lookup(param);
-            auto arg = substs->paramSubst.lookupByName(param->name);
+            auto arg = substs.paramSubst.lookupByName(param->name);
             if (!left->expression->equiv(*arg->expression)) {
                 auto copyout = new IR::AssignmentStatement(left->srcInfo, left->expression,
                                                            arg->expression->clone());
@@ -790,7 +790,7 @@ const IR::Node *GeneralInliner::preorder(IR::ParserState *state) {
         auto called = workToDo->declToCallee[decl];
         auto callee = called->to<IR::P4Parser>();
         // clone the substitution: it may be reused for multiple invocations
-        auto substs = new PerInstanceSubstitutions(*workToDo->substitutions[decl]);
+        PerInstanceSubstitutions substs(*workToDo->substitutions[decl]);
 
         auto mi = MethodInstance::resolve(call->methodCall, refMap, typeMap);
         // Evaluate in and inout parameters in order.
@@ -798,20 +798,20 @@ const IR::Node *GeneralInliner::preorder(IR::ParserState *state) {
             auto initializer = mi->substitution.lookup(param);
             LOG3("Looking for " << param->name);
             if (param->direction == IR::Direction::In || param->direction == IR::Direction::InOut) {
-                auto arg = substs->paramSubst.lookupByName(param->name);
+                auto arg = substs.paramSubst.lookupByName(param->name);
                 if (!arg->expression->equiv(*initializer->expression)) {
                     auto stat = new IR::AssignmentStatement(initializer->srcInfo, arg->expression,
                                                             initializer->expression);
                     current.push_back(stat);
                 }
             } else if (param->direction == IR::Direction::Out) {
-                auto arg = substs->paramSubst.lookupByName(param->name);
+                auto arg = substs.paramSubst.lookupByName(param->name);
                 auto paramType = typeMap->getType(param, true);
                 // This is important, since this variable may be used many times.
                 DoResetHeaders::generateResets(typeMap, paramType, arg->expression, &current);
             } else if (param->direction == IR::Direction::None) {
                 // already set; the value must be the same, or else we cannot compile
-                auto prev = substs->paramSubst.lookup(param);
+                auto prev = substs.paramSubst.lookup(param);
                 CHECK_NULL(prev);
                 if (!initializer->equiv(*prev))
                     // This is a compile-time constant, since this is a non-directional
@@ -848,7 +848,7 @@ const IR::Node *GeneralInliner::preorder(IR::ParserState *state) {
             }
         }
 
-        callee = substs->rename<IR::P4Parser>(refMap, callee);
+        callee = substs.rename<IR::P4Parser>(refMap, callee);
 
         cstring nextState = refMap->newName(state->name.name.string_view());
         std::map<cstring, cstring> renameMap;
@@ -895,7 +895,7 @@ const IR::Node *GeneralInliner::preorder(IR::ParserState *state) {
             auto left = mi->substitution.lookup(param)->expression;
             if (param->direction == IR::Direction::InOut ||
                 param->direction == IR::Direction::Out) {
-                auto arg = substs->paramSubst.lookupByName(param->name);
+                auto arg = substs.paramSubst.lookupByName(param->name);
                 if (!left->equiv(*arg->expression)) {
                     auto copyout =
                         new IR::AssignmentStatement(left->srcInfo, left, arg->expression->clone());

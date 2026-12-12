@@ -8,6 +8,9 @@
 #ifndef FRONTENDS_P4_EVALUATOR_EVALUATOR_H_
 #define FRONTENDS_P4_EVALUATOR_EVALUATOR_H_
 
+#include <optional>
+#include <vector>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/typeMap.h"
@@ -50,9 +53,9 @@ class Evaluator final : public Inspector, public IHasBlock {
     bool hasValue(const IR::Node *node) const;
     const IR::CompileTimeValue *getValue(const IR::Node *node) const;
 
-    /// Evaluates the arguments and returns a vector of parameter values
-    /// ordered in the parameter order.
-    std::vector<const IR::CompileTimeValue *> *evaluateArguments(
+    /// Return the argument values in parameter order, using nullptr for omitted
+    /// optional arguments. Return std::nullopt if an argument cannot be evaluated.
+    std::optional<std::vector<const IR::CompileTimeValue *>> evaluateArguments(
         const IR::ParameterList *parameters, const IR::Vector<IR::Argument> *arguments,
         IR::Block *context);
 
