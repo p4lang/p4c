@@ -160,9 +160,13 @@ std::string_view InputSources::getLine(unsigned lineNumber) const {
 }
 
 void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo) {
+    mapLine(file, originalSourceLineNo, getCurrentLineNumber());
+}
+
+void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo,
+                           unsigned directiveLine) {
     if (sealed) BUG("Changing mapping to sealed InputSources");
-    unsigned lineno = getCurrentLineNumber();
-    line_file_map.emplace(lineno, SourceFileLine(file, originalSourceLineNo));
+    line_file_map.insert_or_assign(directiveLine, SourceFileLine(file, originalSourceLineNo));
 }
 
 SourceFileLine InputSources::getSourceLine(unsigned line) const {

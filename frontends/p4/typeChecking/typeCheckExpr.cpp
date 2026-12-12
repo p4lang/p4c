@@ -98,6 +98,7 @@ bool TypeInferenceBase::containsActionEnum(const IR::Type *type) const {
     if (auto st = type->to<IR::Type_Struct>()) {
         if (auto field = st->getField(IR::Type_Table::action_run)) {
             auto ft = getTypeType(field->type);
+            if (ft == nullptr) return false;
             if (ft->is<IR::Type_ActionEnum>()) return true;
         }
     }
@@ -546,6 +547,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Invalid *expression) {
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_Header>()) {
@@ -562,6 +564,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeaderUnion *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerUnionType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_HeaderUnion>()) {
@@ -824,6 +827,11 @@ const IR::Node *TypeInferenceBase::binaryArith(const IR::Operation_Binary *expre
                   expression->getStringOp(), expression->right, rtype->toString());
         return expression;
     } else if (ltype->is<IR::Type_InfInt>() && rtype->is<IR::Type_InfInt>()) {
+        if (expression->is<IR::BAnd>() || expression->is<IR::BOr>() || expression->is<IR::BXor>()) {
+            typeError("%s: '%s' operation cannot be applied to operands with an unknown width",
+                      expression, expression->getStringOp());
+            return expression;
+        }
         auto t = IR::Type_InfInt::get();
         auto result = constantFold(expression);
         setType(getOriginal(), t);
@@ -1545,6 +1553,13 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
     if (w < 0) {
         typeError("%1%: negative width %2%", expression, width);
         return expression;
+    }
+    if (auto lsb = expression->e1->to<IR::Constant>()) {
+        int top = lsb->asInt() + w - 1;
+        if (top >= type->width_bits()) {
+            typeError("Bit index %1% greater than width %2%", top, type->width_bits());
+            return expression;
+        }
     }
 
     const IR::Type *resultType = IR::Type_Bits::get(type->srcInfo, w, false);
@@ -2391,6 +2406,26 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SelectExpression *express
     if (done()) return expression;
     auto selectType = getType(expression->select);
     if (selectType == nullptr) return expression;
+
+    // A list that contains a value_set has a set type, not a tuple type.
+    if (selectType->is<IR::Type_Set>()) {
+        // Report each value_set, also when it is nested in a list.
+        auto reportValueSets = [this](auto &self, const IR::ListExpression *list) -> void {
+            for (const auto *component : list->components) {
+                const auto *type = getType(component);
+                if (type == nullptr || !type->is<IR::Type_Set>()) continue;
+                if (const auto *nested = component->to<IR::ListExpression>())
+                    self(self, nested);
+                else
+                    typeError(
+                        "%s: a value_set can only be used as a select case label, not in the "
+                        "select expression",
+                        component);
+            }
+        };
+        reportValueSets(reportValueSets, expression->select);
+        return expression;
+    }
 
     // Check that the selectType is determined
     auto tuple = selectType->to<IR::Type_BaseList>();

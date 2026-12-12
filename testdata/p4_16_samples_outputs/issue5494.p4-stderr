@@ -1,0 +1,6 @@
+issue5494.p4(11): [--Wwarn=unused] warning: 'h' is unused
+    action a(in h_t h, in hu_t hu) {}
+                    ^
+issue5494.p4(11): [--Wwarn=unused] warning: 'hu' is unused
+    action a(in h_t h, in hu_t hu) {}
+                               ^^

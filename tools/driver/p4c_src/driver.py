@@ -156,6 +156,9 @@ class BackendDriver:
         for d in opts.preprocessor_defines:
             self.add_command_option("preprocessor", "-D" + quote(d))
             self.add_command_option("compiler", "-D" + quote(d))
+        for u in opts.preprocessor_undefines:
+            self.add_command_option("preprocessor", "-U" + quote(u))
+            self.add_command_option("compiler", "-U" + quote(u))
 
         # Preserve comments: -C
         # Unix and std C keywords should be allowed in P4 (-undef and -nostdinc)
@@ -202,6 +205,20 @@ class BackendDriver:
         if opts.p4runtime_files:
             self.add_command_option("compiler", f"--p4runtime-files {quote(opts.p4runtime_files)}")
 
+        if opts.p4runtime_entries_file:
+            print(
+                "'--p4runtime-entries-file' and '--p4runtime-entries-format'",
+                "are deprecated, consider using '--p4runtime-entries-files'",
+                file=sys.stderr,
+            )
+            self.add_command_option(
+                "compiler", f"--p4runtime-entries-file {quote(opts.p4runtime_entries_file)}"
+            )
+
+        if opts.p4runtime_entries_files:
+            self.add_command_option(
+                "compiler", f"--p4runtime-entries-files {quote(opts.p4runtime_entries_files)}"
+            )
         # disable annotations
         if opts.disabled_annos is not None:
             self.add_command_option(
