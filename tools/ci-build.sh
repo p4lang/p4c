@@ -133,10 +133,13 @@ fi
 
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends ${P4C_DEPS}
-# Set up uv and the Python virtual environment (see tools/ci-python-env.sh).
-# shellcheck source=tools/ci-python-env.sh
-. "${THIS_DIR}/ci-python-env.sh"
-p4c_setup_python_env
+if ! command -v uv &> /dev/null; then
+  sudo apt-get install -y python3-dev curl ca-certificates
+fi
+"${THIS_DIR}/install-uv.sh"
+export PATH="${PATH}:${HOME}/.local/bin"
+# Keep packages installed by PI and BMv2 in an existing environment.
+uv sync --active --inexact
 
 if [ "${BUILD_GENERATOR,,}" == "ninja" ] && [ ! $(command -v ninja) ]
 then
@@ -435,12 +438,12 @@ fi
 
 # Run CMake in the build folder.
 mkdir -p ${P4C_DIR}/build
-uv run cmake -B ${P4C_DIR}/build ${CMAKE_FLAGS} -G "${BUILD_GENERATOR}" .
+uv run --active cmake -B ${P4C_DIR}/build ${CMAKE_FLAGS} -G "${BUILD_GENERATOR}" .
 
 # If CMAKE_ONLY is active, only run CMake. Do not build.
 if [ "$CMAKE_ONLY" == "OFF" ]; then
-  uv run cmake --build ${P4C_DIR}/build -- -j $(nproc)
-  sudo uv run cmake --install ${P4C_DIR}/build
+  uv run --active cmake --build ${P4C_DIR}/build -- -j $(nproc)
+  sudo uv run --active cmake --install ${P4C_DIR}/build
   # Print ccache statistics after building
   ccache -p -s
 fi
