@@ -77,13 +77,6 @@ InputSources::InputSources() : sealed(false) {
     contents.push_back("");
 }
 
-void InputSources::addComment(const SourceInfo &srcInfo, bool singleLine, cstring body) {
-    if (!singleLine)
-        // Drop the "*/"
-        body = body.exceptLast(2);
-    comments.emplace_back(srcInfo, singleLine, body);
-}
-
 /// prevent further changes
 void InputSources::seal() {
     LOG4(toDebugString());

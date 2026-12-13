@@ -13,7 +13,7 @@
 
 namespace P4::P4Fmt {
 
-std::optional<P4ParserDriver::ProgramAndSources> parseProgram(const ParserOptions &options) {
+std::optional<P4ParserDriver::ParseResult> parseProgram(const ParserOptions &options) {
     if (!std::filesystem::exists(options.file)) {
         ::P4::error(ErrorType::ERR_NOT_FOUND, "%1%: No such file found.", options.file);
         return std::nullopt;
@@ -26,7 +26,7 @@ std::optional<P4ParserDriver::ProgramAndSources> parseProgram(const ParserOption
 #endif
     auto preprocessorResult = options.preprocess();
     auto result =
-        P4ParserDriver::parseProgramSources(preprocessorResult.value().get(), options.file.c_str());
+        P4ParserDriver::parseWithComments(preprocessorResult.value().get(), options.file.c_str());
 
     if (::P4::errorCount() > 0) {
         ::P4::error(ErrorType::ERR_OVERLIMIT, "%1% errors encountered, aborting compilation",
@@ -34,7 +34,7 @@ std::optional<P4ParserDriver::ProgramAndSources> parseProgram(const ParserOption
         return std::nullopt;
     }
 
-    BUG_CHECK(result.first != nullptr, "Parsing failed, but no error was reported");
+    BUG_CHECK(result.program != nullptr, "Parsing failed, but no error was reported");
 
     return result;
 }
@@ -54,16 +54,10 @@ std::stringstream getFormattedOutput(std::filesystem::path inputFile) {
         }
         return formattedOutput;
     }
-    const auto &[program, sources] = *parseResult;
+    const auto &[program, comments] = *parseResult;
 
     std::unordered_map<const Util::Comment *, bool> globalCommentsMap;
-
-    // Initialize the global comments map from the list of comments in the program.
-    if (sources != nullptr) {
-        for (const auto &comment : sources->getAllComments()) {
-            globalCommentsMap[&comment] = false;
-        }
-    }
+    for (const auto &comment : comments) globalCommentsMap[&comment] = false;
 
     auto top4 = P4Fmt::P4Formatter(&formattedOutput);
     auto attach = P4::P4Fmt::Attach(globalCommentsMap);

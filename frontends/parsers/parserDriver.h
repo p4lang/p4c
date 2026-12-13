@@ -14,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "frontends/p4/symbol_table.h"
 #include "frontends/parsers/p4/abstractP4Lexer.hpp"
@@ -39,13 +40,6 @@ class AbstractParserDriver {
     ////////////////////////////////////////////////////////////////////////////
     // Callbacks.
     ////////////////////////////////////////////////////////////////////////////
-
-    /**
-     * Notify that the lexer has read a comment.
-     * @param text         The body of the comment, without the comment termination
-     * @param lineComment  If true this is a line comment starting with //
-     */
-    void onReadComment(const char *text, bool lineComment);
 
     /// Notify that the lexer read a token. @text is the matched source text.
     void onReadToken(const char *text);
@@ -108,15 +102,16 @@ class P4ParserDriver final : public AbstractParserDriver {
     static const IR::P4Program *parse(FILE *in, std::string_view sourceFile,
                                       unsigned sourceLine = 1);
 
-    using ProgramAndSources =
-        std::pair<const IR::P4Program *, std::shared_ptr<const Util::InputSources>>;
+    struct ParseResult {
+        const IR::P4Program *program = nullptr;
+        std::vector<Util::Comment> comments;
+    };
 
-    /// Like parse(), but also returns the source text and line mappings.
-    static ProgramAndSources parseProgramSources(std::istream &in, std::string_view sourceFile,
-                                                 unsigned sourceLine = 1);
-
-    static ProgramAndSources parseProgramSources(FILE *in, std::string_view sourceFile,
-                                                 unsigned sourceLine = 1);
+    /// Like parse(), but also returns the comments in source order.
+    static ParseResult parseWithComments(std::istream &in, std::string_view sourceFile,
+                                         unsigned sourceLine = 1);
+    static ParseResult parseWithComments(FILE *in, std::string_view sourceFile,
+                                         unsigned sourceLine = 1);
 
     /**
      * Parses a P4-16 annotation body.
@@ -212,6 +207,10 @@ class P4ParserDriver final : public AbstractParserDriver {
 
  private:
     P4ParserDriver();
+
+    /// Only parseWithComments() asks the lexer to keep comments.
+    std::optional<std::vector<Util::Comment>> comments;
+    void onReadComment(std::string_view text, bool lineComment);
 
     /// Common functionality for parsing.
     bool parse(AbstractP4Lexer &lexer, std::string_view sourceFile, unsigned sourceLine = 1);

@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <sstream>
 
 #include "frontends/common/constantFolding.h"
 #include "frontends/common/parseInput.h"
@@ -62,6 +63,19 @@ TEST_F(P4CFrontend, ParseStdioAcrossBufferBoundaries) {
     // Parsing must not close the caller's FILE*.
     std::rewind(input.get());
     EXPECT_EQ(std::fgetc(input.get()), 'x');
+}
+
+TEST_F(P4CFrontend, ParseWithComments) {
+    std::istringstream input("// first\n/* second */\n");
+    auto result = P4ParserDriver::parseWithComments(input, "comments.p4");
+    ASSERT_NE(result.program, nullptr);
+    ASSERT_EQ(result.comments.size(), 2U);
+    EXPECT_EQ(result.comments[0].toString(), "// first");
+    EXPECT_EQ(result.comments[1].toString(), "/* second */");
+    const auto comment = result.comments[1];
+    result = {};
+    EXPECT_EQ(comment.getSourceInfo().getSourceFile(), "comments.p4");
+    EXPECT_EQ(comment.getSourceInfo().toPosition().sourceLine, 2U);
 }
 
 TEST_F(P4CFrontend, ParseEmptyStdio) {

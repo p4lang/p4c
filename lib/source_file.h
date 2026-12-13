@@ -109,7 +109,6 @@ class SourcePosition final {
 };
 
 class InputSources;
-class Comment;
 
 /**
 Information about the source position of a language element -
@@ -241,17 +240,17 @@ struct SourceFileLine {
     cstring toString() const;
 };
 
-class Comment final : IHasDbPrint {
+class Comment final : IHasDbPrint, public IHasSourceInfo {
  private:
-    SourcePosition start;
-    SourcePosition end;
+    SourceInfo srcInfo;
     bool singleLine;
     cstring body;
 
  public:
     Comment(const SourceInfo &srcInfo, bool singleLine, cstring body)
-        : start(srcInfo.getStart()), end(srcInfo.getEnd()), singleLine(singleLine), body(body) {}
-    cstring toString() const {
+        : srcInfo(srcInfo), singleLine(singleLine), body(body) {}
+
+    cstring toString() const override {
         std::stringstream str;
         dbprint(str);
         return {str};
@@ -265,8 +264,7 @@ class Comment final : IHasDbPrint {
         if (!singleLine) out << "*/";
     }
 
-    const SourcePosition &getStart() const { return start; }
-    const SourcePosition &getEnd() const { return end; }
+    [[nodiscard]] SourceInfo getSourceInfo() const override { return srcInfo; }
 };
 
 /**
@@ -318,10 +316,6 @@ class InputSources final : public std::enable_shared_from_this<InputSources> {
     cstring getBriefSourceFragment(const SourceInfo &position) const;
 
     cstring toDebugString() const;
-    void addComment(const SourceInfo &srcInfo, bool singleLine, cstring body);
-
-    /// Returns the comments in the order in which the lexer encountered them.
-    const std::vector<Comment> &getAllComments() const { return comments; }
 
  private:
     /// Append this text to the last line; must not contain newlines
@@ -336,7 +330,6 @@ class InputSources final : public std::enable_shared_from_this<InputSources> {
 
     /// Each line also stores the end-of-line character(s)
     std::vector<std::string> contents;
-    std::vector<Comment> comments;
 };
 
 }  // namespace P4::Util

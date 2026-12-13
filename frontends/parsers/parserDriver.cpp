@@ -8,6 +8,7 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_format.h"
@@ -43,10 +44,6 @@ void AbstractParserDriver::onReadLineNumber(const char *text) {
         return;
     }
     lineDirectiveLine = line;
-}
-
-void AbstractParserDriver::onReadComment(const char *text, bool lineComment) {
-    sources->addComment(yylloc, lineComment, cstring(text));
 }
 
 void AbstractParserDriver::onReadFileName(const char *text) {
@@ -96,6 +93,12 @@ void AbstractParserDriver::onParseError(const Util::SourceInfo &location,
 
 P4ParserDriver::P4ParserDriver() : structure(new Util::ProgramStructure) {}
 
+void P4ParserDriver::onReadComment(std::string_view text, bool lineComment) {
+    if (!comments) return;
+    if (!lineComment) text.remove_suffix(2);  // Drop the closing "*/".
+    comments->emplace_back(yylloc, lineComment, cstring(text));
+}
+
 bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
                            unsigned sourceLine /* = 1 */) {
     // Create and configure the parser.
@@ -136,23 +139,22 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return parse(inputStream, sourceFile, sourceLine);
 }
 
-/* static */ P4ParserDriver::ProgramAndSources P4ParserDriver::parseProgramSources(
+/* static */ P4ParserDriver::ParseResult P4ParserDriver::parseWithComments(
     std::istream &in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     P4ParserDriver driver;
+    driver.comments.emplace();
     P4Lexer lexer(in);
-    if (!driver.parse(lexer, sourceFile, sourceLine)) {
-        return {nullptr, nullptr};
-    }
+    if (!driver.parse(lexer, sourceFile, sourceLine)) return {};
 
     auto *program = driver.result->to<IR::P4Program>();
     BUG_CHECK(program, "parse result is not a program?");
-    return {program, driver.sources};
+    return {program, std::move(*driver.comments)};
 }
 
-/* static */ P4ParserDriver::ProgramAndSources P4ParserDriver::parseProgramSources(
+/* static */ P4ParserDriver::ParseResult P4ParserDriver::parseWithComments(
     FILE *in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     FdStream inputStream(in);
-    return parseProgramSources(inputStream, sourceFile, sourceLine);
+    return parseWithComments(inputStream, sourceFile, sourceLine);
 }
 
 template <typename T>
