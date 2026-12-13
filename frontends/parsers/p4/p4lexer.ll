@@ -209,7 +209,7 @@ using Parser = P4::P4Parser;
                   driver.template_args = false;
                   cstring name = cstring(yytext);
                   Util::ProgramStructure::SymbolKind kind =
-                      driver.structure->lookupIdentifier(name);
+                      driver.structure.lookupIdentifier(name);
                   switch (kind)
                   {
                   /* FIXME: if the type is a reserved keyword this doesn't work */
