@@ -39,6 +39,7 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
              comparison advance bitfields arithmetic)
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
+add_codegen_test(digest digest.py)
 add_codegen_test(register-init register_init.py)
 
 # Packet tests share a runtime fixture and must run one at a time.
