@@ -383,32 +383,11 @@ class ParserLocalUses : public Inspector {
     }
 };
 
-/// Records whether the visited states read the packet length.
-class PacketLengthUses : public Inspector {
-    const P4::ReferenceMap *refMap;
-    const IR::Parameter *packet;
-
- public:
-    bool used = false;
-
-    PacketLengthUses(const P4::ReferenceMap *refMap, const IR::Parameter *packet)
-        : refMap(refMap), packet(packet) {}
-
-    bool preorder(const IR::MethodCallExpression *call) override {
-        auto *member = call->method->to<IR::Member>();
-        if (member == nullptr) return true;
-        if (member->member.name != P4::P4CoreLibrary::instance().packetIn.length.name) return true;
-        auto *path = member->expr->to<IR::PathExpression>();
-        if (path == nullptr) return true;
-        if (refMap->getDeclaration(path->path, true) == packet) used = true;
-        return true;
-    }
-};
-
-/// Records whether the visited expression states a bound on a metadata member:
-/// a relation (other than inequality) comparing the member directly with a
-/// constant. A verify that merely mentions the member, for example one that
-/// tests its low bits, does not bound it.
+/// Records whether the visited expression bounds a metadata member from above:
+/// a relation comparing the member with a constant such that the member must
+/// stay below that constant. A verify that merely mentions the member, for
+/// example one that tests its low bits, does not bound it, and a lower bound is
+/// a different constraint from the one the outline check enforces.
 class MetadataBoundUses : public Inspector {
     const P4::ReferenceMap *refMap;
     const IR::Parameter *metadata;
@@ -428,11 +407,12 @@ class MetadataBoundUses : public Inspector {
         : refMap(refMap), metadata(metadata), field(field) {}
 
     bool preorder(const IR::Operation_Relation *relation) override {
-        if (relation->is<IR::Neq>()) return true;
-        bool leftField = isField(relation->left);
-        bool rightField = isField(relation->right);
-        if ((leftField && relation->right->is<IR::Constant>()) ||
-            (rightField && relation->left->is<IR::Constant>())) {
+        bool upper = false;
+        if (isField(relation->left) && relation->right->is<IR::Constant>())
+            upper = relation->is<IR::Leq>() || relation->is<IR::Lss>();
+        else if (isField(relation->right) && relation->left->is<IR::Constant>())
+            upper = relation->is<IR::Geq>() || relation->is<IR::Grt>();
+        if (upper) {
             used = true;
             return false;
         }
@@ -523,16 +503,7 @@ static bool checkOutlineLocals(EBPFPnaParser *parser) {
 }
 
 // A helper runs a fragment of the parser body, so it declares only the locals
-// its region can reach: the packet cursor and the error it maintains, plus the
-// packet length when a state of the region reads it.
-static bool regionUsesPacketLength(EBPFPnaParser *parser, const ParserOutlineRegion &region) {
-    PacketLengthUses uses(parser->program->refMap, parser->packet);
-    for (auto *state : parser->states) {
-        if (region.states.count(state->state->name.name) == 0) continue;
-        state->state->apply(uses);
-    }
-    return uses.used;
-}
+// its region can reach: the packet cursor and the error it maintains.
 
 // A region's metadata bound can be stated in the program: a verify() on the
 // field as the entry state's first statement narrows the scalar the region
@@ -673,7 +644,6 @@ void TCIngressPipelinePNA::emitParserOutline(EBPF::CodeBuilder *builder) {
         helper.blockStart();
 
         emittingOutlineHelper = true;
-        outlineHelperUsesLength = regionUsesPacketLength(parser, region);
         emitLocalVariables(&helper);
         emittingOutlineHelper = false;
 
@@ -1204,7 +1174,7 @@ void TCIngressPipelinePNA::emitLocalVariables(EBPF::CodeBuilder *builder) {
         builder->newline();
     }
 
-    if (!emittingOutlineHelper || outlineHelperUsesLength) {
+    if (!emittingOutlineHelper) {
         builder->emitIndent();
         builder->appendFormat("u32 %s = ", lengthVar.c_str());
         emitPacketLength(builder);
@@ -1220,10 +1190,6 @@ void TCIngressPipelinePNA::emitLocalVariables(EBPF::CodeBuilder *builder) {
 }
 
 // =====================EBPFPnaParser=============================
-// A select without a default case targets the state HandleNoMatch synthesizes.
-// A region treats it as a boundary, like reject, and the helper ends it with a
-// label of its own.
-static const cstring noMatchState = "noMatch"_cs;
 
 static void collectParserTargets(const IR::Expression *select, std::set<cstring> &targets) {
     if (select == nullptr) return;
@@ -1242,6 +1208,9 @@ static void collectParserTargets(const IR::Expression *select, std::set<cstring>
     BUG("Unexpected parser select expression");
 }
 
+// A select without a default case targets the state HandleNoMatch synthesizes.
+// A region treats it as a boundary, like reject, and the helper ends it with a
+// label of its own.
 bool EBPFPnaParser::setOutlineRange(cstring helper, cstring start, cstring end) {
     std::map<cstring, size_t> index;
     for (size_t i = 0; i < states.size(); i++) index[states[i]->state->name.name] = i;
@@ -1269,7 +1238,7 @@ bool EBPFPnaParser::setOutlineRange(cstring helper, cstring start, cstring end) 
         std::set<cstring> targets;
         collectParserTargets(src->selectExpression, targets);
         for (auto target : targets) {
-            if (target == end || target == IR::ParserState::reject || target == noMatchState ||
+            if (target == end || target == IR::ParserState::reject || isNoMatchState(target) ||
                 target == IR::ParserState::accept)
                 continue;
             if (index.find(target) == index.end()) {
@@ -1296,7 +1265,7 @@ bool EBPFPnaParser::setOutlineRange(cstring helper, cstring start, cstring end) 
                     reachesEnd = true;
                     continue;
                 }
-                if (targetInside || target == IR::ParserState::reject || target == noMatchState)
+                if (targetInside || target == IR::ParserState::reject || isNoMatchState(target))
                     continue;
                 if (target == IR::ParserState::accept) {
                     ::P4::error(ErrorType::ERR_UNSUPPORTED,
@@ -1331,6 +1300,29 @@ bool EBPFPnaParser::setOutlineRange(cstring helper, cstring start, cstring end) 
     outlineRegions.push_back(newRegion);
     outlinedStates.insert(region.begin(), region.end());
     return true;
+}
+
+// HandleNoMatch allocates its state with newName("noMatch"), so a program that
+// declares a state of that name leaves the synthetic state renamed. What the
+// state does identifies it: verify(false, error.NoMatch) then transition reject.
+bool EBPFPnaParser::isNoMatchState(cstring name) const {
+    for (auto *block : states) {
+        if (block->state->name.name != name) continue;
+        const auto &components = block->state->components;
+        if (components.size() != 1) return false;
+        auto *statement = components.at(0)->to<IR::MethodCallStatement>();
+        if (statement == nullptr) return false;
+        auto *call = statement->methodCall;
+        auto *method = call->method->to<IR::PathExpression>();
+        if (method == nullptr || method->path->name.name != IR::ParserState::verify) return false;
+        if (call->arguments->size() != 2) return false;
+        auto *value = call->arguments->at(0)->expression->to<IR::BoolLiteral>();
+        if (value == nullptr || value->value) return false;
+        auto *error = call->arguments->at(1)->expression->to<IR::Member>();
+        if (error == nullptr) return false;
+        return error->member.name == P4CoreLibrary::instance().noMatch.name;
+    }
+    return false;
 }
 
 bool PnaStateTranslationVisitor::preorder(const IR::ParserState *parserState) {
@@ -1419,21 +1411,34 @@ void EBPFPnaParser::emitRejectState(EBPF::CodeBuilder *builder) {
     builder->endOfStatement(true);
 }
 
+// Declares a checksum instance the program instantiates and registers it, so
+// the calls against it are translated. A checksum algorithm is a specialized
+// type (Checksum<W>(A)), which getTypeName() does not name; the parser body and
+// the deparser both declare these instances and have to agree.
+static bool emitChecksumDeclaration(EBPF::CodeBuilder *builder, const EBPF::EBPFProgram *program,
+                                    std::map<cstring, EBPF::EBPFChecksumPSA *> &checksums,
+                                    const IR::Declaration_Instance *decl) {
+    cstring name = decl->name.name;
+    if (EBPF::EBPFObject::getTypeName(decl) == "InternetChecksum") {
+        auto *instance = new EBPFInternetChecksumPNA(program, decl, name);
+        checksums.emplace(name, instance);
+        instance->emitVariables(builder);
+        return true;
+    }
+    if (EBPF::EBPFObject::getSpecializedTypeName(decl) == "Checksum") {
+        auto *instance = new EBPFCRCChecksumPNA(program, decl, name);
+        checksums.emplace(name, instance);
+        instance->emitVariables(builder);
+        return true;
+    }
+    return false;
+}
+
 void EBPFPnaParser::emitDeclaration(EBPF::CodeBuilder *builder, const IR::Declaration *decl) {
     if (auto di = decl->to<IR::Declaration_Instance>()) {
-        cstring name = di->name.name;
         // An instance whose every use was outlined lives in the helper only.
-        if (!emittingHelperInstance && outlinedInstances.count(name)) return;
-        if (EBPFObject::getTypeName(di) == "InternetChecksum") {
-            auto instance = new EBPFInternetChecksumPNA(program, di, name);
-            checksums.emplace(name, instance);
-            instance->emitVariables(builder);
-            return;
-        } else if (EBPFObject::getTypeName(di) == "Checksum") {
-            auto instance = new EBPFCRCChecksumPNA(program, di, name);
-            checksums.emplace(name, instance);
-            instance->emitVariables(builder);
-        }
+        if (!emittingHelperInstance && outlinedInstances.count(di->name.name)) return;
+        if (emitChecksumDeclaration(builder, program, checksums, di)) return;
     }
 
     EBPFParser::emitDeclaration(builder, decl);
@@ -1824,15 +1829,22 @@ bool PnaStateTranslationVisitor::preorder(const IR::Member *m) {
 bool PnaStateTranslationVisitor::preorder(const IR::PathExpression *path) {
     if (outlineRegion != nullptr) {
         // A transition to the region's END, or to the parser's no-match state,
-        // leaves the helper instead of branching inside it.
-        cstring target = path->path->name.name;
-        if (target == outlineRegion->endState) {
-            builder->append(outlineRegion->doneLabel);
-            return false;
-        }
-        if (target == noMatchState) {
-            builder->append(outlineRegion->noMatchLabel);
-            return false;
+        // leaves the helper instead of branching inside it. Only a name that
+        // resolves to a parser state is a transition; the same spelling can be
+        // a header parameter or a field of one.
+        auto *declaration = refMap->getDeclaration(path->path);
+        if (declaration != nullptr && declaration->is<IR::ParserState>()) {
+            cstring target = path->path->name.name;
+            if (target == outlineRegion->endState) {
+                builder->append(outlineRegion->doneLabel);
+                return false;
+            }
+            if (auto *pnaParser = parser->to<EBPFPnaParser>()) {
+                if (pnaParser->isNoMatchState(target)) {
+                    builder->append(outlineRegion->noMatchLabel);
+                    return false;
+                }
+            }
         }
     }
     return EBPF::CodeGenInspector::preorder(path);
@@ -2206,7 +2218,14 @@ void PnaStateTranslationVisitor::processMethod(const P4::ExternMethod *ext) {
 
             return;
         } else if (ext->method->name.name == p4lib.packetIn.length.name) {
-            builder->append(state->parser->program->lengthVar);
+            // The helper is handed the packet descriptor itself, so the length
+            // is read where the program reads it; only the parser body has the
+            // pipeline's pkt_len cache.
+            if (outlineRegion != nullptr)
+                builder->append(builder->target->dataLength(
+                    cstring(state->parser->program->model.CPacketName.str())));
+            else
+                builder->append(state->parser->program->lengthVar);
             return;
         } else if (ext->method->name.name == p4lib.packetIn.advance.name) {
             auto program = state->parser->program;
@@ -2911,19 +2930,7 @@ void SizeScanner::processMethod(const P4::ExternMethod *m) {
 
 void IngressDeparserPNA::emitDeclaration(EBPF::CodeBuilder *builder, const IR::Declaration *decl) {
     if (auto di = decl->to<IR::Declaration_Instance>()) {
-        cstring name = di->name.name;
-
-        if (EBPF::EBPFObject::getTypeName(di) == "InternetChecksum") {
-            auto instance = new EBPFInternetChecksumPNA(program, di, name);
-            checksums.emplace(name, instance);
-            instance->emitVariables(builder);
-            return;
-        } else if (EBPF::EBPFObject::getSpecializedTypeName(di) == "Checksum") {
-            auto instance = new EBPFCRCChecksumPNA(program, di, name);
-            checksums.emplace(name, instance);
-            instance->emitVariables(builder);
-            return;
-        }
+        if (emitChecksumDeclaration(builder, program, checksums, di)) return;
     }
 
     EBPFDeparser::emitDeclaration(builder, decl);

@@ -35,6 +35,38 @@ def execute(command, directory, tag, data=None, success=True):
     return result
 
 
+def compile_units(directory, stem):
+    """Compile a run's generated C units for the BPF target.
+
+    The generated C is the oracle for an emission bug: a program can compile to
+    C that does not build, so the compiler's exit status alone proves nothing.
+    """
+    includes = [
+        "-I" + str(directory),
+        "-I" + str(ROOT / "backends/tc/runtime/include"),
+        "-I" + str(ROOT / "backends/ebpf/runtime"),
+    ]
+    if Path("/usr/include/x86_64-linux-gnu").exists():
+        includes.append("-I/usr/include/x86_64-linux-gnu")
+    for unit in ("parser", "control_blocks"):
+        execute(
+            [
+                "clang-19",
+                "-O2",
+                "--target=bpfel",
+                "-mcpu=v3",
+                "-D__KERNEL__",
+                *includes,
+                "-c",
+                directory / f"{stem}_{unit}.c",
+                "-o",
+                directory / f"{unit}.bpf.o",
+            ],
+            directory,
+            "bpf-" + unit,
+        )
+
+
 def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
     directory.mkdir(parents=True)
     fixtures = {
@@ -993,30 +1025,7 @@ def main():
         assert "md->left = p4tc_cache_cached_left; return" in helper, helper
         assert "load_half(hdr_start, 0)" in helper, helper
         assert "p4tc_cache_cached_left" not in body, body
-        includes = [
-            "-I" + str(directory),
-            "-I" + str(ROOT / "backends/tc/runtime/include"),
-            "-I" + str(ROOT / "backends/ebpf/runtime"),
-        ]
-        if Path("/usr/include/x86_64-linux-gnu").exists():
-            includes.append("-I/usr/include/x86_64-linux-gnu")
-        for unit in ["parser", "control_blocks"]:
-            execute(
-                [
-                    "clang-19",
-                    "-O2",
-                    "--target=bpfel",
-                    "-mcpu=v3",
-                    "-D__KERNEL__",
-                    *includes,
-                    "-c",
-                    directory / f"tc-codegen-outline-renamed_{unit}.c",
-                    "-o",
-                    directory / f"{unit}.bpf.o",
-                ],
-                directory,
-                "bpf-" + unit,
-            )
+        compile_units(directory, "tc-codegen-outline-renamed")
         record.setdefault("renamed", []).append("outline-renamed")
         # A region can state its own metadata bound: a verify() as the entry
         # state's first statement narrows the cache the helper proves the packet
@@ -1054,30 +1063,7 @@ def main():
         assert "p4tc_cache_cached_skip > 64" not in helper, helper
         assert "return 0x80000000u | ((unsigned)ParserInvalidArgument << 16);" in helper, helper
         assert "p4tc_cache_cached_skip" not in body, body
-        includes = [
-            "-I" + str(directory),
-            "-I" + str(ROOT / "backends/tc/runtime/include"),
-            "-I" + str(ROOT / "backends/ebpf/runtime"),
-        ]
-        if Path("/usr/include/x86_64-linux-gnu").exists():
-            includes.append("-I/usr/include/x86_64-linux-gnu")
-        for unit in ["parser", "control_blocks"]:
-            execute(
-                [
-                    "clang-19",
-                    "-O2",
-                    "--target=bpfel",
-                    "-mcpu=v3",
-                    "-D__KERNEL__",
-                    *includes,
-                    "-c",
-                    directory / f"tc-codegen-outline-bound_{unit}.c",
-                    "-o",
-                    directory / f"{unit}.bpf.o",
-                ],
-                directory,
-                "bpf-" + unit,
-            )
+        compile_units(directory, "tc-codegen-outline-bound")
         record["outline_bound"] = "p4-verify"
         # Stating the bound both ways is refused: the option's entry check would
         # reject first, with its own error and no P4 source location.
@@ -1108,6 +1094,105 @@ def main():
             rb"tc-codegen-outline-bound\.p4\(\d+\):.*bounds 'skip'", result.stderr
         ), result.stderr
         record.setdefault("negative", []).append("bound-both")
+        # A header parameter can be named noMatch. The redirect that turns a
+        # transition to the synthesized no-match state into the helper's own
+        # label must only fire on a path that resolves to a parser state, or
+        # the helper dereferences the label as the header pointer.
+        directory = output / "outline-nomatch-param"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                ROOT / "testdata/tc/tc-codegen-outline-nomatch-param.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-nomatch-param_parser.c").read_text()
+        helper, _, _ = code.partition("run_parser")
+        assert "struct headers_t *noMatch" in helper, helper
+        assert "&noMatch->ethernet.dst" in helper, helper
+        assert "p4tc_outline_no_match->" not in code, code
+        compile_units(directory, "tc-codegen-outline-nomatch-param")
+        record.setdefault("regressions", []).append("nomatch-param")
+        # A program can name a state noMatch, which makes HandleNoMatch pick a
+        # different name for the state it adds. The transition to the program's
+        # own state must reach it, and the synthetic state must reach the
+        # helper's no-match label rather than a state the helper cannot define.
+        directory = output / "outline-nomatch-state"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=walk:finish",
+                ROOT / "testdata/tc/tc-codegen-outline-nomatch-state.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-nomatch-state_parser.c").read_text()
+        helper, _, _ = code.partition("run_parser")
+        assert "goto noMatch;" in helper, helper
+        assert "goto p4tc_outline_no_match;" in helper, helper
+        assert "noMatch_0" not in helper, helper
+        compile_units(directory, "tc-codegen-outline-nomatch-state")
+        record.setdefault("regressions", []).append("nomatch-state")
+        # A parser-local Checksum<W>(algo) is a specialized type, so its
+        # declaration is named by the base type. Missing that leaves the
+        # declaration to the generic emitter, which does not know the extern.
+        directory = output / "outline-checksum-crc"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                ROOT / "testdata/tc/tc-codegen-outline-checksum-crc.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-checksum-crc_parser.c").read_text()
+        assert "bpf_p4tc_ext_csum_crc16_clear" in code, code
+        assert "bpf_p4tc_ext_csum_crc16_add" in code, code
+        compile_units(directory, "tc-codegen-outline-checksum-crc")
+        record.setdefault("regressions", []).append("checksum-crc")
+        # The option bounds a field from above while the program's verify()
+        # bounds it from below, so the option does not replace the verify and
+        # both checks are emitted.
+        directory = output / "outline-bound-lower"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                "--tc-outline-parser-range=walk:finish",
+                "--tc-outline-parser-bound=skip:64",
+                ROOT / "testdata/tc/tc-codegen-outline-bound-lower.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-bound-lower_parser.c").read_text()
+        assert "if (meta->skip > 64)" in code, code
+        assert "if (!((meta->skip >= 8)))" in code, code
+        compile_units(directory, "tc-codegen-outline-bound-lower")
+        record.setdefault("regressions", []).append("bound-lower")
     if args.mode == "deparser":
         bounds = {"invalid": [], "valid": []}
         for number, value in enumerate(

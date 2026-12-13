@@ -145,7 +145,6 @@ class TCIngressPipelinePNA : public EBPF::TCIngressPipeline {
     // runs a fragment of the parser body, so it declares only the locals its
     // region can reach.
     bool emittingOutlineHelper = false;
-    bool outlineHelperUsesLength = false;
 
     DECLARE_TYPEINFO(TCIngressPipelinePNA, EBPF::TCIngressPipeline);
 };
@@ -187,6 +186,10 @@ class EBPFPnaParser : public EBPF::EBPFPsaParser {
     // helper, so the parser body must not declare a second copy.
     std::set<cstring> outlinedInstances;
     bool emittingHelperInstance = false;
+
+    /// The state HandleNoMatch adds to a select without a default case: a
+    /// verify(false, error.NoMatch) followed by transition reject.
+    bool isNoMatchState(cstring name) const;
 
     bool setOutlineRange(cstring helper, cstring start, cstring end);
     void setOutlineBound(cstring field, unsigned value) {
