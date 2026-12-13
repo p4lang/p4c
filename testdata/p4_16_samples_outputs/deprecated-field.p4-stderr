@@ -1,6 +1,6 @@
-deprecated-field.p4(14): [--Wwarn=deprecated] warning: p.first: Using deprecated feature first. use second
+deprecated-field.p4(20): [--Wwarn=deprecated] warning: p.first: Using deprecated feature first. use second
         p.second = p.first;
                    ^^^^^^^
-deprecated-field.p4(5)
+deprecated-field.p4(11)
     bit<8> first;
            ^^^^^
