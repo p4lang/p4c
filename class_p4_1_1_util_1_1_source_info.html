@@ -162,15 +162,24 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>dbprint</b> (std::ost
 <tr class="memitem:a3c50f597cefa175fea4829797b5c7142" id="r_a3c50f597cefa175fea4829797b5c7142"><td class="memItemLeft" align="right" valign="top"><a id="a3c50f597cefa175fea4829797b5c7142" name="a3c50f597cefa175fea4829797b5c7142"></a>
 const <a class="el" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getEnd</b> () const</td></tr>
 <tr class="separator:a3c50f597cefa175fea4829797b5c7142"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6a1d31514efb7da471f874a6b3d6b71e" id="r_a6a1d31514efb7da471f874a6b3d6b71e"><td class="memItemLeft" align="right" valign="top"><a id="a6a1d31514efb7da471f874a6b3d6b71e" name="a6a1d31514efb7da471f874a6b3d6b71e"></a>
+std::string_view&#160;</td><td class="memItemRight" valign="bottom"><b>getEndLine</b> () const</td></tr>
+<tr class="separator:a6a1d31514efb7da471f874a6b3d6b71e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a0ffb979b96ac997af244ac982157dfdd" id="r_a0ffb979b96ac997af244ac982157dfdd"><td class="memItemLeft" align="right" valign="top"><a id="a0ffb979b96ac997af244ac982157dfdd" name="a0ffb979b96ac997af244ac982157dfdd"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>getLineNum</b> () const</td></tr>
 <tr class="separator:a0ffb979b96ac997af244ac982157dfdd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5b23152266db75884b14c6d8cbdbc12e" id="r_a5b23152266db75884b14c6d8cbdbc12e"><td class="memItemLeft" align="right" valign="top"><a id="a5b23152266db75884b14c6d8cbdbc12e" name="a5b23152266db75884b14c6d8cbdbc12e"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>getSourceFile</b> () const</td></tr>
 <tr class="separator:a5b23152266db75884b14c6d8cbdbc12e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acd0f1c1157f0b9cabc9589fa52d184a4" id="r_acd0f1c1157f0b9cabc9589fa52d184a4"><td class="memItemLeft" align="right" valign="top"><a id="acd0f1c1157f0b9cabc9589fa52d184a4" name="acd0f1c1157f0b9cabc9589fa52d184a4"></a>
+const <a class="el" href="class_p4_1_1_util_1_1_input_sources.html">InputSources</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>getSources</b> () const</td></tr>
+<tr class="memdesc:acd0f1c1157f0b9cabc9589fa52d184a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the non-owning source buffer, or nullptr if none is available. <br /></td></tr>
+<tr class="separator:acd0f1c1157f0b9cabc9589fa52d184a4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1116a0d5e5c2001559930f6424ae3ad0" id="r_a1116a0d5e5c2001559930f6424ae3ad0"><td class="memItemLeft" align="right" valign="top"><a id="a1116a0d5e5c2001559930f6424ae3ad0" name="a1116a0d5e5c2001559930f6424ae3ad0"></a>
 const <a class="el" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getStart</b> () const</td></tr>
 <tr class="separator:a1116a0d5e5c2001559930f6424ae3ad0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9d20a2440038c3cd5dbf25f28823233c" id="r_a9d20a2440038c3cd5dbf25f28823233c"><td class="memItemLeft" align="right" valign="top">std::string_view&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d20a2440038c3cd5dbf25f28823233c">getStartLine</a> () const</td></tr>
+<tr class="separator:a9d20a2440038c3cd5dbf25f28823233c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1e975694fc064e69ab722e86f30d3384" id="r_a1e975694fc064e69ab722e86f30d3384"><td class="memItemLeft" align="right" valign="top"><a id="a1e975694fc064e69ab722e86f30d3384" name="a1e975694fc064e69ab722e86f30d3384"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isValid</b> () const</td></tr>
 <tr class="separator:a1e975694fc064e69ab722e86f30d3384"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -249,6 +258,24 @@ std::ostream &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operato
 <p>For a program element, the start is inclusive and the end is exclusive (the first position after the language element).</p>
 <p>SourceInfo can also be "invalid" </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a9d20a2440038c3cd5dbf25f28823233c" name="a9d20a2440038c3cd5dbf25f28823233c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d20a2440038c3cd5dbf25f28823233c">&#9670;&#160;</a></span>getStartLine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string_view P4::Util::SourceInfo::getStartLine </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Return the complete raw physical source-buffer line at the start/end, including its original line terminator when present. Line mappings do not affect this lookup. Invalid or deserialized SourceInfo returns an empty view. An unavailable physical line throws std::out_of_range, as InputSources::getLine does. The view does not own its text and is invalidated if InputSources is destroyed or its lines are changed. </p>
+
+</div>
+</div>
 <a id="a5aab2cd7245cf365ee9de404eb40de8b" name="a5aab2cd7245cf365ee9de404eb40de8b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5aab2cd7245cf365ee9de404eb40de8b">&#9670;&#160;</a></span>operator+()</h2>
 
