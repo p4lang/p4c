@@ -58,6 +58,12 @@ class TestFindBin(unittest.TestCase):
         self.set_path("first", "second")
         self.assertEqual(find_bin("p4c-fake"), expected)
 
+    def test_subdirectory_of_a_path_entry_is_not_searched(self):
+        # exec does not look inside the directories on PATH, so neither do we
+        self.write("bin/nested", "p4c-fake", executable=True)
+        self.set_path("bin")
+        self.assertIsNone(find_bin("p4c-fake"))
+
     def test_missing_name_is_not_found(self):
         self.set_path("bin")
         self.assertIsNone(find_bin("p4c-does-not-exist"))

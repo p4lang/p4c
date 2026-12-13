@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import inspect
 import os
+import shutil
 import sys
 from pathlib import Path
 from typing import Optional
@@ -21,18 +22,10 @@ def get_script_dir(follow_symlinks: bool = True) -> Path:
     return path.parent
 
 
-# top-down find, good for deployment
+# look exe up on PATH the way the shell does
 def find_bin(exe: str) -> Optional[Path]:
-    for pp in os.environ["PATH"].split(os.pathsep):
-        pp_path = Path(pp)
-        if not pp_path.is_dir():
-            continue
-        for root, dirs, files in os.walk(pp_path):
-            if exe in files:
-                candidate = Path(root) / exe
-                if os.access(candidate, os.X_OK):
-                    return candidate
-    return None
+    found = shutil.which(exe)
+    return Path(found) if found else None
 
 
 def find_file(directory: str, filename: str, binary: bool = True) -> Path:
