@@ -119,7 +119,8 @@ std::unique_ptr<MethodInstance> MethodInstance::resolve(const IR::MethodCallExpr
 }
 
 const IR::P4Action *ActionCall::specialize(const DeclarationLookup *refMap) const {
-    SubstituteParameters sp(refMap, &substitution, new TypeVariableSubstitution());
+    TypeVariableSubstitution typeSubstitution;
+    SubstituteParameters sp(refMap, &substitution, &typeSubstitution);
     auto result = action->apply(sp);
     return result->to<IR::P4Action>();
 }
