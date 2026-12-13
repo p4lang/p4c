@@ -54,12 +54,13 @@ TEST(P4FmtSource, RejectsChangesToSpellingAndTokenBoundaries) {
 }
 
 TEST(P4FmtSource, PreservesUnsupportedInput) {
-    for (auto text : {"#include <missing.p4>\n", "#vendor extension\n", "x\\\ny",
-                      "// comment\\\r\ncontinued", "/* unterminated", "\"unterminated"}) {
+    for (auto text : {"x\\\ny", "// comment\\\r\ncontinued", "/* unterminated", "\"unterminated",
+                      "a = b ## c;\n", "x = __LINE__;\n"}) {
         EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens(text))) << text;
     }
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("{#}")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("\"#define X\" /* # */")));
+    EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("#include <x.p4>\n#vendor y\n")));
 }
 
 TEST(P4FmtSource, SpliceBeforeCommentRecognition) {
@@ -91,6 +92,46 @@ TEST(P4FmtSource, CleansPrinterWhitespace) {
               "x;\n    y;\n");
     EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("x; // keep  \n"), "x;\n\n"),
               "x; // keep  \n");
+}
+
+TEST(P4FmtSource, KeepsDirectiveLinesLikeComments) {
+    // The example from #6042: ToP4 aligns the fields across the #ifdef.
+    const FormatTokens source(
+        "#include <core.p4>\n#define WIDTH 8\n\nheader S {\n    bit<WIDTH> a;\n#ifdef FEATURE\n"
+        "    bit<16> b;\n#endif\n    bit<128> c;\n}\n");
+    EXPECT_EQ(
+        SyntaxRecovery::reconcile(
+            source, "header S {\n    bit<WIDTH> a;\n    bit<16>    b;\n    bit<128>   c;\n}\n\n"),
+        "#include <core.p4>\n#define WIDTH 8\n\nheader S {\n    bit<WIDTH> a;\n#ifdef FEATURE\n"
+        "    bit<16>    b;\n#endif\n    bit<128>   c;\n}\n");
+}
+
+TEST(P4FmtSource, KeepsBothBranchesOfAConditional) {
+    // word.p4 from #6043: the parser sees both typedefs and both must come back.
+    const std::string text =
+        "#ifdef WIDE\ntypedef bit<16> Word;\n#else\ntypedef bit<8> Word;\n#endif\n";
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(text),
+                                        "typedef bit<16> Word;\ntypedef bit<8> Word;\n"),
+              text);
+}
+
+TEST(P4FmtSource, NoSpaceInsideAPreprocessingNumber) {
+    // 0xe+V is one preprocessing number. With a space, cpp would expand V (#6042).
+    const FormatTokens source(
+        "const bit<8> V=1;\n#define V 2\n\ncontrol C(out bit<8> y) {\n    apply {\n"
+        "        y=0xe+V;\n    }\n}\n");
+    EXPECT_EQ(SyntaxRecovery::reconcile(source,
+                                        "const bit<8> V = 1;\ncontrol C(out bit<8> y) {\n"
+                                        "    apply {\n        y = 0xe + V;\n    }\n}\n\n"),
+              "const bit<8> V = 1;\n#define V 2\n\ncontrol C(out bit<8> y) {\n    apply {\n"
+              "        y = 0xe+V;\n    }\n}\n");
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("a=1..M;"), "a = 1 .. M;\n"), "a = 1..M;\n");
+    // Joining 1 .. M into one number would hide M from the preprocessor.
+    EXPECT_FALSE(SyntaxRecovery::reconcile(FormatTokens("a = 1 .. M;"), "a = 1..M;\n"));
+}
+
+TEST(P4FmtSource, RejectsDirectivesOnlyThePrinterHas) {
+    EXPECT_FALSE(SyntaxRecovery::reconcile(FormatTokens("a; b;"), "a;\n#include <core.p4>\nb;\n"));
 }
 
 }  // namespace

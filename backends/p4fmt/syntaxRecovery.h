@@ -27,6 +27,7 @@ class SyntaxRecovery {
     /// Accept only whitespace edits between identical spelled tokens. Preserve
     /// comment-containing gaps exactly, including file headers and EOF comments.
     /// A mismatch means the caller must retain the entire original source.
+    /// Directive lines are kept like comments, and no space goes inside a preprocessing number.
     static std::optional<std::string> reconcile(const FormatTokens &source,
                                                 std::string_view formatted);
 };
