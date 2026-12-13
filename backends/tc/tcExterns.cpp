@@ -263,11 +263,21 @@ void InternetChecksumAlgorithmPNA::emitSetInternalState(EBPF::CodeBuilder *build
 void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
                                                   const ArgumentsList &arguments, bool addData) {
     // The extern's contract is that the added data is a multiple of 16 bits
-    // long. A list that ends mid-word cannot be added as a u16 word, and
-    // emitting it would leave the accumulated word unterminated and drop the
-    // add. Check the whole list first, because a field that is refused here
-    // would otherwise be left out of the word the next field continues.
-    int wordBits = 0;
+    // long. A list that ends mid-word cannot be added as a u16 word: the
+    // accumulator the loop below keeps would leave the last word unterminated
+    // and the add would be dropped, so the list is refused instead. The
+    // emitted block is discarded with the rest of the output when an error is
+    // reported, so nothing has to be rolled back here.
+    cstring tmpVar = program->refMap->newName(baseName + "_tmp");
+
+    builder->emitIndent();
+    builder->blockStart();
+
+    builder->emitIndent();
+    builder->appendFormat("u16 %s = 0", tmpVar.c_str());
+    builder->endOfStatement(true);
+
+    int remainingBits = 16, bitsToRead;
     for (auto field : arguments) {
         auto fieldType = field->type->to<IR::Type_Bits>();
         if (fieldType == nullptr) {
@@ -278,7 +288,7 @@ void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
         if (width > 64) {
             // A wide field is added a word at a time from its own array, so it
             // cannot continue a word and cannot be split.
-            if (wordBits != 0) {
+            if (remainingBits != 16) {
                 ::P4::error(
                     ErrorType::ERR_UNSUPPORTED,
                     "%1%: field wider than 64 bits must be aligned to 16 bits in input data",
@@ -292,31 +302,7 @@ void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
                     field);
                 return;
             }
-        } else {
-            wordBits = (wordBits + width) % 16;
         }
-    }
-    if (wordBits != 0) {
-        ::P4::error(ErrorType::ERR_INVALID,
-                    "%1%: the checksum input must be a multiple of 16 bits, but these fields do "
-                    "not fill the last word",
-                    arguments.front());
-        return;
-    }
-
-    cstring tmpVar = program->refMap->newName(baseName + "_tmp");
-
-    builder->emitIndent();
-    builder->blockStart();
-
-    builder->emitIndent();
-    builder->appendFormat("u16 %s = 0", tmpVar.c_str());
-    builder->endOfStatement(true);
-
-    int remainingBits = 16, bitsToRead;
-    for (auto field : arguments) {
-        // The list was validated above, so every field is a bit type here.
-        const int width = field->type->checkedTo<IR::Type_Bits>()->width_bits();
         bitsToRead = width;
 
         cstring field_temp = "_temp"_cs;
@@ -430,6 +416,14 @@ void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
                 }
             }
         }
+    }
+
+    if (remainingBits != 16) {
+        ::P4::error(ErrorType::ERR_INVALID,
+                    "%1%: the checksum input must be a multiple of 16 bits, but these fields do "
+                    "not fill the last word",
+                    arguments.front());
+        return;
     }
 
     builder->target->emitTraceMessage(builder, "InternetChecksum: new state=0x%llx", 1,
