@@ -136,7 +136,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return parse(inputStream, sourceFile, sourceLine);
 }
 
-/* static */ P4ParserDriver::ProgramSources P4ParserDriver::parseProgramSources(
+/* static */ P4ParserDriver::ProgramAndSources P4ParserDriver::parseProgramSources(
     std::istream &in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     P4ParserDriver driver;
     P4Lexer lexer(in);
@@ -149,7 +149,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return {program, driver.sources};
 }
 
-/* static */ P4ParserDriver::ProgramSources P4ParserDriver::parseProgramSources(
+/* static */ P4ParserDriver::ProgramAndSources P4ParserDriver::parseProgramSources(
     FILE *in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     FdStream inputStream(in);
     return parseProgramSources(inputStream, sourceFile, sourceLine);
