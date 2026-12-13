@@ -1,0 +1,9 @@
+issue5375.p4(12): [--Wwarn=unused] warning: control 'c' is unused
+control c() {
+        ^
+issue5375.p4(13): [--Werror=type-error] error: unknown struct: Cannot infer type for unknown struct type initializer
+    E({ f = 5 }) e;
+      ^^^^^^^^^
+issue5375.p4(8): [--Werror=type-error] error: Error while analyzing E
+    E(V param);
+    ^

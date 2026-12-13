@@ -1,16 +1,7 @@
-/*
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-*/
+// SPDX-FileCopyrightText: 2013 Barefoot Networks, Inc.
+// Copyright 2013-present Barefoot Networks, Inc.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 #include "typeChecker.h"
 
@@ -235,9 +226,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Name *typeName) {
         auto t = IR::Type_Dontcare::get();
         type = new IR::Type_Type(t);
     } else {
-        auto decl = getDeclaration(typeName->path, !errorOnNullDecls);
-        if (errorOnNullDecls && decl == nullptr) {
-            typeError("%1%: Cannot resolve type", typeName);
+        auto decl = getDeclaration(typeName->path);
+        if (decl == nullptr) {
+            if (errorOnNullDecls) typeError("%1%: Cannot resolve type", typeName);
             return typeName;
         }
         // Check for references of a control or parser within itself.
@@ -300,6 +291,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_List *type) {
 const IR::Node *TypeInferenceBase::postorder(const IR::Type_Tuple *type) {
     for (auto field : type->components) {
         auto fieldType = getTypeType(field);
+        if (fieldType == nullptr) return type;
         if (auto spec = fieldType->to<IR::Type_SpecializedCanonical>()) fieldType = spec->baseType;
         if (fieldType->is<IR::IContainer>() || fieldType->is<IR::Type_ArchBlock>() ||
             fieldType->is<IR::Type_Extern>()) {
@@ -323,7 +315,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Set *type) {
 
 const IR::Type_Bits *TypeInferenceBase::checkUnderlyingEnumType(const IR::Type *enumType) {
     const auto *resolvedType = getTypeType(enumType);
-    CHECK_NULL(resolvedType);
+    if (resolvedType == nullptr) return nullptr;
     if (const auto *type = resolvedType->to<IR::Type_Bits>()) {
         return type;
     }
@@ -448,12 +440,18 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructField *field) {
     return field;
 }
 
+/// Externs, parsers, controls and packages can be specialized too, but cannot be fields.
+static bool isSpecializedStructLike(const IR::Type *type) {
+    const auto *spec = type->to<IR::Type_SpecializedCanonical>();
+    return spec != nullptr && spec->baseType->is<IR::Type_StructLike>();
+}
+
 const IR::Node *TypeInferenceBase::postorder(const IR::Type_Header *type) {
     auto canon = setTypeType(type);
     auto validator = [this](const IR::Type *t) {
         while (t->is<IR::Type_Newtype>()) t = getTypeType(t->to<IR::Type_Newtype>()->type);
         return onlyBitsOrBitStructs(t) || t->is<IR::Type_Varbits>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>();
+               isSpecializedStructLike(t);
     };
     validateFields(canon, validator);
     return type;
@@ -467,8 +465,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Struct *type) {
                t->is<IR::Type_HeaderUnion>() || t->is<IR::Type_Enum>() || t->is<IR::Type_Error>() ||
                t->is<IR::Type_Boolean>() || t->is<IR::Type_Array>() || t->is<IR::Type_Varbits>() ||
                t->is<IR::Type_ActionEnum>() || t->is<IR::Type_Tuple>() ||
-               t->is<IR::Type_SerEnum>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>() || t->is<IR::Type_MatchKind>();
+               t->is<IR::Type_SerEnum>() || t->is<IR::Type_Var>() || isSpecializedStructLike(t) ||
+               t->is<IR::Type_MatchKind>();
     };
     (void)validateFields(canon, validator);
     return type;
@@ -477,8 +475,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Struct *type) {
 const IR::Node *TypeInferenceBase::postorder(const IR::Type_HeaderUnion *type) {
     auto canon = setTypeType(type);
     auto validator = [](const IR::Type *t) {
-        return t->is<IR::Type_Header>() || t->is<IR::Type_Var>() ||
-               t->is<IR::Type_SpecializedCanonical>();
+        return t->is<IR::Type_Header>() || t->is<IR::Type_Var>() || isSpecializedStructLike(t);
     };
     (void)validateFields(canon, validator);
     return type;

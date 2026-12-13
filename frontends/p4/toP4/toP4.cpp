@@ -596,7 +596,17 @@ bool ToP4::preorder(const IR::BoolLiteral *b) {
 }
 
 bool ToP4::preorder(const IR::StringLiteral *s) {
-    builder.append(s->toString());
+    // Lexer stores raw source text; only unescaped quotes from compiler passes need escaping.
+    std::string text;
+    bool escaped = false;
+    for (const char c : s->value.string_view()) {
+        if (c == '"' && !escaped) text += '\\';
+        text += c;
+        escaped = c == '\\' && !escaped;
+    }
+    builder.append("\"");
+    builder.append(text);
+    builder.append("\"");
     return false;
 }
 
@@ -961,12 +971,12 @@ bool ToP4::preorder(const IR::Invalid *) {
 }
 
 bool ToP4::preorder(const IR::Dots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 
 bool ToP4::preorder(const IR::NamedDots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 

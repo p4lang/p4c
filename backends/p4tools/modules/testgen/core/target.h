@@ -45,7 +45,16 @@ class TestgenTarget : public CompilerTarget {
     static ExprStepper *getExprStepper(ExecutionState &state, AbstractSolver &solver,
                                        const ProgramInfo &programInfo);
 
+    /// @returns true if the fields of an invalid header keep their last value on this target, i.e.
+    /// setInvalid() only clears the validity bit. Otherwise, the fields of an invalid header are
+    /// undefined, as the P4 specification leaves them: invalidating a header taints its fields and
+    /// reading a field of an invalid header yields taint.
+    static bool preservesInvalidHeaderFields();
+
  protected:
+    /// @see preservesInvalidHeaderFields.
+    [[nodiscard]] virtual bool preservesInvalidHeaderFieldsImpl() const { return false; }
+
     /// @see @produceProgramInfo.
     [[nodiscard]] const ProgramInfo *produceProgramInfoImpl(
         const CompilerResult &compilerResult) const;

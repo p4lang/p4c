@@ -11,7 +11,6 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
 #include "lib/exceptions.h"
 #include "lib/log.h"
 #include "lib/stringify.h"
@@ -161,9 +160,13 @@ std::string_view InputSources::getLine(unsigned lineNumber) const {
 }
 
 void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo) {
+    mapLine(file, originalSourceLineNo, getCurrentLineNumber());
+}
+
+void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo,
+                           unsigned directiveLine) {
     if (sealed) BUG("Changing mapping to sealed InputSources");
-    unsigned lineno = getCurrentLineNumber();
-    line_file_map.emplace(lineno, SourceFileLine(file, originalSourceLineNo));
+    line_file_map.insert_or_assign(directiveLine, SourceFileLine(file, originalSourceLineNo));
 }
 
 SourceFileLine InputSources::getSourceLine(unsigned line) const {
@@ -292,13 +295,6 @@ cstring InputSources::getBriefSourceFragment(const SourceInfo &position) const {
             --end;
         }
         truncate = true;
-    }
-
-    // Adding escape character in front of '"' character to properly store
-    // quote marks as part of JSON properties, they must be escaped.
-    if (absl::StrContains(result, "\"")) {
-        auto out = absl::StrReplaceAll(result, {{"\"", "\\\""}});
-        return out.substr(0, out.size() - 1);
     }
 
     return absl::StrCat(result.substr(start, end - start), truncate ? " ..." : "");

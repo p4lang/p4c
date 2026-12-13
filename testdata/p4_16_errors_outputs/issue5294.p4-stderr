@@ -1,0 +1,18 @@
+issue5294.p4(11): [--Wwarn=shadow] warning: 'T' shadows 'T'
+    abstract T f<T>(in T a);
+                 ^
+issue5294.p4(7)
+typedef bit<1> T;
+               ^
+issue5294.p4(14): [--Wwarn=unused] warning: parser 'MyParser0' is unused
+parser MyParser0() {
+       ^^^^^^^^^
+issue5294.p4(15): [--Wwarn=unused] warning: 'ee' is unused
+    E() ee = {
+        ^^
+issue5294.p4(16): [--Werror=type-error] error: f: cannot implement generic abstract method f
+        T f(in T a) { return a; }
+          ^
+issue5294.p4(11)
+    abstract T f<T>(in T a);
+               ^

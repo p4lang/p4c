@@ -227,6 +227,12 @@ bool TypeInferenceBase::checkAbstractMethods(const IR::Declaration_Instance *ins
                 unify(inst, methtype, ftype, "Method '%1%' does not have the expected type '%2%'",
                       {func, methtype});
             if (tvs == nullptr) return false;
+            for (auto tv : methtype->checkedTo<IR::Type_MethodBase>()->typeParameters->parameters) {
+                if (tvs->containsKey(tv)) {
+                    typeError("%1%: cannot implement generic abstract method %2%", func, meth);
+                    return false;
+                }
+            }
             BUG_CHECK(errorCount() > 0 || tvs->isIdentity(), "%1%: expected no type variables",
                       tvs);
         }
@@ -449,6 +455,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SerEnumMember *member) {
         return member;
     }
     const auto *exprType = getType(member->value);
+    if (exprType == nullptr) return member;
     auto *tvs = unifyCast(member, type, exprType,
                           "Enum member '%1%' has type '%2%' and not the expected type '%3%'",
                           {member, exprType, type});

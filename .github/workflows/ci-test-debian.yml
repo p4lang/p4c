@@ -27,6 +27,8 @@ jobs:
       IMAGE_TYPE: test
       BUILD_GENERATOR: Ninja
       SUPPORT_P4_14: ON
+      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
+      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
 
     steps:
       - uses: actions/checkout@v7
@@ -64,8 +66,8 @@ jobs:
       ENABLE_GTESTS: ${{ matrix.gtest }}
       CMAKE_UNITY_BUILD: ${{ matrix.unity }}
       BUILD_GENERATOR: Ninja
-      # BMv2 with lag_hash support (#1456); the OBS package predates it.
-      BMV2_REF: 7f4e1daca12b7fe52897687764b7e74ded7dab55
+      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
+      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
     steps:
       - uses: actions/checkout@v7
         with:

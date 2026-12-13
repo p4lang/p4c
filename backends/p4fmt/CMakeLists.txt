@@ -19,6 +19,10 @@ add_executable(p4fmt ${FMT_SRCS})
 target_link_libraries(p4fmt ${P4C_LIBRARIES} ${P4C_LIB_DEPS})
 add_dependencies(p4fmt frontend)
 
+add_test(NAME p4fmt_reject_preprocessor_options
+  COMMAND ${CMAKE_COMMAND} -DP4FMT=$<TARGET_FILE:p4fmt>
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/test_preprocessor_options.cmake)
+
 install (TARGETS p4fmt
   RUNTIME DESTINATION ${P4C_RUNTIME_OUTPUT_DIRECTORY})
 

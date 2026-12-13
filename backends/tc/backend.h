@@ -13,7 +13,6 @@
 #include "backends/ebpf/psa/ebpfPsaGen.h"
 #include "control-plane/p4RuntimeArchHandler.h"
 #include "frontends/p4/evaluator/evaluator.h"
-#include "frontends/p4/parseAnnotations.h"
 #include "frontends/p4/parserCallGraph.h"
 #include "introspection.h"
 #include "ir/ir.h"
@@ -323,6 +322,7 @@ class ConvertToBackendIR : public Inspector {
         unsigned instance_id;
         bool is_num_elements;
         int num_elements;
+        const IR::Expression *initial_value = nullptr;
     };
     struct ExternBlock {
         cstring externId;
@@ -371,6 +371,8 @@ class ConvertToBackendIR : public Inspector {
     safe_vector<const IR::TCKey *> processExternControlPath(const IR::Type_Extern *extn,
                                                             const IR::Declaration_Instance *decl,
                                                             cstring eName);
+    void initializeExternControlPath(safe_vector<const IR::TCKey *> &keys,
+                                     const IR::Expression *initialValue);
     cstring getControlPathKeyAnnotation(const IR::StructField *field);
     unsigned GetAccessNumericValue(std::string_view access);
     bool isDuplicateAction(const IR::P4Action *action);
@@ -427,7 +429,6 @@ class Backend : public PassManager {
     IR::TCPipeline *pipeline = new IR::TCPipeline();
     TC::ConvertToBackendIR *tcIR;
     TC::IntrospectionGenerator *genIJ;
-    TC::ParseTCAnnotations *parseTCAnno;
     const IR::ToplevelBlock *top = nullptr;
     EbpfOptions ebpfOption;
     EBPF::Target *target;

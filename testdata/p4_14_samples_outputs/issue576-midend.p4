@@ -12,7 +12,6 @@ header ipv4_t_1 {
     bit<32> srcAddr;
     bit<32> dstAddr;
 }
-
 #include <core.p4>
 #define V1MODEL_VERSION 20200408
 #include <v1model.p4>
@@ -64,8 +63,6 @@ parser ParserImpl(packet_in packet, out headers hdr, inout metadata meta, inout 
     bit<160> tmp;
     bit<160> tmp_0;
     @name(".start") state start {
-        tmp_hdr_1.setInvalid();
-        tmp_hdr_2.setInvalid();
         packet.extract<simpleipv4_t>(hdr.sh.next);
         packet.extract<simpleipv4_t>(hdr.sh.next);
         tmp = packet.lookahead<bit<160>>();
