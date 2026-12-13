@@ -359,7 +359,7 @@ bool PingPongGeneration::isPingPongValid(const CollectPipelines::Pipe &pipe,
     auto itIn = registerToP4Action.find({pipe.ingress.control, reg});
     auto itGh = registerToP4Action.find({pipe.ghost, reg});
     if (itIn != registerToP4Action.end() && !itIn->second.empty() &&
-        itGh != registerToP4Action.end() && !itIn->second.empty()) {
+        itGh != registerToP4Action.end() && !itGh->second.empty()) {
         // if the register is already covered by if ping_pong we do not transform it
         bool coveredIn = ppIfCoveredRegisters[pipe.ingress.control].count(reg);
         bool coveredGhost = ppIfCoveredRegisters[pipe.ghost].count(reg);
