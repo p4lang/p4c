@@ -250,6 +250,9 @@ add_custom_target(linkbfas
   )
 add_dependencies(linkbfas bfas)
 add_dependencies(p4c_driver linkbfas)
+add_test(NAME tofino-bfas-werror
+  COMMAND ${CMAKE_COMMAND} -DBFAS=$<TARGET_FILE:bfas>
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/test_werror.cmake)
 
 
 string(CONFIGURE "/^DECLARE_(ABSTRACT_)?TABLE_TYPE\(([a-zA-Z0-9_]+)/2/c/" CTAGS_CXX_REGEXP @ONLY)
