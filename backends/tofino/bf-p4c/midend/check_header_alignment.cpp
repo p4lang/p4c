@@ -125,11 +125,11 @@ bool FindPaddingCandidate::preorder(const IR::MethodCallExpression *method) {
         cstring externName = em->actualExternType->name;
         LOG5("externName " << externName);
         if (externName == "Mirror" || externName == "Pktgen") {
-            check_mirror(mi);
+            check_mirror(mi.get());
         } else if (externName == "Resubmit") {
-            check_resubmit(mi);
+            check_resubmit(mi.get());
         } else if (externName == "Digest") {
-            check_digest(mi);
+            check_digest(mi.get());
         }
     }
     return false;

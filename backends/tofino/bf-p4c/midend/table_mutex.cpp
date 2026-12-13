@@ -87,7 +87,7 @@ bool TableMutex::preorder(const IR::P4Control *c) {
 }
 
 bool TableMutex::preorder(const IR::MethodCallExpression *mce) {
-    auto *mi = P4::MethodInstance::resolve(mce, this);
+    auto mi = P4::MethodInstance::resolve(mce, this);
     if (!mi) return false;
     if (auto *apply = mi->to<P4::ApplyMethod>()) {
         auto *tbl = apply->object->to<IR::P4Table>();

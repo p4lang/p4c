@@ -496,7 +496,7 @@ void ComputeDefUse::loop_revisit(const IR::PathExpression *pe) {
 }
 
 bool ComputeDefUse::preorder(const IR::MethodCallExpression *mc) {
-    auto *mi = P4::MethodInstance::resolve(mc, this);
+    auto mi = P4::MethodInstance::resolve(mc, this);
     if (state == WRITE_ONLY) {
         BUG_CHECK(!isWrite(), "Method call in out or inout arg should have failed typechecking");
         return false;

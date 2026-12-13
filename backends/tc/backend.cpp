@@ -2285,7 +2285,8 @@ void ConvertToBackendIR::updateConstEntries(const IR::P4Table *t, IR::TCTable *t
         if (const auto *path = e->action->to<IR::PathExpression>()) {
             actionName = externalName(refMap->getDeclaration(path->path, true));
         } else if (const auto *mce = e->action->to<IR::MethodCallExpression>()) {
-            auto call = P4::MethodInstance::resolve(mce, refMap, typeMap)->to<P4::ActionCall>();
+            auto method = P4::MethodInstance::resolve(mce, refMap, typeMap);
+            auto call = method->to<P4::ActionCall>();
             BUG_CHECK(call != nullptr, "Unexpected constant entry action %1%", mce);
             actionName = externalName(call->action);
             for (auto param : call->action->getParameters()->parameters) {

@@ -6,6 +6,7 @@
 #include "symbol_table.h"
 
 #include <sstream>
+#include <utility>
 
 #include "lib/cstring.h"
 #include "lib/error.h"
@@ -135,14 +136,21 @@ class ContainerType : public Namespace {
 
 /////////////////////////////////////////////////
 
-ProgramStructure::ProgramStructure()
-    : debug(false), debugStream(nullptr), rootNamespace(nullptr), currentNamespace(nullptr) {
-    rootNamespace = new Namespace(cstring::empty, Util::SourceInfo(), true);
-    currentNamespace = rootNamespace;
-    // We use stderr because we want debugging output
-    // to be the same as the bison debugging output.
-    debugStream = stderr;
+template <typename T, typename... Args>
+T *ProgramStructure::makeSymbol(Args &&...args) {
+    auto symbol = std::make_unique<T>(std::forward<Args>(args)...);
+    auto *result = symbol.get();
+    symbols.push_back(std::move(symbol));
+    return result;
 }
+
+ProgramStructure::ProgramStructure()
+    : debug(false),
+      debugStream(stderr),
+      rootNamespace(makeSymbol<Namespace>(cstring::empty, Util::SourceInfo(), true)),
+      currentNamespace(rootNamespace) {}
+
+ProgramStructure::~ProgramStructure() = default;
 
 void ProgramStructure::push(Namespace *ns) {
     CHECK_NULL(ns);
@@ -156,13 +164,11 @@ void ProgramStructure::push(Namespace *ns) {
 
 void ProgramStructure::pushNamespace(SourceInfo si, bool allowDuplicates) {
     // Today we don't have named namespaces
-    auto ns = new Util::Namespace(cstring::empty, si, allowDuplicates);
-    push(ns);
+    push(makeSymbol<Namespace>(cstring::empty, si, allowDuplicates));
 }
 
 void ProgramStructure::pushContainerType(IR::ID id, bool allowDuplicates) {
-    auto ct = new Util::ContainerType(id.name, id.srcInfo, allowDuplicates);
-    push(ct);
+    push(makeSymbol<ContainerType>(id.name, id.srcInfo, allowDuplicates));
 }
 
 void ProgramStructure::pop() {
@@ -179,8 +185,7 @@ void ProgramStructure::declareType(IR::ID id) {
     if (debug) fprintf(debugStream, "ProgramStructure: adding type %s\n", id.name.c_str());
 
     LOG3("ProgramStructure: adding type " << id);
-    auto st = new SimpleType(id.name, id.srcInfo);
-    currentNamespace->declare(st);
+    currentNamespace->declare(makeSymbol<SimpleType>(id.name, id.srcInfo));
 }
 
 void ProgramStructure::declareObject(IR::ID id, cstring type) {
@@ -188,7 +193,7 @@ void ProgramStructure::declareObject(IR::ID id, cstring type) {
 
     LOG3("ProgramStructure: adding object " << id << " with type " << type);
     auto type_sym = lookup(type);
-    auto o = new Object(id.name, id.srcInfo);
+    auto *o = makeSymbol<Object>(id.name, id.srcInfo);
     if (type_sym)
         if (auto tns = type_sym->to<Namespace>()) o->setNamespace(tns);
     currentNamespace->declare(o);
@@ -271,8 +276,11 @@ cstring ProgramStructure::toString() const {
 }
 
 void ProgramStructure::clear() {
+    clearPath();
     rootNamespace->clear();
     currentNamespace = rootNamespace;
+    // Keep the root namespace, which is always the first symbol.
+    symbols.resize(1);
     debugStream = stderr;
 }
 }  // namespace P4::Util
