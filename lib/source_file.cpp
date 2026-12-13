@@ -37,11 +37,7 @@ cstring SourcePosition::toString() const {
 //////////////////////////////////////////////////////////////////////////////////////////
 
 SourceInfo::SourceInfo(const InputSources *sources, SourcePosition start, SourcePosition end)
-    : sources(sources ? sources->weak_from_this().lock() : nullptr), start(start), end(end) {
-    // If InputSources is on the stack, the caller must keep it alive.
-    if (!this->sources)
-        this->sources =
-            std::shared_ptr<const InputSources>(std::shared_ptr<const InputSources>{}, sources);
+    : sources(sources), start(start), end(end) {
     BUG_CHECK(sources != nullptr, "Invalid InputSources in SourceInfo");
     if (!start.isValid() || !end.isValid()) {
         BUG("Invalid source position in SourceInfo %1%-%2% for %3%", start.toString(),

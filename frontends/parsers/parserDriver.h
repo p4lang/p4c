@@ -10,7 +10,6 @@
 
 #include <cstdio>
 #include <iostream>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,7 +28,8 @@ class P4Lexer;
 class P4Parser;
 
 /// The base class of ParserDrivers, which provide a high level interface to
-/// parsers and lexers and manage their state.
+/// parsers and lexers and manage their state. The source locations in the
+/// returned IR and comments borrow their input from the active contexts.
 class AbstractParserDriver {
  public:
     virtual ~AbstractParserDriver() = 0;
@@ -64,7 +64,7 @@ class AbstractParserDriver {
     ////////////////////////////////////////////////////////////////////////////
 
     /// The input sources that comprise the P4 program we're parsing.
-    std::shared_ptr<Util::InputSources> sources;
+    Util::InputSources *sources;
 
     /// The location of the most recent token.
     Util::SourceInfo yylloc;

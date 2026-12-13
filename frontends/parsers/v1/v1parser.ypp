@@ -120,8 +120,8 @@ using namespace P4;
 
 #define YYLLOC_DEFAULT(Cur, Rhs, N)                                                        \
     ((Cur) = (N) ? YYRHSLOC(Rhs, 1) + YYRHSLOC(Rhs, N)                                     \
-        : YYRHSLOC(Rhs, 0) ?  Util::SourceInfo(driver.sources.get(), YYRHSLOC(Rhs, 0).getEnd())  \
-                 : Util::SourceInfo(driver.sources.get(), driver.sources->getCurrentPosition()))
+        : YYRHSLOC(Rhs, 0) ?  Util::SourceInfo(driver.sources, YYRHSLOC(Rhs, 0).getEnd())  \
+                 : Util::SourceInfo(driver.sources, driver.sources->getCurrentPosition()))
 
 #undef yylex
 #define yylex lexer.yylex

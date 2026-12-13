@@ -13,9 +13,9 @@
 #define LIB_SOURCE_FILE_H_
 
 #include <map>
-#include <memory>
 #include <sstream>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 #include "absl/strings/str_format.h"
@@ -147,7 +147,7 @@ class SourceInfo final {
         if (!rhs.isValid()) return *this;
         SourcePosition s = start.min(rhs.start);
         SourcePosition e = end.max(rhs.end);
-        return SourceInfo(sources.get(), s, e);
+        return SourceInfo(sources, s, e);
     }
     SourceInfo &operator+=(const SourceInfo &rhs) {
         if (!isValid()) {
@@ -206,10 +206,14 @@ class SourceInfo final {
     friend std::ostream &operator<<(std::ostream &os, const SourceInfo &info);
 
  private:
-    std::shared_ptr<const InputSources> sources;
+    /// Borrowed from the compilation contexts or the caller that supplied the input.
+    /// FIXME: IR that outlives all of these owners needs its own source storage.
+    const InputSources *sources = nullptr;
     SourcePosition start = SourcePosition();
     SourcePosition end = SourcePosition();
 };
+
+static_assert(std::is_trivially_copyable_v<SourceInfo>);
 
 class IHasSourceInfo {
  public:
@@ -275,10 +279,10 @@ class Comment final : IHasDbPrint, public IHasSourceInfo {
   The mutable part of the API is tailored for interaction with the lexer.
   After the lexer is done this object can be "sealed" and never changes again.
 
-  The parser shares its InputSources with the SourceInfo objects in the IR
-  so that we can print diagnostics after parsing.
+  The compilation context owns the parser's inputs so that the IR can refer
+  to the source text after parsing.
 */
-class InputSources final : public std::enable_shared_from_this<InputSources> {
+class InputSources final {
 #ifdef P4C_GTEST_ENABLED
     FRIEND_TEST(UtilSourceFile, InputSources);
 #endif

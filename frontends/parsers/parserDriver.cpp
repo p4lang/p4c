@@ -17,12 +17,13 @@
 #include "frontends/parsers/p4/p4AnnotationLexer.hpp"
 #include "frontends/parsers/p4/p4lexer.hpp"
 #include "frontends/parsers/p4/p4parser.hpp"
+#include "lib/compile_context.h"
 #include "lib/error.h"
 #include "lib/fdstream.h"
 
 namespace P4 {
 
-AbstractParserDriver::AbstractParserDriver() : sources(std::make_shared<Util::InputSources>()) {}
+AbstractParserDriver::AbstractParserDriver() : sources(CompileContextStack::newInputSources()) {}
 
 AbstractParserDriver::~AbstractParserDriver() {}
 
@@ -30,7 +31,7 @@ void AbstractParserDriver::onReadToken(const char *text) {
     auto posBeforeToken = sources->getCurrentPosition();
     sources->appendText(text);
     auto posAfterToken = sources->getCurrentPosition();
-    yylloc = Util::SourceInfo(sources.get(), posBeforeToken, posAfterToken);
+    yylloc = Util::SourceInfo(sources, posBeforeToken, posAfterToken);
 }
 
 void AbstractParserDriver::onReadLineNumber(const char *text) {
@@ -40,7 +41,7 @@ void AbstractParserDriver::onReadLineNumber(const char *text) {
     const bool consumedEntireToken = strlen(last) == 0;
     if (errno != 0 || !consumedEntireToken || line > std::numeric_limits<unsigned>::max()) {
         auto &context = BaseCompileContext::get();
-        context.errorReporter().parser_error(sources.get(), "Error parsing line number %s", text);
+        context.errorReporter().parser_error(sources, "Error parsing line number %s", text);
         return;
     }
     lineDirectiveLine = line;
