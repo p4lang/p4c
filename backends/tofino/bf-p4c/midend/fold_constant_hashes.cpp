@@ -329,7 +329,7 @@ const IR::Expression *FoldConstantHashes::DoFoldConstantHashes::substituteOtherH
  * Substitute hash functions with constant inputs.
  */
 const IR::Node *FoldConstantHashes::DoFoldConstantHashes::preorder(IR::MethodCallExpression *mce) {
-    auto *method_instance = P4::MethodInstance::resolve(mce, self.refMap, self.typeMap);
+    auto method_instance = P4::MethodInstance::resolve(mce, self.refMap, self.typeMap);
     if (!method_instance) return mce;
     auto *extern_object = method_instance->object;
     if (!extern_object) return mce;

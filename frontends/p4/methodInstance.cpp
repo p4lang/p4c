@@ -12,11 +12,11 @@
 
 namespace P4 {
 
-// If useExpressionType is true trust the type in mce->type
-MethodInstance *MethodInstance::resolve(const IR::MethodCallExpression *mce,
-                                        const DeclarationLookup *refMap, TypeMap *typeMap,
-                                        bool useExpressionType, const Visitor::Context *ctxt,
-                                        bool incomplete) {
+std::unique_ptr<MethodInstance> MethodInstance::resolve(const IR::MethodCallExpression *mce,
+                                                        const DeclarationLookup *refMap,
+                                                        TypeMap *typeMap, bool useExpressionType,
+                                                        const Visitor::Context *ctxt,
+                                                        bool incomplete) {
     auto mt = typeMap ? typeMap->getType(mce->method) : nullptr;
     if (mt == nullptr && useExpressionType) mt = mce->method->type;
     BUG_CHECK(mt, "%1%: unknown type", mce->method);
@@ -43,16 +43,19 @@ MethodInstance *MethodInstance::resolve(const IR::MethodCallExpression *mce,
         if (auto sc = basetype->to<IR::Type_SpecializedCanonical>()) basetype = sc->baseType;
         if (basetype->is<IR::Type_HeaderUnion>()) {
             if (mem->member == IR::Type_Header::isValid)
-                return new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>());
+                return std::unique_ptr<BuiltInMethod>(
+                    new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>()));
         } else if (basetype->is<IR::Type_Header>()) {
             if (mem->member == IR::Type_Header::setValid ||
                 mem->member == IR::Type_Header::setInvalid ||
                 mem->member == IR::Type_Header::isValid)
-                return new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>());
+                return std::unique_ptr<BuiltInMethod>(
+                    new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>()));
         } else if (basetype->is<IR::Type_Array>()) {
             if (mem->member == IR::Type_Array::push_front ||
                 mem->member == IR::Type_Array::pop_front)
-                return new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>());
+                return std::unique_ptr<BuiltInMethod>(
+                    new BuiltInMethod(mce, mem->member, mem->expr, mt->to<IR::Type_Method>()));
         } else {
             const IR::IDeclaration *decl = nullptr;
             const IR::Type *type = nullptr;
@@ -80,16 +83,17 @@ MethodInstance *MethodInstance::resolve(const IR::MethodCallExpression *mce,
             if (type->is<IR::Type_SpecializedCanonical>())
                 type = type->to<IR::Type_SpecializedCanonical>()->substituted->to<IR::Type>();
             if (type->is<IR::IApply>() && mem->member == IR::IApply::applyMethodName) {
-                return new ApplyMethod(mce, decl, type->to<IR::IApply>());
+                return std::unique_ptr<ApplyMethod>(
+                    new ApplyMethod(mce, decl, type->to<IR::IApply>()));
             } else if (type->is<IR::Type_Extern>()) {
                 auto et = type->to<IR::Type_Extern>();
                 auto methodType = mt->to<IR::Type_Method>();
                 CHECK_NULL(methodType);
                 auto method = et->lookupMethod(mem->member, mce->arguments);
                 if (method == nullptr) return nullptr;
-                return new ExternMethod(mce, decl, method, et, methodType,
-                                        type->to<IR::Type_Extern>(),
-                                        actualType->to<IR::Type_Method>(), incomplete);
+                return std::unique_ptr<ExternMethod>(
+                    new ExternMethod(mce, decl, method, et, methodType, type->to<IR::Type_Extern>(),
+                                     actualType->to<IR::Type_Method>(), incomplete));
             }
         }
     } else if (mce->method->is<IR::PathExpression>()) {
@@ -98,15 +102,15 @@ MethodInstance *MethodInstance::resolve(const IR::MethodCallExpression *mce,
         if (auto meth = decl->to<IR::Method>()) {
             auto methodType = mt->to<IR::Type_Method>();
             CHECK_NULL(methodType);
-            return new ExternFunction(mce, meth, methodType, actualType->to<IR::Type_Method>(),
-                                      incomplete);
+            return std::unique_ptr<ExternFunction>(new ExternFunction(
+                mce, meth, methodType, actualType->to<IR::Type_Method>(), incomplete));
         } else if (auto act = decl->to<IR::P4Action>()) {
-            return new ActionCall(mce, act, mt->to<IR::Type_Action>());
+            return std::unique_ptr<ActionCall>(new ActionCall(mce, act, mt->to<IR::Type_Action>()));
         } else if (auto func = decl->to<IR::Function>()) {
             auto methodType = mt->to<IR::Type_Method>();
             CHECK_NULL(methodType);
-            return new FunctionCall(mce, func, methodType, actualType->to<IR::Type_Method>(),
-                                    incomplete);
+            return std::unique_ptr<FunctionCall>(new FunctionCall(
+                mce, func, methodType, actualType->to<IR::Type_Method>(), incomplete));
         }
     }
 
@@ -120,10 +124,11 @@ const IR::P4Action *ActionCall::specialize(const DeclarationLookup *refMap) cons
     return result->to<IR::P4Action>();
 }
 
-ConstructorCall *ConstructorCall::resolve(const IR::ConstructorCallExpression *cce,
-                                          const DeclarationLookup *refMap, TypeMap *typeMap) {
+std::unique_ptr<ConstructorCall> ConstructorCall::resolve(const IR::ConstructorCallExpression *cce,
+                                                          const DeclarationLookup *refMap,
+                                                          TypeMap *typeMap) {
     auto ct = typeMap ? typeMap->getTypeType(cce->constructedType, true) : cce->type;
-    ConstructorCall *result;
+    std::unique_ptr<ConstructorCall> result;
     const IR::Vector<IR::Type> *typeArguments;
     const IR::Type_Name *type;
     const IR::ParameterList *constructorParameters;
@@ -144,12 +149,12 @@ ConstructorCall *ConstructorCall::resolve(const IR::ConstructorCallExpression *c
     auto decl = refMap->getDeclaration(type->path, true);
     if (auto ext = decl ? decl->to<IR::Type_Extern>() : nullptr) {
         auto constr = ext->lookupConstructor(cce->arguments);
-        result = new ExternConstructorCall(cce, ext->to<IR::Type_Extern>(), constr);
+        result.reset(new ExternConstructorCall(cce, ext->to<IR::Type_Extern>(), constr));
         BUG_CHECK(constr, "%1%: constructor not found", ext);
         constructorParameters = constr->type->parameters;
     } else if (auto cont = decl ? decl->to<IR::IContainer>() : nullptr) {
         BUG_CHECK(cont, "%1%: expected a container", dbp(decl));
-        result = new ContainerConstructorCall(cce, cont);
+        result.reset(new ContainerConstructorCall(cce, cont));
         constructorParameters = cont->getConstructorParameters();
     } else {
         BUG("Unexpected constructor call %1%; type is %2%", dbp(cce), dbp(ct));
@@ -160,8 +165,8 @@ ConstructorCall *ConstructorCall::resolve(const IR::ConstructorCallExpression *c
     return result;
 }
 
-Instantiation *Instantiation::resolve(const IR::Declaration_Instance *instance, DeclarationLookup *,
-                                      TypeMap *typeMap) {
+std::unique_ptr<Instantiation> Instantiation::resolve(const IR::Declaration_Instance *instance,
+                                                      DeclarationLookup *, TypeMap *typeMap) {
     auto type = typeMap ? typeMap->getTypeType(instance->type, true) : instance->type;
     const IR::Vector<IR::Type> *typeArguments;
 
@@ -175,13 +180,13 @@ Instantiation *Instantiation::resolve(const IR::Declaration_Instance *instance, 
     }
 
     if (auto et = simpleType->to<IR::Type_Extern>()) {
-        return new ExternInstantiation(instance, typeArguments, et);
+        return std::make_unique<ExternInstantiation>(instance, typeArguments, et);
     } else if (auto pt = simpleType->to<IR::Type_Package>()) {
-        return new PackageInstantiation(instance, typeArguments, pt);
+        return std::make_unique<PackageInstantiation>(instance, typeArguments, pt);
     } else if (auto pt = simpleType->to<IR::P4Parser>()) {
-        return new ParserInstantiation(instance, typeArguments, pt);
+        return std::make_unique<ParserInstantiation>(instance, typeArguments, pt);
     } else if (auto ct = simpleType->to<IR::P4Control>()) {
-        return new ControlInstantiation(instance, typeArguments, ct);
+        return std::make_unique<ControlInstantiation>(instance, typeArguments, ct);
     }
     BUG("Unexpected instantiation %1%", instance);
     return nullptr;  // unreachable
