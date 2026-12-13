@@ -79,6 +79,8 @@ TEST(UtilSourceFile, SourceInfo) {
     SourcePosition t1_e(1, 5);
 
     SourceInfo t1 = SourceInfo(&sources, t1_s, t1_e);
+    const SourceInfo &constT1 = t1;
+    EXPECT_EQ(&sources, constT1.getSources());
 
     SourcePosition t2_s(1, 8);
     SourcePosition t2_e(2, 2);
@@ -91,6 +93,7 @@ TEST(UtilSourceFile, SourceInfo) {
 
     SourceInfo invalid;
     EXPECT_FALSE(invalid.isValid());
+    EXPECT_EQ(nullptr, invalid.getSources());
 }
 
 TEST(UtilSourceFile, PhysicalSourceLines) {
@@ -110,6 +113,7 @@ TEST(UtilSourceFile, PhysicalSourceLines) {
     EXPECT_TRUE(SourceInfo().getStartLine().empty());
     EXPECT_TRUE(SourceInfo().getEndLine().empty());
     SourceInfo deserialized("saved.p4"_cs, 1, 2, ""_cs);
+    EXPECT_EQ(nullptr, deserialized.getSources());
     EXPECT_TRUE(deserialized.getStartLine().empty());
     EXPECT_TRUE(deserialized.getEndLine().empty());
     SourceInfo missing(&sources, SourcePosition(1, 0), SourcePosition(99, 0));

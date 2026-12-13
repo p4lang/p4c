@@ -197,6 +197,9 @@ class SourceInfo final {
 
     const SourcePosition &getEnd() const { return this->end; }
 
+    /// Return the non-owning source buffer, or nullptr if none is available.
+    const InputSources *getSources() const { return this->sources; }
+
     /**
        True if this comes 'before' this source position.
        'invalid' source positions come first.
