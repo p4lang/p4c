@@ -52,7 +52,7 @@ var searchData=
   ['strict_49',['strict',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_testgen_options.html#aee153e750221c729a3c23c0cfdd942bc',1,'P4::P4Tools::P4Testgen::TestgenOptions']]],
   ['strictstruct_50',['strictStruct',['../class_p4_1_1_type_map.html#af4acc926aaca8de78a3ec1edc90626f4',1,'P4::TypeMap::strictStruct'],['../class_type_map.html#af4acc926aaca8de78a3ec1edc90626f4',1,'TypeMap::strictStruct']]],
   ['stringliteral_51',['stringLiteral',['../class_p4_1_1_p4_parser_driver.html#aeb57bc5fea47bdb995b029d3f8ef13ad',1,'P4::P4ParserDriver']]],
-  ['structure_52',['structure',['../class_p4_1_1_p4_parser_driver.html#a04d165c66c91d9096b61203f104084fe',1,'P4::P4ParserDriver::structure'],['../struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2d3244e2319127cec256f58c44c82bfd',1,'P4::BMV2::ConversionContext::structure']]],
+  ['structure_52',['structure',['../class_p4_1_1_p4_parser_driver.html#aa00cd9651592cef8b9fdfdfab2a98e4c',1,'P4::P4ParserDriver::structure'],['../struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2d3244e2319127cec256f58c44c82bfd',1,'P4::BMV2::ConversionContext::structure']]],
   ['substitution_53',['substitution',['../class_p4_1_1_instance_base.html#a399ebaf2c85626454ff290e7da5d2ed3',1,'P4::InstanceBase']]],
   ['substitutions_54',['substitutions',['../struct_p4_1_1_inline_summary_1_1_per_caller.html#a9265f95d237e30b33bc9cc0f3898b76b',1,'P4::InlineSummary::PerCaller']]],
   ['success_55',['success',['../struct_p4_1_1_test_1_1_match_1_1_result.html#ac7c944fe2e75ff5e4aad965d873ae137',1,'P4::Test::Match::Result']]],
