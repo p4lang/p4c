@@ -310,6 +310,7 @@ fi
 # ! ------  BEGIN P4TC -----------------------------------------------
 function install_stf_p4tc_test_deps() (
     P4C_STF_P4TC_PACKAGES=" libmnl-dev \
+                             libcap-dev \
                              bridge-utils \
                              python3-venv \
                              virtme-ng \

@@ -72,6 +72,16 @@ with it. Each row asserts the resulting frame bytes and the tag the stack
 is left holding, so the helper's byte movement and the deparser's resize stay in
 step. A negative case rejects a tag operation called from the deparser.
 
+The grammar check (`p4tc-codegen/grammar`) builds iproute2's own `tc/p4_types.c`
+and feeds it every constant the compiler emitted. Each constant has an expected
+value and mask in `grammar.py`, authored independently of the emitted token, so
+a compiler that drops a suffix such as `/0xff000000` fails the comparison even
+though the remaining token still parses. A constant without an expectation, and
+an expectation without a constant, are both failures. The check also feeds the
+parser malformed forms it must refuse; that half needs iproute2's
+bit<128>/IPv6-mask fix and is only reported until `P4TC_GRAMMAR_EXPECT_FIXED`
+is on.
+
 Each invocation keeps its generated sources, BPF objects, host objects, driver
 output and `result.json`. A failed invocation retains the successful earlier
 stages and the failing command's diagnostics.

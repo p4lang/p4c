@@ -13,15 +13,21 @@ template, and feeds it every constant the compiler emitted.
 Accepted constants are compared with the value AND the mask the runtime
 writes: a parser that drops a mask, or one that silently stores only the low
 half of a wide value, would otherwise pass on the verdict alone. The expected
-pair is a model of the parser's own buffer layout, so a type it does not model
-fails the run instead of being skipped.
+bytes are authored in EXPECTED, one entry per fixture constant, and are never
+derived from the token the compiler emitted. A compiler that drops a suffix
+such as "/0xff000000" changes the decoded mask while the expectation stays
+fixed, so the comparison fails; a constant without an expectation and an
+expectation without a constant are both failures.
 
 The parser is built from the tree named by --iproute2 (or $P4TC_IPROUTE2). When
-no tree is configured, or the tree is not built, the test skips. The tokens the
-parser must refuse are listed below. A tree whose parser accepts them predates
-the bit<128>/IPv6-mask grammar fix: the emitted corpus is still checked, the
-negative half is only reported, and --expect-fixed turns that report into a
-failure for a run that is meant to have the fix.
+no tree is configured the test skips; a tree that is present but cannot produce
+the parser fails the run, so a CI job that is meant to exercise the parser
+cannot pass by skipping. The driver links only the libraries the tree was
+configured with, read from its config.mk. The tokens the parser must refuse are
+listed below. A tree whose parser accepts them predates the bit<128>/IPv6-mask
+grammar fix: the emitted corpus is still checked, the negative half is only
+reported, and --expect-fixed turns that report into a failure for a run that is
+meant to have the fix.
 """
 
 import argparse
@@ -30,7 +36,6 @@ import os
 import platform
 import shlex
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -85,13 +90,33 @@ def shared_library(name):
     return None
 
 
+def configured_with(iproute2, switch):
+    """Whether the tree was configured with a HAVE_* dependency.
+
+    iproute2 writes its configure result to config.mk, so the driver links only
+    the libraries that tree was built against. A tree configured without libcap
+    has no drop_cap to resolve, and the host that built it may not have libcap at
+    all; adding the flag there turns a working tree into a skipped test.
+    """
+    config = iproute2 / 'config.mk'
+    if not config.exists():
+        return False
+    for line in config.read_text().splitlines():
+        line = line.strip()
+        for separator in (':=', '='):
+            prefix = switch + separator
+            if line.startswith(prefix):
+                return line[len(prefix) :].strip() == 'y'
+    return False
+
+
 def build_driver(iproute2, output):
     """Compile tc/p4_types.c and the driver into one binary.
 
     The archive members the parser needs pull in two helpers that live outside
-    it: libnetlink for attribute handling and libcap for utils' drop_cap. Both
-    are taken from the host, as a shared object when no development symlink is
-    installed.
+    it: libnetlink for attribute handling and libcap for utils' drop_cap. Each is
+    linked only when the tree was configured with it, and is taken from the host
+    as a shared object when no development symlink is installed.
     """
     source = iproute2 / 'tc/p4_types.c'
     if not source.exists():
@@ -116,8 +141,14 @@ def build_driver(iproute2, output):
         '-lnetlink',
         '-Wl,--end-group',
     ]
-    for name, fallback in (('libmnl', '-lmnl'), ('libcap', '-lcap')):
-        command.append(shared_library(f'{name}.so.0') or shared_library(f'{name}.so') or fallback)
+    for switch, name, fallback in (
+        ('HAVE_MNL', 'libmnl', '-lmnl'),
+        ('HAVE_CAP', 'libcap', '-lcap'),
+    ):
+        if configured_with(iproute2, switch):
+            command.append(
+                shared_library(f'{name}.so.0') or shared_library(f'{name}.so') or fallback
+            )
 
     result = subprocess.run(command, capture_output=True)
     if result.returncode:
@@ -146,151 +177,69 @@ def decode(verdict):
     return bytes.fromhex(fields[1]), bytes.fromhex(fields[2])
 
 
-def wide_bytes(value):
-    """bit<128> is spliced as two 64-bit halves, so its buffer is big-endian."""
-    return value.to_bytes(16, 'big')
+# The expected bytes, authored per fixture constant and never derived from the
+# token the compiler emitted. A dropped suffix such as "/0xff000000" changes the
+# decoded mask while these bytes stay fixed, so the comparison fails. Value and
+# mask are the bytes the runtime parser writes for the constant: bit and int
+# types are little-endian, be, bit<128>, IPv4 and IPv6 are big-endian, and only
+# a type that carries a mask writes one (bit<128> does not). A ternary key is
+# stored with its value already masked, so the second IPv6 entry below is
+# 128w0x20010db8... ANDed with 128w0x00ffffff...
+EXPECTED = {
+    'register-init': {
+        'Ingress.scalar.a_value': ('0d000000', 'ffffffff'),
+        'Ingress.wide.a_value': ('1032547698badcfe', 'ffffffffffffffff'),
+        'Ingress.pair.protocol': ('11', 'ff'),
+        'Ingress.pair.aux': ('16', 'ff'),
+        'Ingress.zero.a_value': ('00000000', 'ffffffff'),
+    },
+    'typed-keys': {
+        'typed_keys[0].hdr.ipv4.dstAddr': ('0a000001', 'ffffffff'),
+        'typed_keys[0].hdr.ipv6.dstAddr': (
+            '20010db8000000000000000000000001',
+            'ffffffffffffffffffffffffffffffff',
+        ),
+        'typed_keys[1].hdr.ipv4.dstAddr': ('0a000000', 'ff000000'),
+        'typed_keys[1].hdr.ipv6.dstAddr': (
+            '00010db8000000000000000000000000',
+            '00ffffff000000000000000000000000',
+        ),
+    },
+    'action-argument': {
+        'case/MainControlImpl/set_dst.addr6': (
+            'ffff111122223333444455556666aaaa',
+            '00000000000000000000000000000000',
+        ),
+    },
+    'wide-128': {
+        'Ingress.scalar.a_value': ('0d000000', 'ffffffff'),
+        'Ingress.wide.a_value': (
+            'fedcba98765432100123456789abcdef',
+            '00000000000000000000000000000000',
+        ),
+        'Ingress.pair.protocol': ('11', 'ff'),
+        'Ingress.pair.aux': ('16', 'ff'),
+        'Ingress.zero.a_value': ('00000000', 'ffffffff'),
+    },
+    'wide-128-leading-zero': {
+        'Ingress.scalar.a_value': ('0d000000', 'ffffffff'),
+        'Ingress.wide.a_value': (
+            '0123456789abcdef0123456789abcdef',
+            '00000000000000000000000000000000',
+        ),
+        'Ingress.pair.protocol': ('11', 'ff'),
+        'Ingress.pair.aux': ('16', 'ff'),
+        'Ingress.zero.a_value': ('00000000', 'ffffffff'),
+    },
+}
 
 
-# The parser stores a value in a C container and the driver prints as many
-# bytes as the type occupies in a key. The container can be wider than the key
-# (a bit<24> is written through a __u32), so the expected bytes are the
-# container's memory image truncated to the key's width.
-CONTAINER_BITS = (8, 16, 32, 64, 128)
-
-
-def container_bits(bits):
-    for size in CONTAINER_BITS:
-        if bits <= size:
-            return size
-    raise AssertionError(f'no container for a {bits}-bit type')
-
-
-def key_bytes(bits):
-    return (bits + 7) // 8
-
-
-def prefix_mask(bits, prefix):
-    """A mask with the top @p prefix bits set, big-endian."""
-    if not 0 <= prefix <= bits:
-        raise AssertionError(f'a /{prefix} mask does not fit in {bits} bits')
-    if prefix == 0:
-        return bytes(bits // 8)
-    return (((1 << prefix) - 1) << (bits - prefix)).to_bytes(bits // 8, 'big')
-
-
-def mac_bytes(value_text):
-    """A macaddr value in the layout parse_p4t_mac_val() leaves behind.
-
-    A colon-separated address is copied into the buffer as-is. A numeric
-    address is parsed as a big-endian 64-bit word and then shifted on a
-    little-endian host, so its bytes are the byte-swapped word shifted right
-    by 16.
-    """
-    if ':' in value_text or '-' in value_text:
-        raw = bytes.fromhex(value_text.replace(':', '').replace('-', ''))
-        if len(raw) != 6:
-            raise AssertionError(f'{value_text!r} is not a 6-byte address')
-        return raw
-    value = int(value_text, 0)
-    swapped = int.from_bytes(value.to_bytes(8, 'big'), 'little') >> 16
-    return (swapped & ((1 << 64) - 1)).to_bytes(8, 'little')[:6]
-
-
-def mac_mask(mask_text):
-    """A macaddr mask in the same layout: the low 16 bits are dropped."""
-    if not mask_text:
-        # max_mask is stored in host order, which on a little-endian host
-        # leaves the word's big-endian bytes in the buffer.
-        return (0xFFFFFFFFFFFF0000).to_bytes(8, 'big')[:6]
-    value = int(mask_text, 0)
-    swapped = int.from_bytes(value.to_bytes(8, 'big'), 'little') >> 16
-    return (swapped & ((1 << 64) - 1)).to_bytes(8, 'little')[:6]
-
-
-def expected_pair(ptype, token):
-    """The value and mask bytes the runtime's parser writes for @p token.
-
-    The model follows tc/p4_types.c: bit and int types are stored in host
-    (little-endian) order, be types, bit<128>, IPv4 and IPv6 are big-endian,
-    and only a type flagged HAS_MASK writes a mask. A type this function does
-    not model raises, so a new type in the corpus is a reported failure and
-    never a silent pass.
-    """
-    value_text, _, mask_text = token.partition('/')
-
-    if ptype.startswith('bit'):
-        bits = int(ptype[3:])
-        if bits >= 128:
-            # parse_p4t_u128_val() splices two big-endian halves and never
-            # writes the mask, because u128_typ has no HAS_MASK flag.
-            return wide_bytes(int(value_text, 0)), bytes(16)
-        size = container_bits(bits)
-        width = key_bytes(bits)
-        value = int(value_text, 0)
-        mask = int(mask_text, 0) if mask_text else (1 << bits) - 1
-        return (
-            (value & ((1 << size) - 1)).to_bytes(size // 8, 'little')[:width],
-            (mask & ((1 << size) - 1)).to_bytes(size // 8, 'little')[:width],
-        )
-
-    if ptype.startswith('int'):
-        bits = int(ptype[3:])
-        if bits > 64:
-            raise AssertionError(f'{ptype} has no parse function')
-        size = container_bits(bits)
-        value = int(value_text, 0) & ((1 << size) - 1)
-        return value.to_bytes(size // 8, 'little')[: key_bytes(bits)], bytes(key_bytes(bits))
-
-    if ptype.startswith('be'):
-        bits = int(ptype[2:])
-        size = container_bits(bits)
-        value = int(value_text, 0)
-        mask = int(mask_text, 0) if mask_text else (1 << bits) - 1
-        return (
-            (value & ((1 << size) - 1)).to_bytes(size // 8, 'big')[: key_bytes(bits)],
-            (mask & ((1 << size) - 1)).to_bytes(size // 8, 'big')[: key_bytes(bits)],
-        )
-
-    if ptype == 'ipv4':
-        if '.' in value_text:
-            value = socket.inet_pton(socket.AF_INET, value_text)
-        else:
-            value = int(value_text, 0).to_bytes(4, 'big')
-        if mask_text[:2].lower() == '0x':
-            mask = int(mask_text, 16).to_bytes(4, 'big')
-        elif mask_text:
-            mask = prefix_mask(32, int(mask_text, 0))
-        elif '.' in value_text:
-            mask = b'\xff' * 4
-        else:
-            # The numeric form returns before the prefix parser sets a mask.
-            mask = bytes(4)
-        return value, mask
-
-    if ptype == 'ipv6':
-        value = socket.inet_pton(socket.AF_INET6, value_text)
-        if mask_text[:2].lower() == '0x':
-            if len(mask_text) != 34:
-                raise AssertionError(f'{mask_text!r} is not 32 hexadecimal digits')
-            mask = bytes.fromhex(mask_text[2:])
-        elif mask_text:
-            mask = prefix_mask(128, int(mask_text, 0))
-        else:
-            mask = b'\xff' * 16
-        return value, mask
-
-    if ptype == 'macaddr':
-        return mac_bytes(value_text), mac_mask(mask_text)
-
-    if ptype == 'bool':
-        if token not in ('true', 'false'):
-            raise AssertionError(f'{token!r} is not a boolean')
-        return bytes([1 if token == 'true' else 0]), bytes(1)
-
-    if ptype == 'dev' and not value_text.startswith('0x') and value_text.isdigit():
-        return int(value_text, 0).to_bytes(4, 'little'), bytes(4)
-
-    raise AssertionError(f'no model for the {ptype} type')
+def expected_bytes(fixture, label):
+    """The authored value and mask bytes for one fixture constant."""
+    try:
+        return EXPECTED[fixture][label]
+    except KeyError:
+        raise AssertionError(f'{fixture}: no expectation for {label!r}')
 
 
 def register_defaults(directory):
@@ -313,24 +262,31 @@ def register_defaults(directory):
 
 
 def typed_key_entries(directory):
-    """Every key value and mask in a table entry, typed from the introspection."""
+    """Every key value and mask in a table entry, typed from the introspection.
+
+    The label carries the table name and the entry's ordinal, so two entries
+    that populate the same field have distinct expectations.
+    """
     metadata = json.loads((directory / 'case.json').read_text())
     text = (directory / 'case.template').read_text().replace('\\\n', ' ')
     cases = []
     for table in metadata['tables']:
         keys = {key['name']: key for key in table['keyfields']}
+        name = table['name'].rsplit('/', 1)[-1]
+        entry = 0
         for line in text.splitlines():
             tokens = shlex.split(line)
             if not tokens or 'entry' not in tokens:
                 continue
-            if not any(token.startswith(f'table/') for token in tokens):
+            if not any(token.endswith(f'/{table["name"]}') for token in tokens):
                 continue
             position = tokens.index('entry') + 1
             while position + 1 < len(tokens) and tokens[position] in keys:
-                name = tokens[position]
+                field = tokens[position]
                 token = tokens[position + 1]
-                cases.append((keys[name]['type'], token, name))
+                cases.append((keys[field]['type'], token, f'{name}[{entry}].{field}'))
                 position += 2
+            entry += 1
     return cases
 
 
@@ -390,9 +346,12 @@ def collect(compiler, root):
 
     cases = []
     for directory in directories:
-        cases.extend(register_defaults(directory))
-        cases.extend(typed_key_entries(directory))
-        cases.extend(action_arguments(directory))
+        for ptype, token, label in (
+            register_defaults(directory)
+            + typed_key_entries(directory)
+            + action_arguments(directory)
+        ):
+            cases.append((directory.name, ptype, token, label))
     return cases
 
 
@@ -433,8 +392,8 @@ def main():
 
     driver, error = build_driver(iproute2, root / 'grammar-driver')
     if driver is None:
-        print(f'SKIP: cannot build the parser from {iproute2}\n{error}')
-        return 77
+        print(f'FAIL: cannot build the parser from {iproute2}\n{error}')
+        return 1
     print(f'parser: {iproute2}/tc/p4_types.c')
 
     cases = collect(args.compiler.resolve(), root)
@@ -442,47 +401,56 @@ def main():
         print('FAIL: no emitted constant was collected')
         return 1
 
-    verdicts, diagnostics = parse(driver, [(ptype, token) for ptype, token, _ in cases])
+    verdicts, diagnostics = parse(driver, [(ptype, token) for _, ptype, token, _ in cases])
     failures = []
     records = []
-    for (ptype, token, label), verdict in zip(cases, verdicts):
+    matched = set()
+    for (fixture, ptype, token, label), verdict in zip(cases, verdicts):
         decoded = decode(verdict)
-        record = {'label': label, 'type': ptype, 'token': token}
-        if decoded is None:
-            failures.append(f'{label}: the parser rejects {ptype} value {token!r}')
+        record = {'fixture': fixture, 'label': label, 'type': ptype, 'token': token}
+        try:
+            expected_value, expected_mask = expected_bytes(fixture, label)
+        except AssertionError as error:
+            failures.append(str(error))
             record.update(
                 {'value': None, 'mask': None, 'expected_value': None, 'expected_mask': None}
             )
             records.append(record)
             continue
-        try:
-            expected = expected_pair(ptype, token)
-        except AssertionError as error:
-            failures.append(f'{label}: {ptype} value {token!r} has no expectation: {error}')
+        matched.add((fixture, label))
+        if decoded is None:
+            failures.append(f'{fixture}: the parser rejects {label} {ptype} value {token!r}')
             record.update(
                 {
-                    'value': decoded[0].hex(),
-                    'mask': decoded[1].hex(),
-                    'expected_value': None,
-                    'expected_mask': None,
+                    'value': None,
+                    'mask': None,
+                    'expected_value': expected_value,
+                    'expected_mask': expected_mask,
                 }
             )
             records.append(record)
             continue
-        if decoded != expected:
+        if decoded != (bytes.fromhex(expected_value), bytes.fromhex(expected_mask)):
             failures.append(
-                f'{label}: {token!r} decodes to value {decoded[0].hex()} mask {decoded[1].hex()}, '
-                f'expected value {expected[0].hex()} mask {expected[1].hex()}'
+                f'{fixture}: {label} token {token!r} decodes to value {decoded[0].hex()} '
+                f'mask {decoded[1].hex()}, expected value {expected_value} mask {expected_mask}'
             )
         record.update(
             {
                 'value': decoded[0].hex(),
                 'mask': decoded[1].hex(),
-                'expected_value': expected[0].hex(),
-                'expected_mask': expected[1].hex(),
+                'expected_value': expected_value,
+                'expected_mask': expected_mask,
             }
         )
         records.append(record)
+
+    # An expectation that no emitted constant matched means the fixture stopped
+    # exercising the form it is there to pin down.
+    for fixture, expectations in EXPECTED.items():
+        for label in expectations:
+            if (fixture, label) not in matched:
+                failures.append(f'{fixture}: expectation for {label!r} has no emitted constant')
 
     # The negative half: the parser has to refuse forms the compiler never
     # emits, or a green run says nothing about the ones it does.
@@ -497,7 +465,7 @@ def main():
         'iproute2': str(iproute2),
         'parser': str(driver),
         'checked': len(cases),
-        'types': sorted({ptype for ptype, _, _ in cases}),
+        'types': sorted({ptype for _, ptype, _, _ in cases}),
         'cases': records,
         'strict': not accepted,
         'failures': failures,
