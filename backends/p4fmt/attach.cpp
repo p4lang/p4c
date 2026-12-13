@@ -32,7 +32,7 @@ void Attach::attachCommentsToNode(const IR::Node *node, TraversalType ttype) {
             continue;
         }
 
-        const auto commentEnd = comment->getSourceInfo().getEnd();
+        const auto &commentEnd = comment->getEnd();
 
         switch (ttype) {
             case TraversalType::Preorder:

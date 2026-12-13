@@ -60,9 +60,8 @@ std::stringstream getFormattedOutput(std::filesystem::path inputFile) {
 
     // Initialize the global comments map from the list of comments in the program.
     if (sources != nullptr) {
-        for (const auto *comment : sources->getAllComments()) {
-            globalCommentsMap[comment] =
-                false;  // Initialize all comments as not yet attached to nodes
+        for (const auto &comment : sources->getAllComments()) {
+            globalCommentsMap[&comment] = false;
         }
     }
 

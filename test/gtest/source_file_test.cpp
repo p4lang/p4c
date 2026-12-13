@@ -72,18 +72,21 @@ TEST(UtilSourceFile, InputSources) {
     EXPECT_EQ(5u, original.sourceLine);
 }
 
-TEST(UtilSourceFile, CommentsRetainSourcesWithoutOwnershipCycles) {
+TEST(UtilSourceFile, SourceInfoRetainsSourcesButCommentsDoNot) {
     auto sources = std::make_shared<InputSources>();
     std::weak_ptr<InputSources> lifetime = sources;
     sources->appendText("// comment\n");
-    sources->addComment(SourceInfo(sources.get(), SourcePosition(1, 0), SourcePosition(1, 10)),
-                        true, " comment"_cs);
-    auto location = sources->getAllComments().front()->getSourceInfo();
+    SourceInfo location(sources.get(), SourcePosition(1, 0), SourcePosition(1, 10));
+    sources->addComment(location, true, " comment"_cs);
+    const auto comment = sources->getAllComments().front();
     sources.reset();
     EXPECT_FALSE(lifetime.expired());
     EXPECT_EQ(location.toSourceFragment(false), "// comment\n\n");
     location = SourceInfo();
     EXPECT_TRUE(lifetime.expired());
+    EXPECT_EQ(comment.getStart(), SourcePosition(1, 0));
+    EXPECT_EQ(comment.getEnd(), SourcePosition(1, 10));
+    EXPECT_EQ(comment.toString(), "// comment");
 }
 
 TEST(UtilSourceFile, SourceInfo) {

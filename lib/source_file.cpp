@@ -54,14 +54,6 @@ SourceInfo::SourceInfo(const InputSources *sources, SourcePosition start, Source
 SourceInfo::SourceInfo(const InputSources *sources, SourcePosition point)
     : SourceInfo(sources, point, point) {}
 
-SourceInfo SourceInfo::retainSources() const {
-    auto result = *this;
-    if (sources) {
-        if (auto owner = sources->weak_from_this().lock()) result.sources = std::move(owner);
-    }
-    return result;
-}
-
 SourceInfo::SourceInfo(cstring filename, int line, int column, cstring srcBrief) {
     this->filename = filename;
     this->line = line;
@@ -85,20 +77,12 @@ InputSources::InputSources() : sealed(false) {
     contents.push_back("");
 }
 
-void InputSources::addComment(SourceInfo srcInfo, bool singleLine, cstring body) {
+void InputSources::addComment(const SourceInfo &srcInfo, bool singleLine, cstring body) {
     if (!singleLine)
         // Drop the "*/"
         body = body.exceptLast(2);
-    // InputSources owns its comments. To avoid a cycle, only the copy of
-    // SourceInfo returned by Comment::getSourceInfo() keeps InputSources alive.
-    if (srcInfo.sources.get() == this)
-        srcInfo.sources =
-            std::shared_ptr<const InputSources>(std::shared_ptr<const InputSources>{}, this);
-    ownedComments.push_back(std::make_unique<Comment>(srcInfo, singleLine, body));
-    comments.push_back(ownedComments.back().get());
+    comments.emplace_back(srcInfo, singleLine, body);
 }
-
-const std::vector<Comment *> &InputSources::getAllComments() const { return comments; }
 
 /// prevent further changes
 void InputSources::seal() {
