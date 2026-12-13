@@ -1,0 +1,3 @@
+issue5295.p4(10): [--Werror=invalid] error: MyC.MyC(): a parser or control can only be invoked directly in a parser state or in the apply block of a control
+P(MyC.MyC()) main;
+  ^^^^^^^^^

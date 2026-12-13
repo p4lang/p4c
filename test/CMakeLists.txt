@@ -8,6 +8,7 @@
 ################################################################################
 
 set (GTEST_UNITTEST_SOURCES
+  gtest/annotations.cpp
   gtest/arch_test.cpp
   gtest/bitrange.cpp
   gtest/bitvec_test.cpp
@@ -32,6 +33,7 @@ set (GTEST_UNITTEST_SOURCES
   gtest/hvec_map.cpp
   gtest/hvec_set.cpp
   gtest/indexed_vector.cpp
+  gtest/interpreter.cpp
   gtest/ir.cpp
   gtest/ir-splitter.cpp
   gtest/ir-traversal.cpp
@@ -43,6 +45,7 @@ set (GTEST_UNITTEST_SOURCES
   gtest/midend_test.cpp
   gtest/frontend_test.cpp
   gtest/opeq_test.cpp
+  gtest/parser_source_mapping.cpp
   gtest/ordered_map.cpp
   gtest/ordered_set.cpp
   gtest/parser_unroll.cpp
@@ -50,11 +53,13 @@ set (GTEST_UNITTEST_SOURCES
   gtest/source_file_test.cpp
   gtest/strength_reduction.cpp
   gtest/string_map.cpp
+  gtest/to_p4_test.cpp
   gtest/transforms.cpp
   gtest/rtti_test.cpp
   gtest/nethash.cpp
   gtest/visitor.cpp
   gtest/metrics_test.cpp
+  gtest/version_option_test.cpp
 )
 
 if (ENABLE_CONTROL_PLANE)

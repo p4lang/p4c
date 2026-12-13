@@ -1,0 +1,39 @@
+issue5377-1.p4(7): [--Wwarn=unused] warning: 'T' is unused
+extern register<T> {
+                ^
+issue5377-1.p4(17): [--Werror=type-error] error: Field 'r' of 'header H' cannot have type 'register<...>'
+    register<bit<32>> r;
+                      ^
+issue5377-1.p4(17)
+    register<bit<32>> r;
+    ^^^^^^^^^^^^^^^^^
+issue5377-1.p4(16): [--Werror=type-error] error: Error while analyzing header H
+header H {
+       ^
+issue5377-1.p4(21): [--Werror=type-error] error: Field 'r' of 'header_union U' cannot have type 'register<...>'
+    register<bit<32>> r;
+                      ^
+issue5377-1.p4(21)
+    register<bit<32>> r;
+    ^^^^^^^^^^^^^^^^^
+issue5377-1.p4(20): [--Werror=type-error] error: Error while analyzing header_union U
+header_union U {
+             ^
+issue5377-1.p4(13): [--Werror=type-error] error: Field 't' of 'struct G' cannot have type 'register<...>'
+    T t;
+      ^
+issue5377-1.p4(25)
+    G<register<bit<32>>> g;
+      ^^^^^^^^^^^^^^^^^
+issue5377-1.p4(25): [--Werror=type-error] error: Error while analyzing struct G<...>
+    G<register<bit<32>>> g;
+    ^^^^^^^^^^^^^^^^^^^^
+issue5377-1.p4(26): [--Werror=type-error] error: Field 'p' of 'struct S' cannot have type 'parser P<...>'
+    P<bit<8>> p;
+              ^
+issue5377-1.p4(26)
+    P<bit<8>> p;
+    ^^^^^^^^^
+issue5377-1.p4(24): [--Werror=type-error] error: Error while analyzing struct S
+struct S {
+       ^
