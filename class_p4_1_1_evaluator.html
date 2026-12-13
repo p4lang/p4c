@@ -147,8 +147,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a52e28b1a5609aca1462f705cae13cb88" id="r_a52e28b1a5609aca1462f705cae13cb88"><td class="memItemLeft" align="right" valign="top"><a id="a52e28b1a5609aca1462f705cae13cb88" name="a52e28b1a5609aca1462f705cae13cb88"></a>
 IR::Block *&#160;</td><td class="memItemRight" valign="bottom"><b>currentBlock</b> () const</td></tr>
 <tr class="separator:a52e28b1a5609aca1462f705cae13cb88"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aae821a8fa47d6235ff77a743e44cd451" id="r_aae821a8fa47d6235ff77a743e44cd451"><td class="memItemLeft" align="right" valign="top">std::vector&lt; const IR::CompileTimeValue * &gt; *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aae821a8fa47d6235ff77a743e44cd451">evaluateArguments</a> (const IR::ParameterList *parameters, const <a class="el" href="class_p4_1_1_i_r_1_1_vector.html">IR::Vector</a>&lt; IR::Argument &gt; *arguments, IR::Block *context)</td></tr>
-<tr class="separator:aae821a8fa47d6235ff77a743e44cd451"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab129bde0fb5131387641f9d76e2c6be9" id="r_ab129bde0fb5131387641f9d76e2c6be9"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::vector&lt; const IR::CompileTimeValue * &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab129bde0fb5131387641f9d76e2c6be9">evaluateArguments</a> (const IR::ParameterList *parameters, const <a class="el" href="class_p4_1_1_i_r_1_1_vector.html">IR::Vector</a>&lt; IR::Argument &gt; *arguments, IR::Block *context)</td></tr>
+<tr class="separator:ab129bde0fb5131387641f9d76e2c6be9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af5bb868e20884f8299836004fdbfc887" id="r_af5bb868e20884f8299836004fdbfc887"><td class="memItemLeft" align="right" valign="top">IR::ToplevelBlock *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af5bb868e20884f8299836004fdbfc887">getToplevelBlock</a> () const override</td></tr>
 <tr class="separator:af5bb868e20884f8299836004fdbfc887"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac22a37c1c0e0f606a76f12df251ad14d" id="r_ac22a37c1c0e0f606a76f12df251ad14d"><td class="memItemLeft" align="right" valign="top"><a id="ac22a37c1c0e0f606a76f12df251ad14d" name="ac22a37c1c0e0f606a76f12df251ad14d"></a>
@@ -462,14 +462,14 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>visitDagOnce</b> = tr
 <tr class="separator:a609ed9bc5d421210d591474f234d5e88 inherit pro_attribs_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Member Function Documentation</h2>
-<a id="aae821a8fa47d6235ff77a743e44cd451" name="aae821a8fa47d6235ff77a743e44cd451"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aae821a8fa47d6235ff77a743e44cd451">&#9670;&#160;</a></span>evaluateArguments()</h2>
+<a id="ab129bde0fb5131387641f9d76e2c6be9" name="ab129bde0fb5131387641f9d76e2c6be9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab129bde0fb5131387641f9d76e2c6be9">&#9670;&#160;</a></span>evaluateArguments()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt; const IR::CompileTimeValue * &gt; * P4::Evaluator::evaluateArguments </td>
+          <td class="memname">std::optional&lt; std::vector&lt; const IR::CompileTimeValue * &gt; &gt; P4::Evaluator::evaluateArguments </td>
           <td>(</td>
           <td class="paramtype">const IR::ParameterList *</td>          <td class="paramname"><span class="paramname"><em>parameters</em></span>, </td>
         </tr>
@@ -485,7 +485,7 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>visitDagOnce</b> = tr
         </tr>
       </table>
 </div><div class="memdoc">
-<p>Evaluates the arguments and returns a vector of parameter values ordered in the parameter order. </p>
+<p>Return the argument values in parameter order, using nullptr for omitted optional arguments. Return std::nullopt if an argument cannot be evaluated. </p>
 
 </div>
 </div>
