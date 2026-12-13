@@ -17,42 +17,6 @@
 
 namespace P4 {
 
-void ToP4::printSource(const SourceDocument &document) {
-    unsigned indent = 0;
-    for (const auto &fragment : document) {
-        while (indent < fragment.indent) {
-            builder.increaseIndent();
-            ++indent;
-        }
-        while (indent > fragment.indent) {
-            builder.decreaseIndent();
-            --indent;
-        }
-        switch (fragment.before) {
-            case SourceFragment::Break::Original:
-                builder.append(std::string(fragment.trivia));
-                break;
-            case SourceFragment::Break::None:
-                break;
-            case SourceFragment::Break::Space:
-                builder.spc();
-                break;
-            case SourceFragment::Break::BlankLine:
-                builder.newline();
-                [[fallthrough]];
-            case SourceFragment::Break::Line:
-                builder.newline();
-                if (!fragment.spelling.empty()) builder.emitIndent();
-                break;
-        }
-        builder.append(std::string(fragment.spelling));
-    }
-    while (indent > 0) {
-        builder.decreaseIndent();
-        --indent;
-    }
-}
-
 Visitor::profile_t ToP4::init_apply(const IR::Node *node) {
     LOG4("Program dump:" << std::endl << dumpToString(node));
     listTerminators_init_apply_size = listTerminators.size();

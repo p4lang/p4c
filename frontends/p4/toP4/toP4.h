@@ -14,7 +14,6 @@
 #include <vector>
 
 #include "frontends/common/resolveReferences/resolveReferences.h"
-#include "frontends/p4/toP4/sourceDocument.h"
 #include "ir/ir.h"
 #include "ir/visitor.h"
 #include "lib/sourceCodeBuilder.h"
@@ -134,9 +133,6 @@ class ToP4 : public Inspector, ResolutionContext {
     }
 
     ToP4() : ToP4(nullptr, false) {}
-
-    /// Render a lossless source layout with the same builder and style as IR output.
-    void printSource(const SourceDocument &document);
 
     using Inspector::preorder;
 
