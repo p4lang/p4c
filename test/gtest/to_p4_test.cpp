@@ -103,7 +103,7 @@ TEST_F(ToP4Test, DefaultLayout) {
 
     // Explicit default options and the ostream API must preserve the same output.
     std::ostringstream stream;
-    ToP4 streamPrinter(&stream, false, ToP4FormattingOptions{});
+    ToP4 streamPrinter(&stream, false, std::nullopt, ToP4FormattingOptions{});
     program->apply(streamPrinter);
     EXPECT_EQ(stream.str(), output);
 }
@@ -112,14 +112,21 @@ TEST_F(ToP4Test, SharedIndentWidth) {
     ToP4FormattingOptions options;
     options.indentWidth = 2;
     Util::SourceCodeBuilder irBuilder;
-    ToP4 irPrinter(irBuilder, false, options);
+    ToP4 irPrinter(irBuilder, false, std::nullopt, options);
     parseLayoutProgram()->apply(irPrinter);
     EXPECT_NE(irBuilder.toString().find("\n  bit<8>"), std::string::npos);
 
     std::ostringstream stream;
-    ToP4 streamPrinter(&stream, false, options);
+    ToP4 streamPrinter(&stream, false, std::nullopt, options);
     parseLayoutProgram()->apply(streamPrinter);
     EXPECT_EQ(stream.str(), irBuilder.toString());
+}
+
+TEST_F(ToP4Test, EmptyBracesStillNameTheMainFile) {
+    Util::SourceCodeBuilder builder;
+    ToP4 printer(builder, false, {});
+    ASSERT_TRUE(printer.mainFile.has_value());
+    EXPECT_TRUE(printer.mainFile->empty());
 }
 
 TEST_F(ToP4Test, IndependentAlignmentOptions) {

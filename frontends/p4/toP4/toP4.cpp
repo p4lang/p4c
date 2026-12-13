@@ -520,7 +520,7 @@ bool ToP4::process(const IR::Type_StructLike *t, const char *name) {
     size_t len = 0;
     for (auto f : t->fields) {
         Util::SourceCodeBuilder builder;
-        ToP4 rec(builder, showIR, formatting);
+        ToP4 rec(builder, showIR, std::nullopt, formatting);
         rec.isDeclaration = false;
 
         f->type->apply(rec);
@@ -1534,7 +1534,7 @@ bool ToP4::preorder(const IR::Key *v) {
     size_t len = 0;
     for (auto f : v->keyElements) {
         Util::SourceCodeBuilder builder;
-        ToP4 rec(builder, showIR, formatting);
+        ToP4 rec(builder, showIR, std::nullopt, formatting);
 
         f->expression->apply(rec);
         cstring s = builder.toString();

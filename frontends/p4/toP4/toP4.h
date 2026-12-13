@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "frontends/common/resolveReferences/resolveReferences.h"
@@ -37,7 +38,7 @@ It can optionally emit as comments a representation of the program IR.
 */
 class ToP4 : public Inspector, ResolutionContext {
  protected:
-    const ToP4FormattingOptions formatting;
+    const ToP4FormattingOptions formatting = {};
     /// precedence of current IR::Operation
     int expressionPrecedence = DBPrint::Prec_Low;
     bool isDeclaration = true;  /// current type is a declaration
@@ -103,36 +104,51 @@ class ToP4 : public Inspector, ResolutionContext {
         emitted. */
     std::optional<std::filesystem::path> mainFile;
 
-    ToP4(Util::SourceCodeBuilder &builder, bool showIR, ToP4FormattingOptions formatting = {})
-        : formatting(formatting), showIR(showIR), builder(builder) {
-        builder.setIndentWidth(formatting.indentWidth);
+    ToP4(Util::SourceCodeBuilder &builder, bool showIR) : showIR(showIR), builder(builder) {
         visitDagOnce = false;
         setName("ToP4");
     }
 
-    ToP4(std::ostream *outStream, bool showIR, ToP4FormattingOptions formatting = {})
-        : formatting(formatting),
-          ownedBuilder(std::make_shared<Util::SourceCodeBuilder>()),
+    ToP4(std::ostream *outStream, bool showIR)
+        : ownedBuilder(std::make_shared<Util::SourceCodeBuilder>()),
           showIR(showIR),
           builder(*ownedBuilder),
           outStream(outStream) {
-        builder.setIndentWidth(formatting.indentWidth);
         visitDagOnce = false;
         setName("ToP4");
     }
 
-    ToP4(Util::SourceCodeBuilder &builder, bool showIR, std::filesystem::path mainFile,
-         ToP4FormattingOptions formatting = {})
-        : ToP4(builder, showIR, formatting) {
+    ToP4(Util::SourceCodeBuilder &builder, bool showIR, std::filesystem::path mainFile)
+        : ToP4(builder, showIR) {
         this->mainFile = mainFile;
     }
-    ToP4(std::ostream *outStream, bool showIR, std::filesystem::path mainFile,
-         ToP4FormattingOptions formatting = {})
-        : ToP4(outStream, showIR, formatting) {
+    ToP4(std::ostream *outStream, bool showIR, std::filesystem::path mainFile)
+        : ToP4(outStream, showIR) {
         this->mainFile = mainFile;
     }
 
     ToP4() : ToP4(nullptr, false) {}
+
+    /// With layout options. Pass std::nullopt when there is no main file.
+    ToP4(Util::SourceCodeBuilder &builder, bool showIR,
+         std::optional<std::filesystem::path> mainFile, const ToP4FormattingOptions &formatting)
+        : formatting(formatting), showIR(showIR), builder(builder), mainFile(std::move(mainFile)) {
+        builder.setIndentWidth(formatting.indentWidth);
+        visitDagOnce = false;
+        setName("ToP4");
+    }
+    ToP4(std::ostream *outStream, bool showIR, std::optional<std::filesystem::path> mainFile,
+         const ToP4FormattingOptions &formatting)
+        : formatting(formatting),
+          ownedBuilder(std::make_shared<Util::SourceCodeBuilder>()),
+          showIR(showIR),
+          builder(*ownedBuilder),
+          outStream(outStream),
+          mainFile(std::move(mainFile)) {
+        builder.setIndentWidth(formatting.indentWidth);
+        visitDagOnce = false;
+        setName("ToP4");
+    }
 
     using Inspector::preorder;
 
