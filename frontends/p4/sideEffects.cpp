@@ -396,7 +396,7 @@ const IR::Node *DoSimplifyExpressions::preorder(IR::MethodCallExpression *mce) {
     auto args = new IR::Vector<IR::Argument>();
     auto mi = MethodInstance::resolve(orig, this, typeMap);
     // Skip directionless parameters unless an action call binds them to an argument.
-    auto shouldSkipArgument = [mi](const IR::Parameter *parameter, const IR::Argument *argument) {
+    auto shouldSkipArgument = [&mi](const IR::Parameter *parameter, const IR::Argument *argument) {
         return parameter->direction == IR::Direction::None &&
                (!mi->is<ActionCall>() || argument == nullptr);
     };

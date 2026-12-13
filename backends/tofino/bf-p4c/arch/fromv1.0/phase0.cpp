@@ -473,7 +473,7 @@ struct FindPhase0Table : public Inspector {
             return false;
         }
         phase0->applyCallToReplace = statement->to<IR::MethodCallStatement>();
-        auto *mi = P4::MethodInstance::resolve(phase0->applyCallToReplace, refMap, typeMap);
+        auto mi = P4::MethodInstance::resolve(phase0->applyCallToReplace, refMap, typeMap);
         if (!mi->isApply() || !mi->to<P4::ApplyMethod>()->isTableApply()) return false;
         if (!mi->object->is<IR::P4Table>()) return false;
         if (!table->equiv(*(mi->object->to<IR::P4Table>()))) return false;
