@@ -26,9 +26,10 @@ class SourceCodeBuilder {
     bool supressSemi = false;
 
  public:
-    SourceCodeBuilder() : indentLevel(0), indentAmount(4), endsInSpace(false) {}
-
-    void setIndentWidth(unsigned width) { indentAmount = width; }
+    SourceCodeBuilder() : SourceCodeBuilder(4) {}
+    /// The indent width is fixed for the lifetime of the builder.
+    explicit SourceCodeBuilder(unsigned indentWidth)
+        : indentLevel(0), indentAmount(indentWidth), endsInSpace(false) {}
 
     void increaseIndent() { indentLevel += indentAmount; }
     void decreaseIndent() {

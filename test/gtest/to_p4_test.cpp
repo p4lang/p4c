@@ -108,18 +108,38 @@ TEST_F(ToP4Test, DefaultLayout) {
     EXPECT_EQ(stream.str(), output);
 }
 
-TEST_F(ToP4Test, SharedIndentWidth) {
+TEST_F(ToP4Test, IndentWidth) {
+    Util::SourceCodeBuilder builder(2);
+    ToP4 printer(builder, false);
+    parseLayoutProgram()->apply(printer);
+    EXPECT_NE(builder.toString().find("\n  bit<8>"), std::string::npos);
+
     ToP4FormattingOptions options;
     options.indentWidth = 2;
-    Util::SourceCodeBuilder irBuilder;
-    ToP4 irPrinter(irBuilder, false, std::nullopt, options);
-    parseLayoutProgram()->apply(irPrinter);
-    EXPECT_NE(irBuilder.toString().find("\n  bit<8>"), std::string::npos);
-
     std::ostringstream stream;
     ToP4 streamPrinter(&stream, false, std::nullopt, options);
     parseLayoutProgram()->apply(streamPrinter);
-    EXPECT_EQ(stream.str(), irBuilder.toString());
+    EXPECT_EQ(stream.str(), builder.toString());
+
+    std::istringstream formatted(stream.str());
+    EXPECT_NE(P4ParserDriver::parse(formatted, "formatted.p4"), nullptr);
+}
+
+TEST_F(ToP4Test, CallerBuilderKeepsItsIndentWidth) {
+    Util::SourceCodeBuilder builder;
+    builder.increaseIndent();
+    ToP4FormattingOptions options;
+    options.indentWidth = 2;
+    ToP4 printer(builder, false, std::nullopt, options);
+    parseLayoutProgram()->apply(printer);
+    const auto printed = builder.toString();
+    EXPECT_NE(printed.find("\n        bit<8>"), std::string::npos);
+
+    // The caller's own indent must still unwind to column zero.
+    builder.decreaseIndent();
+    builder.emitIndent();
+    builder.append("end");
+    EXPECT_EQ(builder.toString(), printed + "end");
 }
 
 TEST_F(ToP4Test, EmptyBracesStillNameTheMainFile) {

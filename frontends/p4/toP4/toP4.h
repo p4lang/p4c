@@ -25,6 +25,7 @@ namespace P4 {
 /// preserve the compiler's historical output. Source trivia belongs to the
 /// caller, not to these style options.
 struct ToP4FormattingOptions {
+    /// Indent width of the builder ToP4 creates for a stream. A caller's builder keeps its own.
     unsigned indentWidth = 4;
     /// Align field names in structs, headers, and header unions.
     bool alignStructFields = true;
@@ -133,19 +134,17 @@ class ToP4 : public Inspector, ResolutionContext {
     ToP4(Util::SourceCodeBuilder &builder, bool showIR,
          std::optional<std::filesystem::path> mainFile, const ToP4FormattingOptions &formatting)
         : formatting(formatting), showIR(showIR), builder(builder), mainFile(std::move(mainFile)) {
-        builder.setIndentWidth(formatting.indentWidth);
         visitDagOnce = false;
         setName("ToP4");
     }
     ToP4(std::ostream *outStream, bool showIR, std::optional<std::filesystem::path> mainFile,
          const ToP4FormattingOptions &formatting)
         : formatting(formatting),
-          ownedBuilder(std::make_shared<Util::SourceCodeBuilder>()),
+          ownedBuilder(std::make_shared<Util::SourceCodeBuilder>(formatting.indentWidth)),
           showIR(showIR),
           builder(*ownedBuilder),
           outStream(outStream),
           mainFile(std::move(mainFile)) {
-        builder.setIndentWidth(formatting.indentWidth);
         visitDagOnce = false;
         setName("ToP4");
     }
