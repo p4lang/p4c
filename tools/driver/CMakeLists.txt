@@ -69,3 +69,5 @@ add_test(NAME driver_quoting_test COMMAND ${P4C_SOURCE_DIR}/tools/driver/test_sc
 
 
 add_test(NAME driver_config_warning_modifiers_test COMMAND ${PYTHON_EXECUTABLE} ${P4C_SOURCE_DIR}/tools/driver/test_scripts/config_warning_modifiers_test.py)
+
+add_test(NAME driver_command_path_test COMMAND ${PYTHON_EXECUTABLE} ${P4C_SOURCE_DIR}/tools/driver/test_scripts/driver_command_path_test.py)
