@@ -39,3 +39,9 @@ add_custom_target(p4refchecker
 )
 
 add_dependencies(p4c_driver p4formatter p4refchecker)
+
+if (ENABLE_GTESTS)
+    add_executable(p4fmt-source-tests tests/source_test.cpp formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
+    target_link_libraries(p4fmt-source-tests PRIVATE gtest_main)
+    add_test(NAME p4fmt-source-tokens COMMAND p4fmt-source-tests)
+endif ()
