@@ -291,12 +291,16 @@ class Constant : Literal {
     Constant(intmax_t v, unsigned base = 10) :
         Literal(Type_InfInt::get()), value(v), base(base) {}
 #else
-    Constant(long v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-    Constant(unsigned long v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-    Constant(intmax_t v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
+    template <typename T = long>
+        requires(!std::same_as<intmax_t, T>)
+    Constant(long v, unsigned base = 10)
+        : Literal(Type_InfInt::get()), value(v), base(base) {}
+    template <typename T = unsigned long>
+        requires(!std::same_as<uint64_t, T>)
+    Constant(unsigned long v, unsigned base = 10)
+        : Literal(Type_InfInt::get()), value(v), base(base) {}
+    Constant(intmax_t v, unsigned base = 10)
+        : Literal(Type_InfInt::get()), value(v), base(base) {}
 #endif
 #end
     inline Constant(uint64_t v, unsigned base = 10) :
