@@ -180,6 +180,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Declaration_Constant *dec
         type, [&hasDontcare](const IR::Type_Dontcare *) { hasDontcare = true; });
     if (hasDontcare) {
         typeError("%1%: Cannot declare constants of a type that contains '_'", decl->type);
+        // Keep the declared type so that uses of the constant do not report more errors.
+        setType(decl, type);
+        setType(getOriginal<IR::Declaration_Constant>(), type);
         return decl;
     }
 
