@@ -627,6 +627,15 @@ const IR::Node *DoConstantFolding::postorder(IR::LOr *e) {
     return new IR::BoolLiteral(left->srcInfo, IR::Type_Boolean::get(), true);
 }
 
+/// The value of @p expr if it is an integer constant or a serializable enum constant.
+static const IR::Constant *integerValue(const IR::Expression *expr, const TypeMap *typeMap) {
+    if (auto constant = expr->to<IR::Constant>()) return constant;
+    if (typeMap == nullptr) return nullptr;
+    auto ei = EnumInstance::resolve(expr, typeMap);
+    if (auto se = ei ? ei->to<SerEnumInstance>() : nullptr) return se->value->to<IR::Constant>();
+    return nullptr;
+}
+
 static bool overflowWidth(const IR::Node *node, int width) {
     if (width > P4CContext::getConfig().maximumWidthSupported()) {
         ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: Compiler only supports widths up to %2%",
@@ -665,7 +674,7 @@ const IR::Node *DoConstantFolding::postorder(IR::Slice *e) {
         ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", lsb);
         return e;
     }
-    auto cbase = e0->to<IR::Constant>();
+    auto cbase = integerValue(e0, typesKnown ? typeMap : nullptr);
     if (cbase == nullptr) {
         ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", e->e0);
         return e;
@@ -715,7 +724,7 @@ const IR::Node *DoConstantFolding::postorder(IR::PlusSlice *e) {
         error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", width);
         return e;
     }
-    auto cbase = e0->to<IR::Constant>();
+    auto cbase = integerValue(e0, typesKnown ? typeMap : nullptr);
     if (cbase == nullptr) {
         error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", e->e0);
         return e;
