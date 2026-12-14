@@ -461,7 +461,8 @@ std::vector<Util::IJson *> ParserConverter::convertSelectExpression(
             trans->emplace("mask", Util::JsonValue::null);
             trans->emplace("next_state", stateName(sc->state->path->name));
         } else {
-            if (mask == 0) {
+            // A zero mask is an ordered catch-all, not a default transition.
+            if (sc->keyset->is<IR::DefaultExpression>()) {
                 trans->emplace("type", "default");
                 trans->emplace("value", Util::JsonValue::null);
                 trans->emplace("mask", Util::JsonValue::null);
