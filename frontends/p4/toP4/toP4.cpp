@@ -21,10 +21,12 @@ Visitor::profile_t ToP4::init_apply(const IR::Node *node) {
     LOG4("Program dump:" << std::endl << dumpToString(node));
     listTerminators_init_apply_size = listTerminators.size();
     vectorSeparator_init_apply_size = vectorSeparator.size();
+    if (setsIndentWidth) savedIndentWidth = builder.swapIndentWidth(formatting.indentWidth);
     return Inspector::init_apply(node);
 }
 
 void ToP4::end_apply(const IR::Node *) {
+    if (setsIndentWidth) builder.swapIndentWidth(savedIndentWidth);
     if (outStream != nullptr) {
         cstring result = builder.toString();
         *outStream << result.c_str();

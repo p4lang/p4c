@@ -125,7 +125,7 @@ TEST_F(ToP4Test, IndentWidth) {
     EXPECT_NE(P4ParserDriver::parse(formatted, "formatted.p4"), nullptr);
 }
 
-TEST_F(ToP4Test, CallerBuilderKeepsItsIndentWidth) {
+TEST_F(ToP4Test, CallerBuilderTakesTheOptionsWidthForOnePass) {
     Util::SourceCodeBuilder builder;
     builder.increaseIndent();
     ToP4FormattingOptions options;
@@ -133,7 +133,7 @@ TEST_F(ToP4Test, CallerBuilderKeepsItsIndentWidth) {
     ToP4 printer(builder, false, std::nullopt, options);
     parseLayoutProgram()->apply(printer);
     const auto printed = builder.toString();
-    EXPECT_NE(printed.find("\n        bit<8>"), std::string::npos);
+    EXPECT_NE(printed.find("    struct S {\n      bit<8>"), std::string::npos);
 
     // The caller's own indent must still unwind to column zero.
     builder.decreaseIndent();
