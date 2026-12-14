@@ -40,7 +40,7 @@ bool SameExpression::sameExpression(const IR::Expression *left, const IR::Expres
             if (lm->member != rm->member) return false;
         } else if (auto lc = left->to<IR::Cast>()) {
             auto rc = right->to<IR::Cast>();
-            if (!sameType(lc->type, rc->type)) return false;
+            if (!sameType(lc->destType, rc->destType)) return false;
         }
         return sameExpression(lu->expr, ru->expr);
     } else if (auto lb = left->to<IR::Operation_Binary>()) {

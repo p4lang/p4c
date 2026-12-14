@@ -5,6 +5,8 @@
 
 #include "frontends/p4/sideEffects.h"
 
+#include <utility>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/alias.h"
@@ -60,12 +62,15 @@ const IR::Node *DoSimplifyExpressions::preorder(IR::Literal *expression) {
 const IR::Node *DoSimplifyExpressions::preorder(IR::ArrayIndex *expression) {
     LOG3("Visiting " << dbp(expression));
     auto type = typeMap->getType(getOriginal(), true);
-    if (SideEffects::check(getOriginal<IR::Expression>(), this, typeMap) ||
+    if (preserveLhsIndices || SideEffects::check(getOriginal<IR::Expression>(), this, typeMap) ||
         // if the expression appears as part of an argument also use a temporary for the index
         isInContext<IR::Argument>()) {
-        visit(expression->left);
+        visit(expression->left, "left");
         CHECK_NULL(expression->left);
-        visit(expression->right);
+        // Saving this index also saves the result of any reads used to compute it.
+        bool saved = std::exchange(preserveLhsIndices, false);
+        visit(expression->right, "right");
+        preserveLhsIndices = saved;
         CHECK_NULL(expression->right);
         if (added->find(expression->right) == added->end()) {
             // If the index is a fresh temporary we don't need to replace it again;
@@ -95,10 +100,10 @@ const IR::Node *DoSimplifyExpressions::preorder(IR::Member *expression) {
     LOG3("Visiting " << dbp(expression));
     auto type = typeMap->getType(getOriginal(), true);
     const IR::Expression *rv = expression;
-    if (SideEffects::check(getOriginal<IR::Expression>(), this, typeMap) ||
+    if (preserveLhsIndices || SideEffects::check(getOriginal<IR::Expression>(), this, typeMap) ||
         // This may be part of a left-value that is passed as an out argument
         isInContext<IR::Argument>()) {
-        visit(expression->expr);
+        visit(expression->expr, "expr");
         CHECK_NULL(expression->expr);
 
         // Special case for table.apply().hit/miss, which is not dismantled by
@@ -396,7 +401,7 @@ const IR::Node *DoSimplifyExpressions::preorder(IR::MethodCallExpression *mce) {
     auto args = new IR::Vector<IR::Argument>();
     auto mi = MethodInstance::resolve(orig, this, typeMap);
     // Skip directionless parameters unless an action call binds them to an argument.
-    auto shouldSkipArgument = [mi](const IR::Parameter *parameter, const IR::Argument *argument) {
+    auto shouldSkipArgument = [&mi](const IR::Parameter *parameter, const IR::Argument *argument) {
         return parameter->direction == IR::Direction::None &&
                (!mi->is<ActionCall>() || argument == nullptr);
     };
@@ -626,7 +631,17 @@ const IR::Node *DoSimplifyExpressions::postorder(IR::ParserState *state) {
     return state;
 }
 
-const IR::Node *DoSimplifyExpressions::postorder(IR::BaseAssignmentStatement *statement) {
+const IR::Node *DoSimplifyExpressions::preorder(IR::BaseAssignmentStatement *statement) {
+    // P4_16 section 12.1 evaluates the destination before RHS side effects can change its indices.
+    auto original = getOriginal<IR::BaseAssignmentStatement>();
+    bool saved =
+        std::exchange(preserveLhsIndices, !original->left->is<IR::PathExpression>() &&
+                                              SideEffects::check(original->right, this, typeMap));
+    visit(statement->left, "left");
+    preserveLhsIndices = saved;
+    visit(statement->right, "right");
+    prune();
+
     if (statements.empty()) return statement;
     statements.push_back(statement);
     auto block = new IR::BlockStatement(statement->srcInfo, statements);

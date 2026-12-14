@@ -113,7 +113,7 @@ void SpecializationMap::addSpecialization(const IR::Declaration_Instance *invoca
         type = invocation->type->to<IR::Type_Name>();
         typeArgs = new IR::Vector<IR::Type>();
     }
-    Instantiation *inst = Instantiation::resolve(invocation, declLookup, typeMap);
+    auto inst = Instantiation::resolve(invocation, declLookup, typeMap);
 
     spec->typeArguments = typeArgs;
     CHECK_NULL(type);

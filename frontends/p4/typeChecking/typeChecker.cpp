@@ -239,13 +239,13 @@ const IR::Type *TypeInferenceBase::canonicalizeFields(const IR::Type_StructLike 
 const IR::Type *TypeInferenceBase::specialize(const IR::IMayBeGenericType *type,
                                               const IR::Vector<IR::Type> *arguments,
                                               const Visitor::Context *ctxt) {
-    TypeVariableSubstitution *bindings = new TypeVariableSubstitution();
-    bool success = bindings->setBindings(type->getNode(), type->getTypeParameters(), arguments);
+    TypeVariableSubstitution bindings;
+    bool success = bindings.setBindings(type->getNode(), type->getTypeParameters(), arguments);
     if (!success) return nullptr;
 
-    LOG2("Translation map\n" << bindings);
+    LOG2("Translation map\n" << &bindings);
 
-    TypeVariableSubstitutionVisitor tsv(bindings);
+    TypeVariableSubstitutionVisitor tsv(&bindings);
     const IR::Node *result = type->getNode()->apply(tsv, ctxt);
     if (result == nullptr) return nullptr;
 
@@ -622,7 +622,14 @@ const IR::Expression *TypeInferenceBase::convertUntypedInvalid(const IR::Express
 const IR::Expression *TypeInferenceBase::assignment(const IR::Node *errorPosition,
                                                     const IR::Type *destType,
                                                     const IR::Expression *sourceExpression) {
-    if (destType->is<IR::Type_Unknown>()) BUG("Unknown destination type");
+    if (destType->is<IR::Type_Unknown>()) {
+        // A type variable is unknown when only an untyped {#} was passed for it.
+        if (sourceExpression->is<IR::Invalid>())
+            typeError("%1%: Cannot infer the type of {#}", sourceExpression);
+        else
+            BUG_CHECK(::P4::errorCount() > 0, "Unknown destination type");
+        return sourceExpression;
+    }
     if (destType->is<IR::Type_Dontcare>()) return sourceExpression;
     // Convert untyped {#} literals to typed InvalidHeader/InvalidHeaderUnion
     sourceExpression = convertUntypedInvalid(sourceExpression, destType);
@@ -1035,17 +1042,17 @@ TypeInferenceBase::containerInstantiation(
         return std::pair<const IR::Type *, const IR::Vector<IR::Argument> *>(nullptr, nullptr);
 
     // Infer Dont_Care for type vars used only in not-present optional params
-    auto dontCares = new TypeVariableSubstitution();
+    TypeVariableSubstitution dontCares;
     auto typeParams = constructor->typeParameters;
     for (auto p : params->parameters) {
         if (!p->isOptional()) continue;
-        forAllMatching<IR::Type_Var>(p, [tvs, dontCares, typeParams](const IR::Type_Var *tv) {
+        forAllMatching<IR::Type_Var>(p, [&tvs, &dontCares, typeParams](const IR::Type_Var *tv) {
             if (tvs->lookup(tv)) return;                            // already bound
             if (typeParams->getDeclByName(tv->name) != tv) return;  // not a tv of this call
-            dontCares->setBinding(tv, IR::Type_Dontcare::get());
+            dontCares.setBinding(tv, IR::Type_Dontcare::get());
         });
     }
-    addSubstitutions(dontCares);
+    addSubstitutions(&dontCares);
 
     ConstantTypeSubstitution cts(tvs, typeMap, this);
     auto newArgs = cts.convert(constructorArguments, getChildContext());

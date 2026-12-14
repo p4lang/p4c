@@ -238,7 +238,8 @@ class ControlConverter : public Inspector {
         }
         result->emplace("support_timeout", sup_to);
 
-        auto dm = table->properties->getProperty("meters");
+        using MeterTraits = Helpers::CounterlikeTraits<Standard::MeterExtern<arch>>;
+        const IR::Property *dm = table->properties->getProperty(MeterTraits::directPropertyName());
         if (dm != nullptr) {
             if (dm->value->is<IR::ExpressionValue>()) {
                 auto expr = dm->value->to<IR::ExpressionValue>()->expression;
@@ -258,7 +259,7 @@ class ControlConverter : public Inspector {
                         return result;
                     }
                     auto te = type->to<IR::Type_Extern>();
-                    if (te->name != "direct_meter") {
+                    if (te->name != MeterTraits::directTypeName()) {
                         ::P4::error(ErrorType::ERR_UNEXPECTED,
                                     "%1%: Unexpected type %2% for property", dm, type);
                         return result;

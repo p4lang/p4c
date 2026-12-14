@@ -1,0 +1,9 @@
+issue5300-2.p4(13): [--Werror=type-error] error: a & b: '&' operation cannot be applied to operands with an unknown width
+        g((a & b) == 0);
+          ^^^^^^^
+issue5300-2.p4(14): [--Werror=type-error] error: a | b: '|' operation cannot be applied to operands with an unknown width
+        g((a | b) == 0);
+          ^^^^^^^
+issue5300-2.p4(15): [--Werror=type-error] error: a & 3: '&' operation cannot be applied to operands with an unknown width
+        g((a & 3) == 0);
+          ^^^^^^^
