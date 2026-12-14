@@ -1422,7 +1422,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Slice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1522,7 +1522,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1557,7 +1557,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
     if (auto lsb = expression->e1->to<IR::Constant>()) {
         int top = lsb->asInt() + w - 1;
         if (top >= type->width_bits()) {
-            typeError("Bit index %1% greater than width %2%", top, type->width_bits());
+            typeError("%1%: Bit index %2% greater than width %3%", expression, top,
+                      type->width_bits());
             return expression;
         }
     }
