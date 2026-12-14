@@ -2053,7 +2053,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
                 setCompileTimeConstant(result);
                 return result;
             }
-            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>()) {
+            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>() &&
+                expression->typeArguments->empty() && expression->arguments->empty()) {
                 const IR::BoolLiteral *lit = nullptr;
                 if (mem->expr->is<IR::InvalidHeader>())
                     lit = new IR::BoolLiteral(expression->srcInfo, false);
@@ -2104,20 +2105,20 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
         if (tvs == nullptr) return expression;
 
         // Infer Dont_Care for type vars used only in not-present optional params
-        auto dontCares = new TypeVariableSubstitution();
+        TypeVariableSubstitution dontCares;
         auto typeParams = methodBaseType->typeParameters;
         for (auto p : *methodBaseType->parameters) {
             if (!p->isOptional()) continue;
             forAllMatching<IR::Type_Var>(
-                p, [tvs, dontCares, typeParams, this](const IR::Type_Var *tv) {
+                p, [&tvs, &dontCares, typeParams, this](const IR::Type_Var *tv) {
                     if (typeMap->getSubstitutions()->lookup(tv) != nullptr)
                         return;                                             // already bound
                     if (tvs->lookup(tv)) return;                            // already bound
                     if (typeParams->getDeclByName(tv->name) != tv) return;  // not a tv of this call
-                    dontCares->setBinding(tv, IR::Type_Dontcare::get());
+                    dontCares.setBinding(tv, IR::Type_Dontcare::get());
                 });
         }
-        addSubstitutions(dontCares);
+        addSubstitutions(&dontCares);
 
         LOG2("Method type before specialization " << methodType << " with " << tvs);
         TypeVariableSubstitutionVisitor substVisitor(tvs);

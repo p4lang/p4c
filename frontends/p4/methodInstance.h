@@ -8,6 +8,8 @@
 #ifndef FRONTENDS_P4_METHODINSTANCE_H_
 #define FRONTENDS_P4_METHODINSTANCE_H_
 
+#include <memory>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/parameterSubstitution.h"
 #include "frontends/p4/typeMap.h"
@@ -16,10 +18,8 @@
 namespace P4 {
 
 class InstanceBase : public ICastable {
- protected:
-    virtual ~InstanceBase() {}
-
  public:
+    virtual ~InstanceBase() = default;
     /// For each callee parameter the corresponding argument
     ParameterSubstitution substitution;
     /// Substitution of the type parameters
@@ -76,34 +76,37 @@ class MethodInstance : public InstanceBase {
     const IR::Type_MethodBase *actualMethodType;
     virtual bool isApply() const { return false; }
 
-    /** @param useExpressionType If true, the typeMap can be nullptr,
-     *   and then mce->type is used.  For some technical reasons
-     *   neither the refMap or the typeMap are const here.
-     *  @param incomplete        If true we do not expect to have
-     *                           all type arguments.
+    /** A pointer returned by `to<T>()` is valid only as long as the resolved
+     *  instance is alive.
+     *  @param useExpressionType Fall back to the type of the expression if
+     *                           the type map is missing or has no entry for it.
+     *  @param incomplete        If true, some type arguments may be missing.
      */
-    static MethodInstance *resolve(const IR::MethodCallExpression *mce,
-                                   const DeclarationLookup *refMap, TypeMap *typeMap,
-                                   bool useExpressionType = false,
-                                   const Visitor::Context *ctxt = nullptr, bool incomplete = false);
-    static MethodInstance *resolve(const IR::MethodCallExpression *mce,
-                                   const DeclarationLookup *refMap, TypeMap *typeMap,
-                                   const Visitor::Context *ctxt, bool incomplete = false) {
+    static std::unique_ptr<MethodInstance> resolve(const IR::MethodCallExpression *mce,
+                                                   const DeclarationLookup *refMap,
+                                                   TypeMap *typeMap, bool useExpressionType = false,
+                                                   const Visitor::Context *ctxt = nullptr,
+                                                   bool incomplete = false);
+    static std::unique_ptr<MethodInstance> resolve(const IR::MethodCallExpression *mce,
+                                                   const DeclarationLookup *refMap,
+                                                   TypeMap *typeMap, const Visitor::Context *ctxt,
+                                                   bool incomplete = false) {
         return resolve(mce, refMap, typeMap, false, ctxt, incomplete);
     }
-    static MethodInstance *resolve(const IR::MethodCallStatement *mcs,
-                                   const DeclarationLookup *refMap, TypeMap *typeMap,
-                                   const Visitor::Context *ctxt = nullptr) {
+    static std::unique_ptr<MethodInstance> resolve(const IR::MethodCallStatement *mcs,
+                                                   const DeclarationLookup *refMap,
+                                                   TypeMap *typeMap,
+                                                   const Visitor::Context *ctxt = nullptr) {
         return resolve(mcs->methodCall, refMap, typeMap, false, ctxt, false);
     }
-    static MethodInstance *resolve(const IR::MethodCallExpression *mce,
-                                   const DeclarationLookup *refMap,
-                                   const Visitor::Context *ctxt = nullptr) {
+    static std::unique_ptr<MethodInstance> resolve(const IR::MethodCallExpression *mce,
+                                                   const DeclarationLookup *refMap,
+                                                   const Visitor::Context *ctxt = nullptr) {
         return resolve(mce, refMap, nullptr, true, ctxt, false);
     }
-    static MethodInstance *resolve(const IR::MethodCallStatement *mcs,
-                                   const DeclarationLookup *refMap,
-                                   const Visitor::Context *ctxt = nullptr) {
+    static std::unique_ptr<MethodInstance> resolve(const IR::MethodCallStatement *mcs,
+                                                   const DeclarationLookup *refMap,
+                                                   const Visitor::Context *ctxt = nullptr) {
         return resolve(mcs->methodCall, refMap, nullptr, true, ctxt, false);
     }
 
@@ -274,7 +277,6 @@ class BuiltInMethod final : public MethodInstance {
 */
 class ConstructorCall : public InstanceBase {
  protected:
-    virtual ~ConstructorCall() {}
     explicit ConstructorCall(const IR::ConstructorCallExpression *cce) : cce(cce) {
         CHECK_NULL(cce);
     }
@@ -283,8 +285,9 @@ class ConstructorCall : public InstanceBase {
     const IR::ConstructorCallExpression *cce = nullptr;
     const IR::Vector<IR::Type> *typeArguments = nullptr;
     const IR::ParameterList *constructorParameters = nullptr;
-    static ConstructorCall *resolve(const IR::ConstructorCallExpression *cce,
-                                    const DeclarationLookup *refMap, TypeMap *typeMap);
+    static std::unique_ptr<ConstructorCall> resolve(const IR::ConstructorCallExpression *cce,
+                                                    const DeclarationLookup *refMap,
+                                                    TypeMap *typeMap);
     DECLARE_TYPEINFO(ConstructorCall, InstanceBase);
 };
 
@@ -345,8 +348,8 @@ class Instantiation : public InstanceBase {
     const IR::ParameterList *constructorParameters = nullptr;
     const IR::TypeParameters *typeParameters = nullptr;
 
-    static Instantiation *resolve(const IR::Declaration_Instance *instance,
-                                  DeclarationLookup *refMap, TypeMap *typeMap);
+    static std::unique_ptr<Instantiation> resolve(const IR::Declaration_Instance *instance,
+                                                  DeclarationLookup *refMap, TypeMap *typeMap);
 
     DECLARE_TYPEINFO(Instantiation, InstanceBase);
 };

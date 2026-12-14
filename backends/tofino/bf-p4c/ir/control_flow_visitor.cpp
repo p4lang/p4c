@@ -36,7 +36,7 @@ void ControlFlowVisitor::visit_def(const IR::PathExpression *pe) {
 }
 
 void ControlFlowVisitor::visit_def(const IR::MethodCallExpression *mc) {
-    auto *mi = P4::MethodInstance::resolve(mc, this);
+    auto mi = P4::MethodInstance::resolve(mc, this);
     BUG_CHECK(mi, "failed to resolve %s", mi);
     if (auto *act = mi->to<P4::ActionCall>()) {
         visit(act->action, "action");
