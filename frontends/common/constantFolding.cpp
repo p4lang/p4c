@@ -556,6 +556,13 @@ const IR::Node *DoConstantFolding::binary(const IR::Operation_Binary *e,
         }
         resultType = rtb;
     } else if (lunk && runk) {
+        if (e->is<IR::BAnd>() || e->is<IR::BOr>() || e->is<IR::BXor>()) {
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1%: Operation cannot be applied to values with unknown width;\n"
+                        "please specify width explicitly",
+                        e);
+            return e;
+        }
         resultType = lt;  // i.e., Type_InfInt
     } else {
         // must cast one to the type of the other

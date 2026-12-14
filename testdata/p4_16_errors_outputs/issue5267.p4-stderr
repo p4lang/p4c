@@ -1,0 +1,3 @@
+issue5267.p4(8): [--Werror=type-error] error: string: cast not supported
+    bar = ((string) (true)),
+            ^^^^^^

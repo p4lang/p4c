@@ -41,8 +41,12 @@ const IR::Node *EliminateSubparserCalls::postorder(IR::MethodCallStatement *mcs)
     auto declInstance = mi->object->to<IR::Declaration_Instance>();
     if (!declInstance) return mcs;
 
-    auto decl = getDeclaration(declInstance->type->to<IR::Type_Name>()->path);
-    auto p4parser = decl->to<IR::P4Parser>();
+    const IR::Type *type = declInstance->type;
+    if (const auto *ts = type->to<IR::Type_Specialized>()) type = ts->baseType;
+    const auto *tn = type->to<IR::Type_Name>();
+    if (!tn) return mcs;
+    auto decl = getDeclaration(tn->path);
+    auto p4parser = decl ? decl->to<IR::P4Parser>() : nullptr;
     if (!p4parser || !redundantParsers.count(p4parser)) return mcs;
 
     LOG4("Removing apply call to redundant parser " << parser->getName() << ": " << *mcs);

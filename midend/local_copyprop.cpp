@@ -516,7 +516,7 @@ bool isAsync(const IR::Vector<IR::Method> methods, cstring callee, cstring calle
 
 IR::MethodCallExpression *DoLocalCopyPropagation::postorder(IR::MethodCallExpression *mc) {
     if (!working) return mc;
-    auto *mi = MethodInstance::resolve(mc, this, typeMap, true);
+    auto mi = MethodInstance::resolve(mc, this, typeMap, true);
     if (auto mem = mc->method->to<IR::Member>()) {
         if (auto obj = expr_name(mem->expr)) {
             auto tbl = tables->find(obj);
@@ -612,7 +612,7 @@ IR::MethodCallExpression *DoLocalCopyPropagation::postorder(IR::MethodCallExpres
 
 // FIXME -- this duplicates much of what is in the above method -- factor things better
 void DoLocalCopyPropagation::LoopPrepass::postorder(const IR::MethodCallExpression *mc) {
-    auto *mi = MethodInstance::resolve(mc, &self, self.typeMap, true);
+    auto mi = MethodInstance::resolve(mc, &self, self.typeMap, true);
     if (auto mem = mc->method->to<IR::Member>()) {
         if (auto obj = expr_name(mem->expr)) {
             auto tbl = self.tables->find(obj);

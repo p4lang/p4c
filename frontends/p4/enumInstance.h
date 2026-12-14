@@ -27,7 +27,8 @@ class EnumInstance : public InstanceBase {
 
     /// Returns nullptr if the expression is not a compile-time constant
     /// referring to an enum
-    static EnumInstance *resolve(const IR::Expression *expression, const P4::TypeMap *typeMap);
+    static std::unique_ptr<EnumInstance> resolve(const IR::Expression *expression,
+                                                 const P4::TypeMap *typeMap);
     bool equals(const EnumInstance *other) const {
         return typeMap->equivalent(type, other->type) && name.name == other->name.name;
     }

@@ -197,7 +197,7 @@ void FindVariableValues::postorder(const IR::MethodCallExpression *mc) {
     if (!working) return;
 
     LOG5("Working on 'MethodCallexpression': " << mc);
-    auto *mi = MethodInstance::resolve(mc, refMap, typeMap, true);
+    auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
     // Remove entries in the 'vars' map for variables that are used as 'Out' or 'InOut' parameters.
     if (auto aCall = mi->to<ActionCall>()) {
         // Check to see if an entry already exists for this action, this should not happen
@@ -211,7 +211,7 @@ void FindVariableValues::postorder(const IR::MethodCallExpression *mc) {
             LOG6("  Is 'ActionCall'. Entry already exists for this action: " << aCall->action);
         }
     }
-    checkParametersForMap(mi, &vars);
+    checkParametersForMap(mi.get(), &vars);
     LOG5("Finished 'MethodCallExpression': " << mc);
 }
 
@@ -274,7 +274,7 @@ const IR::P4Action *DoGlobalCopyPropagation::postorder(IR::P4Action *act) {
 IR::MethodCallExpression *DoGlobalCopyPropagation::preorder(IR::MethodCallExpression *mc) {
     if (!performRewrite) return mc;
 
-    auto *mi = MethodInstance::resolve(mc, refMap, typeMap, true);
+    auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
     LOG5("Working on 'MethodCallExpression' : " << mc);
     visit(mc->method);
     visit(mc->typeArguments);
@@ -286,7 +286,7 @@ IR::MethodCallExpression *DoGlobalCopyPropagation::preorder(IR::MethodCallExpres
     }
     mc->arguments = args;
     // Copy-out invalidation must follow all copy-in argument visits.
-    checkParametersForMap(mi, vars);
+    checkParametersForMap(mi.get(), vars);
     LOG5("Finished 'MethodCallExpression' : " << mc);
 
     prune();
@@ -335,8 +335,8 @@ class RemoveModifiedValues : public Inspector {
         return true;
     }
     bool preorder(const IR::MethodCallExpression *mc) override {
-        auto *mi = MethodInstance::resolve(mc, refMap, typeMap, true);
-        checkParametersForMap(mi, vars);
+        auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
+        checkParametersForMap(mi.get(), vars);
         return true;
     }
 
