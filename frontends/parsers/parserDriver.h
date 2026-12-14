@@ -194,7 +194,7 @@ class P4ParserDriver final : public AbstractParserDriver {
     ////////////////////////////////////////////////////////////////////////////
 
     /// Semantic information about the program being parsed.
-    Util::ProgramStructure *structure = nullptr;
+    Util::ProgramStructure structure;
 
     /// The top-level object that makes up the P4 program (or program fragment)
     /// we're parsing.

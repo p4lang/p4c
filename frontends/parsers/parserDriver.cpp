@@ -94,7 +94,7 @@ void AbstractParserDriver::onParseError(const Util::SourceInfo &location,
     }
 }
 
-P4ParserDriver::P4ParserDriver() : structure(new Util::ProgramStructure) {}
+P4ParserDriver::P4ParserDriver() = default;
 
 bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
                            unsigned sourceLine /* = 1 */) {
@@ -103,7 +103,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 
 #ifdef YYDEBUG
     if (const char *p = getenv("YYDEBUG")) parser.set_debug_level(atoi(p));
-    structure->setDebug(parser.debug_level() != 0);
+    structure.setDebug(parser.debug_level() != 0);
 #endif
 
     // Provide an initial source location.
@@ -113,7 +113,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 
     // Parse.
     if (parser.parse() != 0) return false;
-    structure->endParse();
+    structure.endParse();
     return true;
 }
 

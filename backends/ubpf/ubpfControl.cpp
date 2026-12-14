@@ -632,8 +632,7 @@ bool UBPFControl::build() {
         return false;
     }
 
-    auto it = pl->parameters.begin();
-    headers = *it;
+    headers = pl->parameters.at(0);
 
     codeGen = new UBPFControlBodyTranslator(this);
     codeGen->substitute(headers, parserHeaders);

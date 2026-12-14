@@ -1,0 +1,18 @@
+issue5299-1.p4(10): [--Werror=type-error] error: '{}.isValid()'
+    return ((h) { }).isValid<bit<8>>();
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ---- Actual error:
+  isValid: 0 type parameters expected, but 1 type arguments supplied
+  ---- Originating from:
+issue5299-1.p4(10): Function type 'isValid' does not match invocation type '<Method call>'
+      return ((h) { }).isValid<bit<8>>();
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+issue5299-1.p4(14): [--Werror=type-error] error: 'InvalidHeader.isValid(1w1)'
+    return ((h) {#}).isValid(1w1);
+           ^^^^^^^^^^^^^^^^^^^^^^
+  ---- Actual error:
+  isValid: 1 arguments supplied while 0 are expected
+  ---- Originating from:
+issue5299-1.p4(14): Function type 'isValid' does not match invocation type '<Method call>'
+      return ((h) {#}).isValid(1w1);
+             ^^^^^^^^^^^^^^^^^^^^^^

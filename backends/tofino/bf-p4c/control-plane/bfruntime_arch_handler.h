@@ -1038,17 +1038,16 @@ class BFRuntimeArchHandlerCommon : public P4::ControlPlaneAPI::P4RuntimeArchHand
 
     std::optional<Digest> getDigest(const IR::Declaration_Instance *decl,
                                     p4configv1::P4TypeInfo *p4RtTypeInfo) {
-        std::vector<const P4::ExternMethod *> packCalls;
+        size_t packCalls = 0;
         // Check that the pack method is called exactly once on the digest
         // instance. The type of the data being packed used to be a type
         // parameter of the pack method itself, and not a type parameter of the
         // extern, so the we used to require a reference to the P4::ExternMethod
         // for the pack call in order to produce the P4Info type spec. This is
         // no longer the case but we keep this code as a sanity check.
-        forAllExternMethodCalls(
-            decl, [&](const P4::ExternMethod *method) { packCalls.push_back(method); });
-        if (packCalls.size() == 0) return std::nullopt;
-        if (packCalls.size() > 1) {
+        forAllExternMethodCalls(decl, [&](const P4::ExternMethod *) { ++packCalls; });
+        if (packCalls == 0) return std::nullopt;
+        if (packCalls > 1) {
             error("Expected single call to pack for digest instance '%1%'", decl);
             return std::nullopt;
         }
@@ -1068,10 +1067,10 @@ class BFRuntimeArchHandlerCommon : public P4::ControlPlaneAPI::P4RuntimeArchHand
 
     std::optional<DynHash> getDynHash(const IR::Declaration_Instance *decl,
                                       p4configv1::P4TypeInfo *p4RtTypeInfo) {
-        std::vector<const P4::ExternMethod *> hashCalls;
+        std::vector<const IR::MethodCallExpression *> hashCalls;
         // Get Hash Calls in the program for the declaration.
         forAllExternMethodCalls(
-            decl, [&](const P4::ExternMethod *method) { hashCalls.push_back(method); });
+            decl, [&](const P4::ExternMethod *method) { hashCalls.push_back(method->expr); });
         if (hashCalls.size() == 0) return std::nullopt;
         if (hashCalls.size() > 1) {
             warning(
@@ -1084,7 +1083,7 @@ class BFRuntimeArchHandlerCommon : public P4::ControlPlaneAPI::P4RuntimeArchHand
 
         // Extract typeArgs and field Names to be passed on through dynHash
         // instance
-        if (auto *call = hashCalls[0]->expr->to<IR::MethodCallExpression>()) {
+        if (const IR::MethodCallExpression *call = hashCalls[0]) {
             int hashWidth = 0;
             if (auto t = call->type->to<IR::Type_Bits>()) {
                 hashWidth = t->width_bits();
