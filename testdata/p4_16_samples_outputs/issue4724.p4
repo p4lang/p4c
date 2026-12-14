@@ -8,14 +8,18 @@ enum bit<2> e {
 }
 
 const bit<2> c = e.e0;
+const bit<2> d = e.e2;
 extern void foo(inout bit<2> a);
-control ingress() {
+control ingress(inout bit<2> noOverflowOut, inout bit<2> overflowOut) {
     apply {
-        bit<2> x = c + 2;
-        foo(x);
+        bit<2> noOverflow = c + 2;
+        bit<2> overflow = d + 2;
+        foo(noOverflow);
+        noOverflowOut = noOverflow;
+        overflowOut = overflow;
     }
 }
 
-control Ingress();
+control Ingress(inout bit<2> noOverflowOut, inout bit<2> overflowOut);
 package top(Ingress ig);
 top(ingress()) main;
