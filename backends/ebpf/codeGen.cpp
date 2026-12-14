@@ -436,9 +436,7 @@ bool CodeGenInspector::preorder(const IR::IfStatement *s) {
 }
 
 bool CodeGenInspector::preorder(const IR::ForStatement *s) {
-    // The C for-init clause cannot contain declarations of different types,
-    // while P4 allows several initializers.  Emit the initializers before the
-    // loop and use an explicit block so that this is always one statement.
+    // Hoist initializers out of the C for-init clause.
     builder->blockStart();
     builder->emitIndent();
     bool first = true;
@@ -463,7 +461,7 @@ bool CodeGenInspector::preorder(const IR::ForStatement *s) {
     loopUpdateLabels.push_back(label);
     visit(s->body);
     loopUpdateLabels.pop_back();
-    // 'continue' jumps here, after the body, and then runs the updates.
+    // 'continue' target; updates follow.
     builder->newline();
     builder->emitIndent();
     builder->append("loop_update_");
@@ -490,7 +488,7 @@ bool CodeGenInspector::preorder(const IR::ForInStatement *s) {
     auto *bits = type->to<IR::Type_Bits>();
     if (bits == nullptr || bits->isSigned || !EBPFScalarType::generatesScalar(bits->size))
         return notSupported(s);
-    // The bound is evaluated only once, before the first iteration.
+    // Evaluate the bound once.
     cstring endName = "for_in_end_" + Util::toString(++nextForInEnd);
     builder->blockStart();
     builder->emitIndent();
@@ -510,8 +508,7 @@ bool CodeGenInspector::preorder(const IR::ForInStatement *s) {
     builder->append(") ");
     builder->blockStart();
     builder->emitIndent();
-    // Increment the loop variable only after the last value has been used, so
-    // that a range ending at the maximum value of the type cannot wrap around.
+    // Increment after the last value to avoid overflow.
     builder->append("for (;;) ");
     builder->blockStart();
     builder->emitIndent();

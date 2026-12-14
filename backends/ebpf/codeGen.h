@@ -45,7 +45,7 @@ class CodeGenInspector : public Inspector {
     /// this variable keeps track of the current comment depth.
     int commentDescriptionDepth = 0;
 
-    /// Labels used as the targets of 'continue' statements in the enclosing loops.
+    /// Target labels for 'continue' in enclosing loops.
     std::vector<unsigned> loopUpdateLabels;
     unsigned nextLoopUpdateLabel = 0;
     unsigned nextForInEnd = 0;
