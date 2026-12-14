@@ -8,6 +8,8 @@
 #ifndef BACKENDS_EBPF_CODEGEN_H_
 #define BACKENDS_EBPF_CODEGEN_H_
 
+#include <vector>
+
 #include "frontends/p4/typeMap.h"
 #include "ir/ir.h"
 #include "lib/sourceCodeBuilder.h"
@@ -42,6 +44,11 @@ class CodeGenInspector : public Inspector {
     /// Since CodeGenInspector also generates C comments,
     /// this variable keeps track of the current comment depth.
     int commentDescriptionDepth = 0;
+
+    /// Labels used as the targets of 'continue' statements in the enclosing loops.
+    std::vector<unsigned> loopUpdateLabels;
+    unsigned nextLoopUpdateLabel = 0;
+    unsigned nextForInEnd = 0;
 
  public:
     int expressionPrecedence;  /// precedence of current IR::Operation
@@ -116,6 +123,10 @@ class CodeGenInspector : public Inspector {
     bool preorder(const IR::ReturnStatement *s) override;
     bool preorder(const IR::ExitStatement *s) override;
     bool preorder(const IR::IfStatement *s) override;
+    bool preorder(const IR::ForStatement *s) override;
+    bool preorder(const IR::ForInStatement *s) override;
+    bool preorder(const IR::BreakStatement *s) override;
+    bool preorder(const IR::ContinueStatement *s) override;
 
     void widthCheck(const IR::Node *node) const;
     bool scalarType(const IR::Node *node) const;
