@@ -179,6 +179,14 @@ class SourceInfo final {
     SourceFileLine toPosition() const;
     SourceFileLine toPositionEnd() const;
 
+    /** Return the complete raw physical source-buffer line at the start/end, including its
+        original line terminator when present. Line mappings do not affect this lookup.
+        Invalid or deserialized SourceInfo returns an empty view. An unavailable physical
+        line throws std::out_of_range, as InputSources::getLine does. The view does not own
+        its text and is invalidated if InputSources is destroyed or its lines are changed. */
+    std::string_view getStartLine() const;
+    std::string_view getEndLine() const;
+
     bool isValid() const { return this->start.isValid(); }
     explicit operator bool() const { return isValid(); }
 
@@ -188,6 +196,9 @@ class SourceInfo final {
     const SourcePosition &getStart() const { return this->start; }
 
     const SourcePosition &getEnd() const { return this->end; }
+
+    /// Return the non-owning source buffer, or nullptr if none is available.
+    const InputSources *getSources() const { return this->sources; }
 
     /**
        True if this comes 'before' this source position.
