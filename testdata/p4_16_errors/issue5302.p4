@@ -5,14 +5,13 @@
  */
 
 const bool tmp = ((1) != (4w2[7:0]));
-extern void sink(in bool b);
 
-control C();
+control C(inout bool b);
 package P(C c);
 
-control CImpl() {
+control CImpl(inout bool b) {
     apply {
-        sink(tmp);
+        b = tmp;
     }
 }
 

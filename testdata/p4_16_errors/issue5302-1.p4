@@ -4,14 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-extern void sink(in bit<4> b);
-
-control C();
+control C(inout bit<4> b);
 package P(C c);
 
-control CImpl() {
+control CImpl(inout bit<4> b) {
     apply {
-        sink(4w2[6+:4]);
+        b = 4w2[6+:4];
     }
 }
 

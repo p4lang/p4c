@@ -1,9 +1,8 @@
-extern void sink(in bit<0> b);
-control C();
+control C(inout bit<0> b);
 package P(C c);
-control CImpl() {
+control CImpl(inout bit<0> b) {
     apply {
-        sink(4w2[4+:0]);
+        b = 4w2[4+:0];
     }
 }
 
