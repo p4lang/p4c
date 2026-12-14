@@ -4,10 +4,4 @@ package S<T, T
 template_e.p4(7)
 package S<T, T
           ^
-template_e.p4(7): [--Werror=duplicate] error: Duplicate declaration of T; previous at 
-package S<T, T>
-             ^
-template_e.p4(7)
-package S<T, T>
-          ^
-[--Werror=overlimit] error: 2 errors encountered, aborting compilation
+[--Werror=overlimit] error: 1 errors encountered, aborting compilation
