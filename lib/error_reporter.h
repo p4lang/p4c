@@ -73,6 +73,60 @@ class ErrorReporter {
     /// retrieve the format from the error catalog
     cstring get_error_name(int errorCode) { return ErrorCatalog::getCatalog().getName(errorCode); }
 
+    /// Suppress or count a diagnostic before formatting, as the original reporting path did.
+    DiagnosticAction count_diagnostic(DiagnosticAction action) {
+        if (action == DiagnosticAction::Info) {
+            if (errorCount > 0) return DiagnosticAction::Ignore;
+            infoCount++;
+        } else if (action == DiagnosticAction::Warn) {
+            if (errorCount > 0) return DiagnosticAction::Ignore;
+            warningCount++;
+        } else if (action == DiagnosticAction::Error) {
+            errorCount++;
+        }
+        return action;
+    }
+
+    /// Apply deduplication and catalog policy before counting a numeric diagnostic.
+    DiagnosticAction prepare_diagnostic(DiagnosticAction action, int errorCode,
+                                        const Util::SourceInfo *source) {
+        if (source && error_reported(errorCode, *source)) return DiagnosticAction::Ignore;
+        if (cstring name = get_error_name(errorCode))
+            action = getDiagnosticAction(errorCode, name, action);
+        return count_diagnostic(action);
+    }
+
+    /// Emit and enforce the error limit for a formatted diagnostic.
+    void report_message(DiagnosticAction action, const ErrorMessage &msg) {
+        if (action == DiagnosticAction::Ignore) return;
+        emit_message(msg);
+        if (errorCount >= maxErrorCount)
+            FATAL_ERROR("Number of errors exceeded set maximum of %1%", maxErrorCount);
+    }
+
+    /// Parser errors retain their separate output hook and historical limit behavior.
+    void begin_parser_error() { errorCount++; }
+    void report_parser_message(const ParserErrorMessage &msg) { emit_message(msg); }
+
+    template <typename... Args>
+    void format_and_report(DiagnosticAction action, std::optional<int> errorCode,
+                           const char *diagnosticName, const char *format, const char *suffix,
+                           Args &&...args) {
+        if (action == DiagnosticAction::Ignore) return;
+        ErrorMessage::MessageType type = ErrorMessage::MessageType::None;
+        if (action == DiagnosticAction::Info)
+            type = ErrorMessage::MessageType::Info;
+        else if (action == DiagnosticAction::Warn)
+            type = ErrorMessage::MessageType::Warning;
+        else if (action == DiagnosticAction::Error)
+            type = ErrorMessage::MessageType::Error;
+
+        ErrorMessage msg(type, diagnosticName ? diagnosticName : "", suffix);
+        msg = ::P4::error_helper(format, std::move(msg), std::forward<Args>(args)...);
+        msg.diagnosticCode = errorCode;
+        report_message(action, msg);
+    }
+
  public:
     ErrorReporter()
         : infoCount(0),
@@ -101,58 +155,32 @@ class ErrorReporter {
     template <class T, typename = decltype(std::declval<T>()->getSourceInfo()), typename... Args>
     void diagnose(DiagnosticAction action, const int errorCode, const char *format,
                   const char *suffix, T node, Args &&...args) {
-        if (!node || error_reported(errorCode, node->getSourceInfo())) return;
-
-        if (cstring name = get_error_name(errorCode))
-            diagnose(getDiagnosticAction(errorCode, name, action), name.c_str(), format, suffix,
-                     node, std::forward<Args>(args)...);
-        else
-            diagnose(action, nullptr, format, suffix, node, std::forward<Args>(args)...);
+        if (!node) return;
+        auto source = node->getSourceInfo();
+        action = prepare_diagnostic(action, errorCode, &source);
+        if (action == DiagnosticAction::Ignore) return;
+        cstring name = get_error_name(errorCode);
+        format_and_report(action, errorCode, name.c_str(), format, suffix, node,
+                          std::forward<Args>(args)...);
     }
 
     template <typename... Args>
     void diagnose(DiagnosticAction action, const int errorCode, const char *format,
                   const char *suffix, Args &&...args) {
-        if (cstring name = get_error_name(errorCode))
-            diagnose(getDiagnosticAction(errorCode, name, action), name.c_str(), format, suffix,
-                     std::forward<Args>(args)...);
-        else
-            diagnose(action, nullptr, format, suffix, std::forward<Args>(args)...);
+        action = prepare_diagnostic(action, errorCode, nullptr);
+        if (action == DiagnosticAction::Ignore) return;
+        cstring name = get_error_name(errorCode);
+        format_and_report(action, errorCode, name.c_str(), format, suffix,
+                          std::forward<Args>(args)...);
     }
 
-    /// The sink of all the diagnostic functions. Here the error gets printed
-    /// or an exception thrown if the error count exceeds maxErrorCount.
+    /// Legacy named diagnostic entry point.
     template <typename... Args>
     void diagnose(DiagnosticAction action, const char *diagnosticName, const char *format,
                   const char *suffix, Args &&...args) {
-        if (action == DiagnosticAction::Ignore) return;
-
-        ErrorMessage::MessageType msgType = ErrorMessage::MessageType::None;
-        if (action == DiagnosticAction::Info) {
-            // Avoid burying errors in a pile of info messages:
-            // don't emit any more info messages if we've emitted errors.
-            if (errorCount > 0) return;
-
-            infoCount++;
-            msgType = ErrorMessage::MessageType::Info;
-        } else if (action == DiagnosticAction::Warn) {
-            // Avoid burying errors in a pile of warnings: don't emit any more warnings if we've
-            // emitted errors.
-            if (errorCount > 0) return;
-
-            warningCount++;
-            msgType = ErrorMessage::MessageType::Warning;
-        } else if (action == DiagnosticAction::Error) {
-            errorCount++;
-            msgType = ErrorMessage::MessageType::Error;
-        }
-
-        ErrorMessage msg(msgType, diagnosticName ? diagnosticName : "", suffix);
-        msg = ::P4::error_helper(format, std::move(msg), std::forward<Args>(args)...);
-        emit_message(msg);
-
-        if (errorCount >= maxErrorCount)
-            FATAL_ERROR("Number of errors exceeded set maximum of %1%", maxErrorCount);
+        action = count_diagnostic(action);
+        format_and_report(action, std::nullopt, diagnosticName, format, suffix,
+                          std::forward<Args>(args)...);
     }
 
     unsigned getErrorCount() const { return errorCount; }
@@ -181,11 +209,11 @@ class ErrorReporter {
     /// position information provided by Bison.
     template <typename T>
     void parser_error(const Util::SourceInfo &location, const T &message) {
-        errorCount++;
+        begin_parser_error();
         std::stringstream ss;
         ss << message;
 
-        emit_message(ParserErrorMessage(location, ss.str()));
+        report_parser_message(ParserErrorMessage(location, ss.str()));
     }
 
     /**
@@ -196,8 +224,7 @@ class ErrorReporter {
      */
     template <typename... Args>
     void parser_error(const Util::InputSources *sources, const char *fmt, Args &&...args) {
-        errorCount++;
-
+        begin_parser_error();
         Util::SourcePosition position = sources->getCurrentPosition();
         position--;
 
@@ -209,7 +236,8 @@ class ErrorReporter {
             BUG("Failed to format string %s", fmt);
         }
 
-        emit_message(ParserErrorMessage(Util::SourceInfo(sources, position), std::move(message)));
+        report_parser_message(
+            ParserErrorMessage(Util::SourceInfo(sources, position), std::move(message)));
     }
 
     /// @return the action to take for the given diagnostic, falling back to the
