@@ -522,6 +522,7 @@ var namespace_p4 =
     [ "TagGlobalActions", "class_p4_1_1_tag_global_actions.html", null ],
     [ "TofinoModel", "class_p4_1_1_tofino_model.html", null ],
     [ "ToP4", "class_p4_1_1_to_p4.html", "class_p4_1_1_to_p4" ],
+    [ "ToP4FormattingOptions", "namespace_p4.html#struct_p4_1_1_to_p4_formatting_options", "namespace_p4_struct_p4_1_1_to_p4_formatting_options_dup" ],
     [ "Transform", "class_p4_1_1_transform.html", null ],
     [ "TupleLocation", "class_p4_1_1_tuple_location.html", null ],
     [ "TypeCheck", "class_p4_1_1_type_check.html", "class_p4_1_1_type_check" ],

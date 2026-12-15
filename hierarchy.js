@@ -2264,6 +2264,7 @@ var hierarchy =
     [ "P4::Test::TofinoPipeTestCase", "struct_p4_1_1_test_1_1_tofino_pipe_test_case.html", null ],
     [ "P4::ToP4::ListPrint", "struct_p4_1_1_to_p4_1_1_list_print.html", null ],
     [ "P4::ToP4::VecPrint", "struct_p4_1_1_to_p4_1_1_vec_print.html", null ],
+    [ "P4::ToP4FormattingOptions", "namespace_p4.html#struct_p4_1_1_to_p4_formatting_options", null ],
     [ "P4::TypeInferenceBase::Comparison", "class_p4_1_1_type_inference_base.html#struct_p4_1_1_type_inference_base_1_1_comparison", null ],
     [ "P4::TypeUnification", "class_p4_1_1_type_unification.html", null ],
     [ "P4::UniqueAttachedId", "class_p4_1_1_unique_attached_id.html", null ],

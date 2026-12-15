@@ -427,7 +427,7 @@ var searchData=
   ['source_20locations_424',['Displaying objects and source locations',['../contribute.html#displaying-objects-and-source-locations',1,'']]],
   ['source_20to_20p4_2016_20source_3a_425',['Auto-translate P4-14 source to P4-16 source:',['../p4test_backend.html#auto-translate-p4-14-source-to-p4-16-source',1,'']]],
   ['source_3a_426',['Auto-translate P4-14 source to P4-16 source:',['../p4test_backend.html#auto-translate-p4-14-source-to-p4-16-source',1,'']]],
-  ['sourcecodebuilder_427',['SourceCodeBuilder',['../class_p4_1_1_util_1_1_source_code_builder.html',1,'P4::Util']]],
+  ['sourcecodebuilder_427',['SourceCodeBuilder',['../class_p4_1_1_util_1_1_source_code_builder.html',1,'P4::Util::SourceCodeBuilder'],['../class_p4_1_1_util_1_1_source_code_builder.html#a6d0375562325b13494d94b2dcac8b54c',1,'P4::Util::SourceCodeBuilder::SourceCodeBuilder()']]],
   ['sourcefileline_428',['SourceFileLine',['../struct_p4_1_1_util_1_1_source_file_line.html',1,'P4::Util']]],
   ['sourceidcmp_429',['SourceIdCmp',['../struct_p4_1_1_coverage_1_1_source_id_cmp.html',1,'P4::Coverage']]],
   ['sourceinfo_430',['SourceInfo',['../class_p4_1_1_util_1_1_source_info.html',1,'P4::Util::SourceInfo'],['../class_p4_1_1_util_1_1_source_info.html#aac4bf7681184b978b3ac69e4126bdacf',1,'P4::Util::SourceInfo::SourceInfo()=default'],['../class_p4_1_1_util_1_1_source_info.html#a204d35174b62e8132427e8edf1f76766',1,'P4::Util::SourceInfo::SourceInfo(const InputSources *sources, SourcePosition point)']]],

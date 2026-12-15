@@ -159,12 +159,19 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa430d58c2645e0d19c2650337e5afa5e" id="r_aa430d58c2645e0d19c2650337e5afa5e"><td class="memItemLeft" align="right" valign="top"><a id="aa430d58c2645e0d19c2650337e5afa5e" name="aa430d58c2645e0d19c2650337e5afa5e"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>ToP4</b> (std::ostream *outStream, bool showIR, std::filesystem::path <a class="el" href="#afd0ba943da3c4191cbc2f41de6e05482">mainFile</a>)</td></tr>
 <tr class="separator:aa430d58c2645e0d19c2650337e5afa5e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a94638e3384897ad24b664efd07e486c5" id="r_a94638e3384897ad24b664efd07e486c5"><td class="memItemLeft" align="right" valign="top"><a id="a94638e3384897ad24b664efd07e486c5" name="a94638e3384897ad24b664efd07e486c5"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>ToP4</b> (std::ostream *outStream, bool showIR, std::optional&lt; std::filesystem::path &gt; <a class="el" href="#afd0ba943da3c4191cbc2f41de6e05482">mainFile</a>, const <a class="el" href="namespace_p4.html#struct_p4_1_1_to_p4_formatting_options">ToP4FormattingOptions</a> &amp;formatting)</td></tr>
+<tr class="separator:a94638e3384897ad24b664efd07e486c5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a360f1cea8e7528bb07a6a8872916903a" id="r_a360f1cea8e7528bb07a6a8872916903a"><td class="memItemLeft" align="right" valign="top"><a id="a360f1cea8e7528bb07a6a8872916903a" name="a360f1cea8e7528bb07a6a8872916903a"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>ToP4</b> (<a class="el" href="class_p4_1_1_util_1_1_source_code_builder.html">Util::SourceCodeBuilder</a> &amp;builder, bool showIR)</td></tr>
 <tr class="separator:a360f1cea8e7528bb07a6a8872916903a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa7ce48859ccd7e635b1aafd00c1e3444" id="r_aa7ce48859ccd7e635b1aafd00c1e3444"><td class="memItemLeft" align="right" valign="top"><a id="aa7ce48859ccd7e635b1aafd00c1e3444" name="aa7ce48859ccd7e635b1aafd00c1e3444"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>ToP4</b> (<a class="el" href="class_p4_1_1_util_1_1_source_code_builder.html">Util::SourceCodeBuilder</a> &amp;builder, bool showIR, std::filesystem::path <a class="el" href="#afd0ba943da3c4191cbc2f41de6e05482">mainFile</a>)</td></tr>
 <tr class="separator:aa7ce48859ccd7e635b1aafd00c1e3444"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2bd59ca9549159b5e66382bb790eab1c" id="r_a2bd59ca9549159b5e66382bb790eab1c"><td class="memItemLeft" align="right" valign="top"><a id="a2bd59ca9549159b5e66382bb790eab1c" name="a2bd59ca9549159b5e66382bb790eab1c"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>ToP4</b> (<a class="el" href="class_p4_1_1_util_1_1_source_code_builder.html">Util::SourceCodeBuilder</a> &amp;builder, bool showIR, std::optional&lt; std::filesystem::path &gt; <a class="el" href="#afd0ba943da3c4191cbc2f41de6e05482">mainFile</a>, const <a class="el" href="namespace_p4.html#struct_p4_1_1_to_p4_formatting_options">ToP4FormattingOptions</a> &amp;formatting)</td></tr>
+<tr class="memdesc:a2bd59ca9549159b5e66382bb790eab1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">With layout options. Pass std::nullopt when there is no main file. <br /></td></tr>
+<tr class="separator:a2bd59ca9549159b5e66382bb790eab1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa1f5e03f93848793e3141a08ec6fe664" id="r_aa1f5e03f93848793e3141a08ec6fe664"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa1f5e03f93848793e3141a08ec6fe664">end_apply</a> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *node) override</td></tr>
 <tr class="separator:aa1f5e03f93848793e3141a08ec6fe664"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a37971827787099cbbcb31e1b31201b94" id="r_a37971827787099cbbcb31e1b31201b94"><td class="memItemLeft" align="right" valign="top"><a class="el" href="class_p4_1_1_visitor_1_1profile__t.html">Visitor::profile_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a37971827787099cbbcb31e1b31201b94">init_apply</a> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *node) override</td></tr>
@@ -766,6 +773,9 @@ Protected Attributes</h2></td></tr>
 int&#160;</td><td class="memItemRight" valign="bottom"><b>expressionPrecedence</b> = DBPrint::Prec_Low</td></tr>
 <tr class="memdesc:aead7d86565a4922908390db8da3e81f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">precedence of current IR::Operation <br /></td></tr>
 <tr class="separator:aead7d86565a4922908390db8da3e81f9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1b3362999a37cf628dd0acc78c9fc18c" id="r_a1b3362999a37cf628dd0acc78c9fc18c"><td class="memItemLeft" align="right" valign="top"><a id="a1b3362999a37cf628dd0acc78c9fc18c" name="a1b3362999a37cf628dd0acc78c9fc18c"></a>
+const <a class="el" href="namespace_p4.html#struct_p4_1_1_to_p4_formatting_options">ToP4FormattingOptions</a>&#160;</td><td class="memItemRight" valign="bottom"><b>formatting</b> = {}</td></tr>
+<tr class="separator:a1b3362999a37cf628dd0acc78c9fc18c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8e2bfaf83d55da6097228a9cd28cfb37" id="r_a8e2bfaf83d55da6097228a9cd28cfb37"><td class="memItemLeft" align="right" valign="top"><a id="a8e2bfaf83d55da6097228a9cd28cfb37" name="a8e2bfaf83d55da6097228a9cd28cfb37"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isDeclaration</b> = true</td></tr>
 <tr class="separator:a8e2bfaf83d55da6097228a9cd28cfb37"><td class="memSeparator" colspan="2">&#160;</td></tr>
