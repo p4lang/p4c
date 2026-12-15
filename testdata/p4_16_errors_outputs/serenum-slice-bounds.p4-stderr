@@ -1,0 +1,21 @@
+serenum-slice-bounds.p4(22): [--Werror=type-error] error: Bit index 11 greater than width 8
+        hi = E.A[11:8];
+                 ^^
+serenum-slice-bounds.p4(23): [--Werror=type-error] error: Bit index 8 greater than width 8
+        plus = E.A[8+:4];
+                   ^
+serenum-slice-bounds.p4(24): [--Werror=type-error] error: Bit index 4 greater than width 4
+        s = S.B[4:1];
+                ^
+serenum-slice-bounds.p4(25): [--Werror=type-error] error: E.A[3:-1]: negative bit index -1
+        neg = E.A[3:-1];
+              ^^^^^^^^^
+serenum-slice-bounds.p4(25)
+        neg = E.A[3:-1];
+                     ^
+serenum-slice-bounds.p4(26): [--Werror=type-error] error: E.A[-1+:4]: negative bit index -1
+        negplus = E.A[-1+:4];
+                  ^^^^^^^^^^
+serenum-slice-bounds.p4(26)
+        negplus = E.A[-1+:4];
+                       ^
