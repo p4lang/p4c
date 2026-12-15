@@ -93,13 +93,15 @@ struct ActionProfileTraits<Arch::V1MODEL2020> : public ActionProfileTraits<Arch:
 template <>
 struct ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action profile"_cs; }
-    static const cstring propertyName() { return "implementation"_cs; }
+    static const cstring propertyName() { return "psa_implementation"_cs; }
     static const cstring typeName() { return "ActionProfile"_cs; }
     static const cstring sizeParamName() { return "size"_cs; }
 };
 
 template <>
-struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {};
+struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {
+    static const cstring propertyName() { return "pna_implementation"_cs; }
+};
 
 /// Traits for the action selector extern, must be specialized for v1model and
 /// PSA. Inherits from ActionProfileTraits because of their similarities.
@@ -122,7 +124,10 @@ struct ActionSelectorTraits<Arch::PSA> : public ActionProfileTraits<Arch::PSA> {
 };
 
 template <>
-struct ActionSelectorTraits<Arch::PNA> : public ActionSelectorTraits<Arch::PSA> {};
+struct ActionSelectorTraits<Arch::PNA> : public ActionProfileTraits<Arch::PNA> {
+    static const cstring name() { return "action selector"_cs; }
+    static const cstring typeName() { return "ActionSelector"_cs; }
+};
 
 /// Traits for the register extern, must be specialized for v1model and PSA.
 template <Arch arch>
