@@ -42,6 +42,23 @@ add_custom_target(p4refchecker
 
 add_dependencies(p4c_driver p4formatter p4refchecker)
 
+# p4fmt keeps both #ifdef branches (#6043), so check each branch with the preprocessor.
+set(P4FMT_IFDEF_TEST ${CMAKE_CURRENT_SOURCE_DIR}/tests/issue6043)
+add_test(NAME p4fmt-issue6043
+  COMMAND checkfmt --fail-on-fallback --file ${P4FMT_IFDEF_TEST}.p4
+          --reference-file ${P4FMT_IFDEF_TEST}.ref)
+add_test(NAME p4fmt-issue6043-second-pass
+  COMMAND checkfmt --fail-on-fallback --file ${P4FMT_IFDEF_TEST}.ref
+          --reference-file ${P4FMT_IFDEF_TEST}.ref)
+add_test(NAME p4fmt-issue6043-wide
+  COMMAND ${CMAKE_C_COMPILER} -E -x c -Wno-comment -DWIDE ${P4FMT_IFDEF_TEST}.ref)
+add_test(NAME p4fmt-issue6043-narrow
+  COMMAND ${CMAKE_C_COMPILER} -E -x c -Wno-comment ${P4FMT_IFDEF_TEST}.ref)
+set_tests_properties(p4fmt-issue6043-wide PROPERTIES
+  PASS_REGULAR_EXPRESSION "typedef bit<16> Word;" FAIL_REGULAR_EXPRESSION "bit<8>")
+set_tests_properties(p4fmt-issue6043-narrow PROPERTIES
+  PASS_REGULAR_EXPRESSION "typedef bit<8> Word;" FAIL_REGULAR_EXPRESSION "bit<16>")
+
 if (ENABLE_GTESTS)
     add_executable(p4fmt-source-tests tests/source_test.cpp formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
     target_link_libraries(p4fmt-source-tests PRIVATE gtest_main)
