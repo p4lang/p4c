@@ -129,6 +129,12 @@ void P4ParserDriver::addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &
     }
 }
 
+void P4ParserDriver::addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo) {
+    auto *p = currentScope<IR::P4Parser>();
+    p->states.push_back(state);
+    p->states.srcInfo += srcInfo;
+}
+
 void P4ParserDriver::startAbsolutePath() {
     if (!scopes.empty())
         identifierContext.lookupContext = scopes.front();
