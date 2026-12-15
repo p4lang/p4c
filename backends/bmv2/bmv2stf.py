@@ -17,6 +17,7 @@
 # Runs the BMv2 behavioral model simulator with input from an stf file
 
 import json
+import operator
 import os
 import random
 import re
@@ -561,11 +562,16 @@ class RunBMV2(object):
         self.interfaces = {}
         self.expected = {}  # for each interface number of packets expected
         self.packetDelay = 0
+        self.packetSent = False  # packets sent since the last counter check
         self.options = options
         self.json = None
         self.tables = []
         self.actions = []
         self.switchLogFile = "switch.log"  # .txt is added by BMv2
+        self.entryCounts = {}  # number of entries added to each table
+        self.entryHandles = {}  # BMv2 entry handle of each named entry
+        self.counterChecks = []  # check_counter commands to run at the end
+        self.counterCheckFailed = False
         self.readJson()
 
     def readJson(self) -> None:
@@ -624,6 +630,9 @@ class RunBMV2(object):
         elif cmd == "packet":
             interface = int(stf_entry[1])
             data = stf_entry[2]
+            if self.counterChecks:
+                testutils.log.error("check_counter before a packet needs a test with one port")
+                self.counterCheckFailed = True
             time.sleep(self.packetDelay)
             try:
                 self.interfaces[interface].write(bytes.fromhex(data))
@@ -632,6 +641,7 @@ class RunBMV2(object):
                 return testutils.FAILURE
             self.interfaces[interface].flush()
             self.packetDelay = 0
+            self.packetSent = True
         elif cmd == "expect":
             interface = int(stf_entry[1])
             pkt_data = stf_entry[2]
@@ -641,8 +651,81 @@ class RunBMV2(object):
                 self.expected[interface].setdefault("pkts", []).append(pkt_data)
             else:
                 self.expected[interface]["any"] = True
+        elif cmd == "check_counter":
+            # BMv2 takes the packets of all ports in time order, so it waits
+            # for a packet or the end on each port. With more than one port,
+            # it processes the packets only when the inputs are closed at the
+            # end of the test; check the counter then.
+            if len(self.interfaces) > 1:
+                self.counterChecks.append(stf_entry)
+            elif self.check_counter(stf_entry) != testutils.SUCCESS:
+                self.counterCheckFailed = True
         else:
             testutils.log.info("ignoring stf command: %s %s", cmd, stf_entry)
+
+    def check_counter(self, cmd) -> int:
+        """Reads a counter with the CLI and checks its value. The index is a
+        number or $ID, the name of an entry of the table that owns the
+        direct counter."""
+        _, name, index, (count_type, cond, expected) = cmd
+        counters = [c["name"] for c in self.json.get("counter_arrays", [])]
+        matches = [c for c in counters if c == name or c.endswith("." + name)]
+        if len(matches) != 1:
+            testutils.log.error("Counter %s not found or ambiguous in %s", name, counters)
+            return testutils.FAILURE
+        if str(index).startswith("$"):
+            if index[1:] not in self.entryHandles:
+                testutils.log.error("No entry named %s", index[1:])
+                return testutils.FAILURE
+            index = self.entryHandles[index[1:]]
+        else:
+            index = int(index, 0)
+        compare = {
+            "==": operator.eq,
+            "!=": operator.ne,
+            "<": operator.lt,
+            "<=": operator.le,
+            ">": operator.gt,
+            ">=": operator.ge,
+        }[cond]
+        # Let the CLI run the commands and the switch process the packets
+        # sent before. A busy machine may need longer, so while the check
+        # fails, read the counter again for up to 10 seconds.
+        if self.packetDelay or self.packetSent:
+            time.sleep(1)
+        self.packetDelay = 0
+        self.packetSent = False
+        deadline = time.monotonic() + 10
+        while True:
+            result = subprocess.run(
+                [self.switchCli, "--thrift-port", self.thriftPort],
+                input=f"counter_read {matches[0]} {index}\n",
+                capture_output=True,
+                text=True,
+                cwd=self.folder,
+                timeout=60,
+            )
+            found = re.search(r"\]= \((\d+) bytes, (\d+) packets\)", result.stdout)
+            if found is None:
+                testutils.log.error("Could not read counter %s:\n%s", name, result.stdout)
+                return testutils.FAILURE
+            value = int(found.group(1) if str(count_type).lower() == "bytes" else found.group(2))
+            if compare(value, int(str(expected), 0)):
+                break
+            if time.monotonic() > deadline:
+                testutils.log.error(
+                    "Counter %s[%d] is %d %s, expected %s %s",
+                    name,
+                    index,
+                    value,
+                    count_type or "packets",
+                    cond,
+                    expected,
+                )
+                return testutils.FAILURE
+            time.sleep(0.5)
+        testutils.log.info("Counter %s[%d] is %d %s", name, index, value, count_type or "packets")
+        return testutils.SUCCESS
 
     def parse_table_set_default(self, cmd):
         # Gather objects
@@ -673,6 +756,11 @@ class RunBMV2(object):
 
         # Instantiate.
         tableInstance = self.tableByName(tableName)
+        # BMv2 gives the entries of a table the handles 0, 1, 2, ...
+        handle = self.entryCounts.get(tableInstance.name, 0)
+        self.entryCounts[tableInstance.name] = handle + 1
+        if cmd[5] is not None:
+            self.entryHandles[cmd[5]] = handle
         keyInstance = tableInstance.makeKeyInstance()
         for keyTuple in keyList:
             keyInstance.set(keyTuple[0], keyTuple[1])
@@ -859,8 +947,10 @@ class RunBMV2(object):
                 return testutils.FAILURE
             time.sleep(0.1)
 
+            self.switchCli = FindExe("behavioral-model", switch_cli)
+            self.thriftPort = thriftPort
             runcli = [
-                FindExe("behavioral-model", switch_cli),
+                self.switchCli,
                 "--thrift-port",
                 thriftPort,
             ]
@@ -876,6 +966,9 @@ class RunBMV2(object):
                     fp.close()
                 # Give time to the model to execute
                 time.sleep(2)
+                for stf_cmd in self.counterChecks:
+                    if self.check_counter(stf_cmd) != testutils.SUCCESS:
+                        self.counterCheckFailed = True
                 cli.terminate()
                 sw.terminate()
                 sw.wait()
@@ -894,6 +987,8 @@ class RunBMV2(object):
             cli.wait()
             if cli.returncode != 0 and cli.returncode != -15:
                 testutils.log.error("CLI process failed with exit code %s", cli.returncode)
+                rv = testutils.FAILURE
+            if self.counterCheckFailed:
                 rv = testutils.FAILURE
         finally:
             try:
