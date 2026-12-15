@@ -9,6 +9,7 @@
 #define P4C_EBPF_RUNTIME_UBPF_H
 
 #include <stdint.h>
+#include <stdlib.h>
 #include "../../ebpf/runtime/pcap_util.h"
 #include "../../ebpf/runtime/ebpf_registry.h"
 #include "ubpf_test.h"
@@ -21,14 +22,19 @@ typedef uint64_t (*packet_filter)(void *dp, struct standard_metadata *std_meta);
 void *run_and_record_output(packet_filter entry, const char *pcap_base, pcap_list_t *pkt_list, int debug);
 
 static void inline init_ubpf_table_test(char *name, unsigned int key_size, unsigned int value_size) {
-    struct bpf_table tbl = {
+    struct bpf_table *tbl = malloc(sizeof(struct bpf_table));
+    if (tbl == NULL) {
+        perror("Failed to allocate memory for table");
+        exit(EXIT_FAILURE);
+    }
+    *tbl = (struct bpf_table){
         .name = name,
         .type = 0,
         .key_size = key_size,
         .value_size = value_size,
         .bpf_map = NULL
     };
-    registry_add(&tbl);
+    registry_add(tbl);
 }
 
 

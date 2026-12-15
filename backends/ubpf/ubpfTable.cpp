@@ -484,12 +484,100 @@ void UBPFTable::emitInitializer(EBPF::CodeBuilder *builder) {
 
     // Check if there are const entries.
     auto entries = t->getEntries();
-    if (entries != nullptr) {
+    if (entries == nullptr) return;
+    if (entries->entries.empty()) return;
+
+    if (keyGenerator == nullptr || keyGenerator->keyElements.empty()) {
         ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
-                    "%1%: Immutable table entries cannot be configured by the uBPF target "
-                    "and should not be used.",
+                    "%1%: const entries on tables without keys are not supported by the uBPF "
+                    "target",
                     entries);
+        return;
     }
+
+    for (auto c : keyGenerator->keyElements) {
+        auto mtdecl = program->refMap->getDeclaration(c->matchType->path, true);
+        auto matchType = mtdecl->getNode()->checkedTo<IR::Declaration_ID>();
+        if (matchType->name.name != P4::P4CoreLibrary::instance().exactMatch.name) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: const entries with non-exact match keys are not supported by the "
+                        "uBPF target",
+                        entries);
+            return;
+        }
+
+        auto ebpfType = ::P4::get(keyTypes, c);
+        CHECK_NULL(ebpfType);
+        if (!ebpfType->is<EBPF::EBPFScalarType>() ||
+            !EBPF::EBPFScalarType::generatesScalar(
+                ebpfType->to<EBPF::EBPFScalarType>()->implementationWidthInBits())) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: const entries with key type %2% are not supported by the uBPF "
+                        "target",
+                        c, ebpfType->type);
+            return;
+        }
+    }
+
+    builder->emitIndent();
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("INIT_UBPF_TABLE(\"%v\", sizeof(struct %v), sizeof(struct %v));",
+                          dataMapName, keyTypeName, valueTypeName);
+    builder->newline();
+
+    EBPF::CodeGenInspector entryCg(program->refMap, program->typeMap);
+    entryCg.setBuilder(builder);
+
+    for (auto e : entries->entries) {
+        builder->emitIndent();
+        builder->blockStart();
+
+        builder->emitIndent();
+        builder->appendFormat("struct %s key = {}", keyTypeName.c_str());
+        builder->endOfStatement(true);
+
+        auto entryKeys = e->getKeys()->components;
+        size_t keyIndex = 0;
+        for (auto c : keyGenerator->keyElements) {
+            cstring fieldName = ::P4::get(keyFieldNames, c);
+            CHECK_NULL(fieldName);
+            builder->emitIndent();
+            builder->appendFormat("key.%s = ", fieldName.c_str());
+            entryKeys.at(keyIndex++)->apply(entryCg);
+            builder->endOfStatement(true);
+        }
+
+        auto entryAction = e->getAction()->to<IR::MethodCallExpression>();
+        BUG_CHECK(entryAction != nullptr, "%1%: expected an action call", e->getAction());
+        auto entryMi = P4::MethodInstance::resolve(entryAction, program->refMap, program->typeMap);
+        auto entryAc = entryMi->to<P4::ActionCall>();
+        BUG_CHECK(entryAc != nullptr, "%1%: expected an action call", entryAction);
+        cstring actionName = generateActionName(entryAc->action);
+
+        builder->emitIndent();
+        builder->appendFormat("struct %s value = ", valueTypeName.c_str());
+        builder->blockStart();
+        builder->emitIndent();
+        builder->appendFormat(".action = %s,", actionName.c_str());
+        builder->newline();
+        builder->emitIndent();
+        builder->appendFormat(".u = {.%s = {", actionName.c_str());
+        for (auto p : entryMi->substitution.getParametersInArgumentOrder()) {
+            auto arg = entryMi->substitution.lookup(p);
+            arg->apply(entryCg);
+            builder->append(",");
+        }
+        builder->append("}},\n");
+        builder->blockEnd(false);
+        builder->endOfStatement(true);
+
+        builder->emitIndent();
+        builder->target->emitTableUpdate(builder, dataMapName, "key"_cs, "&value"_cs);
+        builder->endOfStatement(true);
+        builder->blockEnd(true);
+    }
+    builder->blockEnd(true);
 }
 
 }  // namespace P4::UBPF
