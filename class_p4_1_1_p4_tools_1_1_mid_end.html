@@ -367,13 +367,21 @@ template&lt;class T, typename = std::enable_if_t&lt;Util::has_SourceInfo_v&lt;T&
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:af23061fa903414a5356b0c8ae63aa0bc" id="r_af23061fa903414a5356b0c8ae63aa0bc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af23061fa903414a5356b0c8ae63aa0bc">localCopyPropPolicy</a> (const <a class="el" href="struct_p4_1_1_visitor___context.html">Visitor::Context</a> *ctx, const IR::Expression *expr)</td></tr>
 <tr class="separator:af23061fa903414a5356b0c8ae63aa0bc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1ed977168c5268b8a8ea9a4ae4ff8ea6" id="r_a1ed977168c5268b8a8ea9a4ae4ff8ea6"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1ed977168c5268b8a8ea9a4ae4ff8ea6">mkConvertEnums</a> ()</td></tr>
+<tr class="memitem:a1ed977168c5268b8a8ea9a4ae4ff8ea6" id="r_a1ed977168c5268b8a8ea9a4ae4ff8ea6"><td class="memItemLeft" align="right" valign="top"><a id="a1ed977168c5268b8a8ea9a4ae4ff8ea6" name="a1ed977168c5268b8a8ea9a4ae4ff8ea6"></a>
+virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkConvertEnums</b> ()</td></tr>
+<tr class="memdesc:a1ed977168c5268b8a8ea9a4ae4ff8ea6"><td class="mdescLeft">&#160;</td><td class="mdescRight">By default, use P4::ConvertEnums with the policy returned by mkConvertEnumsPolicy(). <br /></td></tr>
 <tr class="separator:a1ed977168c5268b8a8ea9a4ae4ff8ea6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a49a201883539751e7c59132ece12cef1" id="r_a49a201883539751e7c59132ece12cef1"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="class_p4_1_1_choose_enum_representation.html">P4::ChooseEnumRepresentation</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a49a201883539751e7c59132ece12cef1">mkConvertEnumsPolicy</a> ()</td></tr>
-<tr class="separator:a49a201883539751e7c59132ece12cef1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a25397910da4ae344ffb78bb8235d9c64" id="r_a25397910da4ae344ffb78bb8235d9c64"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="class_p4_1_1_choose_error_representation.html">P4::ChooseErrorRepresentation</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a25397910da4ae344ffb78bb8235d9c64">mkConvertErrorPolicy</a> ()</td></tr>
-<tr class="separator:a25397910da4ae344ffb78bb8235d9c64"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3a8111cf9150361aeb258810d4417ba0" id="r_a3a8111cf9150361aeb258810d4417ba0"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a8111cf9150361aeb258810d4417ba0">mkConvertErrors</a> ()</td></tr>
+<tr class="memitem:abdb954fecacc5461663704119662a4ac" id="r_abdb954fecacc5461663704119662a4ac"><td class="memItemLeft" align="right" valign="top"><a id="abdb954fecacc5461663704119662a4ac" name="abdb954fecacc5461663704119662a4ac"></a>
+virtual std::unique_ptr&lt; <a class="el" href="class_p4_1_1_choose_enum_representation.html">P4::ChooseEnumRepresentation</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>mkConvertEnumsPolicy</b> ()</td></tr>
+<tr class="memdesc:abdb954fecacc5461663704119662a4ac"><td class="mdescLeft">&#160;</td><td class="mdescRight">The default policy converts all enums to bit&lt;32&gt;. <br /></td></tr>
+<tr class="separator:abdb954fecacc5461663704119662a4ac"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a95ccbdfb24b62e4dd2cc6342e993f706" id="r_a95ccbdfb24b62e4dd2cc6342e993f706"><td class="memItemLeft" align="right" valign="top"><a id="a95ccbdfb24b62e4dd2cc6342e993f706" name="a95ccbdfb24b62e4dd2cc6342e993f706"></a>
+virtual std::unique_ptr&lt; <a class="el" href="class_p4_1_1_choose_error_representation.html">P4::ChooseErrorRepresentation</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>mkConvertErrorPolicy</b> ()</td></tr>
+<tr class="memdesc:a95ccbdfb24b62e4dd2cc6342e993f706"><td class="mdescLeft">&#160;</td><td class="mdescRight">The default policy converts all errors to bit&lt;32&gt;. <br /></td></tr>
+<tr class="separator:a95ccbdfb24b62e4dd2cc6342e993f706"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3a8111cf9150361aeb258810d4417ba0" id="r_a3a8111cf9150361aeb258810d4417ba0"><td class="memItemLeft" align="right" valign="top"><a id="a3a8111cf9150361aeb258810d4417ba0" name="a3a8111cf9150361aeb258810d4417ba0"></a>
+virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkConvertErrors</b> ()</td></tr>
+<tr class="memdesc:a3a8111cf9150361aeb258810d4417ba0"><td class="mdescLeft">&#160;</td><td class="mdescRight">By default, use P4::ConvertErrors with the policy returned by mkConvertErrorPolicy(). <br /></td></tr>
 <tr class="separator:a3a8111cf9150361aeb258810d4417ba0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1b3b3b90e005dc78a95bf7d61f4aa1f5" id="r_a1b3b3b90e005dc78a95bf7d61f4aa1f5"><td class="memItemLeft" align="right" valign="top"><a id="a1b3b3b90e005dc78a95bf7d61f4aa1f5" name="a1b3b3b90e005dc78a95bf7d61f4aa1f5"></a>
 virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkConvertKeys</b> ()</td></tr>
@@ -465,7 +473,7 @@ const <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td
 <tr class="separator:ad5fbe40632b94fd5f81268281e92c262 inherit pub_attribs_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Implements a generic mid end for all targets. If needed, targets can customize this to implement things like targets-specific conversion of P4 enums to bit&lt;n&gt;.</p>
+<div class="textblock"><p>Implements a generic mid end for all targets. Targets can override the conversion policies to choose how to represent enums and errors.</p>
 <p>Mid-end implementations must establish certain invariants in the IR.</p>
 <p>TODO: Document these invariants. So far, we have:</p><ul>
 <li>controls and parsers are inlined</li>
@@ -552,112 +560,6 @@ const <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><td
 </table>
 </div><div class="memdoc">
 <p>Provides a target-specific policy for determining when to do local copy propagation. Implementations should return @false if local copy propagation should not be performed on the given expression. The default implementation enables local copy propagation everywhere by always returning @true. </p>
-
-</div>
-</div>
-<a id="a1ed977168c5268b8a8ea9a4ae4ff8ea6" name="a1ed977168c5268b8a8ea9a4ae4ff8ea6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1ed977168c5268b8a8ea9a4ae4ff8ea6">&#9670;&#160;</a></span>mkConvertEnums()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_visitor.html">Visitor</a> * P4::P4Tools::MidEnd::mkConvertEnums </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Provides a target-specific pass that converts P4 enums to bit&lt;n&gt;. The default implementation returns P4::ConvertEnums, instantiated with the policy provided by @mkChooseEnumRepresentation. </p>
-
-</div>
-</div>
-<a id="a49a201883539751e7c59132ece12cef1" name="a49a201883539751e7c59132ece12cef1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a49a201883539751e7c59132ece12cef1">&#9670;&#160;</a></span>mkConvertEnumsPolicy()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_choose_enum_representation.html">P4::ChooseEnumRepresentation</a> * P4::P4Tools::MidEnd::mkConvertEnumsPolicy </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Provides a target-specific policy for converting P4 enums to bit&lt;n&gt;. The default implementation converts all enums to bit&lt;32&gt;. </p>
-<p>Implements the default enum-conversion policy, which converts all enums to bit&lt;32&gt;.</p>
-
-</div>
-</div>
-<a id="a25397910da4ae344ffb78bb8235d9c64" name="a25397910da4ae344ffb78bb8235d9c64"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a25397910da4ae344ffb78bb8235d9c64">&#9670;&#160;</a></span>mkConvertErrorPolicy()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_choose_error_representation.html">P4::ChooseErrorRepresentation</a> * P4::P4Tools::MidEnd::mkConvertErrorPolicy </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Provides a target-specific policy for converting P4 error to bit&lt;n&gt;. The default implementation converts all errors to bit&lt;32&gt;. </p>
-<p>Implements the default enum-conversion policy, which converts all enums to bit&lt;32&gt;.</p>
-
-</div>
-</div>
-<a id="a3a8111cf9150361aeb258810d4417ba0" name="a3a8111cf9150361aeb258810d4417ba0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3a8111cf9150361aeb258810d4417ba0">&#9670;&#160;</a></span>mkConvertErrors()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_visitor.html">Visitor</a> * P4::P4Tools::MidEnd::mkConvertErrors </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Provides a target-specific pass that converts P4 errors to bit&lt;n&gt;. The default implementation returns P4Tools::ConvertErrors, instantiated with the policy provided by @mkChooseEnumRepresentation. </p>
 
 </div>
 </div>
