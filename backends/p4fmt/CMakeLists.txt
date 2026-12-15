@@ -2,16 +2,18 @@ set(FMT_SRCS
     p4fmt.cpp
     options.cpp
     main.cpp
-    p4formatter.cpp
-    attach.cpp
+    formatTokens.cpp
+    syntaxRecovery.cpp
+    preprocessor.cpp
 )
 
 set(REFCHECK_SRCS
     refcheck.cpp
     options.cpp
     p4fmt.cpp
-    p4formatter.cpp
-    attach.cpp
+    formatTokens.cpp
+    syntaxRecovery.cpp
+    preprocessor.cpp
 )
 
 # p4fmt
