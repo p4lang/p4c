@@ -47,33 +47,33 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
         pna_direct_meter = dmeter_0;
         default_action = NoAction_1();
     }
-    @hidden action pnadirectmetercolorbmv2l61() {
+    @hidden action directmetercolorpnabmv2l61() {
         send_to_port(32w1);
     }
-    @hidden table tbl_pnadirectmetercolorbmv2l61 {
+    @hidden table tbl_directmetercolorpnabmv2l61 {
         actions = {
-            pnadirectmetercolorbmv2l61();
+            directmetercolorpnabmv2l61();
         }
-        const default_action = pnadirectmetercolorbmv2l61();
+        const default_action = directmetercolorpnabmv2l61();
     }
     apply {
-        tbl_pnadirectmetercolorbmv2l61.apply();
+        tbl_directmetercolorpnabmv2l61.apply();
         metered_0.apply();
     }
 }
 
 control MainDeparserImpl(packet_out packet, inout headers_t hdr, in metadata_t meta, in pna_main_output_metadata_t ostd) {
-    @hidden action pnadirectmetercolorbmv2l71() {
+    @hidden action directmetercolorpnabmv2l71() {
         packet.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_pnadirectmetercolorbmv2l71 {
+    @hidden table tbl_directmetercolorpnabmv2l71 {
         actions = {
-            pnadirectmetercolorbmv2l71();
+            directmetercolorpnabmv2l71();
         }
-        const default_action = pnadirectmetercolorbmv2l71();
+        const default_action = directmetercolorpnabmv2l71();
     }
     apply {
-        tbl_pnadirectmetercolorbmv2l71.apply();
+        tbl_directmetercolorpnabmv2l71.apply();
     }
 }
 

@@ -80,32 +80,32 @@ control cEgress(inout headers_t hdr, inout metadata_t user_meta, in psa_egress_i
 }
 
 control IngressDeparserImpl(packet_out buffer, out empty_metadata_t clone_i2e_meta, out empty_metadata_t resubmit_meta, out empty_metadata_t normal_meta, inout headers_t hdr, in metadata_t meta, in psa_ingress_output_metadata_t istd) {
-    @hidden action psadirectmetercolorbmv2l99() {
+    @hidden action directmetercolorpsabmv2l99() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_psadirectmetercolorbmv2l99 {
+    @hidden table tbl_directmetercolorpsabmv2l99 {
         actions = {
-            psadirectmetercolorbmv2l99();
+            directmetercolorpsabmv2l99();
         }
-        const default_action = psadirectmetercolorbmv2l99();
+        const default_action = directmetercolorpsabmv2l99();
     }
     apply {
-        tbl_psadirectmetercolorbmv2l99.apply();
+        tbl_directmetercolorpsabmv2l99.apply();
     }
 }
 
 control EgressDeparserImpl(packet_out buffer, out empty_metadata_t clone_e2e_meta, out empty_metadata_t recirculate_meta, inout headers_t hdr, in metadata_t meta, in psa_egress_output_metadata_t istd, in psa_egress_deparser_input_metadata_t edstd) {
-    @hidden action psadirectmetercolorbmv2l111() {
+    @hidden action directmetercolorpsabmv2l111() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_psadirectmetercolorbmv2l111 {
+    @hidden table tbl_directmetercolorpsabmv2l111 {
         actions = {
-            psadirectmetercolorbmv2l111();
+            directmetercolorpsabmv2l111();
         }
-        const default_action = psadirectmetercolorbmv2l111();
+        const default_action = directmetercolorpsabmv2l111();
     }
     apply {
-        tbl_psadirectmetercolorbmv2l111.apply();
+        tbl_directmetercolorpsabmv2l111.apply();
     }
 }
 
