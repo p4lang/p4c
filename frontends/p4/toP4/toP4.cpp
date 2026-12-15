@@ -520,7 +520,7 @@ bool ToP4::process(const IR::Type_StructLike *t, const char *name) {
     size_t len = 0;
     for (auto f : t->fields) {
         Util::SourceCodeBuilder builder;
-        ToP4 rec(builder, showIR);
+        ToP4 rec(builder, showIR, std::nullopt, formatting);
         rec.isDeclaration = false;
 
         f->type->apply(rec);
@@ -538,7 +538,7 @@ bool ToP4::process(const IR::Type_StructLike *t, const char *name) {
         builder.emitIndent();
         cstring t = get(type, f);
         builder.append(t);
-        size_t spaces = len + 1 - t.size();
+        size_t spaces = formatting.alignStructFields ? len + 1 - t.size() : 1;
         builder.append(std::string(spaces, ' '));
         builder.append(f->name);
         builder.endOfStatement(true);
@@ -596,7 +596,17 @@ bool ToP4::preorder(const IR::BoolLiteral *b) {
 }
 
 bool ToP4::preorder(const IR::StringLiteral *s) {
-    builder.append(s->toString());
+    // Lexer stores raw source text; only unescaped quotes from compiler passes need escaping.
+    std::string text;
+    bool escaped = false;
+    for (const char c : s->value.string_view()) {
+        if (c == '"' && !escaped) text += '\\';
+        text += c;
+        escaped = c == '\\' && !escaped;
+    }
+    builder.append("\"");
+    builder.append(text);
+    builder.append("\"");
     return false;
 }
 
@@ -961,12 +971,12 @@ bool ToP4::preorder(const IR::Invalid *) {
 }
 
 bool ToP4::preorder(const IR::Dots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 
 bool ToP4::preorder(const IR::NamedDots *) {
-    builder.append("...");
+    builder.append(IR::Dots::name);
     return false;
 }
 
@@ -1524,7 +1534,7 @@ bool ToP4::preorder(const IR::Key *v) {
     size_t len = 0;
     for (auto f : v->keyElements) {
         Util::SourceCodeBuilder builder;
-        ToP4 rec(builder, showIR);
+        ToP4 rec(builder, showIR, std::nullopt, formatting);
 
         f->expression->apply(rec);
         cstring s = builder.toString();
@@ -1537,7 +1547,7 @@ bool ToP4::preorder(const IR::Key *v) {
         builder.emitIndent();
         cstring s = get(kf, f);
         builder.append(s);
-        size_t spaces = len - s.size();
+        size_t spaces = formatting.alignTableKeys ? len - s.size() : 0;
         builder.append(std::string(spaces, ' '));
         builder.append(": ");
         visit(f->matchType);

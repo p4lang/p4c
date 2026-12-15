@@ -35,8 +35,12 @@ class HasTableApply : public Inspector, public ResolutionContext {
         if (!mi->isApply()) return;
         auto am = mi->to<P4::ApplyMethod>();
         if (!am->object->is<IR::P4Table>()) return;
-        BUG_CHECK(table == nullptr, "%1% and %2%: multiple table applications in one expression",
-                  table, am->object);
+        if (table != nullptr) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1% and %2%: multiple table applications in one expression", table,
+                        am->object);
+            return;
+        }
         table = am->object->to<IR::P4Table>();
         call = expression;
         LOG3("Invoked table is " << dbp(table));
@@ -140,6 +144,7 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     TypeMap *typeMap;
     // Expressions holding temporaries that are already added.
     std::set<const IR::Expression *> *added;
+    bool preserveLhsIndices = false;
 
     IR::IndexedVector<IR::Declaration> toInsert;  // temporaries
     IR::IndexedVector<IR::StatOrDecl> statements;
@@ -159,6 +164,9 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     DoSimplifyExpressions(TypeMap *typeMap, std::set<const IR::Expression *> *added)
         : typeMap(typeMap), added(added) {
         CHECK_NULL(typeMap);
+        // Shared expressions can occur in both destination and value contexts.
+        visitDagOnce = false;
+        dontForwardChildrenBeforePreorder = true;
         setName("DoSimplifyExpressions");
     }
 
@@ -195,7 +203,7 @@ class DoSimplifyExpressions : public Transform, P4WriteContext, public Resolutio
     const IR::Node *postorder(IR::P4Control *control) override;
     const IR::Node *postorder(IR::P4Action *action) override;
     const IR::Node *postorder(IR::ParserState *state) override;
-    const IR::Node *postorder(IR::BaseAssignmentStatement *statement) override;
+    const IR::Node *preorder(IR::BaseAssignmentStatement *statement) override;
     const IR::Node *postorder(IR::MethodCallStatement *statement) override;
     const IR::Node *postorder(IR::ReturnStatement *statement) override;
     const IR::Node *preorder(IR::SwitchStatement *statement) override;

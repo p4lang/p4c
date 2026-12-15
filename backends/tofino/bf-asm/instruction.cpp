@@ -1259,7 +1259,6 @@ Instruction *ByteRotateMerge::pass1(Table *tbl, Table::Actions::Action *) {
     tbl->stage->action_set[tbl->gress][dest->reg.uid] = true;
     src1->pass1(tbl, slot / Phv::mau_groupsize());
     src2->pass1(tbl, slot / Phv::mau_groupsize());
-    src2->pass1(tbl, slot / Phv::mau_groupsize());
     if (src2.phvGroup() < 0) {
         std::swap(src1, src2);
         std::swap(src1_shift, src2_shift);

@@ -7,9 +7,14 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
 #include "lib/compile_context.h"
 #include "lib/cstring.h"
 #include "lib/exceptions.h"
+#include "lib/json.h"
 
 namespace P4::Util {
 
@@ -74,6 +79,8 @@ TEST(UtilSourceFile, SourceInfo) {
     SourcePosition t1_e(1, 5);
 
     SourceInfo t1 = SourceInfo(&sources, t1_s, t1_e);
+    const SourceInfo &constT1 = t1;
+    EXPECT_EQ(&sources, constT1.getSources());
 
     SourcePosition t2_s(1, 8);
     SourcePosition t2_e(2, 2);
@@ -86,6 +93,87 @@ TEST(UtilSourceFile, SourceInfo) {
 
     SourceInfo invalid;
     EXPECT_FALSE(invalid.isValid());
+    EXPECT_EQ(nullptr, invalid.getSources());
+}
+
+TEST(UtilSourceFile, PhysicalSourceLines) {
+    InputSources sources;
+    sources.appendText("  caf\xC3\xA9\r\n\nlast");
+    sources.mapLine("mapped.p4", 42, 0);
+    sources.seal();
+    SourceInfo same(&sources, SourcePosition(1, 2), SourcePosition(1, 7));
+    EXPECT_EQ("  caf\xC3\xA9\r\n", same.getStartLine());
+    EXPECT_EQ(same.getStartLine(), same.getEndLine());
+    EXPECT_EQ(42u, same.toPosition().sourceLine);
+    SourceInfo multiple(&sources, SourcePosition(1, 2), SourcePosition(3, 4));
+    EXPECT_EQ("  caf\xC3\xA9\r\n", multiple.getStartLine());
+    EXPECT_EQ("last", multiple.getEndLine());
+    SourceInfo empty(&sources, SourcePosition(2, 0));
+    EXPECT_EQ("\n", empty.getStartLine());
+    EXPECT_TRUE(SourceInfo().getStartLine().empty());
+    EXPECT_TRUE(SourceInfo().getEndLine().empty());
+    SourceInfo deserialized("saved.p4"_cs, 1, 2, ""_cs);
+    EXPECT_EQ(nullptr, deserialized.getSources());
+    EXPECT_TRUE(deserialized.getStartLine().empty());
+    EXPECT_TRUE(deserialized.getEndLine().empty());
+    SourceInfo missing(&sources, SourcePosition(1, 0), SourcePosition(99, 0));
+    EXPECT_THROW(missing.getEndLine(), std::out_of_range);
+}
+
+namespace {
+
+/// Returns the brief source fragment for the first occurrence of @p needle in the one-line
+/// source @p text.
+cstring briefFragmentOf(const char *text, std::string_view needle) {
+    InputSources sources;
+    sources.appendText(text);
+    sources.seal();
+    const auto column = std::string_view(text).find(needle);
+    SourceInfo info(&sources, SourcePosition(1, column), SourcePosition(1, column + needle.size()));
+    return info.toBriefSourceFragment();
+}
+
+}  // namespace
+
+TEST(UtilSourceFile, BriefSourceFragment) {
+    EXPECT_EQ("hdr.a", briefFragmentOf("x = hdr.a;\n", "hdr.a"));
+    EXPECT_EQ("a = 's';", briefFragmentOf("a = 's';", "a = 's';"));
+}
+
+TEST(UtilSourceFile, BriefSourceFragmentOnLineWithQuotes) {
+    // Only the requested range is returned, not the whole line.
+    EXPECT_EQ("hdr.a", briefFragmentOf("log_msg(\"hello\"); x = hdr.a;\n", "hdr.a"));
+}
+
+TEST(UtilSourceFile, BriefSourceFragmentKeepsQuotes) {
+    // The fragment is raw source text; JSON escaping is the serializer's job.
+    EXPECT_EQ("@name(\"ingress.t\")",
+              briefFragmentOf("@name(\"ingress.t\") table t {}\n", "@name(\"ingress.t\")"));
+}
+
+TEST(UtilSourceFile, BriefSourceFragmentWithoutTrailingNewline) {
+    // No character may be dropped from a quoted line that has no line terminator.
+    EXPECT_EQ("a = \"s\";", briefFragmentOf("a = \"s\";", "a = \"s\";"));
+}
+
+TEST(UtilSourceFile, BriefSourceFragmentMultiLineSpan) {
+    // A span that continues on later lines is cut at the end of its first line and marked,
+    // whether or not that line contains quotes.
+    for (const auto *text :
+         {"if (x == 'a') {\n  y = 1;\n}\n", "if (x == \"a\") {\n  y = 1;\n}\n"}) {
+        InputSources sources;
+        sources.appendText(text);
+        sources.seal();
+        SourceInfo info(&sources, SourcePosition(1, 0), SourcePosition(3, 1));
+        const std::string expected = std::string(text).substr(0, 15) + " ...";
+        EXPECT_EQ(expected, info.toBriefSourceFragment()) << text;
+    }
+}
+
+TEST(UtilSourceFile, BriefSourceFragmentEscapedOnceInJson) {
+    const auto fragment = briefFragmentOf("a = \"s\";\n", "\"s\"");
+    ASSERT_EQ("\"s\"", fragment);
+    EXPECT_EQ("\"\\\"s\\\"\"", JsonValue(fragment).toString());
 }
 
 }  // namespace P4::Util

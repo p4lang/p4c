@@ -2,6 +2,8 @@
 
 #include <cstdio>
 #include <memory>
+#include <sstream>
+#include <utility>
 
 #include "frontends/common/constantFolding.h"
 #include "frontends/common/parseInput.h"
@@ -13,6 +15,7 @@
 #include "helpers.h"
 #include "ir/ir.h"
 #include "ir/pass_manager.h"
+#include "lib/compile_context.h"
 #include "lib/log.h"
 
 namespace P4::Test {
@@ -62,6 +65,44 @@ TEST_F(P4CFrontend, ParseStdioAcrossBufferBoundaries) {
     // Parsing must not close the caller's FILE*.
     std::rewind(input.get());
     EXPECT_EQ(std::fgetc(input.get()), 'x');
+}
+
+TEST_F(P4CFrontend, SourceLocationsSurviveNestedParsing) {
+    // The target context can be created before the caller activates its own context.
+    auto inner = std::make_unique<GTestContext>();
+    GTestContext outer;
+    AutoCompileContext outerScope(&outer);
+    std::istringstream first("const bit<8> x = 1;");
+    const auto *program = P4ParserDriver::parse(first, "first.p4");
+    ASSERT_NE(program, nullptr);
+    const auto &x = program->objects.at(0)->checkedTo<IR::Declaration_Constant>()->name;
+
+    const IR::P4Program *imported = nullptr;
+    {
+        AutoCompileContext scope(std::move(inner));
+        std::istringstream second("const bit<8> y = 2;");
+        imported = P4ParserDriver::parse(second, "second.p4");
+        ASSERT_NE(imported, nullptr);
+    }
+
+    const auto &y = imported->objects.at(0)->checkedTo<IR::Declaration_Constant>()->name;
+    EXPECT_EQ(x.srcInfo.getSourceFile(), "first.p4");
+    EXPECT_EQ(x.srcInfo.toBriefSourceFragment(), "x");
+    EXPECT_EQ(y.srcInfo.getSourceFile(), "second.p4");
+    EXPECT_EQ(y.srcInfo.toBriefSourceFragment(), "y");
+}
+
+TEST_F(P4CFrontend, ParseWithComments) {
+    std::istringstream input("// first\n/* second */\n");
+    auto result = P4ParserDriver::parseWithComments(input, "comments.p4");
+    ASSERT_NE(result.program, nullptr);
+    ASSERT_EQ(result.comments.size(), 2U);
+    EXPECT_EQ(result.comments[0].toString(), "// first");
+    EXPECT_EQ(result.comments[1].toString(), "/* second */");
+    const auto comment = result.comments[1];
+    result = {};
+    EXPECT_EQ(comment.getSourceInfo().getSourceFile(), "comments.p4");
+    EXPECT_EQ(comment.getSourceInfo().toPosition().sourceLine, 2U);
 }
 
 TEST_F(P4CFrontend, ParseEmptyStdio) {
@@ -302,6 +343,37 @@ TEST_F(P4CFrontendDefaultAction, MismatchedInvalidHeaderActionArgs) {
     errors.dumpAndReset();
     ASSERT_TRUE(prog);
     EXPECT_GT(::P4::errorCount(), 0);
+}
+
+TEST_F(P4CFrontendEnumValidation, InitializerThatFailsTypeChecking) {
+    std::string program = P4_SOURCE(R"(
+        enum bit<8> FailingExample {
+            a = 0,
+            b = (bit<4>)a
+        }
+    )");
+    RedirectStderr errors;
+    const auto *prog = parseAndProcess(program);
+    errors.dumpAndReset();
+    ASSERT_TRUE(prog);
+    ASSERT_EQ(::P4::errorCount(), 1);
+    ASSERT_TRUE(errors.contains("Cannot cast from"));
+}
+
+TEST_F(P4CFrontendEnumValidation, CheckingContinuesAfterInvalidInitializer) {
+    std::string program = P4_SOURCE(R"(
+        enum bit<8> FailingExample {
+            a = 0,
+            b = (bit<4>)a,
+            unrepresentable = 256
+        }
+    )");
+    RedirectStderr errors;
+    const auto *prog = parseAndProcess(program);
+    errors.dumpAndReset();
+    ASSERT_TRUE(prog);
+    ASSERT_EQ(::P4::errorCount(), 2);
+    ASSERT_TRUE(errors.contains("unrepresentable = 256"));
 }
 
 }  // namespace P4::Test

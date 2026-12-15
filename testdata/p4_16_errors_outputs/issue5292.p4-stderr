@@ -1,0 +1,23 @@
+issue5292.p4(19): [--Wwarn=unused] warning: control 'c' is unused
+control c(inout bit<8> a)() {
+        ^
+issue5292.p4(21): [--Werror=type-error] error: '{ S2 = 0, y = { x = 6s0, y = 6s0 } }'
+        test(((S1<bit<4>, int<6>>) ({ S2 = 0, y = ((S2<int<6>>) ({ x = 0, y = 0 })) })));
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ---- Actual error:
+issue5292.p4(21): Field S2 in initializer is not a member of structure struct S1
+          test(((S1<bit<4>, int<6>>) ({ S2 = 0, y = ((S2<int<6>>) ({ x = 0, y = 0 })) })));
+                                        ^^
+issue5292.p4(14)
+  struct S1<T1, T2> {
+         ^^
+  ---- Originating from:
+issue5292.p4(21): Initializer type 'unknown struct' does not match expected type 'struct S1'
+          test(((S1<bit<4>, int<6>>) ({ S2 = 0, y = ((S2<int<6>>) ({ x = 0, y = 0 })) })));
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+issue5292.p4(14)
+  struct S1<T1, T2> {
+         ^^
+issue5292.p4(15): [--Werror=type-error] error: No initializer for field x
+    T1 x;
+       ^

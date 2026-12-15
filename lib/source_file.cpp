@@ -11,7 +11,6 @@
 #include "absl/strings/match.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/str_format.h"
-#include "absl/strings/str_replace.h"
 #include "lib/exceptions.h"
 #include "lib/log.h"
 #include "lib/stringify.h"
@@ -73,15 +72,6 @@ InputSources::InputSources() : sealed(false) {
     mapLine("", 1);  // the first line read will be line 1 of stdin
     contents.push_back("");
 }
-
-void InputSources::addComment(SourceInfo srcInfo, bool singleLine, cstring body) {
-    if (!singleLine)
-        // Drop the "*/"
-        body = body.exceptLast(2);
-    comments.push_back(new Comment(srcInfo, singleLine, body));
-}
-
-const std::vector<Comment *> &InputSources::getAllComments() const { return comments; }
 
 /// prevent further changes
 void InputSources::seal() {
@@ -161,9 +151,13 @@ std::string_view InputSources::getLine(unsigned lineNumber) const {
 }
 
 void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo) {
+    mapLine(file, originalSourceLineNo, getCurrentLineNumber());
+}
+
+void InputSources::mapLine(std::string_view file, unsigned originalSourceLineNo,
+                           unsigned directiveLine) {
     if (sealed) BUG("Changing mapping to sealed InputSources");
-    unsigned lineno = getCurrentLineNumber();
-    line_file_map.emplace(lineno, SourceFileLine(file, originalSourceLineNo));
+    line_file_map.insert_or_assign(directiveLine, SourceFileLine(file, originalSourceLineNo));
 }
 
 SourceFileLine InputSources::getSourceLine(unsigned line) const {
@@ -294,13 +288,6 @@ cstring InputSources::getBriefSourceFragment(const SourceInfo &position) const {
         truncate = true;
     }
 
-    // Adding escape character in front of '"' character to properly store
-    // quote marks as part of JSON properties, they must be escaped.
-    if (absl::StrContains(result, "\"")) {
-        auto out = absl::StrReplaceAll(result, {{"\"", "\\\""}});
-        return out.substr(0, out.size() - 1);
-    }
-
     return absl::StrCat(result.substr(start, end - start), truncate ? " ..." : "");
 }
 
@@ -348,6 +335,14 @@ SourceFileLine SourceInfo::toPosition() const {
 
 SourceFileLine SourceInfo::toPositionEnd() const {
     return sources->getSourceLine(end.getLineNumber());
+}
+
+std::string_view SourceInfo::getStartLine() const {
+    return isValid() ? sources->getLine(start.getLineNumber()) : std::string_view{};
+}
+
+std::string_view SourceInfo::getEndLine() const {
+    return isValid() ? sources->getLine(end.getLineNumber()) : std::string_view{};
 }
 
 cstring SourceInfo::getSourceFile() const {

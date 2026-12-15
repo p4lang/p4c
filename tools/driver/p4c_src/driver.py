@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import traceback
+from pathlib import Path
 
 import p4c_src.util as util
 
@@ -104,7 +105,7 @@ class BackendDriver:
                 "Programmer error - config_warning_modifiers does not support option " + option
             )
 
-        apply_to_all = len(arguments) == 1 and arguments[0] == ""
+        apply_to_all = "" in arguments
 
         if apply_to_all:
             self.add_command_option('compiler', f'--W{option}')
@@ -156,6 +157,9 @@ class BackendDriver:
         for d in opts.preprocessor_defines:
             self.add_command_option("preprocessor", "-D" + quote(d))
             self.add_command_option("compiler", "-D" + quote(d))
+        for u in opts.preprocessor_undefines:
+            self.add_command_option("preprocessor", "-U" + quote(u))
+            self.add_command_option("compiler", "-U" + quote(u))
 
         # Preserve comments: -C
         # Unix and std C keywords should be allowed in P4 (-undef and -nostdinc)
@@ -202,6 +206,20 @@ class BackendDriver:
         if opts.p4runtime_files:
             self.add_command_option("compiler", f"--p4runtime-files {quote(opts.p4runtime_files)}")
 
+        if opts.p4runtime_entries_file:
+            print(
+                "'--p4runtime-entries-file' and '--p4runtime-entries-format'",
+                "are deprecated, consider using '--p4runtime-entries-files'",
+                file=sys.stderr,
+            )
+            self.add_command_option(
+                "compiler", f"--p4runtime-entries-file {quote(opts.p4runtime_entries_file)}"
+            )
+
+        if opts.p4runtime_entries_files:
+            self.add_command_option(
+                "compiler", f"--p4runtime-entries-files {quote(opts.p4runtime_entries_files)}"
+            )
         # disable annotations
         if opts.disabled_annos is not None:
             self.add_command_option(
@@ -379,7 +397,8 @@ class BackendDriver:
 
             # run the command
             cmd = self._commands[c]
-            if cmd[0].find("/") != 0 and (util.find_bin(cmd[0]) == None):
+            # A bare name carries no directory part, so it has to come from PATH.
+            if Path(cmd[0]).name == cmd[0] and util.find_bin(cmd[0]) is None:
                 print(f"{cmd[0]}: command not found", file=sys.stderr)
                 sys.exit(1)
 

@@ -97,12 +97,13 @@ bool Evaluator::preorder(const IR::Declaration_Constant *decl) {
     return false;
 }
 
-std::vector<const IR::CompileTimeValue *> *Evaluator::evaluateArguments(
+std::optional<std::vector<const IR::CompileTimeValue *>> Evaluator::evaluateArguments(
     const IR::ParameterList *parameters, const IR::Vector<IR::Argument> *arguments,
     IR::Block *context) {
     LOG2("Evaluating arguments in " << dbp(context));
     P4::DoConstantFolding cf(refMap, nullptr);
-    auto values = new std::vector<const IR::CompileTimeValue *>();
+    std::vector<const IR::CompileTimeValue *> values;
+    values.reserve(parameters->parameters.size());
     pushBlock(context);
 
     ParameterSubstitution substitution;
@@ -112,7 +113,7 @@ std::vector<const IR::CompileTimeValue *> *Evaluator::evaluateArguments(
         auto arg = substitution.lookup(p);
         if (arg == nullptr) {
             BUG_CHECK(p->isOptional(), "Missing parameter %1%", p);
-            values->push_back(nullptr);
+            values.push_back(nullptr);
             continue;
         }
 
@@ -123,11 +124,9 @@ std::vector<const IR::CompileTimeValue *> *Evaluator::evaluateArguments(
             ::P4::error(ErrorType::ERR_INVALID, "%1%: Cannot evaluate to a compile-time constant",
                         arg->expression);
             popBlock(context);
-            return nullptr;
-        } else {
-            auto value = getValue(folded);
-            values->push_back(value);
+            return std::nullopt;
         }
+        values.push_back(getValue(folded));
     }
     popBlock(context);
     return values;
@@ -175,7 +174,7 @@ const IR::Block *Evaluator::processConstructor(
         auto block = new IR::ExternBlock(node->srcInfo, node, instanceType, exttype, constructor);
         pushBlock(block);
         auto values = evaluateArguments(constructor->type->parameters, arguments, current);
-        if (values != nullptr) block->instantiate(values);
+        if (values) block->instantiate(&*values);
         popBlock(block);
         return block;
     } else if (decl->is<IR::P4Control>()) {
@@ -183,8 +182,8 @@ const IR::Block *Evaluator::processConstructor(
         auto block = new IR::ControlBlock(node->srcInfo, node, instanceType, cont);
         pushBlock(block);
         auto values = evaluateArguments(cont->getConstructorParameters(), arguments, current);
-        if (values != nullptr) {
-            block->instantiate(values);
+        if (values) {
+            block->instantiate(&*values);
             for (auto a : cont->controlLocals) visit(a);
         }
         popBlock(block);
@@ -194,8 +193,8 @@ const IR::Block *Evaluator::processConstructor(
         auto block = new IR::ParserBlock(node->srcInfo, node, instanceType, cont);
         pushBlock(block);
         auto values = evaluateArguments(cont->getConstructorParameters(), arguments, current);
-        if (values != nullptr) {
-            block->instantiate(values);
+        if (values) {
+            block->instantiate(&*values);
             for (auto a : cont->parserLocals) visit(a);
             for (auto a : cont->states) visit(a);
         }
@@ -206,7 +205,7 @@ const IR::Block *Evaluator::processConstructor(
         auto block = new IR::PackageBlock(node->srcInfo, node, instanceType, package);
         pushBlock(block);
         auto values = evaluateArguments(package->constructorParams, arguments, current);
-        if (values != nullptr) block->instantiate(values);
+        if (values) block->instantiate(&*values);
         popBlock(block);
         return block;
     }

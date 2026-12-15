@@ -24,6 +24,7 @@
 #include "midend/complexComparison.h"
 #include "midend/copyStructures.h"
 #include "midend/def_use.h"
+#include "midend/elimDeadSetInvalid.h"
 #include "midend/eliminateActionRun.h"
 #include "midend/eliminateInvalidHeaders.h"
 #include "midend/eliminateNewtype.h"
@@ -80,6 +81,11 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
     auto v1controls = new std::set<cstring>();
     auto defUse = new P4::ComputeDefUse;
     ParserConfig config;
+    P4::CopyStructuresConfig copyConfig;
+    copyConfig.errorOnMethodCall = false;
+    // FlattenHeaderUnion requires union copies to be expanded into member assignments.
+    copyConfig.expandUnions = true;
+    copyConfig.copyTuples = options.keepTuples;
 
     addPasses(
         {new P4::DumpPipe("MidEnd start"),
@@ -102,7 +108,7 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
          options.keepTuples ? nullptr : new P4::EliminateTuples(&typeMap),
          new P4::FlattenLogMsg(&typeMap),
          new P4::SimplifyComparisons(&typeMap),
-         new P4::CopyStructures(&typeMap, false, false, options.keepTuples),
+         new P4::CopyStructures(&typeMap, copyConfig),
          new P4::NestedStructs(&typeMap),
          new P4::StrengthReduction(&typeMap),
          new P4::SimplifySelectList(&typeMap),
@@ -169,6 +175,8 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
          evaluator,
          [this, evaluator]() { toplevel = evaluator->getToplevelBlock(); },
          new P4::FlattenHeaderUnion(&refMap, &typeMap, options.loopsUnrolling),
+         new P4::TypeChecking(nullptr, &typeMap, true),  // update types before ElimDeadSetInvalid
+         new P4::ElimDeadSetInvalid(),
          new P4::SimplifyControlFlow(&typeMap, true),
          new P4::MidEndLast(),
          new P4::DumpPipe("MidEnd end")});
