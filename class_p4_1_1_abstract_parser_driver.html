@@ -145,8 +145,6 @@ Inheritance diagram for P4::AbstractParserDriver:</div>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a16cd6f60a578e74dcf477d06eeb156ee" id="r_a16cd6f60a578e74dcf477d06eeb156ee"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a16cd6f60a578e74dcf477d06eeb156ee">onParseError</a> (const <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;location, const std::string &amp;message)</td></tr>
 <tr class="separator:a16cd6f60a578e74dcf477d06eeb156ee"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4d823163643d67ef6604b099bd01a88e" id="r_a4d823163643d67ef6604b099bd01a88e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4d823163643d67ef6604b099bd01a88e">onReadComment</a> (const char *text, bool lineComment)</td></tr>
-<tr class="separator:a4d823163643d67ef6604b099bd01a88e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a655b41963d556e4d3ab761a7344d2e74" id="r_a655b41963d556e4d3ab761a7344d2e74"><td class="memItemLeft" align="right" valign="top"><a id="a655b41963d556e4d3ab761a7344d2e74" name="a655b41963d556e4d3ab761a7344d2e74"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>onReadFileName</b> (const char *text)</td></tr>
 <tr class="memdesc:a655b41963d556e4d3ab761a7344d2e74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify that the lexer read a filename from a line directive. <br /></td></tr>
@@ -186,7 +184,7 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>saveState</b> = -1</td
 <tr class="separator:a24ade0995b31810ca08459b6966147e1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>The base class of ParserDrivers, which provide a high level interface to parsers and lexers and manage their state. </p>
+<div class="textblock"><p>The base class of ParserDrivers, which provide a high level interface to parsers and lexers and manage their state. The source locations in the returned IR and comments borrow their input from the active contexts. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a16cd6f60a578e74dcf477d06eeb156ee" name="a16cd6f60a578e74dcf477d06eeb156ee"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a16cd6f60a578e74dcf477d06eeb156ee">&#9670;&#160;</a></span>onParseError()</h2>
@@ -215,42 +213,6 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>saveState</b> = -1</td
 </table>
 </div><div class="memdoc">
 <p>Notify that an error was encountered during parsing at @location. @message is a Bison-provided human-readable explanation of the error. </p>
-
-</div>
-</div>
-<a id="a4d823163643d67ef6604b099bd01a88e" name="a4d823163643d67ef6604b099bd01a88e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4d823163643d67ef6604b099bd01a88e">&#9670;&#160;</a></span>onReadComment()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void P4::AbstractParserDriver::onReadComment </td>
-          <td>(</td>
-          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>text</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>lineComment</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-<p>Notify that the lexer has read a comment. </p><dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">text</td><td>The body of the comment, without the comment termination </td></tr>
-    <tr><td class="paramname">lineComment</td><td>If true this is a line comment starting with // </td></tr>
-  </table>
-  </dd>
-</dl>
 
 </div>
 </div>

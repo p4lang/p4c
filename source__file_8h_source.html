@@ -146,93 +146,93 @@ $(function(){initNavTree('source__file_8h_source.html',''); initResizable(true);
 <div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;map&gt;</span></div>
 <div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &lt;sstream&gt;</span></div>
 <div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="preprocessor">#include &lt;string_view&gt;</span></div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="preprocessor">#include &quot;absl/strings/str_format.h&quot;</span></div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="preprocessor">#include &quot;config.h&quot;</span></div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="preprocessor">#include &quot;cstring.h&quot;</span></div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#include &quot;stringify.h&quot;</span></div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span> </div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="comment">// GTest</span></div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="preprocessor">#ifdef P4C_GTEST_ENABLED</span></div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#include &quot;gtest/gtest_prod.h&quot;</span></div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="preprocessor">#endif</span></div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span> </div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4_1_1_test.html">P4::Test</a> {</div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="keyword">class </span>UtilSourceFile;</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>}</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span> </div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="keyword">namespace </span>P4::Util {</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="keyword">using namespace </span>P4::literals;</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span> </div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1_source_file_line.html">SourceFileLine</a>;</div>
-<div class="foldopen" id="foldopen00047" data-start="{" data-end="};">
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html">   47</a></span><span class="keyword">class </span><a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> final {</div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">   50</a></span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>() = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span> </div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>(<span class="keywordtype">unsigned</span> lineNumber, <span class="keywordtype">unsigned</span> columnNumber);</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span> </div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;other) = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;operator=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;) = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span> </div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator==(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>        <span class="keywordflow">return</span> columnNumber == rhs.columnNumber &amp;&amp; lineNumber == rhs.lineNumber;</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    }</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator!=(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator==(rhs); }</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span> </div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&lt;(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="keywordflow">return</span> (lineNumber &lt; rhs.lineNumber) ||</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>               (lineNumber == rhs.lineNumber &amp;&amp; columnNumber &lt; rhs.columnNumber);</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    }</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&gt;(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> rhs.operator&lt;(*this); }</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&lt;=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator&gt;(rhs); }</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&gt;=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator&lt;(rhs); }</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span></div>
-<div class="foldopen" id="foldopen00071" data-start="{" data-end="}">
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">   71</a></span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;<a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>() {</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>        <span class="keywordflow">if</span> (columnNumber &gt; 0) columnNumber--;</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    }</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="preprocessor">#include &lt;type_traits&gt;</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="preprocessor">#include &quot;absl/strings/str_format.h&quot;</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="preprocessor">#include &quot;config.h&quot;</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#include &quot;cstring.h&quot;</span></div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#include &quot;stringify.h&quot;</span></div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span> </div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="comment">// GTest</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#ifdef P4C_GTEST_ENABLED</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="preprocessor">#include &quot;gtest/gtest_prod.h&quot;</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4_1_1_test.html">P4::Test</a> {</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="keyword">class </span>UtilSourceFile;</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>}</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span> </div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="keyword">namespace </span>P4::Util {</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="keyword">using namespace </span>P4::literals;</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span> </div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1_source_file_line.html">SourceFileLine</a>;</div>
+<div class="foldopen" id="foldopen00048" data-start="{" data-end="};">
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html">   48</a></span><span class="keyword">class </span><a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> final {</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">   51</a></span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>() = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span> </div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>(<span class="keywordtype">unsigned</span> lineNumber, <span class="keywordtype">unsigned</span> columnNumber);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> </div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a>(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;other) = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;operator=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;) = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator==(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>        <span class="keywordflow">return</span> columnNumber == rhs.columnNumber &amp;&amp; lineNumber == rhs.lineNumber;</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    }</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator!=(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator==(rhs); }</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&lt;(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">return</span> (lineNumber &lt; rhs.lineNumber) ||</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>               (lineNumber == rhs.lineNumber &amp;&amp; columnNumber &lt; rhs.columnNumber);</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    }</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&gt;(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> rhs.operator&lt;(*this); }</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&lt;=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator&gt;(rhs); }</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keyword">inline</span> <span class="keywordtype">bool</span> operator&gt;=(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !this-&gt;operator&lt;(rhs); }</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span></div>
+<div class="foldopen" id="foldopen00072" data-start="{" data-end="}">
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">   72</a></span>    <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;<a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>() {</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        <span class="keywordflow">if</span> (columnNumber &gt; 0) columnNumber--;</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    }</div>
 </div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>(<span class="keywordtype">int</span>) {</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> tmp(*<span class="keyword">this</span>);</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        this-&gt;<a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>();</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        <span class="keywordflow">return</span> tmp;</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    }</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keyword">inline</span> <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;min(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        <span class="keywordflow">if</span> (this-&gt;<span class="keyword">operator</span>&lt;(rhs)) <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">return</span> rhs;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    }</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keyword">inline</span> <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;max(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        <span class="keywordflow">if</span> (this-&gt;<span class="keyword">operator</span>&gt;(rhs)) <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>        <span class="keywordflow">return</span> rhs;</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    }</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    cstring toString() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span> </div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keywordtype">bool</span> isValid()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> lineNumber != 0; }</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span> </div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="keywordtype">unsigned</span> getLineNumber()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> lineNumber; }</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span> </div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordtype">unsigned</span> getColumnNumber()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> columnNumber; }</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span> </div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keyword">template</span> &lt;<span class="keyword">typename</span> Sink&gt;</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keyword">friend</span> <span class="keywordtype">void</span> AbslStringify(Sink &amp;sink, <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;p) {</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        absl::Format(&amp;sink, <span class="stringliteral">&quot;%d:%d&quot;</span>, p.lineNumber, p.columnNumber);</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    }</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span> </div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="comment">// Input sources where this character position is interpreted.</span></div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    <span class="keywordtype">unsigned</span> lineNumber = 0;</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keywordtype">unsigned</span> columnNumber = 0;</div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>};</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>(<span class="keywordtype">int</span>) {</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> tmp(*<span class="keyword">this</span>);</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        this-&gt;<a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">operator--</a>();</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">return</span> tmp;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    }</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span> </div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keyword">inline</span> <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;min(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">if</span> (this-&gt;<span class="keyword">operator</span>&lt;(rhs)) <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>        <span class="keywordflow">return</span> rhs;</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    }</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span> </div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    <span class="keyword">inline</span> <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;max(<span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;rhs)<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>        <span class="keywordflow">if</span> (this-&gt;<span class="keyword">operator</span>&gt;(rhs)) <span class="keywordflow">return</span> *<span class="keyword">this</span>;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>        <span class="keywordflow">return</span> rhs;</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    }</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span> </div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    cstring toString() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span> </div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keywordtype">bool</span> isValid()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> lineNumber != 0; }</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span> </div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordtype">unsigned</span> getLineNumber()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> lineNumber; }</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span> </div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordtype">unsigned</span> getColumnNumber()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> columnNumber; }</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keyword">template</span> &lt;<span class="keyword">typename</span> Sink&gt;</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="keyword">friend</span> <span class="keywordtype">void</span> AbslStringify(Sink &amp;sink, <span class="keyword">const</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">SourcePosition</a> &amp;p) {</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        absl::Format(&amp;sink, <span class="stringliteral">&quot;%d:%d&quot;</span>, p.lineNumber, p.columnNumber);</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    }</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span> </div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span> <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    <span class="comment">// Input sources where this character position is interpreted.</span></div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keywordtype">unsigned</span> lineNumber = 0;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="keywordtype">unsigned</span> columnNumber = 0;</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>};</div>
 </div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_util_1_1_input_sources.html">InputSources</a>;</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_util_1_1_comment.html">Comment</a>;</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span> </div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_util_1_1_input_sources.html">InputSources</a>;</div>
 <div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span></div>
 <div class="foldopen" id="foldopen00123" data-start="{" data-end="};">
 <div class="line"><a id="l00123" name="l00123"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_source_info.html">  123</a></span><span class="keyword">class </span>SourceInfo final {</div>
@@ -314,154 +314,150 @@ $(function(){initNavTree('source__file_8h_source.html',''); initResizable(true);
 <div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>    <span class="keyword">friend</span> std::ostream &amp;operator&lt;&lt;(std::ostream &amp;os, <span class="keyword">const</span> SourceInfo &amp;<a class="code hl_function" href="namespace_p4.html#ac88f69b11f3155bdc0cabc0b2d684eb9">info</a>);</div>
 <div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span> </div>
 <div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>    <span class="keyword">const</span> InputSources *sources = <span class="keyword">nullptr</span>;</div>
-<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>    SourcePosition start = SourcePosition();</div>
-<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>    SourcePosition end = SourcePosition();</div>
-<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>};</div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>    <span class="keyword">const</span> InputSources *sources = <span class="keyword">nullptr</span>;</div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>    SourcePosition start = SourcePosition();</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>    SourcePosition end = SourcePosition();</div>
+<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>};</div>
 </div>
-<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span> </div>
-<div class="foldopen" id="foldopen00225" data-start="{" data-end="};">
-<div class="line"><a id="l00225" name="l00225"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_i_has_source_info.html">  225</a></span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">IHasSourceInfo</a> {</div>
-<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> getSourceInfo() <span class="keyword">const</span> = 0;</div>
-<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString() <span class="keyword">const</span> = 0;</div>
-<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">~IHasSourceInfo</a>() {}</div>
-<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>};</div>
+<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span> </div>
+<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span><span class="keyword">static_assert</span>(std::is_trivially_copyable_v&lt;SourceInfo&gt;);</div>
+<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span> </div>
+<div class="foldopen" id="foldopen00229" data-start="{" data-end="};">
+<div class="line"><a id="l00229" name="l00229"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_i_has_source_info.html">  229</a></span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">IHasSourceInfo</a> {</div>
+<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> getSourceInfo() <span class="keyword">const</span> = 0;</div>
+<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString() <span class="keyword">const</span> = 0;</div>
+<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>    <span class="keyword">virtual</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">~IHasSourceInfo</a>() {}</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>};</div>
 </div>
-<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span></div>
-<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span><span class="keyword">template</span> &lt;<span class="keyword">class</span>, <span class="keyword">class</span> = <span class="keywordtype">void</span>&gt;</div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1has___source_info.html">  234</a></span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo</a> : std::false_type {};</div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span> </div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T&gt;</div>
-<div class="foldopen" id="foldopen00237" data-start="{" data-end="};">
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1has___source_info_3_01_t_00_01std_1_1void__t_3_01decltype_07std_1_1declvaleceb1e5b41b0ceab45c2091dafb42308.html">  237</a></span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo</a>&lt;T, <a class="code hl_namespace" href="namespacestd.html">std</a>::void_t&lt;decltype(std::declval&lt;T&gt;().getSourceInfo())&gt;&gt;</div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>    : std::true_type {};</div>
-</div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span></div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span><span class="keyword">template</span> &lt;<span class="keyword">class</span>, <span class="keyword">class</span> = <span class="keywordtype">void</span>&gt;</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1has___source_info.html">  238</a></span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo</a> : std::false_type {};</div>
 <div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span> </div>
 <div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T&gt;</div>
-<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">bool</span> has_SourceInfo_v = <a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo&lt;T&gt;::value</a>;</div>
-<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span></div>
-<div class="foldopen" id="foldopen00244" data-start="{" data-end="};">
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1_source_file_line.html">  244</a></span><span class="keyword">struct </span>SourceFileLine {</div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">  246</a></span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_variable" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">fileName</a>;</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="keywordtype">unsigned</span> sourceLine;</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span> </div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>    SourceFileLine(std::string_view file, <span class="keywordtype">unsigned</span> line) : <a class="code hl_variable" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">fileName</a>(file), sourceLine(line) {}</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span> </div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>};</div>
+<div class="foldopen" id="foldopen00241" data-start="{" data-end="};">
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1has___source_info_3_01_t_00_01std_1_1void__t_3_01decltype_07std_1_1declvaleceb1e5b41b0ceab45c2091dafb42308.html">  241</a></span><span class="keyword">struct </span><a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo</a>&lt;T, <a class="code hl_namespace" href="namespacestd.html">std</a>::void_t&lt;decltype(std::declval&lt;T&gt;().getSourceInfo())&gt;&gt;</div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>    : std::true_type {};</div>
 </div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span> </div>
-<div class="foldopen" id="foldopen00254" data-start="{" data-end="};">
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_comment.html">  254</a></span><span class="keyword">class </span>Comment final : <a class="code hl_class" href="class_p4_1_1_i_has_db_print.html">IHasDbPrint</a>, <a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">IHasSourceInfo</a> {</div>
-<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> srcInfo;</div>
-<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>    <span class="keywordtype">bool</span> singleLine;</div>
-<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> body;</div>
-<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span> </div>
-<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>    Comment(<a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> srcInfo, <span class="keywordtype">bool</span> singleLine, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> body)</div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        : srcInfo(srcInfo), singleLine(singleLine), body(body) {}</div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString()<span class="keyword"> const override </span>{</div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>        std::stringstream str;</div>
-<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>        dbprint(str);</div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>        <span class="keywordflow">return</span> {str};</div>
-<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span>    }</div>
-<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>    <span class="keywordtype">void</span> dbprint(std::ostream &amp;out)<span class="keyword"> const override </span>{</div>
-<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>        <span class="keywordflow">if</span> (singleLine)</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>            out &lt;&lt; <span class="stringliteral">&quot;//&quot;</span>;</div>
-<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>        <span class="keywordflow">else</span></div>
-<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>            out &lt;&lt; <span class="stringliteral">&quot;/*&quot;</span>;</div>
-<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>        out &lt;&lt; body;</div>
-<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span>        <span class="keywordflow">if</span> (!singleLine) out &lt;&lt; <span class="stringliteral">&quot;*/&quot;</span>;</div>
-<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>    }</div>
-<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span></div>
-<div class="line"><a id="l00278" name="l00278"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_comment.html#acd3180bcbd5233909c59e93a077ebd57">  278</a></span>    [[nodiscard]] <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_comment.html#acd3180bcbd5233909c59e93a077ebd57">getSourceInfo</a>()<span class="keyword"> const override </span>{ <span class="keywordflow">return</span> srcInfo; }</div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>};</div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span> </div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T&gt;</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">bool</span> has_SourceInfo_v = <a class="code hl_struct" href="struct_p4_1_1_util_1_1has___source_info.html">has_SourceInfo&lt;T&gt;::value</a>;</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span></div>
+<div class="foldopen" id="foldopen00248" data-start="{" data-end="};">
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1_source_file_line.html">  248</a></span><span class="keyword">struct </span>SourceFileLine {</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno"><a class="line" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">  250</a></span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_variable" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">fileName</a>;</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>    <span class="keywordtype">unsigned</span> sourceLine;</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span> </div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>    SourceFileLine(std::string_view file, <span class="keywordtype">unsigned</span> line) : <a class="code hl_variable" href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">fileName</a>(file), sourceLine(line) {}</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span> </div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>};</div>
 </div>
-<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span></div>
-<div class="foldopen" id="foldopen00291" data-start="{" data-end="};">
-<div class="line"><a id="l00291" name="l00291"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_input_sources.html">  291</a></span><span class="keyword">class </span>InputSources final {</div>
-<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span><span class="preprocessor">#ifdef P4C_GTEST_ENABLED</span></div>
-<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span>    FRIEND_TEST(UtilSourceFile, InputSources);</div>
-<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span><span class="preprocessor">#endif</span></div>
-<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span> </div>
-<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>    InputSources();</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>    std::string_view getLine(<span class="keywordtype">unsigned</span> lineNumber) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>    <a class="code hl_struct" href="struct_p4_1_1_util_1_1_source_file_line.html">SourceFileLine</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#ac950c54b6860d8f73b2295300abfedf0">getSourceLine</a>(<span class="keywordtype">unsigned</span> line) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span> </div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>    <span class="keywordtype">unsigned</span> lineCount() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> getCurrentPosition() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>    <span class="keywordtype">unsigned</span> getCurrentLineNumber() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span></div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#ad44491cc150aa727e2dc7252ae59984d">seal</a>();</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span></div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a373d0dca8bd4619ebc7c903eda67b6c5">appendText</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *text);</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span></div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">mapLine</a>(std::string_view file, <span class="keywordtype">unsigned</span> originalSourceLineNo);</div>
-<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">mapLine</a>(std::string_view file, <span class="keywordtype">unsigned</span> originalSourceLineNo, <span class="keywordtype">unsigned</span> directiveLine);</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span></div>
-<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">getSourceFragment</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;position, <span class="keywordtype">int</span> trimWidth, <span class="keywordtype">bool</span> useMarker) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">getSourceFragment</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;position, <span class="keywordtype">int</span> trimWidth, <span class="keywordtype">bool</span> useMarker) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> getBriefSourceFragment(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;position) <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span> </div>
-<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toDebugString() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    <span class="keywordtype">void</span> addComment(<a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> srcInfo, <span class="keywordtype">bool</span> singleLine, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> body);</div>
-<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span></div>
-<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>    <span class="keyword">const</span> std::vector&lt;Comment *&gt; &amp;<a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a4ca03fb6b354624519b2eec1b7f0e55c">getAllComments</a>() <span class="keyword">const</span>;</div>
-<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span> </div>
-<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span> <span class="keyword">private</span>:</div>
-<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>    <span class="keywordtype">void</span> appendToLastLine(std::string_view text);</div>
-<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>    <span class="keywordtype">void</span> appendNewline(std::string_view newline);</div>
-<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span></div>
-<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span>    <span class="keywordtype">bool</span> sealed;</div>
-<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span> </div>
-<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span>    std::map&lt;unsigned, SourceFileLine&gt; line_file_map;</div>
-<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span></div>
-<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span>    std::vector&lt;std::string&gt; contents;</div>
-<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>    std::vector&lt;Comment *&gt; comments;</div>
-<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>};</div>
+<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span> </div>
+<div class="foldopen" id="foldopen00258" data-start="{" data-end="};">
+<div class="line"><a id="l00258" name="l00258"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_comment.html">  258</a></span><span class="keyword">class </span>Comment final : <a class="code hl_class" href="class_p4_1_1_i_has_db_print.html">IHasDbPrint</a>, <span class="keyword">public</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_i_has_source_info.html">IHasSourceInfo</a> {</div>
+<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span> <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> srcInfo;</div>
+<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>    <span class="keywordtype">bool</span> singleLine;</div>
+<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> body;</div>
+<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span> </div>
+<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>    Comment(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;srcInfo, <span class="keywordtype">bool</span> singleLine, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> body)</div>
+<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>        : srcInfo(srcInfo), singleLine(singleLine), body(body) {}</div>
+<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span> </div>
+<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toString()<span class="keyword"> const override </span>{</div>
+<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>        std::stringstream str;</div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>        dbprint(str);</div>
+<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>        <span class="keywordflow">return</span> {str};</div>
+<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>    }</div>
+<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>    <span class="keywordtype">void</span> dbprint(std::ostream &amp;out)<span class="keyword"> const override </span>{</div>
+<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span>        <span class="keywordflow">if</span> (singleLine)</div>
+<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>            out &lt;&lt; <span class="stringliteral">&quot;//&quot;</span>;</div>
+<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>        <span class="keywordflow">else</span></div>
+<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>            out &lt;&lt; <span class="stringliteral">&quot;/*&quot;</span>;</div>
+<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>        out &lt;&lt; body;</div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>        <span class="keywordflow">if</span> (!singleLine) out &lt;&lt; <span class="stringliteral">&quot;*/&quot;</span>;</div>
+<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>    }</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span> </div>
+<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>    [[nodiscard]] <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> getSourceInfo()<span class="keyword"> const override </span>{ <span class="keywordflow">return</span> srcInfo; }</div>
+<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>};</div>
 </div>
-<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span> </div>
-<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span>}  <span class="comment">// namespace P4::Util</span></div>
-<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span> </div>
-<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4.html">P4</a> {</div>
-<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span> </div>
-<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span><span class="keywordtype">void</span> dbprint(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_has_db_print.html">IHasDbPrint</a> *o);</div>
-<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span> </div>
-<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span>}  <span class="comment">// namespace P4</span></div>
-<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span> </div>
-<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span><span class="preprocessor">#endif </span><span class="comment">/* LIB_SOURCE_FILE_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span></div>
+<div class="foldopen" id="foldopen00296" data-start="{" data-end="};">
+<div class="line"><a id="l00296" name="l00296"></a><span class="lineno"><a class="line" href="class_p4_1_1_util_1_1_input_sources.html">  296</a></span><span class="keyword">class </span>InputSources final {</div>
+<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span><span class="preprocessor">#ifdef P4C_GTEST_ENABLED</span></div>
+<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>    FRIEND_TEST(UtilSourceFile, InputSources);</div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span> </div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>    InputSources();</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>    std::string_view getLine(<span class="keywordtype">unsigned</span> lineNumber) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>    <a class="code hl_struct" href="struct_p4_1_1_util_1_1_source_file_line.html">SourceFileLine</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#ac950c54b6860d8f73b2295300abfedf0">getSourceLine</a>(<span class="keywordtype">unsigned</span> line) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span> </div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>    <span class="keywordtype">unsigned</span> lineCount() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> getCurrentPosition() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>    <span class="keywordtype">unsigned</span> getCurrentLineNumber() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span></div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#ad44491cc150aa727e2dc7252ae59984d">seal</a>();</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span></div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a373d0dca8bd4619ebc7c903eda67b6c5">appendText</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *text);</div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span></div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">mapLine</a>(std::string_view file, <span class="keywordtype">unsigned</span> originalSourceLineNo);</div>
+<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">mapLine</a>(std::string_view file, <span class="keywordtype">unsigned</span> originalSourceLineNo, <span class="keywordtype">unsigned</span> directiveLine);</div>
+<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span></div>
+<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">getSourceFragment</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_position.html">SourcePosition</a> &amp;position, <span class="keywordtype">int</span> trimWidth, <span class="keywordtype">bool</span> useMarker) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_function" href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">getSourceFragment</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;position, <span class="keywordtype">int</span> trimWidth, <span class="keywordtype">bool</span> useMarker) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> getBriefSourceFragment(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;position) <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span> </div>
+<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> toDebugString() <span class="keyword">const</span>;</div>
+<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span> </div>
+<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span> <span class="keyword">private</span>:</div>
+<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span>    <span class="keywordtype">void</span> appendToLastLine(std::string_view text);</div>
+<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>    <span class="keywordtype">void</span> appendNewline(std::string_view newline);</div>
+<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span></div>
+<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span>    <span class="keywordtype">bool</span> sealed;</div>
+<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span> </div>
+<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span>    std::map&lt;unsigned, SourceFileLine&gt; line_file_map;</div>
+<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span></div>
+<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>    std::vector&lt;std::string&gt; contents;</div>
+<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>};</div>
+</div>
+<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span> </div>
+<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>}  <span class="comment">// namespace P4::Util</span></div>
+<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span> </div>
+<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4.html">P4</a> {</div>
+<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span> </div>
+<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span><span class="keywordtype">void</span> dbprint(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_has_db_print.html">IHasDbPrint</a> *o);</div>
+<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span> </div>
+<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>}  <span class="comment">// namespace P4</span></div>
+<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span> </div>
+<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span><span class="preprocessor">#endif </span><span class="comment">/* LIB_SOURCE_FILE_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_i_has_db_print_html"><div class="ttname"><a href="class_p4_1_1_i_has_db_print.html">P4::IHasDbPrint</a></div><div class="ttdef"><b>Definition</b> stringify.h:24</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_comment_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_comment.html">P4::Util::Comment</a></div><div class="ttdef"><b>Definition</b> source_file.h:254</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_comment_html_acd3180bcbd5233909c59e93a077ebd57"><div class="ttname"><a href="class_p4_1_1_util_1_1_comment.html#acd3180bcbd5233909c59e93a077ebd57">P4::Util::Comment::getSourceInfo</a></div><div class="ttdeci">SourceInfo getSourceInfo() const override</div><div class="ttdoc">Retrieve the source position associated with this comment.</div><div class="ttdef"><b>Definition</b> source_file.h:278</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_i_has_source_info_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_i_has_source_info.html">P4::Util::IHasSourceInfo</a></div><div class="ttdef"><b>Definition</b> source_file.h:225</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html">P4::Util::InputSources</a></div><div class="ttdef"><b>Definition</b> source_file.h:291</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_a373d0dca8bd4619ebc7c903eda67b6c5"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#a373d0dca8bd4619ebc7c903eda67b6c5">P4::Util::InputSources::appendText</a></div><div class="ttdeci">void appendText(const char *text)</div><div class="ttdoc">Append this text; it is either a newline or a text with no newlines.</div><div class="ttdef"><b>Definition</b> source_file.cpp:120</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_a3c1e3d256f0e882905a28bf3b22ddac9"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">P4::Util::InputSources::getSourceFragment</a></div><div class="ttdeci">cstring getSourceFragment(const SourcePosition &amp;position, int trimWidth, bool useMarker) const</div><div class="ttdef"><b>Definition</b> source_file.cpp:201</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_a4ca03fb6b354624519b2eec1b7f0e55c"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#a4ca03fb6b354624519b2eec1b7f0e55c">P4::Util::InputSources::getAllComments</a></div><div class="ttdeci">const std::vector&lt; Comment * &gt; &amp; getAllComments() const</div><div class="ttdoc">Returns a list of all the comments found in the file, stored as a part of InputSources</div><div class="ttdef"><b>Definition</b> source_file.cpp:83</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_aa2de986e7427c7367b745f4951173bce"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">P4::Util::InputSources::mapLine</a></div><div class="ttdeci">void mapLine(std::string_view file, unsigned originalSourceLineNo)</div><div class="ttdef"><b>Definition</b> source_file.cpp:162</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_ac950c54b6860d8f73b2295300abfedf0"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#ac950c54b6860d8f73b2295300abfedf0">P4::Util::InputSources::getSourceLine</a></div><div class="ttdeci">SourceFileLine getSourceLine(unsigned line) const</div><div class="ttdoc">Original source line that produced the line with the specified number.</div><div class="ttdef"><b>Definition</b> source_file.cpp:172</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_ad44491cc150aa727e2dc7252ae59984d"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#ad44491cc150aa727e2dc7252ae59984d">P4::Util::InputSources::seal</a></div><div class="ttdeci">void seal()</div><div class="ttdoc">Prevents further changes; currently not used.</div><div class="ttdef"><b>Definition</b> source_file.cpp:86</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_i_has_source_info_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_i_has_source_info.html">P4::Util::IHasSourceInfo</a></div><div class="ttdef"><b>Definition</b> source_file.h:229</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html">P4::Util::InputSources</a></div><div class="ttdef"><b>Definition</b> source_file.h:296</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_a373d0dca8bd4619ebc7c903eda67b6c5"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#a373d0dca8bd4619ebc7c903eda67b6c5">P4::Util::InputSources::appendText</a></div><div class="ttdeci">void appendText(const char *text)</div><div class="ttdoc">Append this text; it is either a newline or a text with no newlines.</div><div class="ttdef"><b>Definition</b> source_file.cpp:111</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_a3c1e3d256f0e882905a28bf3b22ddac9"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#a3c1e3d256f0e882905a28bf3b22ddac9">P4::Util::InputSources::getSourceFragment</a></div><div class="ttdeci">cstring getSourceFragment(const SourcePosition &amp;position, int trimWidth, bool useMarker) const</div><div class="ttdef"><b>Definition</b> source_file.cpp:192</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_aa2de986e7427c7367b745f4951173bce"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#aa2de986e7427c7367b745f4951173bce">P4::Util::InputSources::mapLine</a></div><div class="ttdeci">void mapLine(std::string_view file, unsigned originalSourceLineNo)</div><div class="ttdef"><b>Definition</b> source_file.cpp:153</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_ac950c54b6860d8f73b2295300abfedf0"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#ac950c54b6860d8f73b2295300abfedf0">P4::Util::InputSources::getSourceLine</a></div><div class="ttdeci">SourceFileLine getSourceLine(unsigned line) const</div><div class="ttdoc">Original source line that produced the line with the specified number.</div><div class="ttdef"><b>Definition</b> source_file.cpp:163</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_input_sources_html_ad44491cc150aa727e2dc7252ae59984d"><div class="ttname"><a href="class_p4_1_1_util_1_1_input_sources.html#ad44491cc150aa727e2dc7252ae59984d">P4::Util::InputSources::seal</a></div><div class="ttdeci">void seal()</div><div class="ttdoc">Prevents further changes; currently not used.</div><div class="ttdef"><b>Definition</b> source_file.cpp:77</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html">P4::Util::SourceInfo</a></div><div class="ttdef"><b>Definition</b> source_file.h:123</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_a20e9bfd21592395d4822267b15e31cf2"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#a20e9bfd21592395d4822267b15e31cf2">P4::Util::SourceInfo::operator&lt;</a></div><div class="ttdeci">bool operator&lt;(const SourceInfo &amp;rhs) const</div><div class="ttdef"><b>Definition</b> source_file.h:208</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_a5aab2cd7245cf365ee9de404eb40de8b"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#a5aab2cd7245cf365ee9de404eb40de8b">P4::Util::SourceInfo::operator+</a></div><div class="ttdeci">SourceInfo operator+(const SourceInfo &amp;rhs) const</div><div class="ttdef"><b>Definition</b> source_file.h:145</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_a9d20a2440038c3cd5dbf25f28823233c"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#a9d20a2440038c3cd5dbf25f28823233c">P4::Util::SourceInfo::getStartLine</a></div><div class="ttdeci">std::string_view getStartLine() const</div><div class="ttdef"><b>Definition</b> source_file.cpp:349</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_a9d20a2440038c3cd5dbf25f28823233c"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#a9d20a2440038c3cd5dbf25f28823233c">P4::Util::SourceInfo::getStartLine</a></div><div class="ttdeci">std::string_view getStartLine() const</div><div class="ttdef"><b>Definition</b> source_file.cpp:340</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_aac4bf7681184b978b3ac69e4126bdacf"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#aac4bf7681184b978b3ac69e4126bdacf">P4::Util::SourceInfo::SourceInfo</a></div><div class="ttdeci">SourceInfo()=default</div><div class="ttdoc">Creates an &quot;invalid&quot; SourceInfo.</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_acd0f1c1157f0b9cabc9589fa52d184a4"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#acd0f1c1157f0b9cabc9589fa52d184a4">P4::Util::SourceInfo::getSources</a></div><div class="ttdeci">const InputSources * getSources() const</div><div class="ttdoc">Return the non-owning source buffer, or nullptr if none is available.</div><div class="ttdef"><b>Definition</b> source_file.h:201</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_ae05348a37f161d095492d8eb15cf3e80"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#ae05348a37f161d095492d8eb15cf3e80">P4::Util::SourceInfo::toSourceFragment</a></div><div class="ttdeci">cstring toSourceFragment(int trimWidth=-1, bool useMarker=true) const</div><div class="ttdef"><b>Definition</b> source_file.cpp:314</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_source_position_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_position.html">P4::Util::SourcePosition</a></div><div class="ttdef"><b>Definition</b> source_file.h:47</div></div>
-<div class="ttc" id="aclass_p4_1_1_util_1_1_source_position_html_a4704acf604f75dd5096821ab6bde050e"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">P4::Util::SourcePosition::operator--</a></div><div class="ttdeci">SourcePosition &amp; operator--()</div><div class="ttdoc">Move one column back. This never moves one line back.</div><div class="ttdef"><b>Definition</b> source_file.h:71</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_source_info_html_ae05348a37f161d095492d8eb15cf3e80"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_info.html#ae05348a37f161d095492d8eb15cf3e80">P4::Util::SourceInfo::toSourceFragment</a></div><div class="ttdeci">cstring toSourceFragment(int trimWidth=-1, bool useMarker=true) const</div><div class="ttdef"><b>Definition</b> source_file.cpp:305</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_source_position_html"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_position.html">P4::Util::SourcePosition</a></div><div class="ttdef"><b>Definition</b> source_file.h:48</div></div>
+<div class="ttc" id="aclass_p4_1_1_util_1_1_source_position_html_a4704acf604f75dd5096821ab6bde050e"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_position.html#a4704acf604f75dd5096821ab6bde050e">P4::Util::SourcePosition::operator--</a></div><div class="ttdeci">SourcePosition &amp; operator--()</div><div class="ttdoc">Move one column back. This never moves one line back.</div><div class="ttdef"><b>Definition</b> source_file.h:72</div></div>
 <div class="ttc" id="aclass_p4_1_1_util_1_1_source_position_html_a71ac6dd070fa4dcd372371ac4e1bb3a6"><div class="ttname"><a href="class_p4_1_1_util_1_1_source_position.html#a71ac6dd070fa4dcd372371ac4e1bb3a6">P4::Util::SourcePosition::SourcePosition</a></div><div class="ttdeci">SourcePosition()=default</div><div class="ttdoc">Creates an invalid source position.</div></div>
 <div class="ttc" id="aclass_p4_1_1cstring_html"><div class="ttname"><a href="class_p4_1_1cstring.html">P4::cstring</a></div><div class="ttdef"><b>Definition</b> cstring.h:76</div></div>
 <div class="ttc" id="anamespace_p4_1_1_test_html"><div class="ttname"><a href="namespace_p4_1_1_test.html">P4::Test</a></div><div class="ttdef"><b>Definition</b> lib/json.h:26</div></div>
 <div class="ttc" id="anamespace_p4_html"><div class="ttname"><a href="namespace_p4.html">P4</a></div><div class="ttdoc">TODO: this is not really specific to BMV2, it should reside somewhere else.</div><div class="ttdef"><b>Definition</b> applyOptionsPragmas.cpp:13</div></div>
 <div class="ttc" id="anamespace_p4_html_ac88f69b11f3155bdc0cabc0b2d684eb9"><div class="ttname"><a href="namespace_p4.html#ac88f69b11f3155bdc0cabc0b2d684eb9">P4::info</a></div><div class="ttdeci">void info(const int kind, const char *format, const T *node, Args &amp;&amp;...args)</div><div class="ttdoc">Report info messages of type kind. Requires that the node argument have source info.</div><div class="ttdef"><b>Definition</b> lib/error.h:157</div></div>
 <div class="ttc" id="anamespacestd_html"><div class="ttname"><a href="namespacestd.html">std</a></div><div class="ttdoc">STL namespace.</div></div>
-<div class="ttc" id="astruct_p4_1_1_util_1_1_source_file_line_html"><div class="ttname"><a href="struct_p4_1_1_util_1_1_source_file_line.html">P4::Util::SourceFileLine</a></div><div class="ttdef"><b>Definition</b> source_file.h:244</div></div>
-<div class="ttc" id="astruct_p4_1_1_util_1_1_source_file_line_html_a48a7bdca2b46d96b08498c0f5b3087be"><div class="ttname"><a href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">P4::Util::SourceFileLine::fileName</a></div><div class="ttdeci">cstring fileName</div><div class="ttdoc">an empty filename indicates stdin</div><div class="ttdef"><b>Definition</b> source_file.h:246</div></div>
-<div class="ttc" id="astruct_p4_1_1_util_1_1has___source_info_html"><div class="ttname"><a href="struct_p4_1_1_util_1_1has___source_info.html">P4::Util::has_SourceInfo</a></div><div class="ttdoc">SFINAE helper to check if given class has a getSourceInfo method.</div><div class="ttdef"><b>Definition</b> source_file.h:234</div></div>
+<div class="ttc" id="astruct_p4_1_1_util_1_1_source_file_line_html"><div class="ttname"><a href="struct_p4_1_1_util_1_1_source_file_line.html">P4::Util::SourceFileLine</a></div><div class="ttdef"><b>Definition</b> source_file.h:248</div></div>
+<div class="ttc" id="astruct_p4_1_1_util_1_1_source_file_line_html_a48a7bdca2b46d96b08498c0f5b3087be"><div class="ttname"><a href="struct_p4_1_1_util_1_1_source_file_line.html#a48a7bdca2b46d96b08498c0f5b3087be">P4::Util::SourceFileLine::fileName</a></div><div class="ttdeci">cstring fileName</div><div class="ttdoc">an empty filename indicates stdin</div><div class="ttdef"><b>Definition</b> source_file.h:250</div></div>
+<div class="ttc" id="astruct_p4_1_1_util_1_1has___source_info_html"><div class="ttname"><a href="struct_p4_1_1_util_1_1has___source_info.html">P4::Util::has_SourceInfo</a></div><div class="ttdoc">SFINAE helper to check if given class has a getSourceInfo method.</div><div class="ttdef"><b>Definition</b> source_file.h:238</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!--

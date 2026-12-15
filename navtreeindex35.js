@@ -1,7 +1,5 @@
 var NAVTREEINDEX35 =
 {
-"struct_b_f_n_1_1_header_stack_info.html#ae73867972d61226d86bc2fb6a1fadf49":[13,0,4,126,0,3],
-"struct_b_f_n_1_1_header_stack_info.html#struct_b_f_n_1_1_header_stack_info_1_1_info":[12,0,4,122,0],
 "struct_b_f_n_1_1_header_stack_info.html#struct_b_f_n_1_1_header_stack_info_1_1_info":[13,0,4,126,0],
 "struct_b_f_n_1_1_linear_path.html":[12,0,4,133],
 "struct_b_f_n_1_1_linear_path.html":[13,0,4,137],
@@ -249,5 +247,7 @@ var NAVTREEINDEX35 =
 "struct_flow_graph.html#a9e0f560bed3b015d1a8de7c1940dd5ce":[13,0,308,21],
 "struct_flow_graph.html#aae54e5482bca3ce214ab4cda06c26498":[13,0,308,2],
 "struct_flow_graph.html#aba1381fd65b6cddb4a9bd5467a439850":[13,0,308,6],
-"struct_flow_graph.html#abd175618a8fa56df8a9c0eaac2d68446":[13,0,308,7]
+"struct_flow_graph.html#abd175618a8fa56df8a9c0eaac2d68446":[13,0,308,7],
+"struct_flow_graph.html#ac133228dd03a231c30dc5eae0ffcdb0b":[13,0,308,11],
+"struct_flow_graph.html#acb75868c2671614d089f0d80a16f2e88":[13,0,308,19]
 };

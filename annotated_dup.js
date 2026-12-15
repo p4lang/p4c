@@ -1525,7 +1525,7 @@ var annotated_dup =
         ] ],
         [ "AsEnumerator", "class_p4_1_1_util_1_1_as_enumerator.html", "class_p4_1_1_util_1_1_as_enumerator" ],
         [ "BitRange", "struct_p4_1_1_util_1_1_bit_range.html", null ],
-        [ "Comment", "class_p4_1_1_util_1_1_comment.html", "class_p4_1_1_util_1_1_comment" ],
+        [ "Comment", "class_p4_1_1_util_1_1_comment.html", null ],
         [ "CompilationError", "class_p4_1_1_util_1_1_compilation_error.html", null ],
         [ "CompilerBug", "class_p4_1_1_util_1_1_compiler_bug.html", "class_p4_1_1_util_1_1_compiler_bug" ],
         [ "CompilerUnimplemented", "class_p4_1_1_util_1_1_compiler_unimplemented.html", null ],

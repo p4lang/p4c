@@ -113,8 +113,8 @@ var sectionId = 'dynsection-0';
 <g id="edge44_Node000001_Node000045" class="edge">
 <title>Node1&#45;&gt;Node45</title>
 <g id="a_edge44_Node000001_Node000045"><a xlink:title=" ">
-<path fill="none" stroke="#8b1a1a" d="M119.62,-587.71C138.08,-582.98 158.53,-577.73 176,-573.25"/>
-<polygon fill="#8b1a1a" stroke="#8b1a1a" points="119,-584.26 110.18,-590.14 120.74,-591.04 119,-584.26"/>
+<path fill="none" stroke="#63b8ff" d="M119.62,-587.71C138.08,-582.98 158.53,-577.73 176,-573.25"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="119,-584.26 110.18,-590.14 120.74,-591.04 119,-584.26"/>
 </a>
 </g>
 </g>

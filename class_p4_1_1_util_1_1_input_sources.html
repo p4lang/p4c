@@ -137,17 +137,10 @@ $(function(){initNavTree('class_p4_1_1_util_1_1_input_sources.html',''); initRes
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a7dcfa686b9289f6c6b4fb5b5a70fdad1" id="r_a7dcfa686b9289f6c6b4fb5b5a70fdad1"><td class="memItemLeft" align="right" valign="top"><a id="a7dcfa686b9289f6c6b4fb5b5a70fdad1" name="a7dcfa686b9289f6c6b4fb5b5a70fdad1"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>addComment</b> (<a class="el" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> srcInfo, bool singleLine, <a class="el" href="class_p4_1_1cstring.html">cstring</a> body)</td></tr>
-<tr class="separator:a7dcfa686b9289f6c6b4fb5b5a70fdad1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a373d0dca8bd4619ebc7c903eda67b6c5" id="r_a373d0dca8bd4619ebc7c903eda67b6c5"><td class="memItemLeft" align="right" valign="top"><a id="a373d0dca8bd4619ebc7c903eda67b6c5" name="a373d0dca8bd4619ebc7c903eda67b6c5"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>appendText</b> (const char *text)</td></tr>
 <tr class="memdesc:a373d0dca8bd4619ebc7c903eda67b6c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Append this text; it is either a newline or a text with no newlines. <br /></td></tr>
 <tr class="separator:a373d0dca8bd4619ebc7c903eda67b6c5"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4ca03fb6b354624519b2eec1b7f0e55c" id="r_a4ca03fb6b354624519b2eec1b7f0e55c"><td class="memItemLeft" align="right" valign="top"><a id="a4ca03fb6b354624519b2eec1b7f0e55c" name="a4ca03fb6b354624519b2eec1b7f0e55c"></a>
-const std::vector&lt; <a class="el" href="class_p4_1_1_util_1_1_comment.html">Comment</a> * &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>getAllComments</b> () const</td></tr>
-<tr class="memdesc:a4ca03fb6b354624519b2eec1b7f0e55c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a list of all the comments found in the file, stored as a part of <code>InputSources</code> <br /></td></tr>
-<tr class="separator:a4ca03fb6b354624519b2eec1b7f0e55c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a635746ea3acdcab9c82037f66f47e14c" id="r_a635746ea3acdcab9c82037f66f47e14c"><td class="memItemLeft" align="right" valign="top"><a id="a635746ea3acdcab9c82037f66f47e14c" name="a635746ea3acdcab9c82037f66f47e14c"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>getBriefSourceFragment</b> (const <a class="el" href="class_p4_1_1_util_1_1_source_info.html">SourceInfo</a> &amp;position) const</td></tr>
 <tr class="separator:a635746ea3acdcab9c82037f66f47e14c"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -188,7 +181,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>mapLine</b> (std::str
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Information about all the input sources that comprise a P4 program that is being compiled. The inputSources can be seen as a simple file produced by the preprocessor, but also as a set of fragments of input files which were stitched by the preprocessor.</p>
 <p>The mutable part of the API is tailored for interaction with the lexer. After the lexer is done this object can be "sealed" and never changes again.</p>
-<p>This class implements a singleton pattern: there is a single instance of this class. </p>
+<p>The compilation context owns the parser's inputs so that the IR can refer to the source text after parsing. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a3c1e3d256f0e882905a28bf3b22ddac9" name="a3c1e3d256f0e882905a28bf3b22ddac9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3c1e3d256f0e882905a28bf3b22ddac9">&#9670;&#160;</a></span>getSourceFragment()</h2>

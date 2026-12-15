@@ -141,6 +141,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a684fb1781025d896d46e295fdbe233dc" id="r_a684fb1781025d896d46e295fdbe233dc"><td class="memItemLeft" align="right" valign="top"><a id="a684fb1781025d896d46e295fdbe233dc" name="a684fb1781025d896d46e295fdbe233dc"></a>
 static bool&#160;</td><td class="memItemRight" valign="bottom"><b>isEmpty</b> ()</td></tr>
 <tr class="separator:a684fb1781025d896d46e295fdbe233dc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6d7f4aac2a1caacf1835ab3c63247fc7" id="r_a6d7f4aac2a1caacf1835ab3c63247fc7"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="class_p4_1_1_util_1_1_input_sources.html">Util::InputSources</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d7f4aac2a1caacf1835ab3c63247fc7">newInputSources</a> ()</td></tr>
+<tr class="separator:a6d7f4aac2a1caacf1835ab3c63247fc7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ade0740e0fb4e2de11965ca9b672fd728" id="r_ade0740e0fb4e2de11965ca9b672fd728"><td class="memTemplParams" colspan="2">template&lt;typename CompileContextType&gt; </td></tr>
 <tr class="memitem:ade0740e0fb4e2de11965ca9b672fd728"><td class="memTemplItemLeft" align="right" valign="top">static CompileContextType &amp;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="#ade0740e0fb4e2de11965ca9b672fd728">top</a> ()</td></tr>
 <tr class="separator:ade0740e0fb4e2de11965ca9b672fd728"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -154,6 +156,32 @@ struct&#160;</td><td class="memItemRight" valign="bottom"><b>AutoCompileContext<
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A stack of active compilation contexts. Only the top context is accessible. Compilation contexts can be nested to allow composing programs without intermingling their stack. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a6d7f4aac2a1caacf1835ab3c63247fc7" name="a6d7f4aac2a1caacf1835ab3c63247fc7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6d7f4aac2a1caacf1835ab3c63247fc7">&#9670;&#160;</a></span>newInputSources()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="class_p4_1_1_util_1_1_input_sources.html">Util::InputSources</a> * P4::CompileContextStack::newInputSources </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Allocate an input for the parser. Each active context keeps it alive so that an outer compilation can use IR returned by a nested compilation. </p>
+
+</div>
+</div>
 <a id="ade0740e0fb4e2de11965ca9b672fd728" name="ade0740e0fb4e2de11965ca9b672fd728"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ade0740e0fb4e2de11965ca9b672fd728">&#9670;&#160;</a></span>top()</h2>
 

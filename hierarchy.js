@@ -1711,6 +1711,7 @@ var hierarchy =
       ] ]
     ] ],
     [ "P4::P4Fmt::Attach::Comments", "class_p4_1_1_p4_fmt_1_1_attach.html#struct_p4_1_1_p4_fmt_1_1_attach_1_1_comments", null ],
+    [ "P4::P4ParserDriver::ParseResult", "class_p4_1_1_p4_parser_driver.html#struct_p4_1_1_p4_parser_driver_1_1_parse_result", null ],
     [ "P4::P4RuntimeAPI", "struct_p4_1_1_p4_runtime_a_p_i.html", null ],
     [ "P4::P4RuntimeSerializer", "class_p4_1_1_p4_runtime_serializer.html", null ],
     [ "P4::P4Tools::AbstractExecutionState", "class_p4_1_1_p4_tools_1_1_abstract_execution_state.html", [
