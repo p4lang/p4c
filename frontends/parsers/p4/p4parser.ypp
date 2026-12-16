@@ -320,6 +320,7 @@ using namespace P4;
 %type<IR::Type_Control*>    controlTypeDeclaration
 %type<IR::StructField*>     structField
 %type<IR::SerEnumMember*>   specifiedIdentifier
+%type<IR::IndexedVector<IR::SerEnumMember>> specifiedIdentifierList
 %type<IR::Method*>          methodPrototype functionPrototype
 %type<IR::Property*>        tableProperty
 %type<IR::TableProperties*> tablePropertyList
@@ -1231,18 +1232,18 @@ enumDeclaration
           driver.pushScope(($$ = new IR::Type_SerEnum(@4, $4, std::move($1), $3, {}))); }
       "{" specifiedIdentifierList optTrailingComma "}" {
           driver.popScope();
+          $5->members = std::move($7);
           $$ = $5; }
     ;
 
 specifiedIdentifierList
     : specifiedIdentifier {
-          auto *se = driver.currentScope<IR::Type_SerEnum>();
-          se->members.push_back($1);
-          se->members.srcInfo += @1; }
+          $$ = {};
+          $$.push_back($1);
+          $$.srcInfo = @1; }
     | specifiedIdentifierList "," specifiedIdentifier {
-          auto *se = driver.currentScope<IR::Type_SerEnum>();
-          se->members.push_back($3);
-          se->members.srcInfo += @3; }
+          ($$ = std::move($1)).push_back($3);
+          $$.srcInfo = @1 + @3; }
     ;
 
 specifiedIdentifier
