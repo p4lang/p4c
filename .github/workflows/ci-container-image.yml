@@ -44,10 +44,9 @@ jobs:
         run: |
           docker build --network host -t p4c-test --build-arg IMAGE_TYPE=test \
             --build-arg CCACHE_MAXSIZE --build-arg CCACHE_COMPILERCHECK .
-      - name: Check Python environment (Docker test image)
+      - name: Check Python modules (Docker test image)
         run: |
-          docker run --rm -v "$PWD:/src:ro" -w /src p4c-test python3 tools/test_python_env.py
-          docker run --rm -i p4c-test uv run --active --no-sync python3 - <<'PY'
+          docker run --rm -i p4c-test uv run --no-sync python3 - <<'PY'
           import google.protobuf, grpc, google.rpc.status_pb2, scapy, ptf
           import p4.v1.p4runtime_pb2, p4.config.v1.p4info_pb2
           import thrift, bm_runtime, sswitch_runtime, pynng
@@ -55,12 +54,10 @@ jobs:
           assert not Path("/p4c/.venv").exists()
           PY
       - name: Run p4c tests (Docker image)
-        # --active: use the image's virtual environment ($VIRTUAL_ENV) instead
-        # of creating /p4c/.venv.
         run: |
           sudo docker run --privileged -w /p4c/build \
             -e CTEST_PARALLEL_LEVEL="$CTEST_PARALLEL_LEVEL" p4c-test \
-            uv run --active ctest --output-on-failure --schedule-random
+            uv run ctest --output-on-failure --schedule-random
       - name: Export ccache
         run: ./tools/export_ccache.sh p4c-test
       - name: Save compiler cache

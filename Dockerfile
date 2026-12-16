@@ -52,15 +52,7 @@ ARG BUILD_AUTO_VAR_INIT_PATTERN=OFF
 ENV UBSAN_OPTIONS=print_stacktrace=1
 ENV ASAN_OPTIONS=print_stacktrace=1:detect_leaks=0
 ENV PATH="/root/.local/bin:$PATH"
-
-# Require the base image's Python environment before installing dependencies.
-# Compare runtime prefixes: venv interpreters can be symlinks to system Python.
-RUN python3 -c 'import os, sys; \
-    venv = os.environ.get("VIRTUAL_ENV"); \
-    sys.exit(0 if venv and os.path.isabs(venv) and sys.prefix != sys.base_prefix and \
-        os.path.realpath(sys.prefix) == os.path.realpath(venv) else \
-        "Set VIRTUAL_ENV to the absolute path of the base image virtual environment " \
-        "and put its bin directory first on PATH.")'
+ENV UV_PROJECT_ENVIRONMENT=$VIRTUAL_ENV
 
 # Delegate the build to tools/ci-build.
 COPY . /p4c/
