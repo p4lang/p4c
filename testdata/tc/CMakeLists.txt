@@ -44,13 +44,15 @@ add_codegen_test(register-init register_init.py)
 # The grammar test reads the emitted constants with iproute2's own parser, so it
 # needs a built iproute2 tree. The P4TC CI job builds one for the stf tests, so
 # take that tree when it is there; otherwise the test skips, and P4TC_IPROUTE2
-# names a tree from the environment instead. The negative half of the test needs
-# the bit<128>/IPv6-mask grammar fix in that tree: a parser that predates it is
-# reported and only fails when the test is asked to expect the fix.
+# names a tree from the environment instead. The negative half also feeds the
+# parser malformed text, which says nothing unless the parser is expected to
+# refuse it: the release the job clones carries the bit<128>/IPv6-mask fix, so
+# expecting the fix is the default, and a tree that predates it is asked for
+# with the option off.
 set(P4TC_IPROUTE2_DIR "${P4C_SOURCE_DIR}/backends/tc/runtime/iproute2-p4tc-pub"
   CACHE PATH "A built iproute2 tree, used by p4tc-codegen/grammar")
 option(P4TC_GRAMMAR_EXPECT_FIXED
-  "Require the iproute2 parser to refuse malformed bit<128>/IPv6-mask text" OFF)
+  "Require the iproute2 parser to refuse malformed bit<128>/IPv6-mask text" ON)
 set(__p4tc_grammar_args --compiler $<TARGET_FILE:p4c-pna-p4tc>)
 if (P4TC_IPROUTE2_DIR)
   list(APPEND __p4tc_grammar_args --iproute2 "${P4TC_IPROUTE2_DIR}")

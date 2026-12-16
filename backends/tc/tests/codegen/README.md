@@ -78,9 +78,10 @@ value and mask in `grammar.py`, authored independently of the emitted token, so
 a compiler that drops a suffix such as `/0xff000000` fails the comparison even
 though the remaining token still parses. A constant without an expectation, and
 an expectation without a constant, are both failures. The check also feeds the
-parser malformed forms it must refuse; that half needs iproute2's
-bit<128>/IPv6-mask fix and is only reported until `P4TC_GRAMMAR_EXPECT_FIXED`
-is on.
+parser malformed forms it must refuse; that half assumes iproute2's
+bit<128>/IPv6-mask fix, carried by the release the P4TC job clones
+(`master-v17-rc12`), and is turned off with `P4TC_GRAMMAR_EXPECT_FIXED=OFF`
+for a tree that predates it.
 
 Each invocation keeps its generated sources, BPF objects, host objects, driver
 output and `result.json`. A failed invocation retains the successful earlier
