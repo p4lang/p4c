@@ -36,7 +36,7 @@ struct FunctionSpecialization {
           invocation(invocation),
           insertBefore(insert) {
         CHECK_NULL(invocation);
-        CHECK_NULL(invocation);
+        CHECK_NULL(function);
         CHECK_NULL(insertBefore);
     }
 };
