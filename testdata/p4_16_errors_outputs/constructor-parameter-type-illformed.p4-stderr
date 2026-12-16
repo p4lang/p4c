@@ -1,4 +1,7 @@
-constructor-parameter-type-illformed.p4(4): [--Werror=type-error] error: Field 'f0' of 'struct tuple_0' cannot have type 'string'
+constructor-parameter-type-illformed.p4(4): [--Werror=type-error] error: '0'
   E(tuple<string> x = 0);
-          ^^^^^^
-[--Werror=type-error] error: Error while analyzing struct tuple_0
+                      ^
+  ---- Actual error:
+constructor-parameter-type-illformed.p4(4): 'int' type can only be unified with 'int', 'bit<>', or 'signed<>' types, not with 'tuple<string>'
+    E(tuple<string> x = 0);
+      ^^^^^^^^^^^^^
