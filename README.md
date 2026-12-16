@@ -326,7 +326,7 @@ Python dependencies can be installed using `uv`:
 ```bash
 ./tools/install-uv.sh  # Installs the pinned uv version if uv is not on PATH.
 export PATH="$HOME/.local/bin:$PATH"  # If ~/.local/bin is not on PATH yet.
-uv sync --active --inexact
+uv sync
 ```
 The Python dependency versions are pinned in `pyproject.toml`.
 
@@ -551,11 +551,6 @@ containers used during the `docker build` process. On macOS in particular the
 default is 2GB, which is not enough to build P4C. Increase the memory limit to
 at least 4GB via Docker preferences or you are likely to see "internal compiler
 errors" from GCC which are caused by low memory.
-
-The Docker image's `VIRTUAL_ENV` contains the PI and BMv2 modules, so keep its `bin`
-directory first on `PATH`.
-Use `uv sync --active --inexact` to install P4C dependencies without removing those
-modules, and `uv run --active` to run project commands in that environment.
 
 ## Bazel
 [![Bazel Build](https://github.com/p4lang/p4c/actions/workflows/ci-bazel.yml/badge.svg)](https://github.com/p4lang/p4c/actions/workflows/ci-bazel.yml)
