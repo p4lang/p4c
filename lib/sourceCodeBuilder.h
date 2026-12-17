@@ -27,9 +27,15 @@ class SourceCodeBuilder {
 
  public:
     SourceCodeBuilder() : SourceCodeBuilder(4) {}
-    /// The indent width is fixed for the lifetime of the builder.
     explicit SourceCodeBuilder(unsigned indentWidth)
         : indentLevel(0), indentAmount(indentWidth), endsInSpace(false) {}
+
+    /// Returns the old width. Swap it back before undoing indents made with the old width.
+    unsigned swapIndentWidth(unsigned width) {
+        unsigned old = indentAmount;
+        indentAmount = width;
+        return old;
+    }
 
     void increaseIndent() { indentLevel += indentAmount; }
     void decreaseIndent() {
