@@ -142,7 +142,6 @@ Inheritance diagram for P4::Util::SourceCodeBuilder:</div>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a6d0375562325b13494d94b2dcac8b54c" id="r_a6d0375562325b13494d94b2dcac8b54c"><td class="memItemLeft" align="right" valign="top"><a id="a6d0375562325b13494d94b2dcac8b54c" name="a6d0375562325b13494d94b2dcac8b54c"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>SourceCodeBuilder</b> (unsigned indentWidth)</td></tr>
-<tr class="memdesc:a6d0375562325b13494d94b2dcac8b54c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The indent width is fixed for the lifetime of the builder. <br /></td></tr>
 <tr class="separator:a6d0375562325b13494d94b2dcac8b54c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6e734600f7c4524e90bd41f08a73e9e0" id="r_a6e734600f7c4524e90bd41f08a73e9e0"><td class="memItemLeft" align="right" valign="top"><a id="a6e734600f7c4524e90bd41f08a73e9e0" name="a6e734600f7c4524e90bd41f08a73e9e0"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>append</b> (char c)</td></tr>
@@ -208,6 +207,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>spc</b> ()</td></tr>
 <tr class="memitem:a2a539b7ddae9c329219e09ea5e1e058c" id="r_a2a539b7ddae9c329219e09ea5e1e058c"><td class="memItemLeft" align="right" valign="top"><a id="a2a539b7ddae9c329219e09ea5e1e058c" name="a2a539b7ddae9c329219e09ea5e1e058c"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>supressStatementSemi</b> ()</td></tr>
 <tr class="separator:a2a539b7ddae9c329219e09ea5e1e058c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abfa5368a2b6092a83ec64f7aa9619666" id="r_abfa5368a2b6092a83ec64f7aa9619666"><td class="memItemLeft" align="right" valign="top"><a id="abfa5368a2b6092a83ec64f7aa9619666" name="abfa5368a2b6092a83ec64f7aa9619666"></a>
+unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>swapIndentWidth</b> (unsigned width)</td></tr>
+<tr class="memdesc:abfa5368a2b6092a83ec64f7aa9619666"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the old width. Swap it back before undoing indents made with the old width. <br /></td></tr>
+<tr class="separator:abfa5368a2b6092a83ec64f7aa9619666"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4db7bb863c6a4683e7f65200cbd13bb9" id="r_a4db7bb863c6a4683e7f65200cbd13bb9"><td class="memItemLeft" align="right" valign="top"><a id="a4db7bb863c6a4683e7f65200cbd13bb9" name="a4db7bb863c6a4683e7f65200cbd13bb9"></a>
 std::string&#160;</td><td class="memItemRight" valign="bottom"><b>toString</b> () const</td></tr>
 <tr class="separator:a4db7bb863c6a4683e7f65200cbd13bb9"><td class="memSeparator" colspan="2">&#160;</td></tr>
