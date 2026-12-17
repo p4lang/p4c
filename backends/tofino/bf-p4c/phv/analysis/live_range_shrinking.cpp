@@ -28,7 +28,6 @@ Visitor::profile_t FindInitializationNode::init_apply(const IR::Node *root) {
     LOG_DEBUG3(dg);
     maxStages = -1;
     doNotInitActions.clear();
-    doNotInitActions.clear();
     LOG_DEBUG3(tableAlloc.printTableAlloc());
     return Inspector::init_apply(root);
 }
