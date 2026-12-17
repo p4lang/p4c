@@ -107,6 +107,13 @@ def convert_packet_stf2hexstr(pkt_stf_text):
     return "".join(pkt_stf_text.split()).upper()
 
 
+def stf_int(text) -> int:
+    """Converts an STF number: decimal, with or without leading zeros,
+    0x hexadecimal or 0b binary."""
+    text = str(text)
+    return int(text, 10) if text.isdigit() else int(text, 0)
+
+
 class Local(object):
     # object to hold local vars accessable to nested functions
     pass
@@ -568,8 +575,7 @@ class RunBMV2(object):
         self.tables = []
         self.actions = []
         self.switchLogFile = "switch.log"  # .txt is added by BMv2
-        self.entryCounts = {}  # number of entries added to each table
-        self.entryHandles = {}  # BMv2 entry handle of each named entry
+        self.namedEntries = {}  # table and match key of each named entry
         self.counterChecks = []  # check_counter commands to run at the end
         self.counterCheckFailed = False
         self.readJson()
@@ -663,23 +669,62 @@ class RunBMV2(object):
         else:
             testutils.log.info("ignoring stf command: %s %s", cmd, stf_entry)
 
+    def run_cli(self, command: str) -> str:
+        """Runs one CLI command in a CLI of its own and returns its output."""
+        return subprocess.run(
+            [self.switchCli, "--thrift-port", self.thriftPort],
+            input=command + "\n",
+            capture_output=True,
+            text=True,
+            cwd=self.folder,
+            timeout=60,
+        ).stdout
+
+    def entry_handle(self, entry: str) -> Optional[int]:
+        """Returns the handle that the switch gave to a named entry, or None
+        if the entry is not in its table."""
+        table, key = self.namedEntries[entry]
+        found = re.search(
+            r"Dumping entry (0x[0-9a-fA-F]+)",
+            self.run_cli(f"table_dump_entry_from_key {table} {key}"),
+        )
+        return int(found.group(1), 16) if found else None
+
     def check_counter(self, cmd) -> int:
         """Reads a counter with the CLI and checks its value. The index is a
         number or $ID, the name of an entry of the table that owns the
         direct counter."""
         _, name, index, (count_type, cond, expected) = cmd
-        counters = [c["name"] for c in self.json.get("counter_arrays", [])]
-        matches = [c for c in counters if c == name or c.endswith("." + name)]
+        counters = self.json.get("counter_arrays", [])
+        matches = [c for c in counters if c["name"] == name or c["name"].endswith("." + name)]
         if len(matches) != 1:
-            testutils.log.error("Counter %s not found or ambiguous in %s", name, counters)
+            testutils.log.error(
+                "Counter %s not found or ambiguous in %s", name, [c["name"] for c in counters]
+            )
             return testutils.FAILURE
+        counter = matches[0]
+        entry = None
         if str(index).startswith("$"):
-            if index[1:] not in self.entryHandles:
-                testutils.log.error("No entry named %s", index[1:])
+            entry = index[1:]
+            if entry not in self.namedEntries:
+                testutils.log.error("No entry named %s", entry)
                 return testutils.FAILURE
-            index = self.entryHandles[index[1:]]
-        else:
-            index = int(index, 0)
+            table = self.namedEntries[entry][0]
+            if not counter.get("is_direct") or counter.get("binding") != table:
+                testutils.log.error(
+                    "%s is not the direct counter of table %s, which has entry %s",
+                    counter["name"],
+                    table,
+                    entry,
+                )
+                return testutils.FAILURE
+        try:
+            if entry is None:
+                index = stf_int(index)
+            expected = stf_int(expected)
+        except ValueError:
+            testutils.log.error("Invalid number in check_counter %s(%s)", name, index)
+            return testutils.FAILURE
         compare = {
             "==": operator.eq,
             "!=": operator.ne,
@@ -696,21 +741,24 @@ class RunBMV2(object):
         self.packetDelay = 0
         self.packetSent = False
         deadline = time.monotonic() + 10
+        if entry is not None:
+            # The handle that the switch gave to the entry; wait for the CLI
+            # to add it.
+            while (index := self.entry_handle(entry)) is None:
+                if time.monotonic() > deadline:
+                    testutils.log.error(
+                        "Entry %s is not in table %s", entry, self.namedEntries[entry][0]
+                    )
+                    return testutils.FAILURE
+                time.sleep(0.5)
         while True:
-            result = subprocess.run(
-                [self.switchCli, "--thrift-port", self.thriftPort],
-                input=f"counter_read {matches[0]} {index}\n",
-                capture_output=True,
-                text=True,
-                cwd=self.folder,
-                timeout=60,
-            )
-            found = re.search(r"\]= \((\d+) bytes, (\d+) packets\)", result.stdout)
+            output = self.run_cli(f"counter_read {counter['name']} {index}")
+            found = re.search(r"\]= \((\d+) bytes, (\d+) packets\)", output)
             if found is None:
-                testutils.log.error("Could not read counter %s:\n%s", name, result.stdout)
+                testutils.log.error("Could not read counter %s:\n%s", name, output)
                 return testutils.FAILURE
             value = int(found.group(1) if str(count_type).lower() == "bytes" else found.group(2))
-            if compare(value, int(str(expected), 0)):
+            if compare(value, expected):
                 break
             if time.monotonic() > deadline:
                 testutils.log.error(
@@ -756,11 +804,6 @@ class RunBMV2(object):
 
         # Instantiate.
         tableInstance = self.tableByName(tableName)
-        # BMv2 gives the entries of a table the handles 0, 1, 2, ...
-        handle = self.entryCounts.get(tableInstance.name, 0)
-        self.entryCounts[tableInstance.name] = handle + 1
-        if cmd[5] is not None:
-            self.entryHandles[cmd[5]] = handle
         keyInstance = tableInstance.makeKeyInstance()
         for keyTuple in keyList:
             keyInstance.set(keyTuple[0], keyTuple[1])
@@ -783,8 +826,16 @@ class RunBMV2(object):
             + " => "
             + str(actionArgsInstance)
         )
+        key = str(keyInstance)
         if tableInstance.match_type == "ternary":
             command += " " + prio
+            key += " " + prio
+        if cmd[5] is not None:
+            # check_counter looks the entry up by its key in its table.
+            if cmd[5] in self.namedEntries:
+                testutils.log.error("Two entries are named %s", cmd[5])
+                self.counterCheckFailed = True
+            self.namedEntries[cmd[5]] = (tableInstance.name, key)
         return command
 
     def actionByName(self, table, actionName):
