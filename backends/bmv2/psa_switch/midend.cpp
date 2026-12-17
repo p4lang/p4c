@@ -98,13 +98,17 @@ class CheckEmptyGroupAction : public Inspector {
         auto property = table->properties->getProperty("psa_empty_group_action"_cs);
         if (property == nullptr) return;
         if (auto ev = property->value->to<IR::ExpressionValue>()) {
+            const IR::P4Action *action = nullptr;
             if (auto mce = ev->expression->to<IR::MethodCallExpression>()) {
                 auto mi = P4::MethodInstance::resolve(mce, refMap, typeMap);
-                auto ac = mi->to<P4::ActionCall>();
-                if (ac != nullptr &&
-                    ac->action->name.originalName == P4::P4CoreLibrary::instance().noAction.name)
-                    return;
+                if (auto ac = mi->to<P4::ActionCall>()) action = ac->action;
+            } else if (auto pe = ev->expression->to<IR::PathExpression>()) {
+                // NoAction without parentheses, as allowed for default_action
+                if (auto decl = refMap->getDeclaration(pe->path)) action = decl->to<IR::P4Action>();
             }
+            if (action != nullptr &&
+                action->name.originalName == P4::P4CoreLibrary::instance().noAction.name)
+                return;
         }
         ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
                     "%1%: only NoAction() is supported on this target, which runs no action "
