@@ -343,8 +343,7 @@ tcpdump curl
 ```
 Python dependencies can be installed using `uv`:
 ```bash
-./tools/install-uv.sh  # Installs the pinned uv version if uv is not on PATH.
-export PATH="$HOME/.local/bin:$PATH"  # If ~/.local/bin is not on PATH yet.
+curl -LsSf https://astral.sh/uv/0.6.12/install.sh | sh
 uv sync
 ```
 The Python dependency versions are pinned in `pyproject.toml`.
