@@ -29,8 +29,8 @@ jobs:
         IN_DOCKER: "TRUE"
     env:
       CTEST_PARALLEL_LEVEL: 4
-      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
-      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
+      BMV2_REF: ceaf016604341e0390ad32fda487b7bfd1ae03f4
+      PI_REF: f963d0e152377be334ff528fce8ce6871b85455f
     steps:
       # We need to install git here because it is not provided out of the box in Fedora container.
       - name: Install git
