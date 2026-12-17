@@ -40,13 +40,17 @@ class DoSimplifyDefUse : public Transform {
 };
 
 /// The Cloner pass below may insert @hidden annotations
-/// on empty control blocks; remove them
+/// on empty control blocks and on blocks that only hold an exit; remove them
 class RemoveHidden : public Transform {
     const IR::Node *postorder(IR::BlockStatement *stat) override {
-        if (!stat->components.empty()) return stat;
         if (!stat->hasOnlyAnnotation(IR::Annotation::hiddenAnnotation)) return stat;
-        // Lose the annotation.
-        return new IR::BlockStatement(stat->srcInfo);
+        if (stat->components.empty()) {
+            // Lose the annotation.
+            return new IR::BlockStatement(stat->srcInfo);
+        }
+        if (stat->components.size() == 1 && stat->components.at(0)->is<IR::ExitStatement>())
+            return stat->components.at(0);
+        return stat;
     }
 };
 
@@ -77,6 +81,14 @@ class SimplifyDefUse : public PassManager {
             // Ideally we'd like CloneExpressions::postorder(stat),
             // but that doesn't work.
             return Transform::postorder(stat);
+        }
+        const IR::Node *postorder(IR::ExitStatement *stat) override {
+            // An exit statement cannot be cloned either, for the same reason
+            // as an empty statement. Inlining the same control twice can make
+            // two exits share one node, so wrap each one in its own block.
+            return new IR::BlockStatement(
+                stat->srcInfo, {new IR::Annotation(IR::Annotation::hiddenAnnotation, {})},
+                {new IR::ExitStatement(stat->srcInfo)});
         }
     };
 
