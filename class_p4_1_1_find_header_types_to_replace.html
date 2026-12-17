@@ -142,18 +142,23 @@ Inheritance diagram for P4::FindHeaderTypesToReplace:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:abdf4091041fd4134dbc2c0cf98d098bd" id="r_abdf4091041fd4134dbc2c0cf98d098bd"><td class="memItemLeft" align="right" valign="top"><a id="abdf4091041fd4134dbc2c0cf98d098bd" name="abdf4091041fd4134dbc2c0cf98d098bd"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>FindHeaderTypesToReplace</b> (<a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap, <a class="el" href="class_p4_1_1_annotation_selection_policy.html">AnnotationSelectionPolicy</a> *policy)</td></tr>
-<tr class="separator:abdf4091041fd4134dbc2c0cf98d098bd"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2b8bbabc3c73424cfc71c040b92344c4" id="r_a2b8bbabc3c73424cfc71c040b92344c4"><td class="memItemLeft" align="right" valign="top"><a id="a2b8bbabc3c73424cfc71c040b92344c4" name="a2b8bbabc3c73424cfc71c040b92344c4"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>createReplacement</b> (const IR::Type_Header *type, <a class="el" href="class_p4_1_1_annotation_selection_policy.html">AnnotationSelectionPolicy</a> *policy)</td></tr>
-<tr class="separator:a2b8bbabc3c73424cfc71c040b92344c4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39d1b5950f2d1d660b7adeaffb17239e" id="r_a39d1b5950f2d1d660b7adeaffb17239e"><td class="memItemLeft" align="right" valign="top"><a id="a39d1b5950f2d1d660b7adeaffb17239e" name="a39d1b5950f2d1d660b7adeaffb17239e"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>FindHeaderTypesToReplace</b> (<a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap, <a class="el" href="class_p4_1_1_annotation_selection_policy.html">AnnotationSelectionPolicy</a> *policy, bool flattenArrays=false)</td></tr>
+<tr class="separator:a39d1b5950f2d1d660b7adeaffb17239e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a631b65fcc00d34d1fbbc3899c1b14f03" id="r_a631b65fcc00d34d1fbbc3899c1b14f03"><td class="memItemLeft" align="right" valign="top"><a id="a631b65fcc00d34d1fbbc3899c1b14f03" name="a631b65fcc00d34d1fbbc3899c1b14f03"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>createReplacement</b> (const IR::Type_Header *type, <a class="el" href="class_p4_1_1_annotation_selection_policy.html">AnnotationSelectionPolicy</a> *policy, bool expandArrays)</td></tr>
+<tr class="separator:a631b65fcc00d34d1fbbc3899c1b14f03"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a675a758420f1853c4b13f1a59e822fca" id="r_a675a758420f1853c4b13f1a59e822fca"><td class="memItemLeft" align="right" valign="top"><a id="a675a758420f1853c4b13f1a59e822fca" name="a675a758420f1853c4b13f1a59e822fca"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>empty</b> () const</td></tr>
 <tr class="separator:a675a758420f1853c4b13f1a59e822fca"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6e14a98c2ca6c5b4c902d067545d6b12" id="r_a6e14a98c2ca6c5b4c902d067545d6b12"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e14a98c2ca6c5b4c902d067545d6b12">end_apply</a> () override</td></tr>
+<tr class="separator:a6e14a98c2ca6c5b4c902d067545d6b12"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adde0b5bff25ee4e1ca27342ed635c110" id="r_adde0b5bff25ee4e1ca27342ed635c110"><td class="memItemLeft" align="right" valign="top"><a id="adde0b5bff25ee4e1ca27342ed635c110" name="adde0b5bff25ee4e1ca27342ed635c110"></a>
 <a class="el" href="struct_p4_1_1_struct_type_replacement.html">StructTypeReplacement</a>&lt; IR::Type_StructLike &gt; *&#160;</td><td class="memItemRight" valign="bottom"><b>getReplacement</b> (const <a class="el" href="class_p4_1_1cstring.html">cstring</a> name) const</td></tr>
 <tr class="separator:adde0b5bff25ee4e1ca27342ed635c110"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab7519dd70554976f932d53ad5c04eba9" id="r_ab7519dd70554976f932d53ad5c04eba9"><td class="memItemLeft" align="right" valign="top"><a id="ab7519dd70554976f932d53ad5c04eba9" name="ab7519dd70554976f932d53ad5c04eba9"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>preorder</b> (const IR::ArrayIndex *expression) override</td></tr>
+<tr class="separator:ab7519dd70554976f932d53ad5c04eba9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7b9bc463a08461d94b1f861a2ad3ae1a" id="r_a7b9bc463a08461d94b1f861a2ad3ae1a"><td class="memItemLeft" align="right" valign="top"><a id="a7b9bc463a08461d94b1f861a2ad3ae1a" name="a7b9bc463a08461d94b1f861a2ad3ae1a"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>preorder</b> (const IR::Type_Header *type) override</td></tr>
 <tr class="separator:a7b9bc463a08461d94b1f861a2ad3ae1a"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -196,8 +201,6 @@ virtual <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *&#160;</td><
 <tr class="memitem:ac6a5e2e28ca2bb741588ec144bd152c2 inherit pub_methods_class_p4_1_1_visitor" id="r_ac6a5e2e28ca2bb741588ec144bd152c2"><td class="memItemLeft" align="right" valign="top">
 virtual <a class="el" href="class_p4_1_1_control_flow_visitor.html">ControlFlowVisitor</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>controlFlowVisitor</b> ()</td></tr>
 <tr class="separator:ac6a5e2e28ca2bb741588ec144bd152c2 inherit pub_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac996ab6a36e91852205737c6a0c31b07 inherit pub_methods_class_p4_1_1_visitor" id="r_ac996ab6a36e91852205737c6a0c31b07"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_visitor.html#ac996ab6a36e91852205737c6a0c31b07">end_apply</a> ()</td></tr>
-<tr class="separator:ac996ab6a36e91852205737c6a0c31b07 inherit pub_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a404f3e8285e6275b774e83544ff04360 inherit pub_methods_class_p4_1_1_visitor" id="r_a404f3e8285e6275b774e83544ff04360"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_visitor.html#a404f3e8285e6275b774e83544ff04360">end_apply</a> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *root)</td></tr>
 <tr class="separator:a404f3e8285e6275b774e83544ff04360 inherit pub_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab72909367b71899602dbf19732bb15d8 inherit pub_methods_class_p4_1_1_visitor" id="r_ab72909367b71899602dbf19732bb15d8"><td class="memItemLeft" align="right" valign="top">
@@ -394,7 +397,35 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>visitDagOnce</b> = tr
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Find the types to replace and insert them in the nested struct map. </p>
-</div></div><!-- contents -->
+</div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a6e14a98c2ca6c5b4c902d067545d6b12" name="a6e14a98c2ca6c5b4c902d067545d6b12"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e14a98c2ca6c5b4c902d067545d6b12">&#9670;&#160;</a></span>end_apply()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::FindHeaderTypesToReplace::end_apply </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="class_p4_1_1_visitor.html">P4::Visitor</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <!--
 SPDX-FileCopyrightText: 2017 Barefoot Networks, Inc.
