@@ -73,7 +73,7 @@ SimpleSwitchMidEnd::SimpleSwitchMidEnd(CompilerOptions &options, std::ostream *o
              new P4::TypeChecking(&refMap, &typeMap),
              new P4::SimplifyExternMethodCalls(&typeMap),
              new P4::TypeChecking(&refMap, &typeMap),
-             new CheckUnsupported(),
+             new CheckUnsupported(&typeMap),
              new P4::RemoveMiss(&typeMap),
              new P4::EliminateNewtype(&typeMap),
              new P4::EliminateInvalidHeaders(&typeMap),
@@ -97,7 +97,7 @@ SimpleSwitchMidEnd::SimpleSwitchMidEnd(CompilerOptions &options, std::ostream *o
              new P4::NestedStructs(&typeMap),
              new P4::SimplifySelectList(&typeMap),
              new P4::RemoveSelectBooleans(&typeMap),
-             new P4::FlattenHeaders(&typeMap),
+             new P4::FlattenHeaders(&typeMap, nullptr, true),
              new P4::FlattenInterfaceStructs(&typeMap),
              new P4::ReplaceSelectRange(),
              new P4::MoveDeclarations(),  // more may have been introduced
