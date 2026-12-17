@@ -644,10 +644,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::ArrayExpression *expressi
             } else {
                 vec.push_back(c);
             }
-            if (changed)
-                expression =
-                    new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
         }
+        if (changed)
+            expression = new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
     } else {
         typeError("%1%: Array expression has an incorrect type `%2%`", expression, arrayType);
         return expression;
