@@ -26,6 +26,8 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
     }
     @noWarn("unused") @name(".NoAction") action NoAction_2() {
     }
+    @noWarn("unused") @name(".NoAction") action NoAction_3() {
+    }
     @name("MainControlImpl.ap") ActionProfile(32w128) ap_0;
     @name("MainControlImpl.as") ActionSelector(PNA_HashAlgorithm_t.CRC32, 32w128, 32w16) as_0;
     @name("MainControlImpl.set_src") action set_src(@name("src") bit<48> src_1) {
@@ -33,6 +35,9 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
     }
     @name("MainControlImpl.set_type") action set_type(@name("etherType") bit<16> etherType_1) {
         hdr.ethernet.etherType = etherType_1;
+    }
+    @name("MainControlImpl.set_type") action set_type_1(@name("etherType") bit<16> etherType_2) {
+        hdr.ethernet.etherType = etherType_2;
     }
     @name("MainControlImpl.profile_table") table profile_table_0 {
         key = {
@@ -57,34 +62,47 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
         pna_implementation = as_0;
         default_action = NoAction_2();
     }
-    @hidden action actionprofile67() {
+    @name("MainControlImpl.inline_selector_table") table inline_selector_table_0 {
+        key = {
+            hdr.ethernet.dst: exact @name("hdr.ethernet.dst");
+            hdr.ethernet.src: selector @name("hdr.ethernet.src");
+        }
+        actions = {
+            set_type_1();
+            NoAction_3();
+        }
+        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 32w128, 32w16);
+        default_action = NoAction_3();
+    }
+    @hidden action actionprofile76() {
         send_to_port(32w1);
     }
-    @hidden table tbl_actionprofile67 {
+    @hidden table tbl_actionprofile76 {
         actions = {
-            actionprofile67();
+            actionprofile76();
         }
-        const default_action = actionprofile67();
+        const default_action = actionprofile76();
     }
     apply {
-        tbl_actionprofile67.apply();
+        tbl_actionprofile76.apply();
         profile_table_0.apply();
         selector_table_0.apply();
+        inline_selector_table_0.apply();
     }
 }
 
 control MainDeparserImpl(packet_out packet, inout headers_t hdr, in metadata_t meta, in pna_main_output_metadata_t ostd) {
-    @hidden action actionprofile78() {
+    @hidden action actionprofile88() {
         packet.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_actionprofile78 {
+    @hidden table tbl_actionprofile88 {
         actions = {
-            actionprofile78();
+            actionprofile88();
         }
-        const default_action = actionprofile78();
+        const default_action = actionprofile88();
     }
     apply {
-        tbl_actionprofile78.apply();
+        tbl_actionprofile88.apply();
     }
 }
 

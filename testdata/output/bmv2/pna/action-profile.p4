@@ -51,10 +51,22 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
         }
         pna_implementation = as;
     }
+    table inline_selector_table {
+        key = {
+            hdr.ethernet.dst: exact;
+            hdr.ethernet.src: selector;
+        }
+        actions = {
+            set_type;
+            NoAction;
+        }
+        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
+    }
     apply {
         send_to_port((PortId_t)1);
         profile_table.apply();
         selector_table.apply();
+        inline_selector_table.apply();
     }
 }
 

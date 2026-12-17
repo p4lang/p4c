@@ -674,7 +674,14 @@ class ControlConverter : public Inspector {
                                 "%1%: hash must be a constant on this target", hash);
                 } else {
                     cstring algo = ei->name;
-                    selector->emplace("algo", algo);
+                    // The PSA and PNA enum members are not BMv2 algorithm names.
+                    if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA)
+                        algo = Standard::ActionSelectorTraits<arch>::convertHashAlgorithm(algo);
+                    if (algo.isNullOrEmpty())
+                        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                                    "%1%: unsupported hash algorithm for action selector", hash);
+                    else
+                        selector->emplace("algo", algo);
                 }
                 auto input = mkArrayField(selector, "input"_cs);
                 for (auto ke : key->keyElements) {

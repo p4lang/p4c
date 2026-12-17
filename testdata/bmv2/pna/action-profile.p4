@@ -5,7 +5,7 @@
  */
 
 // Tables with an ActionProfile and an ActionSelector set by the
-// pna_implementation table property.
+// pna_implementation table property, declared or instantiated in it.
 
 #include <core.p4>
 #include <bmv2/pna.p4>
@@ -63,10 +63,20 @@ control MainControlImpl(inout headers_t hdr,
         pna_implementation = as;
     }
 
+    table inline_selector_table {
+        key = {
+            hdr.ethernet.dst: exact;
+            hdr.ethernet.src: selector;
+        }
+        actions = { set_type; NoAction; }
+        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
+    }
+
     apply {
         send_to_port((PortId_t) 1);
         profile_table.apply();
         selector_table.apply();
+        inline_selector_table.apply();
     }
 }
 

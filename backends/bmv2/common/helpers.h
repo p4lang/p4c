@@ -121,12 +121,17 @@ template <>
 struct ActionSelectorTraits<Arch::PSA> : public ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action selector"_cs; }
     static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Returns the BMv2 name of a PSA_HashAlgorithm_t member, or an empty
+    /// string if BMv2 has no such algorithm. Defined in portable_common.
+    static cstring convertHashAlgorithm(cstring algo);
 };
 
 template <>
 struct ActionSelectorTraits<Arch::PNA> : public ActionProfileTraits<Arch::PNA> {
     static const cstring name() { return "action selector"_cs; }
     static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Same as for PSA, for a PNA_HashAlgorithm_t member.
+    static cstring convertHashAlgorithm(cstring algo);
 };
 
 /// Traits for the register extern, must be specialized for v1model and PSA.
