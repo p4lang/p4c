@@ -104,12 +104,15 @@ bool TestBackEnd::run(const FinalState &state) {
             concolicResolver.getResolvedConcolicVariables();
         // If we resolved concolic variables and substitute them, check the solver again under
         // the new constraints.
-        auto concolicOptState = state.computeConcolicState(*resolvedConcolicVariables);
-        if (!concolicOptState.has_value()) {
-            testCount++;
-            return needsToTerminate(testCount);
+        std::optional<FinalState> concolicState;
+        if (!resolvedConcolicVariables->empty()) {
+            concolicState = state.computeConcolicState(*resolvedConcolicVariables);
+            if (!concolicState) {
+                testCount++;
+                return needsToTerminate(testCount);
+            }
         }
-        auto replacedState = concolicOptState.value().get();
+        const auto &replacedState = concolicState ? *concolicState : state;
         executionState = replacedState.getExecutionState();
         outputPacketExpr = executionState->getPacketBuffer();
         const auto &finalModel = replacedState.getFinalModel();
