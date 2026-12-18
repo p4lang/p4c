@@ -318,8 +318,8 @@ def run_test(options: Options) -> int:
     test_name = Path(options.p4_file.name)
     json_name = options.testdir.joinpath(test_name.with_suffix(".json"))
     info_name = options.testdir.joinpath(test_name.with_suffix(".p4info.txtpb"))
-    # PTF imports tests by filename and reuses loaded modules such as logging.
-    # Prefix the copy so that PTF imports the test even for a program named logging.p4.
+    # FIXME: Remove the prefix once our PTF pin includes the fix for p4lang/ptf#301.
+    # PTF must check the module's path before reusing it, or it skips tests like logging.py.
     testutils.copy_file(options.testfile, options.testdir / f"p4c_{options.testfile.name}")
 
     if options.use_nn:
