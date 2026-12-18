@@ -8,6 +8,9 @@
 #ifndef MIDEND_DEF_USE_H_
 #define MIDEND_DEF_USE_H_
 
+#include <memory>
+#include <unordered_set>
+
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "ir/ir.h"
 #include "lib/bitrange.h"
@@ -90,8 +93,9 @@ class ComputeDefUse : public Inspector,
     typedef hvec_set<const loc_t *> locset_t;
 
  private:
-    // DANGER -- pointers to elements of this set must be stable
-    std::unordered_set<loc_t> &cached_locs;
+    // Visitor clones share the results and the locations they point to.
+    // Inserting a location must not invalidate pointers to existing locations.
+    std::shared_ptr<std::unordered_set<loc_t>> cached_locs;
     const loc_t *getLoc(const Visitor::Context *ctxt);
     const loc_t *getLoc() { return getLoc(getChildContext()); }
     const loc_t *getLoc(const IR::Node *, const Visitor::Context *);
@@ -137,7 +141,8 @@ class ComputeDefUse : public Inspector,
         // uses/defs are lvalue expressions, or param declarations.
         hvec_map<const IR::Node *, locset_t> defs;
         hvec_map<const IR::Node *, locset_t> uses;
-    } & defuse;
+    };
+    std::shared_ptr<defuse_t> defuse;
     static const locset_t empty;
 
     profile_t init_apply(const IR::Node *root) override {
@@ -177,19 +182,19 @@ class ComputeDefUse : public Inspector,
     void clear();
 
     const locset_t &getDefs(const IR::Node *n) const {
-        auto it = defuse.defs.find(n);
-        return it == defuse.defs.end() ? empty : it->second;
+        auto it = defuse->defs.find(n);
+        return it == defuse->defs.end() ? empty : it->second;
     }
     const locset_t &getUses(const IR::Node *n) const {
-        auto it = defuse.uses.find(n);
-        return it == defuse.uses.end() ? empty : it->second;
+        auto it = defuse->uses.find(n);
+        return it == defuse->uses.end() ? empty : it->second;
     }
 
     // for debugging
     friend std::ostream &operator<<(std::ostream &, const loc_t &);
     friend std::ostream &operator<<(std::ostream &, const defuse_t &);
     friend std::ostream &operator<<(std::ostream &out, const ComputeDefUse &cdu) {
-        return out << cdu.defuse;
+        return out << *cdu.defuse;
     }
 };
 
