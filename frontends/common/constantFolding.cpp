@@ -939,6 +939,15 @@ const IR::Node *DoConstantFolding::postorder(IR::Cast *e) {
     if (etype->is<IR::Type_Bits>()) {
         auto type = etype->to<IR::Type_Bits>();
         if (auto arg = expr->to<IR::Constant>()) {
+            // Type checking runs after the cast has been folded, so it cannot reject a cast
+            // that changes both the width and the signedness. Types which still have a width
+            // expression are skipped, because their size is not known.
+            auto argType = arg->type->to<IR::Type_Bits>();
+            if (argType && !argType->expression && !type->expression && !argType->canCastTo(type)) {
+                ::P4::error(ErrorType::ERR_TYPE_ERROR, "%1%: Cannot cast from '%2%' to '%3%'", e,
+                            argType->toString(), type->toString());
+                return e;
+            }
             // Do not emit overflow or mismatch warnings for explicit casts.
             return cast(arg, arg->base, type, /* noWarning */ !e->implicit);
         } else if (auto arg = expr->to<IR::BoolLiteral>()) {
