@@ -33,16 +33,18 @@ int ComputeDefUse::uid_ctr = 0;
 const hvec_set<const ComputeDefUse::loc_t *> ComputeDefUse::empty;
 
 ComputeDefUse::ComputeDefUse()
-    : ResolutionContext(true), cached_locs(*new std::unordered_set<loc_t>), defuse(*new defuse_t) {
+    : ResolutionContext(true),
+      cached_locs(std::make_shared<std::unordered_set<loc_t>>()),
+      defuse(std::make_shared<defuse_t>()) {
     joinFlows = true;
     visitDagOnce = false;
 }
 
 void ComputeDefUse::clear() {
-    cached_locs.clear();
     def_info.clear();
-    defuse.defs.clear();
-    defuse.uses.clear();
+    defuse->defs.clear();
+    defuse->uses.clear();
+    cached_locs->clear();
 }
 
 void ComputeDefUse::flow_merge(Visitor &a_) {
@@ -218,7 +220,7 @@ bool ComputeDefUse::filter_join_point(const IR::Node *n) {
 const ComputeDefUse::loc_t *ComputeDefUse::getLoc(const Visitor::Context *ctxt) {
     if (!ctxt) return nullptr;
     loc_t tmp{ctxt->node, getLoc(ctxt->parent)};
-    return &*cached_locs.insert(tmp).first;
+    return &*cached_locs->insert(tmp).first;
 }
 
 const ComputeDefUse::loc_t *ComputeDefUse::getLoc(const IR::Node *n, const Visitor::Context *ctxt) {
@@ -226,7 +228,7 @@ const ComputeDefUse::loc_t *ComputeDefUse::getLoc(const IR::Node *n, const Visit
         if (p->node == n) return getLoc(p);
     auto rv = getLoc(ctxt);
     loc_t tmp{n, rv};
-    return &*cached_locs.insert(tmp).first;
+    return &*cached_locs->insert(tmp).first;
 }
 
 /* sanity check on slices -- make sure keys do not overlap */
@@ -415,8 +417,8 @@ bool ComputeDefUse::preorder(const IR::BaseAssignmentStatement *as) {
 // a use at the specified location
 void ComputeDefUse::add_uses(const loc_t *loc, def_info_t &di) {
     for (auto *l : di.defs) {
-        defuse.uses[l->node].insert(loc);
-        defuse.defs[loc->node].insert(l);
+        defuse->uses[l->node].insert(loc);
+        defuse->defs[loc->node].insert(l);
     }
     for (auto &f : Values(di.fields)) add_uses(loc, f);
     for (auto &sl : Values(di.slices)) add_uses(loc, sl);
@@ -468,8 +470,8 @@ const IR::Expression *ComputeDefUse::do_read(def_info_t &di, const IR::Expressio
         if (auto *t = isValid(m, ctxt->parent)) {
             auto loc = getLoc(t);
             for (auto *l : di.valid_bit_defs) {
-                defuse.uses[l->node].insert(loc);
-                defuse.defs[loc->node].insert(l);
+                defuse->uses[l->node].insert(loc);
+                defuse->defs[loc->node].insert(l);
             }
             return t;
         } else if (auto *str = m->expr->type->to<IR::Type_StructLike>()) {
@@ -520,10 +522,10 @@ const IR::Expression *ComputeDefUse::do_read(def_info_t &di, const IR::Expressio
     }
     auto loc = getLoc(e);
     for (auto *l : di.defs) {
-        defuse.uses[l->node].insert(loc);
-        defuse.defs[loc->node].insert(l);
+        defuse->uses[l->node].insert(loc);
+        defuse->defs[loc->node].insert(l);
     }
-    LOG8("  " << defuse.defs[loc->node]);
+    LOG8("  " << defuse->defs[loc->node]);
     return e;
 }
 
@@ -698,7 +700,7 @@ bool ComputeDefUse::preorder(const IR::MethodCallExpression *mc) {
     return false;
 }
 
-void ComputeDefUse::end_apply() { LOG5(defuse); }
+void ComputeDefUse::end_apply() { LOG5(*defuse); }
 
 // Debugging
 std::ostream &operator<<(std::ostream &out, const ComputeDefUse::loc_t &loc) {
