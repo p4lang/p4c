@@ -26,23 +26,22 @@ using namespace literals;
 namespace {
 
 class FindLocationSets : public Inspector {
-    StorageMap *storageMap;
-    std::map<const IR::Expression *, const LocationSet *> loc;
+    StorageMap storageMap;
+    std::map<const IR::Expression *, std::shared_ptr<const LocationSet>> loc;
 
-    const LocationSet *get(const IR::Expression *expression) const {
+    std::shared_ptr<const LocationSet> get(const IR::Expression *expression) const {
         auto result = ::P4::get(loc, expression);
         BUG_CHECK(result != nullptr, "No location set known for %1%", expression);
         return result;
     }
-    void set(const IR::Expression *expression, const LocationSet *ls) {
+    void set(const IR::Expression *expression, std::shared_ptr<const LocationSet> ls) {
         CHECK_NULL(expression);
         CHECK_NULL(ls);
         loc.emplace(expression, ls);
     }
 
  public:
-    FindLocationSets(ReferenceMap *refMap, TypeMap *typeMap)
-        : storageMap(new StorageMap(refMap, typeMap)) {}
+    FindLocationSets(ReferenceMap *refMap, TypeMap *typeMap) : storageMap(refMap, typeMap) {}
 
     // default behavior
     bool preorder(const IR::Expression *expression) {
@@ -63,11 +62,11 @@ class FindLocationSets : public Inspector {
     }
 
     bool preorder(const IR::PathExpression *expression) {
-        auto decl = storageMap->refMap->getDeclaration(expression->path, true);
-        auto storage = storageMap->getStorage(decl);
-        const LocationSet *result;
+        auto decl = storageMap.refMap->getDeclaration(expression->path, true);
+        auto storage = storageMap.getStorage(decl);
+        std::shared_ptr<const LocationSet> result;
         if (storage != nullptr)
-            result = new LocationSet(storage);
+            result = std::make_shared<LocationSet>(storage);
         else
             result = LocationSet::empty;
         set(expression, result);
@@ -76,11 +75,11 @@ class FindLocationSets : public Inspector {
 
     bool preorder(const IR::Member *expression) {
         visit(expression->expr);
-        auto type = storageMap->typeMap->getType(expression, true);
+        auto type = storageMap.typeMap->getType(expression, true);
         if (type->is<IR::Type_Method>()) return false;
         auto storage = get(expression->expr);
 
-        auto basetype = storageMap->typeMap->getType(expression->expr, true);
+        auto basetype = storageMap.typeMap->getType(expression->expr, true);
         if (basetype->is<IR::Type_Array>()) {
             if (expression->member.name == IR::Type_Array::next ||
                 expression->member.name == IR::Type_Array::last) {
@@ -149,7 +148,7 @@ class FindLocationSets : public Inspector {
         return false;
     }
 
-    const LocationSet *locations(const IR::Expression *expression) {
+    std::shared_ptr<const LocationSet> locations(const IR::Expression *expression) {
         (void)expression->apply(*this);
         auto ls = get(expression);
         if (ls != nullptr) return ls->canonicalize();
@@ -525,7 +524,7 @@ void GeneralInliner::inline_subst(P4Block *caller,
                 // All call sites are the same (call is one of them), so we use the
                 // same arguments in all cases.  So we can avoid copies if args do
                 // not alias
-                std::map<const IR::Parameter *, const LocationSet *> locationSets;
+                std::map<const IR::Parameter *, std::shared_ptr<const LocationSet>> locationSets;
                 FindLocationSets fls(refMap, typeMap);
 
                 for (auto param : mi->substitution.getParametersInArgumentOrder()) {
