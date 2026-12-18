@@ -8,6 +8,8 @@
 #ifndef FRONTENDS_P4_TYPECHECKING_TYPECHECKER_H_
 #define FRONTENDS_P4_TYPECHECKING_TYPECHECKER_H_
 
+#include <memory>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/typeMap.h"
@@ -109,23 +111,23 @@ class TypeInferenceBase : public virtual Visitor, public ResolutionContext {
     // (visitDagOnce cannot take care of this).
     bool done() const;
 
-    TypeVariableSubstitution *unifyBase(bool allowCasts, const IR::Node *errorPosition,
-                                        const IR::Type *destType, const IR::Type *srcType,
-                                        std::string_view errorFormat,
-                                        std::initializer_list<const IR::Node *> errorArgs);
+    std::unique_ptr<TypeVariableSubstitution> unifyBase(
+        bool allowCasts, const IR::Node *errorPosition, const IR::Type *destType,
+        const IR::Type *srcType, std::string_view errorFormat,
+        std::initializer_list<const IR::Node *> errorArgs);
 
     /// Unifies two types.  Returns nullptr if unification fails.
     /// Populates the typeMap with values for the type variables.
     /// This allows an implicit cast from the right type to the left type.
-    TypeVariableSubstitution *unifyCast(const IR::Node *errorPosition, const IR::Type *destType,
-                                        const IR::Type *srcType, std::string_view errorFormat = {},
-                                        std::initializer_list<const IR::Node *> errorArgs = {}) {
+    std::unique_ptr<TypeVariableSubstitution> unifyCast(
+        const IR::Node *errorPosition, const IR::Type *destType, const IR::Type *srcType,
+        std::string_view errorFormat = {}, std::initializer_list<const IR::Node *> errorArgs = {}) {
         return unifyBase(true, errorPosition, destType, srcType, errorFormat, errorArgs);
     }
     /// Same as above, not allowing casts
-    TypeVariableSubstitution *unify(const IR::Node *errorPosition, const IR::Type *destType,
-                                    const IR::Type *srcType, std::string_view errorFormat = {},
-                                    std::initializer_list<const IR::Node *> errorArgs = {}) {
+    std::unique_ptr<TypeVariableSubstitution> unify(
+        const IR::Node *errorPosition, const IR::Type *destType, const IR::Type *srcType,
+        std::string_view errorFormat = {}, std::initializer_list<const IR::Node *> errorArgs = {}) {
         return unifyBase(false, errorPosition, destType, srcType, errorFormat, errorArgs);
     }
 
