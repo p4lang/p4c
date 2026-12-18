@@ -15,6 +15,13 @@ macro(p4tc_add_test_with_args tag driver isXfail alias p4test test_args cmake_ar
   set_tests_properties(${__testname} PROPERTIES TIMEOUT 1000)
 endmacro(p4tc_add_test_with_args)
 
+# These assertions inspect generated C and do not need Clang or a P4TC kernel.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME "p4tc-codegen/digest"
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/codegen/digest.py
+    --compiler $<TARGET_FILE:p4c-pna-p4tc>)
+set_tests_properties("p4tc-codegen/digest" PROPERTIES TIMEOUT 180 LABELS "p4tc-codegen")
+
 include(CheckLinuxKernel)
 check_minimum_kernel_version("5.0.0" SUPPORTS_KERNEL)
 check_minimum_linux_libc_version("5.0.0" SUPPORTS_LIBC)
@@ -44,7 +51,6 @@ endif()
 # Only enable P4TC and P4TC STF tests when all required tools are available.
 p4c_add_tests("p4tc" ${P4TC_COMPILER_DRIVER} "${P4_16_SUITES}" "")
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 foreach(mode counter emission parser deparser deparser-bits reject-error narrow-cache vlan
              comparison advance bitfields arithmetic)
   add_test(NAME "p4tc-codegen/${mode}"
