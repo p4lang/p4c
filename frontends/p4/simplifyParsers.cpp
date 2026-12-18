@@ -94,7 +94,6 @@ class RemoveUnreachableStates : public Transform {
 class CollapseChains : public Transform {
     ParserCallGraph *transitions;
     std::map<const IR::ParserState *, const IR::ParserState *> chain;
-    ordered_set<const IR::ParserState *> chainStart;
 
  public:
     explicit CollapseChains(ParserCallGraph *transitions) : transitions(transitions) {
@@ -132,25 +131,13 @@ class CollapseChains : public Transform {
         }
         if (chain.empty()) return parser;
 
-        // Find the head of each chain.
-        for (auto e : pred) {
-            auto crt = e.first;
-            while (pred.find(crt) != pred.end()) {
-                auto prev = pred.find(crt)->second;
-                if (prev == e.first)  // this could be a cycle, e.g., start->start
-                    break;
-                crt = prev;
-            }
-            chainStart.emplace(crt);
-        }
-
         // Collapse the states in each chain into a new state with the name and
         // annotations of the chain's head state.
         IR::IndexedVector<IR::ParserState> states;
         for (auto s : parser->states) {
             if (pred.find(s) != pred.end()) continue;
-            if (chainStart.find(s) != chainStart.end()) {
-                // collapse chain
+            // A state with a successor and no eligible predecessor heads a chain.
+            if (chain.find(s) != chain.end()) {
                 IR::IndexedVector<IR::StatOrDecl> components;
                 auto crt = s;
                 LOG1("Chaining states into " << dbp(crt));
