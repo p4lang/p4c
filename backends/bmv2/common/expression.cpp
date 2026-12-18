@@ -120,11 +120,14 @@ void ExpressionConverter::postorder(const IR::MethodCallExpression *expression) 
             auto result = new Util::JsonObject();
             auto l = get(bim->appliedTo);
             if (!l) return;
-            if (type->is<IR::Type_HeaderUnion>()) {
+            const auto *operand = l->to<Util::JsonObject>();
+            if (type->is<IR::Type_HeaderUnion>() ||
+                (operand && *operand->getAs<Util::JsonValue>("type") == "expression")) {
+                // A computed header has no static name for the $valid$ field.
                 result->emplace("type", "expression");
                 auto e = new Util::JsonObject();
                 result->emplace("value", e);
-                e->emplace("op", "valid_union");
+                e->emplace("op", type->is<IR::Type_HeaderUnion>() ? "valid_union" : "valid");
                 e->emplace("left", Util::JsonValue::null);
                 e->emplace("right", l);
             } else {
@@ -383,13 +386,20 @@ void ExpressionConverter::postorder(const IR::Member *expression) {
                 result->emplace("value"_cs, a);
             }
         } else if (parentType->is<IR::Type_Array>() &&
-                   expression->member == IR::Type_Array::lastIndex) {
-            auto l = get(expression->expr);
-            if (!l) return;
+                   (expression->member == IR::Type_Array::lastIndex ||
+                    (expression->member == IR::Type_Array::last && type->is<IR::Type_Header>()))) {
             result->emplace("type", "expression");
             auto e = new Util::JsonObject();
             result->emplace("value", e);
-            e->emplace("op", "last_stack_index");
+            if (expression->member == IR::Type_Array::lastIndex) {
+                e->emplace("op", "last_stack_index");
+            } else {
+                e->emplace("op", "last_header_stack");
+                // A direct field read emits stack_field instead of this header operand.
+                const auto *parent = getParent<IR::Member>();
+                if (!parent || !type->checkedTo<IR::Type_Header>()->getField(parent->member))
+                    usesLastHeader = true;
+            }
             e->emplace("left", Util::JsonValue::null);
             e->emplace("right", l);
         } else {

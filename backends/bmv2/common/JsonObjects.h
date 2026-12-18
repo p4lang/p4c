@@ -27,7 +27,7 @@ class JsonObjects {
     void add_program_info(const cstring &name);
 
     /// @brief Adds meta information to the JsonObject.
-    void add_meta_info();
+    void add_meta_info(bool usesLastHeader);
 
     /// @brief Create a header type in json.
     /// @param name header name

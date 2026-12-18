@@ -104,6 +104,7 @@ class ConvertPnaToJson : public Inspector {
         auto conv = new PnaNicExpressionConverter(refMap, typeMap, structure, scalarsName);
         auto ctxt = new ConversionContext(refMap, typeMap, toplevel, structure, conv, json);
         codeGenerator->create(ctxt, structure);
+        json->add_meta_info(conv->usesLastHeader);
     }
 };
 

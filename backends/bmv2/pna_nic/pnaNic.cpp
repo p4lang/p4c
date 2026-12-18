@@ -114,7 +114,6 @@ void PnaNicBackend::convert(const IR::ToplevelBlock *tlb) {
     }
     program->apply(toJson);
     json->add_program_info(cstring(options.file));
-    json->add_meta_info();
 }
 
 ExternConverter_Hash ExternConverter_Hash::singleton;

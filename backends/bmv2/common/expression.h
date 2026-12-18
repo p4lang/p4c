@@ -71,6 +71,7 @@ class ExpressionConverter : public Inspector {
     /// If this is 'true' we fail to convert complex expressions.
     /// This is used for table key expressions, for example.
     bool simpleExpressionsOnly;
+    bool usesLastHeader = false;
 
     /// Non-null if the expression refers to a parameter from the enclosing control
     const IR::Parameter *enclosingParamReference(const IR::Expression *expression);
