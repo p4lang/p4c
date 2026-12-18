@@ -34,3 +34,10 @@ p4tools_add_xfail_reason(
   "testgen-p4c-ebpf"
   "IndexError: list index out of range"
 )
+
+# P4Testgen does not support for-in loops yet.
+p4tools_add_xfail_reason(
+  "testgen-p4c-ebpf"
+  "Unhandled node type in EBPFCmdStepper: ForInStatement"
+  forloop_ebpf.p4
+)

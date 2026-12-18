@@ -435,6 +435,128 @@ bool CodeGenInspector::preorder(const IR::IfStatement *s) {
     return false;
 }
 
+bool CodeGenInspector::preorder(const IR::ForStatement *s) {
+    // Hoist initializers out of the C for-init clause.
+    builder->blockStart();
+    builder->emitIndent();
+    bool first = true;
+    for (auto *init : s->init) {
+        if (!first) {
+            builder->newline();
+            builder->emitIndent();
+        }
+        first = false;
+        visit(init);
+    }
+    if (!first) {
+        builder->newline();
+        builder->emitIndent();
+    }
+    builder->append("for (; ");
+    if (s->condition != nullptr) visit(s->condition);
+    builder->append("; ) ");
+    builder->blockStart();
+    builder->emitIndent();
+    unsigned label = ++nextLoopUpdateLabel;
+    loopUpdateLabels.push_back(label);
+    visit(s->body);
+    loopUpdateLabels.pop_back();
+    // 'continue' target; updates follow.
+    builder->newline();
+    builder->emitIndent();
+    builder->append("loop_update_");
+    builder->append(label);
+    builder->append(": ;");
+    for (auto *update : s->updates) {
+        builder->newline();
+        builder->emitIndent();
+        visit(update);
+    }
+    builder->newline();
+    builder->blockEnd(false);
+    builder->newline();
+    builder->blockEnd(false);
+    return false;
+}
+
+bool CodeGenInspector::preorder(const IR::ForInStatement *s) {
+    auto *range = s->collection->to<IR::Range>();
+    if (range == nullptr) return notSupported(s);
+    auto *type = typeMap->getType(s->ref);
+    if (type == nullptr && s->decl != nullptr) type = typeMap->getType(s->decl);
+    if (type == nullptr) return notSupported(s);
+    auto *bits = type->to<IR::Type_Bits>();
+    if (bits == nullptr || bits->isSigned || !EBPFScalarType::generatesScalar(bits->size))
+        return notSupported(s);
+    // Evaluate the bound once.
+    cstring endName = "for_in_end_" + Util::toString(++nextForInEnd);
+    builder->blockStart();
+    builder->emitIndent();
+    EBPFTypeFactory::instance->create(type)->declare(builder, endName, false);
+    builder->append(" = ");
+    visit(range->right);
+    builder->endOfStatement();
+    builder->newline();
+    builder->emitIndent();
+    emitAssignStatement(type, s->ref, nullptr, range->left);
+    builder->newline();
+    builder->emitIndent();
+    builder->append("if (");
+    visit(s->ref);
+    builder->append(" <= ");
+    builder->append(endName);
+    builder->append(") ");
+    builder->blockStart();
+    builder->emitIndent();
+    // Increment after the last value to avoid overflow.
+    builder->append("for (;;) ");
+    builder->blockStart();
+    builder->emitIndent();
+    unsigned label = ++nextLoopUpdateLabel;
+    loopUpdateLabels.push_back(label);
+    visit(s->body);
+    loopUpdateLabels.pop_back();
+    builder->newline();
+    builder->emitIndent();
+    builder->append("loop_update_");
+    builder->append(label);
+    builder->append(": ;");
+    builder->newline();
+    builder->emitIndent();
+    builder->append("if (");
+    visit(s->ref);
+    builder->append(" == ");
+    builder->append(endName);
+    builder->append(") break;");
+    builder->newline();
+    builder->emitIndent();
+    visit(s->ref);
+    builder->append(" = ");
+    visit(s->ref);
+    builder->append(" + 1;");
+    builder->newline();
+    builder->blockEnd(false);
+    builder->newline();
+    builder->blockEnd(false);
+    builder->newline();
+    builder->blockEnd(false);
+    return false;
+}
+
+bool CodeGenInspector::preorder(const IR::BreakStatement *) {
+    builder->append("break");
+    builder->endOfStatement();
+    return false;
+}
+
+bool CodeGenInspector::preorder(const IR::ContinueStatement *s) {
+    if (loopUpdateLabels.empty()) return notSupported(s);
+    builder->append("goto loop_update_");
+    builder->append(loopUpdateLabels.back());
+    builder->endOfStatement();
+    return false;
+}
+
 bool CodeGenInspector::preorder(const IR::MethodCallStatement *s) {
     visit(s->methodCall);
     builder->endOfStatement();
