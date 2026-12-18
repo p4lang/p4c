@@ -94,7 +94,8 @@ class ComputeDefUse : public Inspector,
 
  private:
     // Visitor clones share the results and the locations they point to.
-    // Inserting a location must not invalidate pointers to existing locations.
+    // DANGER -- pointers to elements of this set must be stable.
+    // absl::flat_hash_set moves elements on rehash, invalidating those pointers.
     std::shared_ptr<std::unordered_set<loc_t>> cached_locs;
     const loc_t *getLoc(const Visitor::Context *ctxt);
     const loc_t *getLoc() { return getLoc(getChildContext()); }
