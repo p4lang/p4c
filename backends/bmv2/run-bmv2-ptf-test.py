@@ -318,8 +318,9 @@ def run_test(options: Options) -> int:
     test_name = Path(options.p4_file.name)
     json_name = options.testdir.joinpath(test_name.with_suffix(".json"))
     info_name = options.testdir.joinpath(test_name.with_suffix(".p4info.txtpb"))
-    # Copy the test file into the test folder so that it can be picked up by PTF.
-    testutils.copy_file(options.testfile, options.testdir)
+    # PTF imports tests by filename and reuses loaded modules such as logging.
+    # Prefix the copy so that PTF imports the test even for a program named logging.p4.
+    testutils.copy_file(options.testfile, options.testdir / f"p4c_{options.testfile.name}")
 
     if options.use_nn:
         testenv: PTFTestEnv = NNEnv(options)
