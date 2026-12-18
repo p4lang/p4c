@@ -692,14 +692,14 @@ void IrField::generate_impl(std::ostream &) const {
 ////////////////////////////////////////////////////////////////////////////////////
 
 void IrVariantField::resolve() {
-    for (const Type *type : *types) resolveType(type);
+    for (const Type *type : types) resolveType(type);
 }
 
 void IrVariantField::generate(std::ostream &out, bool asField) const {
     if (asField) {
         out << IrClass::indent << "using " << name << "_variant = std::variant<";
         bool first = true;
-        for (const Type *type : *types) {
+        for (const Type *type : types) {
             if (!first) out << ", ";
 
             // FIXME: Support variant of IR node pointers
