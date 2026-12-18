@@ -213,15 +213,12 @@ set (XFAIL_TESTS
   testdata/p4_16_samples/issue907-bmv2.p4
   # This test uses a table graph that is not implementable in BMv2
   testdata/p4_16_samples/issue986-bmv2.p4
-  # These tests use a table key with type 'error'
-  testdata/p4_16_samples/issue1062-bmv2.p4
   # This test uses an undefined extern
   testdata/p4_16_samples/issue1193-bmv2.p4
   # This test uses an incorrect model
   testdata/p4_16_samples/issue1205-bmv2.p4
   # These psa tests are not ready to run on bmv2 yet
   testdata/p4_16_samples/psa-example-digest-bmv2.p4
-  testdata/p4_16_samples/psa-example-parser-checksum.p4 # error: error.NoError: unsupported exact key expression
   testdata/p4_16_samples/psa-meter4.p4 # Compiler Bug: backends/bmv2/portable_common/portable.cpp:574: Null info
   testdata/p4_16_samples/psa-meter5.p4 # Compiler Bug: backends/bmv2/portable_common/portable.cpp:574: Null info
   testdata/p4_16_samples/psa-table-hit-miss.p4 # error: Program can not be implemented on this target since it

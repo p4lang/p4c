@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+# SPDX-License-Identifier: Apache-2.0
+
+# A correct checksum matches NoError; an incorrect checksum matches BadChecksum.
+packet 0 ffff0000
+expect 1 ffffbbbb
+packet 0 00000000
+expect 1 0000aaaa

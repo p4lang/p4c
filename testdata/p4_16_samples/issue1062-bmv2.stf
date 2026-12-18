@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+# SPDX-License-Identifier: Apache-2.0
+
+# Load the error-key table and exercise parser rejection with a short packet.
+# The header is invalid, so the remaining payload is emitted unchanged.
+packet 0 00000000
+expect 0 00000000$

@@ -442,13 +442,10 @@ class ControlConverter : public Inspector {
             for (auto k : keyset->components) {
                 auto key = new Util::JsonObject();
                 auto tableKey = table->getKey()->keyElements.at(keyIndex);
-                int keyWidth = 0;
-                if (tableKey->expression->type->is<IR::Type_Error>()) {
-                    // error type doesn't have a width, and will fail below, checking the key
-                    // expression k, so it doesn't matter what keyWidth is.
-                } else {
-                    keyWidth = tableKey->expression->type->width_bits();
-                }
+                // BMv2 represents error metadata fields as bit<32>.
+                int keyWidth = tableKey->expression->type->is<IR::Type_Error>()
+                                   ? 32
+                                   : tableKey->expression->type->width_bits();
                 auto k8 = ROUNDUP(keyWidth, 8);
                 auto matchType = getKeyMatchType(tableKey);
                 // Table key fields with match_kind optional will be
@@ -466,7 +463,15 @@ class ControlConverter : public Inspector {
                         // booleans are converted to ints
                         key->emplace("key",
                                      stringRepr(k->to<IR::BoolLiteral>()->value ? 1 : 0, k8));
-                    else
+                    else if (auto member = k->to<IR::Member>();
+                             member != nullptr && member->expr->is<IR::TypeNameExpression>() &&
+                             ctxt->typeMap->getType(member, true)->is<IR::Type_Error>()) {
+                        auto type = ctxt->typeMap->getType(member, true);
+                        auto decl =
+                            type->checkedTo<IR::Type_Error>()->getDeclByName(member->member.name);
+                        auto value = ctxt->structure->errorCodesMap.at(decl);
+                        key->emplace("key", stringRepr(value, k8));
+                    } else
                         ::P4::error(ErrorType::ERR_UNSUPPORTED,
                                     "%1%: unsupported exact key expression", k);
                 } else if (matchType == corelib.ternaryMatch.name) {

@@ -89,6 +89,7 @@ set (P4RUNTIME_EXCLUDE
   # table parser_error_count_and_convert key named istd.parser_error
   # is type error
   testdata/p4_16_samples/psa-example-parser-checksum.p4
+  testdata/p4_16_samples/issue5993-parser-error-bmv2.p4
 )
 
 set (P4_XFAIL_TESTS
