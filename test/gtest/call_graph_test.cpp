@@ -40,4 +40,18 @@ TEST(CallGraph, Acyclic) {
     EXPECT_EQ('a', sorted.at(2));
 }
 
+TEST(CallGraph, RemovingNodeFromCopyPreservesOriginalEdges) {
+    CallGraph<char> graph("original");
+    graph.calls('a', 'b');
+    graph.calls('b', 'c');
+    auto copy = graph;
+    copy.remove('b');
+
+    EXPECT_FALSE(copy.isCaller('a'));
+    EXPECT_FALSE(copy.isCallee('c'));
+    EXPECT_EQ(copy.getCallees('b'), nullptr);
+    EXPECT_EQ(*graph.getCallees('a'), std::vector<char>{'b'});
+    EXPECT_EQ(*graph.getCallers('c'), std::vector<char>{'b'});
+}
+
 }  // namespace P4::Test

@@ -76,7 +76,7 @@ class ExtendedCallGraph : public P4::CallGraph<T> {
             if (edges == this->out_edges.end()) {
                 continue;
             }
-            for (auto c : *(edges->second)) {
+            for (auto c : edges->second) {
                 work.emplace(c);
             }
         }
