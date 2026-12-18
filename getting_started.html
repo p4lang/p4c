@@ -590,15 +590,15 @@ Tests</h4>
 <div class="fragment"><div class="line">set(MY_DRIVER &lt;driver or compiler executable&gt;)</div>
 <div class="line"> </div>
 <div class="line">set (MY_TEST_SUITES</div>
-<div class="line">  ${P4C_SOURCE_DIR}/testdata/p4_16_samples/*.p4</div>
-<div class="line">  ${P4C_SOURCE_DIR}/testdata/p4_16_errors/*.p4</div>
+<div class="line">  ${P4C_SOURCE_DIR}/testdata/core/*.p4</div>
+<div class="line">  ${P4C_SOURCE_DIR}/testdata/core/errors/*.p4</div>
 <div class="line">  )</div>
 <div class="line">set (MY_XFAIL_TESTS</div>
-<div class="line">  testdata/p4_16_errors/this_test_fails.p4</div>
+<div class="line">  testdata/core/errors/this_test_fails.p4</div>
 <div class="line"> )</div>
 <div class="line">p4c_add_tests(&quot;mybackend&quot; ${MY_DRIVER} &quot;${MY_TEST_SUITES}&quot; &quot;${MY_XFAIL_TESTS}&quot;)</div>
 </div><!-- fragment --><p>In addition, you can add individual tests to a suite using the following macro: </p><div class="fragment"><div class="line">set(isXFail FALSE)</div>
-<div class="line">set(SWITCH_P4 testdata/p4_14_samples/switch_20160512/switch.p4)</div>
+<div class="line">set(SWITCH_P4 testdata/p4_14/switch_20160512/switch.p4)</div>
 <div class="line"> </div>
 <div class="line">p4c_add_test_with_args (&quot;mybackend&quot; ${MY_DRIVER} ${isXFail}</div>
 <div class="line">  &quot;switch_with_custom_profile&quot; ${SWITCH_P4} &quot;-DCUSTOM_PROFILE&quot;)</div>

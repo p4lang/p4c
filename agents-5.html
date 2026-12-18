@@ -133,26 +133,26 @@ $(function(){initNavTree('agents-5.html',''); initResizable(true); });
 Repository Guidelines — p4test</h1>
 <h2><a class="anchor" id="purpose-5"></a>
 Purpose</h2>
-<p><code>p4test</code> is a backend-agnostic testing tool that exercises the P4 compiler front-end and mid-end. It underpins many test cases in the top-level <code>tests/</code> directory.</p>
+<p><code>p4test</code> is a backend-agnostic testing tool that exercises the P4 compiler front-end and mid-end on programs under <code>testdata/</code>.</p>
 <h2><a class="anchor" id="key-entry-points-6"></a>
 Key Entry Points</h2>
 <ul>
 <li><code>backends/p4test/README.md</code>: usage and intent.</li>
-<li><code>backends/p4test/CMakeLists.txt</code>: build targets and test variants.</li>
+<li><code>backends/p4test/CMakeLists.txt</code>: compiler build targets.</li>
+<li><code>testdata/P4Test.cmake</code>: test variants and runner arguments.</li>
 <li><code>backends/p4test/</code>: implementation and supporting passes.</li>
 </ul>
 <h2><a class="anchor" id="tests--variants"></a>
 Tests &amp; Variants</h2>
 <ul>
-<li>Variants and drivers are defined in <code>backends/p4test/CMakeLists.txt</code>.</li>
-<li>Idiomatic filtered runs: <code>ctest --test-dir build -j&lt;N&gt; --output-on-failure -R p4test</code>.</li>
-<li>The top-level <code>tests/</code> directory references <code>p4test</code> for many suites.</li>
-<li>Integration inputs and expected outputs live under <code>testdata/</code>.</li>
+<li><code>testdata/CMakeLists.txt</code> selects suites based on the compiler targets in the build.</li>
+<li>Idiomatic filtered runs: &lsquo;ctest --test-dir build -j&lt;N&gt; --output-on-failure -L &rsquo;^(p4|err|p14_to_16)$'<code>.</code></li>
+<li><code>Integration inputs and expected outputs live under</code>testdata/`.</li>
 </ul>
 <h2><a class="anchor" id="navigation-tips-4"></a>
 Navigation Tips</h2>
 <ul>
-<li>Start in <code>backends/p4test/</code> and follow variant setup in <code>CMakeLists.txt</code> to see how tests are wired. </li>
+<li>Start in <code>testdata/P4Test.cmake</code> to see how the suites invoke <code>backends/p4test/run-p4-sample.py</code>. </li>
 </ul>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->

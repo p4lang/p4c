@@ -359,21 +359,19 @@ P4Testgen Benchmarks</h1>
 P4Testgen BMv2 target tests</h1>
 <h2><a class="anchor" id="cmake-files"></a>
 CMake Files</h2>
+<p>Add V1Model programs to <code>testdata/bmv2/v1model/</code>. The BMv2 compiler, <code>p4test</code>, and P4Testgen share the input patterns in <code>Inputs.cmake</code>. See the test guide for how to generate the reference outputs.</p>
 <ul>
-<li>P4Tests.cmake - Common test suite to add P4 tests from P4C submodules.<ul>
-<li>Run p4testgen on P4-16 V1Model p4s with the BMv2 target.</li>
-</ul>
-</li>
-<li>BMV2...Xfail.cmake - BMv2 xfails for the various BMv2 V1Model back ends.</li>
+<li><code>Testgen.cmake</code> selects V1Model programs and registers each output format.</li>
+<li><code>AssumeAssertTests.cmake</code> runs programs in <code>assert_assume_tests/</code> with specific assertion and assumption modes.</li>
+<li><code>BMV2*Xfail.cmake</code> lists expected failures for each output format.</li>
 </ul>
 <h2><a class="anchor" id="how-to-run-tests"></a>
 How to Run tests</h2>
 <ul>
 <li>All P4C submodule tests are tagged with 'testgen-p4c-bmv2' label</li>
 </ul>
-<div class="fragment"><div class="line">cd build/testgen</div>
-<div class="line">ctest -R testgen-p4c-bmv2</div>
-</div><!-- fragment --><h2><a class="anchor" id="contributing-1"></a>
+<div class="fragment"><div class="line">ctest --test-dir build -R testgen-p4c-bmv2</div>
+</div><!-- fragment -->  <h2><a class="anchor" id="contributing-1"></a>
 Contributing</h2>
 <p>Contributions to P4Testgen in any form are welcome! Please follow the guidelines listed <a href="https://github.com/p4lang/p4c/blob/main/CONTRIBUTING.md">here</a> to contribute.</p>
 <h2><a class="anchor" id="license-1"></a>

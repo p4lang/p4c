@@ -217,29 +217,10 @@ Compiler source code organization</h1>
 <div class="line">├── test                           -- test code</div>
 <div class="line">│   └── gtest                      -- unit test code written using gtest</div>
 <div class="line">├── testdata                       -- test inputs and reference outputs</div>
-<div class="line">│   ├───extern_modules             -- Extern module input test programs</div>
-<div class="line">│   ├───p4_14_errors               -- P4_14 negative input test programs</div>
-<div class="line">│   ├───p4_14_errors_outputs       -- Expected outputs from P4_14 negative tests</div>
-<div class="line">│   ├───p4_14_samples              -- P4_14 input test programs</div>
-<div class="line">│   ├───p4_14_samples_outputs      -- Expected outputs from P4_14 tests</div>
-<div class="line">|   ├── p4_16_samples              -- P4_16 input test programs</div>
-<div class="line">|   ├── p4_16_samples_outputs      -- Expected outputs from P4_16 tests</div>
-<div class="line">│   ├───p4_16_bmv_errors           -- P4_16 negative input tests for the bmv2 backend</div>
-<div class="line">│   ├───p4_16_dpdk_errors          -- P4_16 negative input tests for the dpdk backend</div>
-<div class="line">│   ├───p4_16_dpdk_errors_outputs  -- Expected outputs from dpdk negative tests </div>
-<div class="line">│   ├───p4_16_ebpf_errors          -- P4_16 negative input tests for the ebpf backend</div>
-<div class="line">│   ├───p4_16_ebpf_errors_outputs  -- Expected outputs from edpf negative tests </div>
-<div class="line">|   ├── p4_16_errors               -- P4_16 negative input test programs</div>
-<div class="line">|   ├── p4_16_errors_outputs       -- Expected outputs from P4_16 negative tests</div>
-<div class="line">│   ├───p4_16_pna_errors           -- P4_16 negative input test programs for pna</div>
-<div class="line">│   ├───p4_16_pna_errors_outputs   -- Expected outputs from P4_16 pna negative tests</div>
-<div class="line">│   ├───p4_16_psa_errors           -- P4_16 negative input test programs for psa</div>
-<div class="line">│   ├───p4_16_psa_errors_outputs   -- Expected outputs from P4_16 psa negative tests</div>
-<div class="line">│   ├───p4_16_samples              -- P4_16 input test programs</div>
-<div class="line">│   ├───p4_16_samples_outputs      -- Expected outputs from P4_16 tests</div>
-<div class="line">│   ├───p4tc_samples               -- P4 traffic control sample input test programs</div>
-<div class="line">│   ├───p4tc_samples_outputs       -- Expected outputs from P4 traffic control tests</div>
-<div class="line">│   └───v1_1_samples               -- P4 v1.1 sample programs</div>
+<div class="line">│   ├── p4_14, core                -- language tests</div>
+<div class="line">│   ├── shared/{psa,pna}           -- inputs exercised by multiple compiler backends</div>
+<div class="line">│   ├── bmv2, dpdk, ebpf, tc, tofino, ubpf -- target-specific inputs</div>
+<div class="line">│   └── output                     -- reference files, grouped like the inputs</div>
 <div class="line">└── tools                          -- external programs used in the build/test process</div>
 <div class="line">    ├── ci-ptf                     -- scripts to run PSA PTF tests</div>
 <div class="line">    ├── debian-build               -- resources and scripts for creating Ubuntu (or Debian) packages</div>
@@ -375,28 +356,14 @@ Testing</h2>
 <li>To run a single test case execute &lsquo;ctest --output-on-failure -R &rsquo;&lt;test&gt;'<code>. Example:</code>ctest &ndash;output-on-failure -R 'psa-switch-expression-without-default'`</li>
 <li>Add unit tests in <code>test/gtest</code></li>
 </ul>
-<p>Test programs with file names ending in <code>-bmv2.p4</code> or <code>-ebpf.p4</code> may have an STF (Simple Test Framework) file with file name suffix <code>.stf</code> associated with them. If the machine on which you are running has a copy of <code>simple_switch</code> or the EBPF software switch installed, not only will those programs be compiled for those targets, but also table entries optionally specified in the STF file will be installed, and input packets will be sent to the data plane and output packets checked against expected packets in the STF file.</p>
+<p>BMv2 and eBPF programs can have an STF (Simple Test Framework) file in the same directory with the same base name, such as <code>foo.p4</code> and <code>foo.stf</code>. If the machine on which you are running has a copy of <code>simple_switch</code> or the EBPF software switch installed, not only will those programs be compiled for those targets, but also table entries optionally specified in the STF file will be installed, and input packets will be sent to the data plane and output packets checked against expected packets in the STF file.</p>
 <p>When pull requests are created on the p4c Github repository, the changes are built, and the tests executed via <code>make check</code>. These tests are run with a "recently built" version of <code>simple_switch</code> from the <a href="https://github.com/p4lang/behavioral-model">p4lang/behavioral-model</a> repository, but it can be several hours old. If you are working on P4C features that rely on newly committed changes to <code>simple_switch</code> you can find out which <code>simple_switch</code> version these P4C automated tests are using at the link below:</p>
 <ul>
 <li><a href="https://hub.docker.com/r/p4lang/behavioral-model/builds">https://hub.docker.com/r/p4lang/behavioral-model/builds</a></li>
 </ul>
 <h3><a class="anchor" id="adding-new-test-data"></a>
 Adding new test data</h3>
-<p>To add a new input test with a sample P4 code file (under <code>testdata/p4_16_samples/</code> for example), one needs to:</p>
-<ul>
-<li>Add the <code>*.p4</code> file to the <code>testdata/p4_16_samples/</code> directory. The file name might determine which test suite this test belongs to. Those are determined by cmake commands.<ul>
-<li>For example, <a href="https://github.com/p4lang/p4c/blob/de2eaa085152abd0690660fbe561eaf5db7b2bf7/backends/p4test/CMakeLists.txt#L63">any P4 file under <code>testdata/p4_16_samples/</code></a> belongs to the <a href="https://github.com/p4lang/p4c/blob/de2eaa085152abd0690660fbe561eaf5db7b2bf7/backends/p4test/CMakeLists.txt#L113"><code>p4</code> test suite</a> (meaning it will run with <code>make check-p4</code>).</li>
-<li><a href="https://github.com/p4lang/p4c/blob/de2eaa085152abd0690660fbe561eaf5db7b2bf7/backends/bmv2/CMakeLists.txt#L127">File ending with <code>*-bmv2.p4</code></a> also belongs to the <a href="https://github.com/p4lang/p4c/blob/de2eaa085152abd0690660fbe561eaf5db7b2bf7/backends/bmv2/CMakeLists.txt#L200"><code>bmv2</code> test suite</a> (meaning it will run with <code>make check-bmv2</code>).</li>
-</ul>
-</li>
-<li>Then generate reference outputs:<ul>
-<li>For a frontend-only test, you can run <code>../backends/p4test/run-p4-sample.py . -f ../testdata/p4_16_samples/some_name.p4</code>. Note that this command needs to run under the <code>build/</code> directory. The test will fail if the test output is missing or does not match with the existing reference outputs. Toggling the <code>-f</code> flag will force the script to produce new reference outputs, which can, and should be committed, along with the changes that caused the output change.</li>
-<li>For a test targeting bmv2 backend, the corresponding command is <code>../backends/bmv2/run-bmv2-test.py</code>.</li>
-<li>If you have many reference outputs to add/update, you could also do <code>P4TEST_REPLACE=True make check</code> (or <code>make check-*</code>) to update all tests.</li>
-</ul>
-</li>
-<li>The reference files for each test will be updated after running the tests.</li>
-</ul>
+<p>See the P4C test guide for suite selection, naming, and reference generation.</p>
 <h2><a class="anchor" id="coding-conventions"></a>
 Coding conventions</h2>
 <ul>
