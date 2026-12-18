@@ -5,6 +5,8 @@
 
 #include "deprecated.h"
 
+#include "typeMap.h"
+
 namespace P4 {
 
 void Deprecated::warnIfDeprecated(const IR::IAnnotated *annotated, const IR::Node *errorNode) {
@@ -30,6 +32,16 @@ bool Deprecated::preorder(const IR::Type_Name *name) {
     auto decl = getDeclaration(name->path, true);
     warnIfDeprecated(decl->to<IR::IAnnotated>(), name);
     return false;
+}
+
+bool DeprecatedFields::preorder(const IR::Member *member) {
+    const auto *type = typeMap->getType(member->expr);
+    if (type == nullptr) return false;
+    const auto *structType = type->to<IR::Type_StructLike>();
+    if (structType == nullptr) return false;
+    const auto *field = structType->getField(member->member);
+    if (field != nullptr) Deprecated::warnIfDeprecated(field, member);
+    return true;
 }
 
 }  // namespace P4
