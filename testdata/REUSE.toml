@@ -1,28 +1,14 @@
 version = 1
 
-# All files in directories whose names match testdata/*_outputs in
-# this repository are auto-generated, and we do not want to require
-# them to have copyright or license annotations inside of them, nor do
-# we want to require that developers add .license files for those
-# auto-generated files.
-#
-# Instead, all such files are automatically licensed as Apache-2.0 by
-# the contents of this file, with a copyright holder of "The P4
-# Language Consortium".
+# This annotation covers all generated files under testdata/output/.
+# They do not need individual copyright and license annotations or .license files.
 
 [[annotations]]
-path = [
-    "p4_14_errors_outputs/**",
-    "p4_14_samples_outputs/**",
-    "p4_16_bmv_errors_outputs/**",
-    "p4_16_dpdk_errors_outputs/**",
-    "p4_16_ebpf_errors_outputs/**",
-    "p4_16_errors_outputs/**",
-    "p4_16_pna_errors_outputs/**",
-    "p4_16_psa_errors_outputs/**",
-    "p4_16_samples_outputs/**",
-    "p4tc_samples_outputs/**",
-    "p4tc_samples_stf_outputs/**"
-]
+path = ["output/**"]
 SPDX-FileCopyrightText = "2026 The P4 Language Consortium"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["output/ebpf/psa/*.p4info.txtpb"]
+SPDX-FileCopyrightText = "2024 The P4 Language Consortium"
 SPDX-License-Identifier = "Apache-2.0"

@@ -2567,7 +2567,7 @@ void MauAsmOutput::emit_table_hitmap(std::ostream &out, indent_t indent, const I
         // Should this be P4C_UNIMPLEMENTED?  One could write a program like this, but
         // supporting it would require having the driver writer the gateway payload for
         // the default action it wants to install, if there is more than one.  See
-        // testdata/p4_16_samples/def-use.cpp.
+        // testdata/core/def-use.p4.
         BUG_CHECK(!no_match_hit || !gw_can_miss,
                   "A hash action table cannot have an action chain.");
         int ntb = tbl->resources->table_format.next_table_bits();

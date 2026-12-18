@@ -1,0 +1,6 @@
+issue1949.p4(41): [--Werror=duplicate] error: .foo: conflicting control plane name: .foo
+    @name(".foo") action act2() {
+                         ^^^^
+issue1949.p4(38)
+    @name(".foo") action act1() {
+                         ^^^^

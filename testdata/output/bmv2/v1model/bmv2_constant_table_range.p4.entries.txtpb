@@ -1,0 +1,69 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 43526137
+      match {
+        field_id: 1
+        range {
+          low: "\005"
+          high: "\010"
+        }
+      }
+      action {
+        action {
+          action_id: 26108522
+        }
+      }
+      priority: 3
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 43526137
+      match {
+        field_id: 1
+        range {
+          low: "\000"
+          high: "\004"
+        }
+      }
+      action {
+        action {
+          action_id: 20476849
+        }
+      }
+      priority: 2
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 43526137
+      match {
+        field_id: 1
+        range {
+          low: "\017"
+          high: "\022"
+        }
+      }
+      action {
+        action {
+          action_id: 21257015
+        }
+      }
+      priority: 1
+      is_const: true
+    }
+  }
+}

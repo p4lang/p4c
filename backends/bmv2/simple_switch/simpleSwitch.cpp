@@ -1164,7 +1164,7 @@ void SimpleSwitchBackend::convert(const IR::ToplevelBlock *tlb) {
         // Because --fromJSON flag is used, input sources are empty
         // and ParseAnnotations should be skipped
         // FIXME -- should this refmap clear be in RenameUserMetadata::init_apply instead?
-        // the only test that requires it is gauntlet_action_mux-bmv2.p4
+        // the only test that requires it is gauntlet_action_mux.p4
         [this] { refMap->clear(); },
         new RenameUserMetadata(refMap, userMetaType, userMetaName),
         new P4::ClearTypeMap(typeMap),  // because the user metadata type has changed
