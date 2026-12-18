@@ -247,7 +247,7 @@ bool TypeInferenceBase::checkAbstractMethods(const IR::Declaration_Instance *ins
                 }
             }
             BUG_CHECK(errorCount() > 0 || tvs->isIdentity(), "%1%: expected no type variables",
-                      tvs);
+                      tvs.get());
         }
     }
     bool rv = true;
@@ -469,15 +469,15 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SerEnumMember *member) {
     }
     const auto *exprType = getType(member->value);
     if (exprType == nullptr) return member;
-    auto *tvs = unifyCast(member, type, exprType,
-                          "Enum member '%1%' has type '%2%' and not the expected type '%3%'",
-                          {member, exprType, type});
+    auto tvs = unifyCast(member, type, exprType,
+                         "Enum member '%1%' has type '%2%' and not the expected type '%3%'",
+                         {member, exprType, type});
     if (tvs == nullptr)
         // error already signalled
         return member;
     if (tvs->isIdentity()) return member;
 
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     auto *newValue = cts.convert(member->value, getChildContext());  // sets type
     if (member->value != newValue)
         member = new IR::SerEnumMember(member->srcInfo, member->name, newValue);
