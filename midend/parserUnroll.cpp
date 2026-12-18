@@ -65,33 +65,16 @@ struct VisitedKey {
         indexes = stateInfo->statesIndexes;
     }
 
-    /// Checks of two states to be less. If @a name < @a e.name then it returns @a true.
-    /// if @a name > @a e.name then it returns false.
-    /// If @a name is equal @a e.name then it checks the values of the headers stack indexes.
-    /// For both map of header stacks' indexes it creates map of pairs of values for each
-    /// header stack index.
-    /// If some indexes are missing then it cosiders them as -1.
-    /// Next, it continues checking each pair in a intermidiate map with the same approach
-    /// as for @a name and @a e.name.
-    bool operator<(const VisitedKey &e) const {
-        if (name < e.name) return true;
-        if (name > e.name) return false;
-        std::unordered_map<StackVariable, std::pair<size_t, size_t>, StackVariableHash> mp;
-        for (auto &i1 : indexes) {
-            mp.emplace(i1.first, std::make_pair(i1.second, -1));
-        }
-        for (auto &i2 : e.indexes) {
-            auto ref = mp.find(i2.first);
-            if (ref == mp.end())
-                mp.emplace(i2.first, std::make_pair(-1, i2.second));
-            else
-                ref->second.second = i2.second;
-        }
-        for (auto j : mp) {
-            if (j.second.first < j.second.second) return true;
-            if (j.second.first > j.second.second) return false;
-        }
-        return false;
+    bool operator==(const VisitedKey &) const = default;
+};
+
+struct VisitedKeyHash {
+    size_t operator()(const VisitedKey &key) const {
+        size_t hash = Util::Hash{}(key.name);
+        // Equivalent maps can visit the stacks in different orders.
+        for (const auto &[stack, index] : key.indexes)
+            hash ^= Util::hash_combine(StackVariableHash{}(stack), index);
+        return hash;
     }
 };
 
@@ -136,7 +119,7 @@ namespace ParserStructureImpl {
 /// Visited map of pairs :
 /// 1) name of the parser state and values of the header stack indexes.
 /// 2) value of index which is used for generation of the new names of the parsers' states.
-using StatesVisitedMap = std::map<VisitedKey, size_t>;
+using StatesVisitedMap = std::unordered_map<VisitedKey, size_t, VisitedKeyHash>;
 
 // Makes transformation of the statements of a parser state.
 // It updates indexes of a header stack and generates correct name of the next transition.
@@ -165,12 +148,10 @@ class ParserStateRewriter : public Transform {
     }
 
     /// Updates indexes of a header stack.
-    IR::Node *preorder(IR::ArrayIndex *expression) {
+    IR::Node *preorder(IR::ArrayIndex *expression) override {
         if (expression->right->is<IR::Constant>()) {
             return expression;
         }
-        ParserStateRewriter rewriter(parserStructure, state, valueMap, refMap, typeMap, afterExec,
-                                     visitedStates);
         auto basetype = getTypeArray(expression->left);
         if (!basetype->is<IR::Type_Array>()) return expression;
         IR::ArrayIndex *newExpression = expression->clone();
@@ -200,39 +181,34 @@ class ParserStateRewriter : public Transform {
         return newExpression;
     }
 
-    /// Eliminates header stack acces next, last operations.
-    IR::Node *postorder(IR::Member *expression) {
+    /// Replace stack accesses with the indices used during symbolic evaluation.
+    IR::Node *postorder(IR::Member *expression) override {
         if (!afterExec) return expression;
-        auto basetype = getTypeArray(getOriginal<IR::Member>()->expr);
-        if (basetype->is<IR::Type_Array>()) {
-            auto l = afterExec->get(expression->expr);
-            BUG_CHECK(l->is<SymbolicArray>(), "%1%: expected an array", l);
-            auto array = l->to<SymbolicArray>();
-            unsigned idx = 0;
-            unsigned offset = 0;
-            if (state->statesIndexes.count(expression->expr)) {
-                idx = state->statesIndexes.at(expression->expr);
-                if (expression->member.name != IR::Type_Array::last) {
-                    offset = 1;
-                }
-            }
-            if (expression->member.name == IR::Type_Array::lastIndex) {
-                return new IR::Constant(IR::Type_Bits::get(32), idx);
-            } else {
-                if (idx + offset >= array->size) {
-                    wasOutOfBound = true;
-                    return expression;
-                }
-                state->statesIndexes[expression->expr] = idx + offset;
-                return new IR::ArrayIndex(expression->expr->clone(),
-                                          new IR::Constant(IR::Type_Bits::get(32), idx + offset));
-            }
+        const auto *original = getOriginal<IR::Member>();
+        if (!getTypeArray(original->expr)->is<IR::Type_Array>()) return expression;
+        const auto member = original->member.name;
+        if (member != IR::Type_Array::next && member != IR::Type_Array::last &&
+            member != IR::Type_Array::lastIndex)
+            return expression;
+
+        auto index = afterExec->stackIndex(original);
+        if (!index || !StackVariable::repOk(expression->expr)) {
+            wasError = true;
+            return expression;
         }
-        return expression;
+        auto *array = afterExec->get(original->expr)->checkedTo<SymbolicArray>();
+        if (*index >= array->size) {
+            wasOutOfBound = true;
+            return expression;
+        }
+        recordStackCursor(original->expr);
+        auto *constant = new IR::Constant(IR::Type_Bits::get(32), *index);
+        if (member == IR::Type_Array::lastIndex) return constant;
+        return new IR::ArrayIndex(expression->expr->clone(), constant);
     }
 
     /// Adds a new index for transition if it is required by algorithm.
-    IR::Node *postorder(IR::PathExpression *expression) {
+    IR::Node *postorder(IR::PathExpression *expression) override {
         if (!expression->type->is<IR::Type_State>()) return expression;
         IR::ID newName = genNewName(expression->path->name);
         if (newName.name == expression->path->name.name)  // first call
@@ -240,11 +216,39 @@ class ParserStateRewriter : public Transform {
         // need to change name
         return new IR::PathExpression(expression->type, new IR::Path(newName, false));
     }
+    // Stack copies and shifts also change the cursor used to specialize successor states.
+    IR::Node *postorder(IR::AssignmentStatement *statement) override {
+        recordStackCursor(getOriginal<IR::AssignmentStatement>()->left);
+        return statement;
+    }
+
+    IR::Node *postorder(IR::MethodCallExpression *call) override {
+        if (auto *method = getOriginal<IR::MethodCallExpression>()->method->to<IR::Member>())
+            recordStackCursor(method->expr);
+        return call;
+    }
     inline size_t getIndex() { return currentIndex; }
     bool isOutOfBound() { return wasOutOfBound; }
     bool checkError() { return wasError; }
 
  protected:
+    void recordStackCursor(const IR::Expression *expr) {
+        if (!afterExec) return;
+        const auto *type = typeMap->getType(expr, true)->to<IR::Type_Array>();
+        if (!type || !(type->elementType->is<IR::Type_Header>() ||
+                       type->elementType->is<IR::Type_HeaderUnion>()))
+            return;
+        auto *array = afterExec->get(expr)->to<SymbolicArray>();
+        if (!array || !array->nextIndex || !StackVariable::repOk(expr)) {
+            wasError = true;
+            return;
+        }
+        if (*array->nextIndex == 0)
+            state->statesIndexes.erase(expr);
+        else
+            state->statesIndexes[expr] = *array->nextIndex;
+    }
+
     const IR::Type *getTypeArray(const IR::Node *element) {
         if (element->is<IR::ArrayIndex>()) {
             const IR::Expression *left = element->to<IR::ArrayIndex>()->left;
@@ -260,7 +264,7 @@ class ParserStateRewriter : public Transform {
         if (state->scenarioStates.count(id.name) && state->statesIndexes.size() == 0) return false;
         auto i = visitedStates.find(VisitedKey(nm, state->statesIndexes));
         if (i == visitedStates.end()) return false;
-        if (i->second > 0) id = IR::ID(id.name + std::to_string(i->second));
+        id = parserStructure->stateName(id, i->second);
         currentIndex = i->second;
         return true;
     }
@@ -316,29 +320,16 @@ class ParserStateRewriter : public Transform {
             if (was_called(name, id)) {
                 return id;
             }
-            if (calledWithNoChanges(id, state)) {
-                index = 0;
-                if (parserStructure->callsIndexes.count(id.name)) {
-                    index = parserStructure->callsIndexes[id.name];
-                }
-                if (index > 0) {
-                    id = IR::ID(id.name + std::to_string(index));
-                }
-            } else {
-                index = parserStructure->callsIndexes[id.name];
-                parserStructure->callsIndexes[id.name] = index + 1;
-                if (index + 1 > 0) {
-                    index++;
-                    id = IR::ID(id.name + std::to_string(index));
-                }
-            }
+            auto &lastIndex = parserStructure->callsIndexes.at(name);
+            if (!calledWithNoChanges(id, state)) ++lastIndex;
+            index = lastIndex;
         } else if (!parserStructure->callsIndexes.count(id.name)) {
             index = 0;
             parserStructure->callsIndexes[id.name] = 0;
         }
         currentIndex = index;
         visitedStates.emplace(VisitedKey(name, state->statesIndexes), index);
-        return id;
+        return parserStructure->stateName(id, index);
     }
 
  private:
@@ -449,7 +440,7 @@ class ParserSymbolicInterpreter {
                 }
             }
 
-            if (!stateClone)
+            if (!stateClone && state->currentIndex == 0)
                 // errors in the original state are signalled
                 ::P4::warning(ErrorType::WARN_EXPRESSION, "%1%: error %2% will be triggered\n%3%",
                               exc->errorPosition, exc->message(), stateChain(state));
@@ -492,12 +483,15 @@ class ParserSymbolicInterpreter {
             IR::IndexedVector<IR::StatOrDecl> newComponents;
             for (auto *component : bs->components) {
                 auto newComponent = executeStatement(state, component, valueMap);
-                if (!newComponent)
-                    success = false;
-                else
-                    newComponents.push_back(newComponent);
+                if (!newComponent) {
+                    // A partial block can contain side effects. Preserve the parser
+                    // if we cannot reproduce all of them.
+                    wasError = true;
+                    return nullptr;
+                }
+                newComponents.push_back(newComponent);
             }
-            sord = new IR::BlockStatement(newComponents);
+            return new IR::BlockStatement(bs->srcInfo, newComponents);
         } else {
             BUG("%1%: unexpected declaration or statement", sord);
         }
@@ -534,7 +528,10 @@ class ParserSymbolicInterpreter {
     EvaluationSelectResult evaluateSelect(ParserStateInfo *state, ValueMap *valueMap) {
         const IR::Expression *newSelect = nullptr;
         auto select = state->state->selectExpression;
-        if (select == nullptr) return EvaluationSelectResult(nullptr, nullptr);
+        if (select == nullptr) {
+            return {new std::vector<ParserStateInfo *>(),
+                    new IR::PathExpression(IR::ParserState::reject)};
+        }
 
         auto result = new std::vector<ParserStateInfo *>();
         if (select->is<IR::PathExpression>()) {
@@ -571,6 +568,10 @@ class ParserSymbolicInterpreter {
             ParserStateRewriter rewriter(structure, state, valueMap, refMap, typeMap, &ev,
                                          visitedStates);
             const IR::Node *node = se->select->apply(rewriter);
+            if (rewriter.checkError()) {
+                wasError = true;
+                return EvaluationSelectResult(nullptr, nullptr);
+            }
             if (rewriter.isOutOfBound()) {
                 return EvaluationSelectResult(nullptr, nullptr);
             }
@@ -648,20 +649,6 @@ class ParserSymbolicInterpreter {
         return false;
     }
 
-    /// True if both structures are equal.
-    bool equStackVariableMap(const StackVariableMap &l, const StackVariableMap &r) const {
-        if (l.empty()) {
-            return r.empty();
-        }
-        for (const auto &i : l) {
-            const auto j = r.find(i.first);
-            if (j == r.end() || i.second != j->second) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /// Return true if we have detected a loop we cannot unroll
     bool checkLoops(ParserStateInfo *state) const {
         const ParserStateInfo *crt = state;
@@ -669,41 +656,25 @@ class ParserSymbolicInterpreter {
             crt = crt->predecessor;
             if (crt == nullptr) break;
             if (crt->state == state->state) {
-                // Loop detected.
-                // Check if any packet in the valueMap has changed
+                // A stack can advance even when header validity does not change, for
+                // example when extracting into successive members of a union stack.
+                // Let the stack access itself check its bound.
+                // Compare indices on entry to both states. The earlier state's
+                // own map already includes the extracts that it executed.
+                if (crt->predecessor ? crt->predecessor->statesIndexes != state->statesIndexes
+                                     : !state->statesIndexes.empty())
+                    return false;
                 auto filter = [](const IR::IDeclaration *, const SymbolicValue *value) {
                     return value->is<SymbolicPacketIn>();
                 };
                 auto packets = state->before->filter(filter);
                 auto prevPackets = crt->before->filter(filter);
-                if (packets->equals(prevPackets)) {
-                    for (auto p : state->before->map) {
-                        if (p.second->is<SymbolicPacketIn>()) {
-                            auto pkt = p.second->to<SymbolicPacketIn>();
-                            if (pkt->isConservative()) {
-                                break;
-                            }
-                        }
-                    }
-                    if (equStackVariableMap(crt->statesIndexes, state->statesIndexes)) {
-                        ::P4::warning(ErrorType::WARN_INVALID,
-                                      "Parser cycle can't be unrolled, because ParserUnroll can't "
-                                      "detect the number of loop iterations:\n%1%",
-                                      stateChain(state));
-                        wasError = true;
-                    }
-                    return true;
-                }
-
-                // If no header validity has changed we can't really unroll
-                if (!headerValidityChange(crt->before, state->before)) {
-                    if (equStackVariableMap(crt->statesIndexes, state->statesIndexes)) {
-                        ::P4::warning(ErrorType::WARN_INVALID,
-                                      "Parser cycle can't be unrolled, because ParserUnroll can't "
-                                      "detect the number of loop iterations:\n%1%",
-                                      stateChain(state));
-                        wasError = true;
-                    }
+                if (packets->equals(prevPackets) ||
+                    !headerValidityChange(crt->before, state->before)) {
+                    ::P4::warning(ErrorType::WARN_INVALID,
+                                  "Parser cycle can't be unrolled, because ParserUnroll can't "
+                                  "detect the number of loop iterations:\n%1%",
+                                  stateChain(state));
                     return true;
                 }
                 break;
@@ -714,10 +685,7 @@ class ParserSymbolicInterpreter {
 
     /// Gets new name for a state
     IR::ID getNewName(ParserStateInfo *state) {
-        if (state->currentIndex == 0) {
-            return state->state->name;
-        }
-        return IR::ID(state->state->name + std::to_string(state->currentIndex));
+        return structure->stateName(state->state->name, state->currentIndex);
     }
 
     using EvaluationStateResult =
@@ -788,16 +756,11 @@ class ParserSymbolicInterpreter {
     using StatOrDeclVector = IR::IndexedVector<IR::StatOrDecl>;
 
     /// generate call OutOfBound
-    void addOutOfBound(ParserStateInfo *stateInfo, std::unordered_set<cstring> &newStates,
-                       bool checkBefore = true, StatOrDeclVector components = StatOrDeclVector()) {
+    void addOutOfBound(ParserStateInfo *stateInfo, const StatOrDeclVector &components) {
         IR::ID newName = getNewName(stateInfo);
-        if (checkBefore && newStates.count(newName)) {
-            return;
-        }
         hasOutOfboundState = true;
-        newStates.insert(newName);
-        auto *pathExpr = new IR::PathExpression(IR::Type_State::get(),
-                                                new IR::Path(outOfBoundsStateName, false));
+        auto *pathExpr = new IR::PathExpression(
+            IR::Type_State::get(), new IR::Path(structure->outOfBoundsStateName, false));
         stateInfo->newState = new IR::ParserState(newName, components, pathExpr);
     }
 
@@ -805,15 +768,16 @@ class ParserSymbolicInterpreter {
     ParserInfo *run() {
         synthesizedParser = new ParserInfo();
         auto initMap = initializeVariables();
-        if (initMap == nullptr)
-            // error during initializer evaluation
+        if (initMap == nullptr) {
+            wasError = true;
             return synthesizedParser;
+        }
         auto startInfo = newStateInfo(nullptr, structure->start->name.name, initMap, 0);
         structure->callsIndexes.emplace(structure->start->name.name, 0);
         startInfo->scenarioStates.insert(structure->start->name.name);
         std::vector<ParserStateInfo *> toRun;  // worklist
         toRun.push_back(startInfo);
-        std::set<VisitedKey> visited;
+        std::unordered_set<VisitedKey, VisitedKeyHash> visited;
         std::unordered_set<cstring> newStates;
         while (!toRun.empty()) {
             auto stateInfo = toRun.back();
@@ -830,36 +794,19 @@ class ParserSymbolicInterpreter {
                 stateInfo->scenarioHS.insert(iHSNames->second.begin(), iHSNames->second.end());
             visited.insert(VisitedKey(stateInfo));              // add to visited map
             stateInfo->scenarioStates.insert(stateInfo->name);  // add to loops detection
-            bool infLoop = checkLoops(stateInfo);
-            if (infLoop) {
-                // Stop unrolling if it was an error.
-                if (wasError) {
-                    IR::ID newName = getNewName(stateInfo);
-                    if (newStates.count(newName) != 0) {
-                        evaluateState(stateInfo, newStates);
-                    }
-                    wasError = false;
-                    continue;
+            if (checkLoops(stateInfo)) {
+                // Keep the back edge to the state we already emitted. If it would
+                // point to a missing clone, retain the original parser instead.
+                if (!newStates.count(getNewName(stateInfo))) {
+                    wasError = true;
+                    return synthesizedParser;
                 }
-                // don't evaluate successors anymore
-                // generate call OutOfBound
-                addOutOfBound(stateInfo, newStates);
                 continue;
             }
-            IR::ID newName = getNewName(stateInfo);
-            bool notAdded = newStates.count(newName) == 0;
             auto nextStates = evaluateState(stateInfo, newStates);
+            if (wasError) return synthesizedParser;
             if (get<0>(nextStates) == nullptr) {
-                if (get<1>(nextStates) && stateInfo->predecessor &&
-                    newName.name != stateInfo->predecessor->newState->name) {
-                    // generate call OutOfBound
-                    addOutOfBound(stateInfo, newStates, false, get<2>(nextStates));
-                } else {
-                    // save current state
-                    if (notAdded) {
-                        stateInfo->newState = stateInfo->state->clone();
-                    }
-                }
+                if (get<1>(nextStates)) addOutOfBound(stateInfo, get<2>(nextStates));
                 LOG1("No next states");
                 continue;
             }

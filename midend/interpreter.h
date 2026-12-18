@@ -8,6 +8,8 @@
 #ifndef MIDEND_INTERPRETER_H_
 #define MIDEND_INTERPRETER_H_
 
+#include <optional>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/typeMap.h"
@@ -121,6 +123,7 @@ class ExpressionEvaluator : public Inspector {
     bool evaluatingLeftValue = false;
 
     std::map<const IR::Expression *, SymbolicValue *> value;
+    std::map<const IR::Member *, size_t> stackIndices;
 
     SymbolicValue *set(const IR::Expression *expression, SymbolicValue *v) {
         LOG2("Symbolic evaluation of " << expression << " is " << v);
@@ -157,6 +160,12 @@ class ExpressionEvaluator : public Inspector {
     // May mutate the valueMap, when evaluating expression with side-effects.
     // If leftValue is true we are returning a leftValue.
     SymbolicValue *evaluate(const IR::Expression *expression, bool leftValue);
+
+    std::optional<size_t> stackIndex(const IR::Member *member) const {
+        auto it = stackIndices.find(member);
+        if (it == stackIndices.end()) return std::nullopt;
+        return it->second;
+    }
 
     SymbolicValue *get(const IR::Expression *expression) const {
         auto r = ::P4::get(value, expression);
@@ -480,6 +489,7 @@ class SymbolicArray final : public SymbolicValue {
 
  public:
     const size_t size;
+    std::optional<size_t> nextIndex = 0;
     const IR::Type_Header *elemType;
     SymbolicArray(const IR::Type_Array *stack, bool uninitialized,
                   const SymbolicValueFactory *factory);
@@ -495,9 +505,6 @@ class SymbolicArray final : public SymbolicValue {
     }
     void dbprint(std::ostream &out) const override;
     SymbolicValue *clone() const override;
-    SymbolicValue *next(const IR::Node *node);
-    SymbolicValue *last(const IR::Node *node);
-    SymbolicValue *lastIndex(const IR::Node *node);
     bool isScalar() const override { return false; }
     void setAllUnknown() override;
     void assign(const SymbolicValue *other) override;

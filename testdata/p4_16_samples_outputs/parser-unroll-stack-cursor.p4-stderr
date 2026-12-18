@@ -1,0 +1,15 @@
+parser-unroll-stack-cursor.p4(14): [--Wwarn=uninitialized] warning: hs.next: reading uninitialized value
+        saved = hs.next.value;
+                ^^^^^^^
+parser-unroll-stack-cursor.p4(14): [--Wwarn=uninitialized-use] warning: hs.next.value may be uninitialized
+        saved = hs.next.value;
+                ^^^^^^^^^^^^^
+parser-unroll-stack-cursor.p4(15): [--Wwarn=uninitialized] warning: hs.next: reading uninitialized value
+        hs.next.setInvalid();
+        ^^^^^^^
+parser-unroll-stack-cursor.p4(19): [--Wwarn=uninitialized] warning: hs.next: reading uninitialized value
+        saved = hs.next.value + (bit<8>)hs.lastIndex;
+                ^^^^^^^
+parser-unroll-stack-cursor.p4(17): [--Wwarn=uninitialized] warning: hs.next: reading uninitialized value
+        hs.next = { saved };
+        ^^^^^^^

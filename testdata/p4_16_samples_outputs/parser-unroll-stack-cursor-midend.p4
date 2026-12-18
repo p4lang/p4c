@@ -1,0 +1,22 @@
+#include <core.p4>
+
+@command_line("--loopsUnroll") header H {
+    bit<8> value;
+}
+
+parser Parse(packet_in pkt, out H[3] hs, out bit<8> saved) {
+    state start {
+        pkt.extract<H>(hs[0]);
+        saved = hs[32w0].value;
+        hs[32w0].setInvalid();
+        pkt.extract<H>(hs[32w0]);
+        hs[32w1].setValid();
+        hs[32w1].value = saved;
+        saved = saved + (bit<8>)32w0;
+        transition accept;
+    }
+}
+
+parser P(packet_in pkt, out H[3] hs, out bit<8> saved);
+package Top(P p);
+Top(Parse()) main;

@@ -30,6 +30,10 @@ translate P4 code from one version to another. Additionally, it
 provides a syntax checker for P4 code, enabling the verification of 
 the correctness of your P4 programs.
 
+The `p4test` midend tries to unroll reachable parser loops by default.
+Use `--loopsUnroll` to run the same pass on acyclic parsers as well,
+for example to replace `stack.next` and `stack.last` with constant indices.
+
 ## Auto-translate P4-14 source to P4-16 source:
 You can automatically translate a P4-14 program to a P4-16 program
 using the following command:
