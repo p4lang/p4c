@@ -10,7 +10,7 @@
 typedef bit<48>  EthernetAddress;
 
 header ethernet_t {
-    @tc_type("macaddr") EthernetAddress dstAddr;
+    @tc_type["macaddr"] EthernetAddress dstAddr;
     @tc_type("macaddr") EthernetAddress srcAddr;
     bit<16> etherType;
 }
@@ -80,14 +80,14 @@ control MainControlImpl(
     action next_hop(@tc_type("dev") PortId_t vport) {
         send_to_port(vport);
     }
-    action default_route_drop( @tc_type("ipv4") bit<32> ipv4addr) {
+    action default_route_drop( @tc_type["ip" ++ "v4"] bit<32> ipv4addr) {
         drop_packet();
         hdr.ipv4.dstAddr = ipv4addr;
     }
 
     table ipv4_tbl_1 {
         key = {
-            hdr.ipv4.dstAddr : exact @tc_type("ipv4");
+            hdr.ipv4.dstAddr : exact @tc_type["ipv4"];
         }
         actions = {
             next_hop;

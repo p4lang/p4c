@@ -1828,6 +1828,9 @@ bool Backend::process() {
         ::P4::error("main is missing in the package");
         return false;  //  no main
     }
+    toplevel->getProgram()->apply(ValidateTCTypeAnnotations());
+    if (::P4::errorCount() > 0) return false;
+
     auto refMapEBPF = refMap;
     auto typeMapEBPF = typeMap;
     auto hook = options.getDebugHook();
