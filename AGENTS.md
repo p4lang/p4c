@@ -65,6 +65,7 @@ Optional tools:
 
 ### Contributing a Test
 - Every language or compiler fix needs a P4 program under `testdata/p4_16_samples/` (use `testdata/p4_16_errors/` for programs that must be rejected).
+- Write the result under test to an `inout` or `out` parameter of the control or parser so that the compiler keeps the computation and Gauntlet can observe the result.
 - Name the file after the GitHub issue it covers (`issue1234.p4`) or after the feature under test (`generic-extern-inference.p4`); add the `-bmv2`, `_ebpf`, `_ubpf`, or `psa-`/`pna-` markers only when the program targets that backend.
 - If it targets a particular backend and compiles, add a packet test (PTF/STF) to ensure compilation behaves as expected.
 - Suites are globbed at configure time, so re-run cmake after adding a file, otherwise `ctest` will not see the new test.

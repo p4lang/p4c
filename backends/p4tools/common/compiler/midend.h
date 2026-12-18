@@ -7,6 +7,8 @@
 #ifndef BACKENDS_P4TOOLS_COMMON_COMPILER_MIDEND_H_
 #define BACKENDS_P4TOOLS_COMMON_COMPILER_MIDEND_H_
 
+#include <memory>
+
 #include "frontends/common/options.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/typeMap.h"
@@ -18,8 +20,8 @@
 
 namespace P4::P4Tools {
 
-/// Implements a generic mid end for all targets. If needed, targets can customize this to
-/// implement things like targets-specific conversion of P4 enums to bit<n>.
+/// Implements a generic mid end for all targets. Targets can override the
+/// conversion policies to choose how to represent enums and errors.
 ///
 /// Mid-end implementations must establish certain invariants in the IR.
 ///
@@ -28,30 +30,29 @@ namespace P4::P4Tools {
 ///   * function arguments are propagated into function bodies where possible
 ///   * fully type-checked
 class MidEnd : public PassManager {
+ private:
+    // ConvertEnums and ConvertErrors keep pointers to these policies.
+    std::unique_ptr<P4::ChooseEnumRepresentation> enumPolicy;
+    std::unique_ptr<P4::ChooseErrorRepresentation> errorPolicy;
+
  protected:
     P4::ReferenceMap refMap;
     P4::TypeMap typeMap;
 
-    /// Provides a target-specific pass that converts P4 enums to bit<n>. The default
-    /// implementation returns P4::ConvertEnums, instantiated with the policy provided by
-    /// @mkChooseEnumRepresentation.
+    /// By default, use P4::ConvertEnums with the policy returned by mkConvertEnumsPolicy().
     virtual Visitor *mkConvertEnums();
 
-    /// Provides a target-specific pass that converts P4 errors to bit<n>. The default
-    /// implementation returns P4Tools::ConvertErrors, instantiated with the policy provided by
-    /// @mkChooseEnumRepresentation.
+    /// By default, use P4::ConvertErrors with the policy returned by mkConvertErrorPolicy().
     virtual Visitor *mkConvertErrors();
 
     /// Provides a target-specific pass that simplifies keys in table calls under a custom policy.
     virtual Visitor *mkConvertKeys();
 
-    /// Provides a target-specific policy for converting P4 enums to bit<n>. The default
-    /// implementation converts all enums to bit<32>.
-    virtual P4::ChooseEnumRepresentation *mkConvertEnumsPolicy();
+    /// The default policy converts all enums to bit<32>.
+    virtual std::unique_ptr<P4::ChooseEnumRepresentation> mkConvertEnumsPolicy();
 
-    /// Provides a target-specific policy for converting P4 error to bit<n>. The default
-    /// implementation converts all errors to bit<32>.
-    virtual P4::ChooseErrorRepresentation *mkConvertErrorPolicy();
+    /// The default policy converts all errors to bit<32>.
+    virtual std::unique_ptr<P4::ChooseErrorRepresentation> mkConvertErrorPolicy();
 
     /// Provides a target-specific policy for determining when to do local copy propagation.
     /// Implementations should return @false if local copy propagation should not be performed on

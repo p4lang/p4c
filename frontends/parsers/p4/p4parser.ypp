@@ -368,7 +368,7 @@ broken bison C++ skeleton, it gets declarations in the wrong order and it won't
 compile.  Not having it (just) means that the symbol table may get confused after
 a syntax error causing a spurious error cascade, which isn't too bad.
 
-%destructor { driver.structure->pop(); } functionPrototype parserTypeDeclaration
+%destructor { driver.structure.pop(); } functionPrototype parserTypeDeclaration
                                          controlTypeDeclaration
 */
 
@@ -774,12 +774,12 @@ direction
     ;
 
 packageTypeDeclaration
-    : optAnnotations PACKAGE name { driver.structure->pushContainerType($3, false); }
+    : optAnnotations PACKAGE name { driver.structure.pushContainerType($3, false); }
       optTypeParameters {
-          if (!$5->empty()) driver.structure->markAsTemplate($3);
-          driver.structure->declareTypes($5->parameters); }
+          if (!$5->empty()) driver.structure.markAsTemplate($3);
+          driver.structure.declareTypes($5->parameters); }
       "(" parameterList ")"        {
-          driver.structure->declareParameters($8);
+          driver.structure.declareParameters($8);
           auto pl = new IR::ParameterList(@8, $8);
           $$ = new IR::Type_Package(@3, $3, std::move($1), $5, pl); }
     ;
@@ -787,16 +787,16 @@ packageTypeDeclaration
 instantiation
       : annotations typeRef "(" argumentList ")" <ConstType*>{ $$ = $2; } declarator optObjInitializer ";"
                      { $$ = new IR::Declaration_Instance(@7, $7.name, std::move($1), $7.type, std::move($4), $8);
-                       driver.structure->declareObject($7.name, $2->toString()); }
+                       driver.structure.declareObject($7.name, $2->toString()); }
       | typeRef "(" argumentList ")" <ConstType*>{ $$ = $1; } declarator optObjInitializer ";"
                      { $$ = new IR::Declaration_Instance(@6, $6.name, $6.type, std::move($3), $7);
-                       driver.structure->declareObject($6.name, $1->toString()); }
+                       driver.structure.declareObject($6.name, $1->toString()); }
     ;
 
 optObjInitializer
     : %empty                   { $$ = nullptr; }
-    | "=" "{" { driver.structure->pushNamespace(@1, false); } objDeclarations "}"
-                               { driver.structure->pop();
+    | "=" "{" { driver.structure.pushNamespace(@1, false); } objDeclarations "}"
+                               { driver.structure.pop();
                                  $$ = new IR::BlockStatement(@2+@5, std::move($4)); }
     ;
 
@@ -816,7 +816,7 @@ optConstructorParameters
     ;
 
 dotPrefix
-    : "."                      { driver.structure->startAbsolutePath(); }
+    : "."                      { driver.structure.startAbsolutePath(); }
     ;
 
 /**************************** PARSER ******************************/
@@ -824,7 +824,7 @@ dotPrefix
 parserDeclaration
     : parserTypeDeclaration optConstructorParameters
       "{" parserLocalElements parserStates "}"
-                             { driver.structure->pop();
+                             { driver.structure.pop();
                                auto pl = new IR::ParameterList(@2, std::move($2));
                                $$ = new IR::P4Parser($1->name.srcInfo, $1->name,
                                                      $1, pl, std::move($4), std::move($5));}
@@ -844,11 +844,11 @@ parserLocalElement
 
 parserTypeDeclaration
     : optAnnotations
-        PARSER name       { driver.structure->pushContainerType($3, true); }
-        optTypeParameters { if (!$5->empty()) driver.structure->markAsTemplate($3);
-                            driver.structure->declareTypes($5->parameters); }
+        PARSER name       { driver.structure.pushContainerType($3, true); }
+        optTypeParameters { if (!$5->empty()) driver.structure.markAsTemplate($3);
+                            driver.structure.declareTypes($5->parameters); }
         "(" parameterList ")" {
-                            driver.structure->declareParameters($8);
+                            driver.structure.declareParameters($8);
                             auto pl = new IR::ParameterList(@8, std::move($8));
                             $$ = new IR::Type_Parser(@3, std::move($3), std::move($1), $5, pl); }
     ;
@@ -859,9 +859,9 @@ parserStates
     ;
 
 parserState
-    : optAnnotations STATE name { driver.structure->pushContainerType($3, false); }
+    : optAnnotations STATE name { driver.structure.pushContainerType($3, false); }
       "{" parserStatements transitionStatement "}" {
-                  driver.structure->pop();
+                  driver.structure.pop();
                   $$ = new IR::ParserState(@3, std::move($3), std::move($1), std::move($6), $7); }
     ;
 
@@ -880,8 +880,8 @@ parserStatement
     ;
 
 parserBlockStatement
-    : optAnnotations "{"    { driver.structure->pushNamespace(@2, false); }
-      parserStatements "}"  { driver.structure->pop();
+    : optAnnotations "{"    { driver.structure.pushNamespace(@2, false); }
+      parserStatements "}"  { driver.structure.pop();
                               $$ = new IR::BlockStatement(@1+@5, std::move($1), std::move($4)); }
     ;
 
@@ -965,17 +965,17 @@ valueSetDeclaration
 controlDeclaration
     : controlTypeDeclaration optConstructorParameters
       "{" controlLocalDeclarations APPLY controlBody "}"
-        { driver.structure->pop();
+        { driver.structure.pop();
           auto pl = new IR::ParameterList(@2, std::move($2));
           $$ = new IR::P4Control($1->name.srcInfo, $1->name, $1, pl, std::move($4), $6); }
     ;
 
 controlTypeDeclaration
     : optAnnotations
-        CONTROL name { driver.structure->pushContainerType($3, true); }
-        optTypeParameters { if (!$5->empty()) driver.structure->markAsTemplate($3);
-                            driver.structure->declareTypes($5->parameters); }
-        "(" parameterList ")" { driver.structure->declareParameters($8);
+        CONTROL name { driver.structure.pushContainerType($3, true); }
+        optTypeParameters { if (!$5->empty()) driver.structure.markAsTemplate($3);
+                            driver.structure.declareTypes($5->parameters); }
+        "(" parameterList ")" { driver.structure.declareParameters($8);
                                 auto pl = new IR::ParameterList(@8, std::move($8));
                                 $$ = new IR::Type_Control(@3, std::move($3), std::move($1), $5, pl); }
     ;
@@ -1001,20 +1001,20 @@ controlBody
 
 externDeclaration
     : optAnnotations
-        EXTERN nonTypeName { driver.structure->pushContainerType($3, true); }
-        optTypeParameters { if (!$5->empty()) driver.structure->markAsTemplate($3);
-                            driver.structure->declareTypes($5->parameters); }
+        EXTERN nonTypeName { driver.structure.pushContainerType($3, true); }
+        optTypeParameters { if (!$5->empty()) driver.structure.markAsTemplate($3);
+                            driver.structure.declareTypes($5->parameters); }
         "{" methodPrototypes "}" {
-            driver.structure->pop();
+            driver.structure.pop();
             $$ = new IR::Type_Extern(@3, std::move($3), $5, std::move($8), std::move($1)); }
     | optAnnotations EXTERN functionPrototype ";" {
-            driver.structure->pop();
+            driver.structure.pop();
             $3->annotations = std::move($1);
             $$ = $3; }
     | optAnnotations EXTERN name ";" {
             // forward declaration;
-            driver.structure->pushContainerType($3, true);
-            driver.structure->pop();
+            driver.structure.pushContainerType($3, true);
+            driver.structure.pop();
             $$ = nullptr; }
     ;
 
@@ -1026,11 +1026,11 @@ methodPrototypes
 functionPrototype
     : typeOrVoid
         name optTypeParameters {
-            driver.structure->declareObject($2, $1->toString());
-            if (!$3->empty()) driver.structure->markAsTemplate($2);
-            driver.structure->pushNamespace(@2, false);
-            driver.structure->declareTypes($3->parameters); }
-        "(" parameterList ")" { driver.structure->declareParameters($6);
+            driver.structure.declareObject($2, $1->toString());
+            if (!$3->empty()) driver.structure.markAsTemplate($2);
+            driver.structure.pushNamespace(@2, false);
+            driver.structure.declareTypes($3->parameters); }
+        "(" parameterList ")" { driver.structure.declareParameters($6);
                                 auto params = new IR::ParameterList(@6, std::move($6));
                                 auto mt = new IR::Type_Method(@2, $3, $1, params, $2);
                                 $$ = new IR::Method(@2, $2, mt); }
@@ -1038,10 +1038,10 @@ functionPrototype
 
 methodPrototype
     : optAnnotations functionPrototype ";" {
-            driver.structure->pop();
+            driver.structure.pop();
             $$ = $2; $2->annotations = std::move($1); }
     | optAnnotations ABSTRACT functionPrototype ";" {
-            driver.structure->pop();
+            driver.structure.pop();
             $$ = $3; $$->setAbstract();
             $3->annotations = std::move($1); }
     | optAnnotations TYPE_IDENTIFIER "(" parameterList ")" ";" {  // constructor
@@ -1069,7 +1069,7 @@ namedType
 prefixedType
     : TYPE_IDENTIFIER                  { $$ = new IR::Path(IR::ID(@1, $1)); }
     | dotPrefix TYPE_IDENTIFIER        { $$ = new IR::Path(IR::ID(@2, $2), true);
-                                         driver.structure->clearPath(); }
+                                         driver.structure.clearPath(); }
     ;
 
 typeName
@@ -1159,9 +1159,9 @@ realTypeArgumentList
 typeDeclaration
     : derivedTypeDeclaration     { $$ = $1; }
     | typedefDeclaration ";"     { $$ = $1; }
-    | parserTypeDeclaration ";"  { driver.structure->pop(); $$ = $1; }
-    | controlTypeDeclaration ";" { driver.structure->pop(); $$ = $1; }
-    | packageTypeDeclaration ";" { driver.structure->pop(); $$ = $1; }
+    | parserTypeDeclaration ";"  { driver.structure.pop(); $$ = $1; }
+    | controlTypeDeclaration ";" { driver.structure.pop(); $$ = $1; }
+    | packageTypeDeclaration ";" { driver.structure.pop(); $$ = $1; }
     ;
 
 derivedTypeDeclaration
@@ -1178,27 +1178,27 @@ derivedTypeDeclarationAsType
     ;
 
 headerTypeDeclaration
-    : optAnnotations HEADER name { driver.structure->pushContainerType($3, true); } optTypeParameters {
-        driver.structure->markAsTemplate($3);
-        driver.structure->declareTypes($5->parameters); }
+    : optAnnotations HEADER name { driver.structure.pushContainerType($3, true); } optTypeParameters {
+        driver.structure.markAsTemplate($3);
+        driver.structure.declareTypes($5->parameters); }
       "{" structFieldList "}" { $$ = new IR::Type_Header(@3, std::move($3), std::move($1), $5, std::move($8));
-                                driver.structure->pop(); }
+                                driver.structure.pop(); }
     ;
 
 structTypeDeclaration
-    : optAnnotations STRUCT name  { driver.structure->pushContainerType($3, true); } optTypeParameters {
-        driver.structure->markAsTemplate($3);
-        driver.structure->declareTypes($5->parameters); }
+    : optAnnotations STRUCT name  { driver.structure.pushContainerType($3, true); } optTypeParameters {
+        driver.structure.markAsTemplate($3);
+        driver.structure.declareTypes($5->parameters); }
       "{" structFieldList "}" { $$ = new IR::Type_Struct(@3, std::move($3), std::move($1), $5, std::move($8));
-                                driver.structure->pop(); }
+                                driver.structure.pop(); }
     ;
 
 headerUnionDeclaration
-    : optAnnotations HEADER_UNION name { driver.structure->pushContainerType($3, true); } optTypeParameters {
-        driver.structure->markAsTemplate($3);
-        driver.structure->declareTypes($5->parameters); }
+    : optAnnotations HEADER_UNION name { driver.structure.pushContainerType($3, true); } optTypeParameters {
+        driver.structure.markAsTemplate($3);
+        driver.structure.declareTypes($5->parameters); }
       "{" structFieldList "}" { $$ = new IR::Type_HeaderUnion(@3, std::move($3), std::move($1), $5, std::move($8));
-                                driver.structure->pop(); }
+                                driver.structure.pop(); }
     ;
 
 structFieldList
@@ -1213,9 +1213,9 @@ structField
 
 enumDeclaration
     : optAnnotations
-        ENUM name { driver.structure->declareType($3); }
+        ENUM name { driver.structure.declareType($3); }
         "{" identifierList optTrailingComma "}" { $$ = new IR::Type_Enum(@3, $3, std::move($1), std::move($6)); }
-    | optAnnotations ENUM typeRef name { driver.structure->declareType($4); }
+    | optAnnotations ENUM typeRef name { driver.structure.declareType($4); }
       "{" specifiedIdentifierList optTrailingComma "}" {
               $$ = new IR::Type_SerEnum(@4, $4, std::move($1), $3, std::move($7)); }
     ;
@@ -1249,13 +1249,13 @@ identifierList
 
 typedefDeclaration
     : optAnnotations TYPEDEF typeRef declarator {
-            driver.structure->declareType($4.name);
+            driver.structure.declareType($4.name);
             $$ = new IR::Type_Typedef(@4, $4.name, std::move($1), $4.type); }
     | optAnnotations TYPEDEF derivedTypeDeclarationAsType declarator {
-            driver.structure->declareType($4.name);
+            driver.structure.declareType($4.name);
             $$ = new IR::Type_Typedef(@4, $4.name, std::move($1), $4.type); }
     | optAnnotations TYPE typeRef declarator {
-            driver.structure->declareType($4.name);
+            driver.structure.declareType($4.name);
             $$ = new IR::Type_Newtype(@4, $4.name, std::move($1), $4.type); }
     ;
 
@@ -1345,8 +1345,8 @@ statement
     ;
 
 blockStatement
-    : optAnnotations "{" { driver.structure->pushNamespace(@2, false); }
-      statOrDeclList "}" { driver.structure->pop();
+    : optAnnotations "{" { driver.structure.pushNamespace(@2, false); }
+      statOrDeclList "}" { driver.structure.pop();
                            $$ = new IR::BlockStatement(@1 + @5, std::move($1), std::move($4)); }
     ;
 
@@ -1535,16 +1535,16 @@ variableDeclaration
 variableDeclarationWithoutSemicolon
     : annotations typeRef declarator optInitializer {
                 $$ = new IR::Declaration_Variable(@3, $3.name, std::move($1), $3.type, $4);
-                driver.structure->declareObject($3.name, $3.type->toString()); }
+                driver.structure.declareObject($3.name, $3.type->toString()); }
     | typeRef declarator optInitializer {
                 $$ = new IR::Declaration_Variable(@2, $2.name, $2.type, $3);
-                driver.structure->declareObject($2.name, $2.type->toString()); }
+                driver.structure.declareObject($2.name, $2.type->toString()); }
     ;
 
 constantDeclaration
     : optAnnotations CONST typeRef declarator "=" initializer ";" {
                 $$ = new IR::Declaration_Constant(@4, $4.name, std::move($1), $4.type, $6);
-                driver.structure->declareObject($4.name, $4.type->toString()); }
+                driver.structure.declareObject($4.name, $4.type->toString()); }
     ;
 
 declarator
@@ -1566,10 +1566,10 @@ initializer
 
 functionDeclaration
     : annotations functionPrototype blockStatement   {
-            driver.structure->pop();
+            driver.structure.pop();
             $$ = new IR::Function($2->srcInfo, $2->name, std::move($1), $2->type, $3); }
     | functionPrototype blockStatement   {
-            driver.structure->pop();
+            driver.structure.pop();
             $$ = new IR::Function($1->srcInfo, $1->name, $1->type, $2); }
     ;
 
@@ -1599,12 +1599,12 @@ expressionList
 prefixedNonTypeName
     : nonTypeName                        { $$ = new IR::Path($1); }
     | dotPrefix nonTypeName              { $$ = new IR::Path($2, true);
-                                           driver.structure->clearPath(); }
+                                           driver.structure.clearPath(); }
     ;
 
 dot_name:
-    "." { driver.structure->relativePathFromLastSymbol(); } name {
-          driver.structure->clearPath(); $$ = $3; }
+    "." { driver.structure.relativePathFromLastSymbol(); } name {
+          driver.structure.clearPath(); $$ = $3; }
     ;
 
 lvalue

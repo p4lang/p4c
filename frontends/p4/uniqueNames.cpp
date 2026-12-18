@@ -36,10 +36,9 @@ class FindActionCalls : public Inspector, public ResolutionContext {
     RenameMap *renameMap;
 
  public:
-    explicit FindActionCalls(TypeMap *typeMap, RenameMap *renameMap)
-        : typeMap(typeMap), renameMap(renameMap) {
+    explicit FindActionCalls(TypeMap *typeMap, RenameMap &renameMap)
+        : typeMap(typeMap), renameMap(&renameMap) {
         CHECK_NULL(typeMap);
-        CHECK_NULL(renameMap);
     }
 
     void postorder(const IR::MethodCallExpression *expression) {
@@ -59,32 +58,33 @@ Visitor::profile_t FindParameters::init_apply(const IR::Node *node) {
     return rv;
 }
 
-UniqueNames::UniqueNames() : renameMap(new RenameMap) {
+UniqueNames::UniqueNames() : renameMap(std::make_shared<RenameMap>()) {
     setName("UniqueNames");
     visitDagOnce = false;
-    passes.emplace_back(new FindSymbols(renameMap));
-    passes.emplace_back(new RenameSymbols(renameMap));
+    passes.emplace_back(new FindSymbols(*renameMap));
+    passes.emplace_back(new RenameSymbols(*renameMap));
 }
 
-UniqueParameters::UniqueParameters(TypeMap *typeMap) : renameMap(new RenameMap) {
+UniqueParameters::UniqueParameters(TypeMap *typeMap) : renameMap(std::make_shared<RenameMap>()) {
     setName("UniqueParameters");
     CHECK_NULL(typeMap);
     passes.emplace_back(new TypeChecking(nullptr, typeMap));
-    passes.emplace_back(new FindActionCalls(typeMap, renameMap));
-    passes.emplace_back(new FindParameters(renameMap));
-    passes.emplace_back(new RenameSymbols(renameMap));
+    passes.emplace_back(new FindActionCalls(typeMap, *renameMap));
+    passes.emplace_back(new FindParameters(*renameMap));
+    passes.emplace_back(new RenameSymbols(*renameMap));
     passes.emplace_back(new ClearTypeMap(typeMap));
 }
 
 /**************************************************************************/
 
-IR::ID *RenameSymbols::getName() const { return getName(getOriginal<IR::IDeclaration>()); }
+std::optional<IR::ID> RenameSymbols::getName() const {
+    return getName(getOriginal<IR::IDeclaration>());
+}
 
-IR::ID *RenameSymbols::getName(const IR::IDeclaration *decl) const {
+std::optional<IR::ID> RenameSymbols::getName(const IR::IDeclaration *decl) const {
     auto newName = renameMap->get(decl);
-    if (!newName.has_value()) return nullptr;
-    auto name = new IR::ID(decl->getName().srcInfo, *newName, decl->getName().originalName);
-    return name;
+    if (!newName.has_value()) return std::nullopt;
+    return IR::ID(decl->getName().srcInfo, *newName, decl->getName().originalName);
 }
 
 const IR::Node *RenameSymbols::postorder(IR::Declaration_Variable *decl) {
@@ -93,7 +93,7 @@ const IR::Node *RenameSymbols::postorder(IR::Declaration_Variable *decl) {
 
 const IR::Node *RenameSymbols::postorder(IR::Declaration_Constant *decl) {
     auto name = getName();
-    if (name != nullptr && *name != decl->name) decl->name = *name;
+    if (name.has_value() && *name != decl->name) decl->name = *name;
     return decl;
 }
 

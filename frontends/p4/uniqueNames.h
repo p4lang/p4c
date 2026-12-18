@@ -8,6 +8,9 @@
 #ifndef FRONTENDS_P4_UNIQUENAMES_H_
 #define FRONTENDS_P4_UNIQUENAMES_H_
 
+#include <memory>
+#include <optional>
+
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/typeMap.h"
@@ -60,7 +63,7 @@ class RenameMap {
 /// move declarations around.
 class UniqueNames : public PassManager {
  private:
-    RenameMap *renameMap;
+    std::shared_ptr<RenameMap> renameMap;
 
  public:
     UniqueNames();
@@ -77,10 +80,7 @@ class FindSymbols : public Inspector {
     bool isTopLevel() const {
         return !isInContext<IR::P4Parser>() && !isInContext<IR::P4Control>();
     }
-    explicit FindSymbols(RenameMap *renameMap) : renameMap(renameMap) {
-        CHECK_NULL(renameMap);
-        setName("FindSymbols");
-    }
+    explicit FindSymbols(RenameMap &renameMap) : renameMap(&renameMap) { setName("FindSymbols"); }
     profile_t init_apply(const IR::Node *node) override {
         auto rv = Inspector::init_apply(node);
         node->apply(nameGen);
@@ -113,20 +113,20 @@ class FindSymbols : public Inspector {
 
 class RenameSymbols : public Transform, public ResolutionContext {
  protected:
-    RenameMap *renameMap;
+    const RenameMap *renameMap;
 
-    /// Get new name of the current declaration or nullptr if the declaration is not to be renamed.
-    IR::ID *getName() const;
-    /// Get new name of the given declaration or nullptr if the declaration is not to be renamed.
-    /// @param decl Declaration *in the original/non-transformed* P4 IR.
-    IR::ID *getName(const IR::IDeclaration *decl) const;
+    /// Return the new name of the current declaration, if any.
+    std::optional<IR::ID> getName() const;
+    /// Return the new name of @p decl, if any.
+    /// @param decl The declaration in the original IR.
+    std::optional<IR::ID> getName(const IR::IDeclaration *decl) const;
 
     /// Rename any declaration where we want to add @name annotation with the original name.
     /// Has to be a template as there is no common base for declarations with annotations member.
     template <typename D>
     const IR::Node *renameDeclWithNameAnnotation(D *decl) {
         auto name = getName();
-        if (name != nullptr && *name != decl->name) {
+        if (name.has_value() && *name != decl->name) {
             decl->addAnnotationIfNew(IR::Annotation::nameAnnotation,
                                      new IR::StringLiteral(decl->name));
             decl->name = *name;
@@ -135,8 +135,7 @@ class RenameSymbols : public Transform, public ResolutionContext {
     }
 
  public:
-    explicit RenameSymbols(RenameMap *renameMap) : renameMap(renameMap) {
-        CHECK_NULL(renameMap);
+    explicit RenameSymbols(const RenameMap &renameMap) : renameMap(&renameMap) {
         visitDagOnce = false;
         setName("RenameSymbols");
     }
@@ -164,8 +163,7 @@ class FindParameters : public Inspector {
     }
 
  public:
-    explicit FindParameters(RenameMap *renameMap) : renameMap(renameMap) {
-        CHECK_NULL(renameMap);
+    explicit FindParameters(RenameMap &renameMap) : renameMap(&renameMap) {
         setName("FindParameters");
     }
     void postorder(const IR::P4Action *action) override { doParameters(action->parameters); }
@@ -176,7 +174,7 @@ class FindParameters : public Inspector {
 /// This must also rename named arguments
 class UniqueParameters : public PassManager {
  private:
-    RenameMap *renameMap;
+    std::shared_ptr<RenameMap> renameMap;
 
  public:
     explicit UniqueParameters(TypeMap *typeMap);

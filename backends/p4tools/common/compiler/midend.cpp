@@ -4,6 +4,8 @@
 
 #include "backends/p4tools/common/compiler/midend.h"
 
+#include <memory>
+
 #include "backends/p4tools/common/compiler/convert_struct_expr.h"
 #include "backends/p4tools/common/compiler/convert_varbits.h"
 #include "frontends/common/constantFolding.h"
@@ -54,36 +56,32 @@ MidEnd::MidEnd(const CompilerOptions & /*options*/) {
 #endif
 }
 
-Visitor *MidEnd::mkConvertEnums() { return new P4::ConvertEnums(&typeMap, mkConvertEnumsPolicy()); }
+Visitor *MidEnd::mkConvertEnums() {
+    if (!enumPolicy) enumPolicy = mkConvertEnumsPolicy();
+    return new P4::ConvertEnums(&typeMap, enumPolicy.get());
+}
 
 Visitor *MidEnd::mkConvertErrors() {
-    return new P4::ConvertErrors(&typeMap, mkConvertErrorPolicy());
+    if (!errorPolicy) errorPolicy = mkConvertErrorPolicy();
+    return new P4::ConvertErrors(&typeMap, errorPolicy.get());
 }
 
 Visitor *MidEnd::mkConvertKeys() {
     return new P4::SimplifyKey(&typeMap, new P4::IsLikeLeftValue());
 }
 
-P4::ChooseEnumRepresentation *MidEnd::mkConvertEnumsPolicy() {
-    /// Implements the default enum-conversion policy, which converts all enums to bit<32>.
-    class EnumOn32Bits : public P4::ChooseEnumRepresentation {
-        bool convert(const IR::Type_Enum * /*type*/) const override { return true; }
-
-        [[nodiscard]] unsigned enumSize(unsigned /*enumCount*/) const override { return 32; }
-    };
-
-    return new EnumOn32Bits();
+std::unique_ptr<P4::ChooseEnumRepresentation> MidEnd::mkConvertEnumsPolicy() {
+    return std::make_unique<P4::EnumOn32Bits>();
 }
 
-P4::ChooseErrorRepresentation *MidEnd::mkConvertErrorPolicy() {
-    /// Implements the default enum-conversion policy, which converts all enums to bit<32>.
-    class ErrorOn32Bits : public P4::ChooseErrorRepresentation {
+std::unique_ptr<P4::ChooseErrorRepresentation> MidEnd::mkConvertErrorPolicy() {
+    class ErrorOn32Bits final : public P4::ChooseErrorRepresentation {
         bool convert(const IR::Type_Error * /*type*/) const override { return true; }
 
         [[nodiscard]] unsigned errorSize(unsigned /*errorCount*/) const override { return 32; }
     };
 
-    return new ErrorOn32Bits();
+    return std::make_unique<ErrorOn32Bits>();
 }
 
 bool MidEnd::localCopyPropPolicy(const Visitor::Context * /*ctx*/,

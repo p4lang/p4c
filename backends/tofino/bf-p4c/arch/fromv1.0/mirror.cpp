@@ -129,7 +129,7 @@ struct FindMirroredFieldLists : public Inspector {
 
         auto gress = deparser->thread;
 
-        auto *mi = P4::MethodInstance::resolve(call, refMap, typeMap);
+        auto mi = P4::MethodInstance::resolve(call, refMap, typeMap);
         if (!mi->is<P4::ExternMethod>()) return false;
 
         auto *em = mi->to<P4::ExternMethod>();
