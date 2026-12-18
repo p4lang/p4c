@@ -1,0 +1,3 @@
+issue5300.p4(8): [--Werror=type-error] error: a ^ b: '^' operation cannot be applied to operands with an unknown width
+   return a ^ b == 0; // HERE
+          ^^^^^

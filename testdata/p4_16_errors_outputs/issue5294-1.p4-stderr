@@ -1,0 +1,21 @@
+issue5294-1.p4(17): [--Wwarn=unused] warning: parser 'MyParser0' is unused
+parser MyParser0() {
+       ^^^^^^^^^
+issue5294-1.p4(18): [--Wwarn=unused] warning: 'ee' is unused
+    E() ee = {
+        ^^
+issue5294-1.p4(21): [--Wwarn=unused] warning: 'ff' is unused
+    F() ff = {
+        ^^
+issue5294-1.p4(19): [--Werror=type-error] error: f: cannot implement generic abstract method f
+        bit<8> f(in bit<8> a) { return a; }
+               ^
+issue5294-1.p4(9)
+    abstract T f<T>(in T a);
+               ^
+issue5294-1.p4(22): [--Werror=type-error] error: g: cannot implement generic abstract method g
+        bit<4> g() { return 0; }
+               ^
+issue5294-1.p4(14)
+    abstract T g<T>();
+               ^

@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import traceback
+from pathlib import Path
 
 import p4c_src.util as util
 
@@ -396,7 +397,8 @@ class BackendDriver:
 
             # run the command
             cmd = self._commands[c]
-            if cmd[0].find("/") != 0 and (util.find_bin(cmd[0]) == None):
+            # A bare name carries no directory part, so it has to come from PATH.
+            if Path(cmd[0]).name == cmd[0] and util.find_bin(cmd[0]) is None:
                 print(f"{cmd[0]}: command not found", file=sys.stderr)
                 sys.exit(1)
 

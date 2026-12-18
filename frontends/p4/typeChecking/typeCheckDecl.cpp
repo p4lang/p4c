@@ -173,6 +173,19 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Declaration_Constant *dec
         return decl;
     }
 
+    // A don't care type can only be used where a bound type variable could be written,
+    // which is never the case for the type of a constant.
+    bool hasDontcare = false;
+    forAllMatching<IR::Type_Dontcare>(
+        type, [&hasDontcare](const IR::Type_Dontcare *) { hasDontcare = true; });
+    if (hasDontcare) {
+        typeError("%1%: Cannot declare constants of a type that contains '_'", decl->type);
+        // Keep the declared type so that uses of the constant do not report more errors.
+        setType(decl, type);
+        setType(getOriginal<IR::Declaration_Constant>(), type);
+        return decl;
+    }
+
     if (!isCompileTimeConstant(decl->initializer))
         typeError("%1%: Cannot evaluate initializer to a compile-time constant", decl->initializer);
     auto orig = getOriginal<IR::Declaration_Constant>();
@@ -227,6 +240,12 @@ bool TypeInferenceBase::checkAbstractMethods(const IR::Declaration_Instance *ins
                 unify(inst, methtype, ftype, "Method '%1%' does not have the expected type '%2%'",
                       {func, methtype});
             if (tvs == nullptr) return false;
+            for (auto tv : methtype->checkedTo<IR::Type_MethodBase>()->typeParameters->parameters) {
+                if (tvs->containsKey(tv)) {
+                    typeError("%1%: cannot implement generic abstract method %2%", func, meth);
+                    return false;
+                }
+            }
             BUG_CHECK(errorCount() > 0 || tvs->isIdentity(), "%1%: expected no type variables",
                       tvs);
         }

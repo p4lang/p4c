@@ -14,6 +14,7 @@
 
 #include "lib/cstring.h"
 #include "lib/error_reporter.h"
+#include "lib/source_file.h"
 
 namespace P4 {
 
@@ -22,6 +23,11 @@ namespace P4 {
 /// options which apply to the translation unit or errors and warnings generated
 /// by it.
 class ICompileContext {
+    friend struct CompileContextStack;
+
+    /// Source locations borrow these inputs. Copies of the context share them.
+    std::vector<std::shared_ptr<Util::InputSources>> inputSources;
+
  public:
     virtual ~ICompileContext() = 0;
 };
@@ -46,6 +52,10 @@ struct CompileContextStack final {
     }
 
     static bool isEmpty() { return getStack().empty(); }
+
+    /// Allocate an input for the parser. Each active context keeps it alive so
+    /// that an outer compilation can use IR returned by a nested compilation.
+    static Util::InputSources *newInputSources();
 
  private:
     friend struct AutoCompileContext;
