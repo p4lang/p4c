@@ -1,0 +1,4 @@
+action-named-default.p4(47):syntax error, unexpected DEFAULT
+    action default
+           ^^^^^^^
+[--Werror=overlimit] error: 1 errors encountered, aborting compilation

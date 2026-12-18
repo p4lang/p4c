@@ -1,0 +1,3 @@
+gauntlet_invalid_hdr_short_circuit.p4(48): [--Wwarn=unused] warning: 'dummy' is unused
+        bool dummy = false || return_bool(h.h);
+             ^^^^^

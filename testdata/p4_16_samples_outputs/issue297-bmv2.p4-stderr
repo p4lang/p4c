@@ -1,3 +1,0 @@
-issue297-bmv2.p4(20): [--Wwarn=unused] warning: 'empty' is unused
-action empty() { }
-       ^^^^^

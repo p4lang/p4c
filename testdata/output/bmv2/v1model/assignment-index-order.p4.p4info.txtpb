@@ -1,0 +1,38 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 49059515
+    name: "I.t"
+    alias: "t"
+  }
+  match_fields {
+    id: 1
+    name: "m.input_key"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 18790319
+  }
+  const_default_action_id: 18790319
+  initial_default_action {
+    action_id: 18790319
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 18790319
+    name: "I.advance"
+    alias: "advance"
+  }
+}
+type_info {
+}

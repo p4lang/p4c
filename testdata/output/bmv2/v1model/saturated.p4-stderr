@@ -1,0 +1,6 @@
+saturated.p4(67): [--Wwarn=unused] warning: 'ru' is unused
+    USat_t ru;
+           ^^
+saturated.p4(68): [--Wwarn=unused] warning: 'r' is unused
+    Sat_t r;
+          ^

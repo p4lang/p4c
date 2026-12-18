@@ -1,3 +1,0 @@
-issue270-bmv2.p4(55): [--Wwarn=unused] warning: 'drop' is unused
-action drop() {}
-       ^^^^

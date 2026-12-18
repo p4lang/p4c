@@ -1,0 +1,235 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 35782580
+    name: "ingress.hit_table"
+    alias: "hit_table"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.a"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 21257015
+  }
+  action_refs {
+    id: 26108522
+  }
+  action_refs {
+    id: 20476849
+  }
+  action_refs {
+    id: 24054816
+  }
+  action_refs {
+    id: 28747951
+  }
+  action_refs {
+    id: 21881311
+  }
+  action_refs {
+    id: 23890973
+  }
+  action_refs {
+    id: 27835026
+  }
+  action_refs {
+    id: 32589094
+  }
+  action_refs {
+    id: 25964744
+  }
+  action_refs {
+    id: 24848037
+  }
+  action_refs {
+    id: 29621047
+  }
+  action_refs {
+    id: 22132293
+  }
+  action_refs {
+    id: 19418099
+  }
+  action_refs {
+    id: 32043379
+  }
+  action_refs {
+    id: 19011046
+  }
+  action_refs {
+    id: 23836792
+  }
+  action_refs {
+    id: 25025693
+  }
+  action_refs {
+    id: 28328705
+  }
+  action_refs {
+    id: 19412289
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+}
+actions {
+  preamble {
+    id: 20476849
+    name: "ingress.MyAction2"
+    alias: "MyAction2"
+  }
+}
+actions {
+  preamble {
+    id: 25501259
+    name: "ingress.MyAction3"
+    alias: "MyAction3"
+  }
+}
+actions {
+  preamble {
+    id: 24054816
+    name: "ingress.MyAction4"
+    alias: "MyAction4"
+  }
+}
+actions {
+  preamble {
+    id: 28747951
+    name: "ingress.MyAction5"
+    alias: "MyAction5"
+  }
+}
+actions {
+  preamble {
+    id: 21881311
+    name: "ingress.MyAction6"
+    alias: "MyAction6"
+  }
+}
+actions {
+  preamble {
+    id: 23890973
+    name: "ingress.MyAction7"
+    alias: "MyAction7"
+  }
+}
+actions {
+  preamble {
+    id: 27835026
+    name: "ingress.MyAction8"
+    alias: "MyAction8"
+  }
+}
+actions {
+  preamble {
+    id: 32589094
+    name: "ingress.MyAction9"
+    alias: "MyAction9"
+  }
+}
+actions {
+  preamble {
+    id: 25964744
+    name: "ingress.MyAction10"
+    alias: "MyAction10"
+  }
+}
+actions {
+  preamble {
+    id: 24848037
+    name: "ingress.MyAction11"
+    alias: "MyAction11"
+  }
+}
+actions {
+  preamble {
+    id: 29621047
+    name: "ingress.MyAction12"
+    alias: "MyAction12"
+  }
+}
+actions {
+  preamble {
+    id: 22132293
+    name: "ingress.MyAction13"
+    alias: "MyAction13"
+  }
+}
+actions {
+  preamble {
+    id: 19418099
+    name: "ingress.MyAction14"
+    alias: "MyAction14"
+  }
+}
+actions {
+  preamble {
+    id: 32043379
+    name: "ingress.MyAction15"
+    alias: "MyAction15"
+  }
+}
+actions {
+  preamble {
+    id: 19011046
+    name: "ingress.MyAction16"
+    alias: "MyAction16"
+  }
+}
+actions {
+  preamble {
+    id: 23836792
+    name: "ingress.MyAction17"
+    alias: "MyAction17"
+  }
+}
+actions {
+  preamble {
+    id: 25025693
+    name: "ingress.MyAction18"
+    alias: "MyAction18"
+  }
+}
+actions {
+  preamble {
+    id: 28328705
+    name: "ingress.MyAction19"
+    alias: "MyAction19"
+  }
+}
+actions {
+  preamble {
+    id: 19412289
+    name: "ingress.MyAction20"
+    alias: "MyAction20"
+  }
+}
+type_info {
+}

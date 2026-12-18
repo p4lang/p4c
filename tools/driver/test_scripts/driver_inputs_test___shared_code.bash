@@ -87,8 +87,8 @@ check_driver_is_executable() {
 # Arguments: $1 - path to the binary file
 validate_driver_binary() {
     local binary_path="$1"
-    check_file_exists "$binary_path"
-    check_is_executable "$binary_path"
+    check_driver_binary_exists "$binary_path"
+    check_driver_is_executable "$binary_path"
 }
 
 

@@ -8,6 +8,7 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 #include "absl/strings/escaping.h"
 #include "absl/strings/str_format.h"
@@ -16,12 +17,13 @@
 #include "frontends/parsers/p4/p4AnnotationLexer.hpp"
 #include "frontends/parsers/p4/p4lexer.hpp"
 #include "frontends/parsers/p4/p4parser.hpp"
+#include "lib/compile_context.h"
 #include "lib/error.h"
 #include "lib/fdstream.h"
 
 namespace P4 {
 
-AbstractParserDriver::AbstractParserDriver() : sources(new Util::InputSources()) {}
+AbstractParserDriver::AbstractParserDriver() : sources(CompileContextStack::newInputSources()) {}
 
 AbstractParserDriver::~AbstractParserDriver() {}
 
@@ -43,10 +45,6 @@ void AbstractParserDriver::onReadLineNumber(const char *text) {
         return;
     }
     lineDirectiveLine = line;
-}
-
-void AbstractParserDriver::onReadComment(const char *text, bool lineComment) {
-    sources->addComment(yylloc, lineComment, cstring(text));
 }
 
 void AbstractParserDriver::onReadFileName(const char *text) {
@@ -94,7 +92,13 @@ void AbstractParserDriver::onParseError(const Util::SourceInfo &location,
     }
 }
 
-P4ParserDriver::P4ParserDriver() : structure(new Util::ProgramStructure) {}
+P4ParserDriver::P4ParserDriver() = default;
+
+void P4ParserDriver::onReadComment(std::string_view text, bool lineComment) {
+    if (!comments) return;
+    if (!lineComment) text.remove_suffix(2);  // Drop the closing "*/".
+    comments->emplace_back(yylloc, lineComment, cstring(text));
+}
 
 bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
                            unsigned sourceLine /* = 1 */) {
@@ -103,7 +107,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 
 #ifdef YYDEBUG
     if (const char *p = getenv("YYDEBUG")) parser.set_debug_level(atoi(p));
-    structure->setDebug(parser.debug_level() != 0);
+    structure.setDebug(parser.debug_level() != 0);
 #endif
 
     // Provide an initial source location.
@@ -113,7 +117,7 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 
     // Parse.
     if (parser.parse() != 0) return false;
-    structure->endParse();
+    structure.endParse();
     return true;
 }
 
@@ -136,27 +140,22 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
     return parse(inputStream, sourceFile, sourceLine);
 }
 
-/* static */ std::pair<const IR::P4Program *, const Util::InputSources *>
-P4ParserDriver::parseProgramSources(std::istream &in, std::string_view sourceFile,
-                                    unsigned sourceLine /* = 1 */) {
+/* static */ P4ParserDriver::ParseResult P4ParserDriver::parseWithComments(
+    std::istream &in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     P4ParserDriver driver;
+    driver.comments.emplace();
     P4Lexer lexer(in);
-    if (!driver.parse(lexer, sourceFile, sourceLine)) {
-        return {nullptr, nullptr};
-    }
+    if (!driver.parse(lexer, sourceFile, sourceLine)) return {};
 
     auto *program = driver.result->to<IR::P4Program>();
     BUG_CHECK(program, "parse result is not a program?");
-    const Util::InputSources *sources = driver.sources;
-
-    return {program, sources};
+    return {program, std::move(*driver.comments)};
 }
 
-/*static */ std::pair<const IR::P4Program *, const Util::InputSources *>
-P4ParserDriver::parseProgramSources(FILE *in, std::string_view sourceFile,
-                                    unsigned sourceLine /* = 1 */) {
+/* static */ P4ParserDriver::ParseResult P4ParserDriver::parseWithComments(
+    FILE *in, std::string_view sourceFile, unsigned sourceLine /* = 1 */) {
     FdStream inputStream(in);
-    return parseProgramSources(inputStream, sourceFile, sourceLine);
+    return parseWithComments(inputStream, sourceFile, sourceLine);
 }
 
 template <typename T>

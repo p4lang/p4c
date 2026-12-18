@@ -1,3 +1,0 @@
-issue1025-bmv2.p4(10): [--Wwarn=unused] warning: 'EthernetAddress' is unused
-typedef bit<48> EthernetAddress;
-                ^^^^^^^^^^^^^^^

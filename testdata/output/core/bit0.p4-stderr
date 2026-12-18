@@ -1,0 +1,3 @@
+bit0.p4(40): [--Wwarn=overflow] warning: 1: zero-width integer cannot have non-zero value
+        bit<0> tmp = 1;
+                     ^

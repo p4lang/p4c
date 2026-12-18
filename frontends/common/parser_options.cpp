@@ -14,7 +14,9 @@
 
 #include <cctype>
 #include <cerrno>
+#include <cstdlib>
 #include <filesystem>
+#include <iostream>
 #include <limits>
 #include <memory>
 #include <regex>
@@ -27,6 +29,7 @@
 #include "frontends/p4/toP4/toP4.h"
 #include "lib/exceptions.h"
 #include "lib/exename.h"
+#include "lib/fdstream.h"
 #include "lib/log.h"
 #include "lib/nullstream.h"
 
@@ -66,7 +69,7 @@ bool applyDiagnosticAction(const char *diagnostic, DiagnosticAction action) {
 }
 
 void ParserOptions::closeFile(FILE *file) {
-    if (file == nullptr) {
+    if (file == nullptr || file == stdin) {
         return;
     }
     int exitCode = pclose(file);
@@ -463,17 +466,13 @@ std::optional<ParserOptions::PreprocessorResult> ParserOptions::preprocess() con
         }
     }
 
+    PreprocessorResult result(in, &closeFile);
     if (doNotCompile) {
-        char *line = nullptr;
-        size_t len = 0;
-        ssize_t read = 0;
-
-        while ((read = getline(&line, &len, in)) != -1) {
-            printf("%s", line);
-        }
+        FdStream stream(result.get());
+        std::cout << stream.rdbuf();
         return std::nullopt;
     }
-    return ParserOptions::PreprocessorResult(in, &closeFile);
+    return result;
 }
 
 // From (folder, file.ext, suffix)  returns

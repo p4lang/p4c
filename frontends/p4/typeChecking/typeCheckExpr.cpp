@@ -649,10 +649,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::ArrayExpression *expressi
             } else {
                 vec.push_back(c);
             }
-            if (changed)
-                expression =
-                    new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
         }
+        if (changed)
+            expression = new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
     } else {
         typeError("%1%: Array expression has an incorrect type `%2%`", expression, arrayType);
         return expression;
@@ -1427,7 +1426,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Slice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1527,7 +1526,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1562,7 +1561,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
     if (auto lsb = expression->e1->to<IR::Constant>()) {
         int top = lsb->asInt() + w - 1;
         if (top >= type->width_bits()) {
-            typeError("Bit index %1% greater than width %2%", top, type->width_bits());
+            typeError("%1%: Bit index %2% greater than width %3%", expression, top,
+                      type->width_bits());
             return expression;
         }
     }
@@ -2058,7 +2058,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
                 setCompileTimeConstant(result);
                 return result;
             }
-            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>()) {
+            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>() &&
+                expression->typeArguments->empty() && expression->arguments->empty()) {
                 const IR::BoolLiteral *lit = nullptr;
                 if (mem->expr->is<IR::InvalidHeader>())
                     lit = new IR::BoolLiteral(expression->srcInfo, false);
@@ -2109,20 +2110,20 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
         if (tvs == nullptr) return expression;
 
         // Infer Dont_Care for type vars used only in not-present optional params
-        auto dontCares = new TypeVariableSubstitution();
+        TypeVariableSubstitution dontCares;
         auto typeParams = methodBaseType->typeParameters;
         for (auto p : *methodBaseType->parameters) {
             if (!p->isOptional()) continue;
             forAllMatching<IR::Type_Var>(
-                p, [tvs, dontCares, typeParams, this](const IR::Type_Var *tv) {
+                p, [&tvs, &dontCares, typeParams, this](const IR::Type_Var *tv) {
                     if (typeMap->getSubstitutions()->lookup(tv) != nullptr)
                         return;                                             // already bound
                     if (tvs->lookup(tv)) return;                            // already bound
                     if (typeParams->getDeclByName(tv->name) != tv) return;  // not a tv of this call
-                    dontCares->setBinding(tv, IR::Type_Dontcare::get());
+                    dontCares.setBinding(tv, IR::Type_Dontcare::get());
                 });
         }
-        addSubstitutions(dontCares);
+        addSubstitutions(&dontCares);
 
         LOG2("Method type before specialization " << methodType << " with " << tvs);
         TypeVariableSubstitutionVisitor substVisitor(tvs);

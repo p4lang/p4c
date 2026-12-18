@@ -1095,7 +1095,7 @@ void ExpressionEvaluator::postorder(const IR::PathExpression *expression) {
 }
 
 void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) {
-    MethodInstance *mi = MethodInstance::resolve(expression, refMap, typeMap);
+    auto mi = MethodInstance::resolve(expression, refMap, typeMap);
     for (auto arg : *expression->arguments) {
         auto argValue = get(arg->expression);
         CHECK_NULL(argValue);

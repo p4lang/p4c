@@ -250,6 +250,13 @@ add_custom_target(linkbfas
   )
 add_dependencies(linkbfas bfas)
 add_dependencies(p4c_driver linkbfas)
+# -h stops bfas right after the options, so only the -W handling is checked.
+add_test(NAME tofino-bfas-werror COMMAND bfas -Werror -h)
+set_tests_properties(tofino-bfas-werror PROPERTIES
+  FAIL_REGULAR_EXPRESSION "Unknown warning option")
+add_test(NAME tofino-bfas-unknown-warning COMMAND bfas -Wnonsense -h)
+set_tests_properties(tofino-bfas-unknown-warning PROPERTIES
+  PASS_REGULAR_EXPRESSION "Unknown warning option -Wnonsense")
 
 
 string(CONFIGURE "/^DECLARE_(ABSTRACT_)?TABLE_TYPE\(([a-zA-Z0-9_]+)/2/c/" CTAGS_CXX_REGEXP @ONLY)

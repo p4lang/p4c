@@ -1,0 +1,35 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 45408180
+    name: "ingress.da_table"
+    alias: "da_table"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.a"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 26108522
+  }
+  initial_default_action {
+    action_id: 26108522
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+}
+type_info {
+}

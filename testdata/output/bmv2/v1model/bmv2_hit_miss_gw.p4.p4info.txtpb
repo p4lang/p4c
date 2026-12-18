@@ -1,0 +1,141 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 39755323
+    name: "ingress.t1"
+    alias: "t1"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.data.r1"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 28312989
+  }
+  action_refs {
+    id: 27489497
+  }
+  const_default_action_id: 27489497
+  initial_default_action {
+    action_id: 27489497
+  }
+  size: 1024
+}
+tables {
+  preamble {
+    id: 42400396
+    name: "ingress.t2"
+    alias: "t2"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.data.r2"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 24289570
+  }
+  action_refs {
+    id: 27489497
+  }
+  const_default_action_id: 27489497
+  initial_default_action {
+    action_id: 27489497
+  }
+  size: 1024
+}
+tables {
+  preamble {
+    id: 44652753
+    name: "ingress.t3"
+    alias: "t3"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.data.b1"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "hdr.data.b2"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 31801863
+  }
+  action_refs {
+    id: 27489497
+  }
+  action_refs {
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27489497
+    name: "ingress.noop"
+    alias: "noop"
+  }
+}
+actions {
+  preamble {
+    id: 28312989
+    name: "ingress.setb1"
+    alias: "setb1"
+  }
+  params {
+    id: 1
+    name: "b1"
+    bitwidth: 8
+  }
+}
+actions {
+  preamble {
+    id: 24289570
+    name: "ingress.setb2"
+    alias: "setb2"
+  }
+  params {
+    id: 1
+    name: "b2"
+    bitwidth: 8
+  }
+}
+actions {
+  preamble {
+    id: 31801863
+    name: "ingress.setb3"
+    alias: "setb3"
+  }
+  params {
+    id: 1
+    name: "b3"
+    bitwidth: 8
+  }
+}
+type_info {
+}

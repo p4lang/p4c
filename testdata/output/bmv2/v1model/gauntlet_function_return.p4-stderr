@@ -1,0 +1,9 @@
+gauntlet_function_return.p4(21): [--Wwarn=uninitialized-out-param] warning: out parameter 'd' may be uninitialized when 'do_thing' terminates
+bit<8> do_thing(out bit<32> d) {
+                            ^
+gauntlet_function_return.p4(21)
+bit<8> do_thing(out bit<32> d) {
+       ^^^^^^^^
+gauntlet_function_return.p4(26): [--Wwarn=uninitialized-use] warning: d_0 may be uninitialized
+        c = (bit<32>)do_thing(c);
+                              ^

@@ -1,0 +1,6 @@
+issue5288-3.p4(10): [--Wwarn=unused] warning: control 'c' is unused
+control c()() {
+        ^
+issue5288-3.p4(12): [--Werror=type-error] error: Invalid: Cannot infer the type of {#}
+        f(id({#}));
+             ^^^

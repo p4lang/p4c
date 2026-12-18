@@ -1,0 +1,6 @@
+gauntlet_return_truncate.p4(36): [--Wwarn=unused] warning: 'z' is unused
+    bit<64> z = 64w2;
+            ^
+gauntlet_return_truncate.p4(37): [--Wwarn=unused] warning: 'hyhe' is unused
+    action iuJze(in bit<8> hyhe) {
+                           ^^^^

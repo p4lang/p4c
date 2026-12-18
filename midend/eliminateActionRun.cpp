@@ -26,7 +26,7 @@ void ElimActionRun::ActionTableUse::postorder(const IR::Member *mem) {
     if (mem->member != IR::Type_Table::action_run) return;
     auto *mce = mem->expr->to<IR::MethodCallExpression>();
     if (!mce) return;
-    auto *mi = MethodInstance::resolve(mce, this);
+    auto mi = MethodInstance::resolve(mce, this);
     auto *tbl = mi->object->to<IR::P4Table>();
     if (!tbl) return;
     LOG3("found: " << mem);
@@ -59,7 +59,7 @@ const IR::Expression *ElimActionRun::RewriteActionRun::postorder(IR::Member *mem
     if (mem->member != IR::Type_Table::action_run) return mem;
     auto *mce = mem->expr->to<IR::MethodCallExpression>();
     if (!mce) return mem;
-    auto *mi = MethodInstance::resolve(mce, this);
+    auto mi = MethodInstance::resolve(mce, this);
     auto *tbl = mi->object->to<IR::P4Table>();
     if (!tbl) return mem;
     auto &info = self.actionRunTables.at(tbl->name);

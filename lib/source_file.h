@@ -15,6 +15,7 @@
 #include <map>
 #include <sstream>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 #include "absl/strings/str_format.h"
@@ -108,7 +109,6 @@ class SourcePosition final {
 };
 
 class InputSources;
-class Comment;
 
 /**
 Information about the source position of a language element -
@@ -179,6 +179,14 @@ class SourceInfo final {
     SourceFileLine toPosition() const;
     SourceFileLine toPositionEnd() const;
 
+    /** Return the complete raw physical source-buffer line at the start/end, including its
+        original line terminator when present. Line mappings do not affect this lookup.
+        Invalid or deserialized SourceInfo returns an empty view. An unavailable physical
+        line throws std::out_of_range, as InputSources::getLine does. The view does not own
+        its text and is invalidated if InputSources is destroyed or its lines are changed. */
+    std::string_view getStartLine() const;
+    std::string_view getEndLine() const;
+
     bool isValid() const { return this->start.isValid(); }
     explicit operator bool() const { return isValid(); }
 
@@ -188,6 +196,9 @@ class SourceInfo final {
     const SourcePosition &getStart() const { return this->start; }
 
     const SourcePosition &getEnd() const { return this->end; }
+
+    /// Return the non-owning source buffer, or nullptr if none is available.
+    const InputSources *getSources() const { return this->sources; }
 
     /**
        True if this comes 'before' this source position.
@@ -206,10 +217,14 @@ class SourceInfo final {
     friend std::ostream &operator<<(std::ostream &os, const SourceInfo &info);
 
  private:
+    /// Borrowed from the compilation contexts or the caller that supplied the input.
+    /// FIXME: IR that outlives all of these owners needs its own source storage.
     const InputSources *sources = nullptr;
     SourcePosition start = SourcePosition();
     SourcePosition end = SourcePosition();
 };
+
+static_assert(std::is_trivially_copyable_v<SourceInfo>);
 
 class IHasSourceInfo {
  public:
@@ -240,15 +255,16 @@ struct SourceFileLine {
     cstring toString() const;
 };
 
-class Comment final : IHasDbPrint, IHasSourceInfo {
+class Comment final : IHasDbPrint, public IHasSourceInfo {
  private:
     SourceInfo srcInfo;
     bool singleLine;
     cstring body;
 
  public:
-    Comment(SourceInfo srcInfo, bool singleLine, cstring body)
+    Comment(const SourceInfo &srcInfo, bool singleLine, cstring body)
         : srcInfo(srcInfo), singleLine(singleLine), body(body) {}
+
     cstring toString() const override {
         std::stringstream str;
         dbprint(str);
@@ -263,7 +279,6 @@ class Comment final : IHasDbPrint, IHasSourceInfo {
         if (!singleLine) out << "*/";
     }
 
-    /// Retrieve the source position associated with this comment.
     [[nodiscard]] SourceInfo getSourceInfo() const override { return srcInfo; }
 };
 
@@ -275,7 +290,8 @@ class Comment final : IHasDbPrint, IHasSourceInfo {
   The mutable part of the API is tailored for interaction with the lexer.
   After the lexer is done this object can be "sealed" and never changes again.
 
-  This class implements a singleton pattern: there is a single instance of this class.
+  The compilation context owns the parser's inputs so that the IR can refer
+  to the source text after parsing.
 */
 class InputSources final {
 #ifdef P4C_GTEST_ENABLED
@@ -315,10 +331,6 @@ class InputSources final {
     cstring getBriefSourceFragment(const SourceInfo &position) const;
 
     cstring toDebugString() const;
-    void addComment(SourceInfo srcInfo, bool singleLine, cstring body);
-
-    /// Returns a list of all the comments found in the file, stored as a part of `InputSources`
-    const std::vector<Comment *> &getAllComments() const;
 
  private:
     /// Append this text to the last line; must not contain newlines
@@ -333,8 +345,6 @@ class InputSources final {
 
     /// Each line also stores the end-of-line character(s)
     std::vector<std::string> contents;
-    /// The commends found in the file.
-    std::vector<Comment *> comments;
 };
 
 }  // namespace P4::Util
