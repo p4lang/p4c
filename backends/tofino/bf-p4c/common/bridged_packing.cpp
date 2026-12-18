@@ -2187,6 +2187,11 @@ PackFlexibleHeaders::PackFlexibleHeaders(const BFN_Options &options,
       constraint_solver(phv, context, solver, packingConstraints, constraints, debug_info),
       packWithConstraintSolver(phv, constraint_solver, candidates, map, packingCandidateFields,
                                packingConstraints) {
+    // Z3 turns the bit-vector offsets into weighted Boolean objectives.
+    z3::params params(context);
+    params.set("maxsat_engine", "wmax");
+    solver.set(params);
+
     flexiblePacking = new GatherPackingConstraintFromSinglePipeline(phv, uses, deps, options,
                                                                     packWithConstraintSolver);
     flexiblePacking->addDebugHook(options.getDebugHook(), true);
@@ -2224,6 +2229,12 @@ PackFlexibleHeaders::PackFlexibleHeaders(const BFN_Options &options,
 }
 
 void PackFlexibleHeaders::check_conflicting_constraints() {
+    if (packingConstraints.empty()) return;
+
+    // Check each group against the constraints that we have already accepted.
+    // Only the final layout needs to minimize the field offsets.
+    z3::solver feasible(context);
+    feasible.add(solver.assertions());
     for (auto &[hdr, fields] : packingCandidateFields) {
         for (auto &f : fields) {
             if (packingConstraints.count(f) == 0) continue;
@@ -2231,12 +2242,13 @@ void PackFlexibleHeaders::check_conflicting_constraints() {
             for (auto c : packingConstraints.at(f)) {
                 constraints.push_back(c);
             }
-            if (solver.check(constraints) == z3::unsat) {
+            auto result = feasible.check(constraints);
+            if (result == z3::unknown) result = solver.check(constraints);
+            if (result == z3::unsat) {
                 LOG6("ignore conflicting constraints: " << constraints);
             } else {
-                for (const auto &c : constraints) {
-                    solver.add(c);
-                }
+                feasible.add(constraints);
+                solver.add(constraints);
             }
         }
     }
