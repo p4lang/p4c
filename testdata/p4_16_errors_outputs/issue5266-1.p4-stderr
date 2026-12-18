@@ -1,0 +1,14 @@
+issue5266-1.p4(8): [--Werror=type-error] error: 'data'
+extern void f(in bit<32> data = { true, false });
+                         ^^^^
+  ---- Actual error:
+issue5266-1.p4(8): Cannot cast implicitly type 'tuple<bool, bool>' to type 'bit<32>'
+  extern void f(in bit<32> data = { true, false });
+                                  ^^^^^^^^^^^^^^^
+  ---- Originating from:
+issue5266-1.p4(8): Source expression '{ true, false }' produces a result of type 'tuple<bool, bool>' which cannot be assigned to a left-value with type 'bit<32>'
+  extern void f(in bit<32> data = { true, false });
+                                  ^^^^^^^^^^^^^^^
+issue5266-1.p4(8)
+  extern void f(in bit<32> data = { true, false });
+                                  ^^^^^^^^^^^^^^^

@@ -139,6 +139,8 @@ class TypeInferenceBase : public virtual Visitor, public ResolutionContext {
                                     const IR::Type_BaseList *selectType,
                                     const IR::SelectCase *selectCase, const IR::Type *caseType);
     bool canCastBetween(const IR::Type *dest, const IR::Type *src) const;
+    /// True if the type contains any type variables, i.e., Type_Var, Type_InfInt or Type_Any.
+    static bool hasTypeVariables(const IR::Type *type);
     bool checkAbstractMethods(const IR::Declaration_Instance *inst, const IR::Type_Extern *type);
     void addSubstitutions(const TypeVariableSubstitution *tvs);
 

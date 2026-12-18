@@ -541,6 +541,10 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Declaration_MatchKind *de
     return decl;
 }
 
+bool TypeInferenceBase::hasTypeVariables(const IR::Type *type) {
+    return HasTypeVariables::find(type);
+}
+
 bool TypeInferenceBase::canCastBetween(const IR::Type *dest, const IR::Type *src) const {
     if (src->is<IR::Type_Action>()) return false;
     if (typeMap->equivalent(src, dest)) return true;
