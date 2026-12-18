@@ -26,17 +26,15 @@
 namespace P4::P4Tools::P4Testgen {
 
 FinalState::FinalState(AbstractSolver &solver, const ExecutionState &finalState)
-    : solver(solver),
-      state(finalState),
-      finalModel(processModel(finalState, *new Model(solver.getSymbolicMapping()))) {
+    : solver(solver), state(finalState), finalModel(solver.getSymbolicMapping()) {
+    calculatePayload(finalState, finalModel);
     for (const auto &event : finalState.getTrace()) {
         trace.emplace_back(*event.get().evaluate(finalModel, true));
     }
 }
 
-FinalState::FinalState(AbstractSolver &solver, const ExecutionState &finalState,
-                       const Model &finalModel)
-    : solver(solver), state(finalState), finalModel(finalModel) {
+FinalState::FinalState(AbstractSolver &solver, const ExecutionState &finalState, Model model)
+    : solver(solver), state(finalState), finalModel(std::move(model)) {
     for (const auto &event : finalState.getTrace()) {
         trace.emplace_back(*event.get().evaluate(finalModel, true));
     }
@@ -58,21 +56,8 @@ void FinalState::calculatePayload(const ExecutionState &executionState, Model &e
     }
 }
 
-Model &FinalState::processModel(const ExecutionState &finalState, Model &model, bool postProcess) {
-    if (postProcess) {
-        // Append a payload, if requested.
-        calculatePayload(finalState, model);
-    }
-
-    return model;
-}
-
-std::optional<std::reference_wrapper<const FinalState>> FinalState::computeConcolicState(
+std::optional<FinalState> FinalState::computeConcolicState(
     const ConcolicVariableMap &resolvedConcolicVariables) const {
-    // If there are no new concolic variables, there is nothing to do.
-    if (resolvedConcolicVariables.empty()) {
-        return *this;
-    }
     std::vector<const Constraint *> asserts = state.get().getPathConstraint();
 
     for (const auto &resolvedConcolicVariable : resolvedConcolicVariables) {
@@ -102,11 +87,10 @@ std::optional<std::reference_wrapper<const FinalState>> FinalState::computeConco
         warning("Concolic constraints for this path are unsatisfiable.");
         return std::nullopt;
     }
-    auto &model = processModel(state, *new Model(solver.get().getSymbolicMapping()), false);
-    /// Transfer any derived variables from that are missing  in this model.
-    /// Do NOT update any variables that already exist.
-    model.mergeMap(finalModel.get().getSymbolicMap());
-    return *new FinalState(solver, state, model);
+    Model model(solver.get().getSymbolicMapping());
+    // Keep derived variables that the solver did not recompute.
+    model.mergeMap(finalModel.getSymbolicMap());
+    return FinalState(solver, state, std::move(model));
 }
 
 const Model &FinalState::getFinalModel() const { return finalModel; }
