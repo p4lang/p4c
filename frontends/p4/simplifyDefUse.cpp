@@ -74,15 +74,15 @@ class HasUses {
 
  public:
     HasUses() = default;
-    void add(const ProgramPoints *points) {
-        for (auto e : *points) {
+    void add(const ProgramPoints &points) {
+        for (auto e : points) {
             // skips overwritten slice statements
             if (!tracker.overwrites(e)) addUse(e);
         }
     }
     // No slice filter here: the .next in 'h.s.next.x[3:0] = 2' may reject while a slice is tracked.
-    void addOutputs(const ProgramPoints *points) {
-        for (auto e : *points) addUse(e);
+    void addOutputs(const ProgramPoints &points) {
+        for (auto e : points) addUse(e);
     }
     bool hasUses(const IR::Node *node) const { return used.find(node) != used.end(); }
 
@@ -280,7 +280,9 @@ class HeaderDefinitions : public IHasDbPrint {
 
     void clear() { defs.clear(); }
 
-    HeaderDefinitions *clone() const { return new HeaderDefinitions(*this); }
+    std::shared_ptr<HeaderDefinitions> clone() const {
+        return std::make_shared<HeaderDefinitions>(*this);
+    }
 
     bool operator==(const HeaderDefinitions &other) const {
         return defs == other.defs && notReport == other.notReport;
@@ -288,8 +290,10 @@ class HeaderDefinitions : public IHasDbPrint {
 
     bool operator!=(const HeaderDefinitions &other) const { return !(*this == other); }
 
-    HeaderDefinitions *intersect(const HeaderDefinitions *other) const {
-        HeaderDefinitions *result = new HeaderDefinitions(refMap, typeMap, definitions);
+    std::shared_ptr<HeaderDefinitions> intersect(
+        std::shared_ptr<const HeaderDefinitions> other) const {
+        std::shared_ptr<HeaderDefinitions> result =
+            std::make_shared<HeaderDefinitions>(refMap, typeMap, definitions);
         for (const auto &def : defs) {
             auto valid = ::P4::get(other->defs, def.first, TernaryBool::Maybe);
             result->defs.emplace(def.first, valid == def.second ? valid : TernaryBool::Maybe);
@@ -312,7 +316,9 @@ class HeaderDefinitions : public IHasDbPrint {
         addToNotReport(getStorageLocation(expr));
     }
 
-    void setNotReport(const HeaderDefinitions *other) { notReport = other->notReport; }
+    void setNotReport(std::shared_ptr<const HeaderDefinitions> other) {
+        notReport = other->notReport;
+    }
 };
 
 // Run for each parser and control separately
@@ -329,7 +335,8 @@ class FindUninitialized : public Inspector {
     ProgramPoint currentPoint;  // context of the current expression/statement
     /// For some simple expresssions keep here the read location sets.
     /// This does not include location sets read by subexpressions.
-    absl::flat_hash_map<const IR::Expression *, const LocationSet *, Util::Hash> readLocations;
+    absl::flat_hash_map<const IR::Expression *, std::shared_ptr<const LocationSet>, Util::Hash>
+        readLocations;
     /// Stores the temporary expressions so they can be reused
     absl::flat_hash_map<const IR::Declaration *, const IR::PathExpression *, Util::Hash> paths;
     HasUses &hasUses;  // output
@@ -337,16 +344,17 @@ class FindUninitialized : public Inspector {
     bool unreachable = false;
     bool virtualMethod = false;
 
-    HeaderDefinitions *headerDefs;
+    std::shared_ptr<HeaderDefinitions> headerDefs;
     bool reportInvalidHeaders = true;
 
-    const LocationSet *getReads(const IR::Expression *expression, bool nonNull = false) const {
-        const auto *result = ::P4::get(readLocations, expression);
+    std::shared_ptr<const LocationSet> getReads(const IR::Expression *expression,
+                                                bool nonNull = false) const {
+        auto result = ::P4::get(readLocations, expression);
         if (nonNull) BUG_CHECK(result != nullptr, "no locations known for %1%", dbp(expression));
         return result;
     }
     /// 'expression' is reading the 'loc' location set
-    void reads(const IR::Expression *expression, const LocationSet *loc) {
+    void reads(const IR::Expression *expression, std::shared_ptr<const LocationSet> loc) {
         BUG_CHECK(!unreachable, "reached an unreachable expression %1% in FindUninitialized",
                   expression);
         LOG3(expression << " reads " << loc);
@@ -397,7 +405,7 @@ class FindUninitialized : public Inspector {
           definitions(definitions),
           currentPoint(),
           hasUses(hasUses),
-          headerDefs(new HeaderDefinitions(refMap, typeMap, definitions)) {
+          headerDefs(std::make_shared<HeaderDefinitions>(refMap, typeMap, definitions)) {
         CHECK_NULL(refMap);
         CHECK_NULL(typeMap);
         CHECK_NULL(definitions);
@@ -417,7 +425,7 @@ class FindUninitialized : public Inspector {
         return false;
     }
 
-    Definitions *getCurrentDefinitions() const {
+    std::shared_ptr<Definitions> getCurrentDefinitions() const {
         auto defs = definitions->getDefinitions(currentPoint, true);
         LOG3("FU Current point is (after) " << currentPoint << " definitions are " << Log::endl
                                             << defs);
@@ -452,21 +460,21 @@ class FindUninitialized : public Inspector {
     }
 
     // Mark every definition that reaches an output parameter as used.
-    void recordOutputUses(const IR::ParameterList *parameters, const Definitions *defs) {
+    void recordOutputUses(const IR::ParameterList *parameters, const Definitions &defs) {
         for (auto p : parameters->parameters) {
             if (p->direction == IR::Direction::Out || p->direction == IR::Direction::InOut) {
                 const auto *storage = definitions->getStorage(p);
                 if (storage == nullptr) continue;
-                hasUses.addOutputs(defs->getPoints(LocationSet(storage)));
+                hasUses.addOutputs(*defs.getPoints(LocationSet(storage)));
             }
         }
     }
 
     void checkOutParameters(const IR::IDeclaration *block, const IR::ParameterList *parameters,
-                            Definitions *defs) {
+                            std::shared_ptr<Definitions> defs) {
         LOG2("Checking output parameters of " << block << "; definitions are " << IndentCtl::endl
                                               << defs);
-        recordOutputUses(parameters, defs);
+        recordOutputUses(parameters, *defs);
         for (auto p : parameters->parameters) {
             if (p->direction == IR::Direction::Out || p->direction == IR::Direction::InOut) {
                 const auto *storage = definitions->getStorage(p);
@@ -476,7 +484,7 @@ class FindUninitialized : public Inspector {
                 if (typeMap->typeIsEmpty(storage->type)) continue;
                 // Check uninitialized non-headers (headers can be invalid).
                 // inout parameters can never match here, so we could skip them.
-                const auto *points = defs->getPoints(storage->removeHeaders());
+                auto points = defs->getPoints(storage->removeHeaders());
                 if (points->containsBeforeStart())
                     warn(ErrorType::WARN_UNINITIALIZED_OUT_PARAM,
                          "out parameter '%1%' may be uninitialized when "
@@ -490,7 +498,7 @@ class FindUninitialized : public Inspector {
     void mayReject() {
         const auto *parser = findContext<IR::P4Parser>();
         if (parser == nullptr) return;
-        recordOutputUses(parser->getApplyMethodType()->parameters, getCurrentDefinitions());
+        recordOutputUses(parser->getApplyMethodType()->parameters, *getCurrentDefinitions());
     }
 
     bool preorder(const IR::P4Control *control) override {
@@ -510,7 +518,7 @@ class FindUninitialized : public Inspector {
     }
 
     bool preorder(const IR::Function *func) override {
-        HeaderDefinitions *saveHeaderDefs = nullptr;
+        std::shared_ptr<HeaderDefinitions> saveHeaderDefs = nullptr;
         if (virtualMethod) {
             LOG3("Virtual method");
             context = ProgramPoint::beforeStart;
@@ -584,7 +592,7 @@ class FindUninitialized : public Inspector {
 
         (void)parser->apply(pcg, getChildContext());
         ordered_set<const IR::ParserState *> toRun;  // worklist
-        ordered_map<const IR::ParserState *, HeaderDefinitions *> inputHeaderDefs;
+        ordered_map<const IR::ParserState *, std::shared_ptr<HeaderDefinitions>> inputHeaderDefs;
 
         toRun.emplace(startState);
         inputHeaderDefs.emplace(startState, headerDefs);
@@ -622,7 +630,8 @@ class FindUninitialized : public Inspector {
         reportInvalidHeaders = true;
         for (auto state : parser->states) {
             if (inputHeaderDefs.find(state) == inputHeaderDefs.end()) {
-                inputHeaderDefs.emplace(state, new HeaderDefinitions(refMap, typeMap, definitions));
+                inputHeaderDefs.emplace(
+                    state, std::make_shared<HeaderDefinitions>(refMap, typeMap, definitions));
             }
             headerDefs = inputHeaderDefs[state];
             visit(state);
@@ -654,9 +663,9 @@ class FindUninitialized : public Inspector {
     // The function will recurse the structure of expr until it finds
     // a header and will mark the header valid bit as read.
     // It returns the LocationSet of parent.
-    const LocationSet *checkHeaderFieldWrite(const IR::Expression *expr,
-                                             const IR::Expression *parent) {
-        const LocationSet *loc;
+    std::shared_ptr<const LocationSet> checkHeaderFieldWrite(const IR::Expression *expr,
+                                                             const IR::Expression *parent) {
+        std::shared_ptr<const LocationSet> loc;
         if (auto mem = parent->to<IR::Member>()) {
             loc = checkHeaderFieldWrite(expr, mem->expr);
             loc = loc->getField(mem->member);
@@ -673,7 +682,7 @@ class FindUninitialized : public Inspector {
             auto decl = refMap->getDeclaration(pe->path, true);
             auto storage = definitions->getStorage(decl);
             if (storage != nullptr)
-                loc = new LocationSet(storage);
+                loc = std::make_shared<LocationSet>(storage);
             else
                 loc = LocationSet::empty;
         } else if (auto slice = parent->to<IR::AbstractSlice>()) {
@@ -924,7 +933,7 @@ class FindUninitialized : public Inspector {
             auto saveHeaderDefsBeforeExpr = headerDefs->clone();
             visit(statement->expression);
             auto saveHeaderDefsAfterExpr = headerDefs->clone();
-            HeaderDefinitions *finalHeaderDefs = nullptr;
+            std::shared_ptr<HeaderDefinitions> finalHeaderDefs = nullptr;
             currentPoint.assign(context, statement->expression);
             auto saveCurrent = currentPoint;
             auto saveUnreachable = unreachable;
@@ -1082,7 +1091,7 @@ class FindUninitialized : public Inspector {
             return;
         }
 
-        const LocationSet *read = getReads(expression);
+        std::shared_ptr<const LocationSet> read = getReads(expression);
         if (read == nullptr || read->isEmpty()) {
             LOG3("No LocationSet for '" << expression << "'. Returning...");
             return;
@@ -1107,7 +1116,7 @@ class FindUninitialized : public Inspector {
                     auto fieldLoc = read->getField(field->name);
                     bool uninitialized = false;
                     for (auto storage : *fieldLoc)
-                        uninitialized |= hasUninitializedFields(storage, currentDefinitions);
+                        uninitialized |= hasUninitializedFields(storage, currentDefinitions.get());
                     if (uninitialized) {
                         warn(ErrorType::WARN_UNINITIALIZED_USE, "%1%.%2% may be uninitialized",
                              expression, field->name.toString());
@@ -1121,7 +1130,7 @@ class FindUninitialized : public Inspector {
             }
         }
 
-        hasUses.add(points);
+        hasUses.add(*points);
     }
 
     // Checks if header unions and header union stacks are initialized.
@@ -1130,8 +1139,8 @@ class FindUninitialized : public Inspector {
     // Returns true if header union is uninitialized, or if the type is not,
     // or does not contain a header union.
     bool hasUninitializedHeaderUnion(const IR::Expression *expression,
-                                     const P4::Definitions *currentDefinitions,
-                                     const LocationSet *read) {
+                                     std::shared_ptr<const P4::Definitions> currentDefinitions,
+                                     std::shared_ptr<const LocationSet> read) {
         auto type = typeMap->getType(expression, true);
 
         if (type->is<IR::Type_HeaderUnion>()) {
@@ -1152,8 +1161,9 @@ class FindUninitialized : public Inspector {
     }
 
     // Checks if a header union is uninitialized
-    bool isHeaderUnionUninitialized(const IR::Type *type, const P4::Definitions *currentDefinitions,
-                                    const LocationSet *read) {
+    bool isHeaderUnionUninitialized(const IR::Type *type,
+                                    std::shared_ptr<const P4::Definitions> currentDefinitions,
+                                    std::shared_ptr<const LocationSet> read) {
         auto huType = type->to<IR::Type_HeaderUnion>();
         for (auto header : huType->fields) {
             auto headerLoc = read->getField(header->name);
@@ -1167,8 +1177,8 @@ class FindUninitialized : public Inspector {
 
     // Checks if a header union stack is uninitialized
     bool isHeaderUnionStackUninitialized(const IR::Type *type,
-                                         const P4::Definitions *currentDefinitions,
-                                         const LocationSet *read) {
+                                         std::shared_ptr<const P4::Definitions> currentDefinitions,
+                                         std::shared_ptr<const LocationSet> read) {
         auto sType = type->to<IR::Type_Array>();
         for (unsigned int i = 0; i < sType->getSize(); i++) {
             if (sType->at(i)->is<IR::Type_HeaderUnion>()) {
@@ -1196,9 +1206,9 @@ class FindUninitialized : public Inspector {
                                       << decl << Log::unindent);
 
         auto storage = definitions->getStorage(decl);
-        const LocationSet *result;
+        std::shared_ptr<const LocationSet> result;
         if (storage != nullptr)
-            result = new LocationSet(storage);
+            result = std::make_shared<LocationSet>(storage);
         else
             result = LocationSet::empty;
 
@@ -1229,7 +1239,7 @@ class FindUninitialized : public Inspector {
         auto key = table->getKey();
         visit(key);
         auto saveHeaderDefsAfterKey = headerDefs->clone();
-        HeaderDefinitions *finalHeaderDefs = nullptr;
+        std::shared_ptr<HeaderDefinitions> finalHeaderDefs = nullptr;
         auto actions = table->getActionList();
         for (auto ale : actions->actionList) {
             BUG_CHECK(ale->expression->is<IR::MethodCallExpression>(),
