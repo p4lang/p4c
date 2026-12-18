@@ -68,6 +68,9 @@ static bool tracing = false;
 static void maybe_initialize_gc() {
     if (!done_init) {
         started_init = true;
+        // Allow more allocation between collections at the cost of a larger heap.
+        // GC_INIT reads GC_FREE_SPACE_DIVISOR from the environment, overriding this default.
+        GC_set_free_space_divisor(2);
         GC_INIT();
         done_init = true;
     }
@@ -230,11 +233,8 @@ void *realloc(void *ptr, size_t size) {
                 raw_free(ptr);
             }
             return rv;
-        } else {
-            started_init = true;
-            GC_INIT();
-            done_init = true;
         }
+        maybe_initialize_gc();
     }
     TRACE_ALLOC(size)
     if (ptr) {
