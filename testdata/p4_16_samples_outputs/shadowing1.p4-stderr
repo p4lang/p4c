@@ -1,0 +1,66 @@
+shadowing1.p4(25): [--Wwarn=shadow] warning: 'i' shadows 'i'
+bit<8> foofunc(in bit<8> i, // define i2 (shadows i1, p4c warns)
+                         ^
+shadowing1.p4(23)
+const bit<8> i = 5; // define i1
+             ^
+shadowing1.p4(32): [--Wwarn=shadow] warning: 'i' shadows 'i'
+    bit<8> i = i + 1; // define i3 (shadows i2, p4c warns), uses i2 on RHS
+           ^
+shadowing1.p4(25)
+bit<8> foofunc(in bit<8> i, // define i2 (shadows i1, p4c warns)
+                         ^
+shadowing1.p4(37): [--Wwarn=shadow] warning: 'i' shadows 'i'
+            bit<8> i = i + 2; // define i4 (shadows i3, p4c warns), uses i3 on RHS
+                   ^
+shadowing1.p4(32)
+    bit<8> i = i + 1; // define i3 (shadows i2, p4c warns), uses i2 on RHS
+           ^
+shadowing1.p4(45): [--Wwarn=shadow] warning: 'i' shadows 'i'
+parser fooparser(inout bit<8> i, // define i10 (shadows i1, p4c warns)
+                              ^
+shadowing1.p4(23)
+const bit<8> i = 5; // define i1
+             ^
+shadowing1.p4(52): [--Wwarn=shadow] warning: 'i' shadows 'i'
+    bit<8> i = i + 4; // define i11 (shadows i10, p4c warns), uses i10 on RHS
+           ^
+shadowing1.p4(45)
+parser fooparser(inout bit<8> i, // define i10 (shadows i1, p4c warns)
+                              ^
+shadowing1.p4(57): [--Wwarn=shadow] warning: 'i' shadows 'i'
+            bit<8> i = i + 8; // define i12 (shadows i11, p4c warns), uses i11 on RHS
+                   ^
+shadowing1.p4(52)
+    bit<8> i = i + 4; // define i11 (shadows i10, p4c warns), uses i10 on RHS
+           ^
+shadowing1.p4(70): [--Wwarn=shadow] warning: 'i' shadows 'i'
+    bit<8> i; // define i20 (shadows i1, p4c warns)
+           ^
+shadowing1.p4(23)
+const bit<8> i = 5; // define i1
+             ^
+shadowing1.p4(85): [--Wwarn=shadow] warning: 'i' shadows 'i'
+control fooctrl(inout bit<8> i, // define i30 (shadows i1, p4c warns)
+                             ^
+shadowing1.p4(23)
+const bit<8> i = 5; // define i1
+             ^
+shadowing1.p4(92): [--Wwarn=shadow] warning: 'i' shadows 'i'
+    bit<8> i = i + 16; // define i31 (shadows i30, p4c warns), uses i30 on RHS
+           ^
+shadowing1.p4(85)
+control fooctrl(inout bit<8> i, // define i30 (shadows i1, p4c warns)
+                             ^
+shadowing1.p4(97): [--Wwarn=shadow] warning: 'i' shadows 'i'
+            bit<8> i = i + 32; // define i32 (shadows i31, p4c warns), uses i31 on RHS
+                   ^
+shadowing1.p4(92)
+    bit<8> i = i + 16; // define i31 (shadows i30, p4c warns), uses i30 on RHS
+           ^
+shadowing1.p4(109): [--Wwarn=shadow] warning: 'i' shadows 'i'
+    bit<8> i; // define i41 (shadows i1, p4c warns)
+           ^
+shadowing1.p4(23)
+const bit<8> i = 5; // define i1
+             ^

@@ -1,0 +1,9 @@
+issue2544_shadowing1.p4(31): [--Wwarn=shadow] warning: 'h' shadows 'h'
+        Headers h = h;
+                ^
+issue2544_shadowing1.p4(29)
+control ingress(inout Headers h) {
+                              ^
+issue2544_shadowing1.p4(31): [--Wwarn=unused] warning: 'h' is unused
+        Headers h = h;
+                ^
