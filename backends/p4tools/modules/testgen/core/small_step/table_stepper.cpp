@@ -48,10 +48,10 @@ const ProgramInfo *TableStepper::getProgramInfo() { return &stepper->programInfo
 
 ExprStepper::Result TableStepper::getResult() { return stepper->result; }
 
-const IR::StateVariable &TableStepper::getTableStateVariable(const IR::Type *type,
-                                                             const IR::P4Table *table, cstring name,
-                                                             std::optional<int> idx1_opt,
-                                                             std::optional<int> idx2_opt) {
+IR::StateVariable TableStepper::getTableStateVariable(const IR::Type *type,
+                                                      const IR::P4Table *table, cstring name,
+                                                      std::optional<int> idx1_opt,
+                                                      std::optional<int> idx2_opt) {
     // Mash the table name, the given name, and the optional indices together.
     // XXX To be nice, we should probably build a PathExpression, but that's annoying to do, and we
     // XXX can probably get away with this.
@@ -67,7 +67,7 @@ const IR::StateVariable &TableStepper::getTableStateVariable(const IR::Type *typ
     return ToolsVariables::getStateVariable(type, out.str());
 }
 
-const IR::StateVariable &TableStepper::getTableActionVar(const IR::P4Table *table) {
+IR::StateVariable TableStepper::getTableActionVar(const IR::P4Table *table) {
     auto numActions = table->getActionList()->size();
     size_t max = 255;
     BUG_CHECK(numActions < max, "Number of actions in the table (%1%) exceeds the maximum of %2%.",
@@ -75,15 +75,15 @@ const IR::StateVariable &TableStepper::getTableActionVar(const IR::P4Table *tabl
     return getTableStateVariable(IR::Type_Bits::get(8), table, "*action"_cs);
 }
 
-const IR::StateVariable &TableStepper::getTableResultVar(const IR::P4Table *table) {
+IR::StateVariable TableStepper::getTableResultVar(const IR::P4Table *table) {
     return getTableStateVariable(IR::Type::Boolean::get(), table, "*result"_cs);
 }
 
-const IR::StateVariable &TableStepper::getActiveTableVar() {
+IR::StateVariable TableStepper::getActiveTableVar() {
     return ToolsVariables::getStateVariable(IR::Type::String::get(), "*active_table_var"_cs);
 }
 
-const IR::StateVariable &TableStepper::getTableHitVar(const IR::P4Table *table) {
+IR::StateVariable TableStepper::getTableHitVar(const IR::P4Table *table) {
     return getTableStateVariable(IR::Type::Boolean::get(), table, "*hit"_cs);
 }
 
