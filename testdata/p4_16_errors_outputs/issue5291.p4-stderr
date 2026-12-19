@@ -1,0 +1,18 @@
+issue5291.p4(35): [--Wwarn=shadow] warning: 'a_params' shadows 'a_params'
+        a_params = "a_params";
+        ^^^^^^^^
+issue5291.p4(25)
+    action a_params(bit<32> param) {}
+           ^^^^^^^^
+issue5291.p4(24): [--Wwarn=unused] warning: control 'ingressImpl' is unused
+control ingressImpl(inout headers_t hdr, inout metadata_t umd, inout standard_metadata_t stdmeta)...
+        ^^^^^^^^^^^
+issue5291.p4(25): [--Wwarn=unused] warning: 'param' is unused
+    action a_params(bit<32> param) {}
+                            ^^^^^
+issue5291.p4(37): [--Werror=type-error] error: a_params: Cannot refer to the table property a_params
+            (2, 4481) : a_params(2);
+                        ^^^^^^^^
+issue5291.p4(35)
+        a_params = "a_params";
+        ^^^^^^^^
