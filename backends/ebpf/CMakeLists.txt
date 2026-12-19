@@ -11,15 +11,16 @@ if(NOT APPLE)
   if(NOT FETCHCONTENT_FULLY_DISCONNECTED)
     CPMAddPackage(
       NAME bpfrepo
-      URL https://github.com/libbpf/bpftool/releases/download/v7.5.0/bpftool-libbpf-v7.5.0-sources.tar.gz
+      URL https://github.com/libbpf/bpftool/releases/download/v7.7.0/bpftool-libbpf-v7.7.0-sources.tar.gz
+      URL_HASH SHA256=7d46a381f607432bdb5201a08b889924b6a4883bf09e8efca82a86a7d122cc97
       SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/runtime/contrib/bpftool
       DOWNLOAD_ONLY YES
       FORCE YES
     )
   endif()
   # Check if we have already built the libbpf library.
-  find_library(LIBBPF NAMES bpf HINTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/")
-  if (NOT LIBBPF)
+  if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/libbpf.a" OR
+    NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/bpftool")
     message("Building libbpf...")
     execute_process(
       COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build_libbpf
