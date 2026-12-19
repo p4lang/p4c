@@ -1,0 +1,100 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "ubpf"
+}
+tables {
+  preamble {
+    id: 34634864
+    name: "pipe.tbl_const"
+    alias: "tbl_const"
+  }
+  match_fields {
+    id: 1
+    name: "headers.h.a"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 29155514
+  }
+  initial_default_action {
+    action_id: 29155514
+    arguments {
+      param_id: 1
+      value: "\000\000\000\002"
+    }
+    arguments {
+      param_id: 2
+      value: "\000\000\000\003"
+    }
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+tables {
+  preamble {
+    id: 36127037
+    name: "pipe.tbl_control"
+    alias: "tbl_control"
+  }
+  match_fields {
+    id: 1
+    name: "headers.h.a"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 23528463
+  }
+  initial_default_action {
+    action_id: 23528463
+    arguments {
+      param_id: 1
+      value: "\000\000\000\002"
+    }
+    arguments {
+      param_id: 2
+      value: "\000\000\000\t"
+    }
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 29155514
+    name: "pipe.sub_b"
+    alias: "sub_b"
+  }
+  params {
+    id: 1
+    name: "x"
+    bitwidth: 32
+  }
+  params {
+    id: 2
+    name: "y"
+    bitwidth: 32
+  }
+}
+actions {
+  preamble {
+    id: 23528463
+    name: "pipe.sub_c"
+    alias: "sub_c"
+  }
+  params {
+    id: 1
+    name: "x"
+    bitwidth: 32
+  }
+  params {
+    id: 2
+    name: "y"
+    bitwidth: 32
+  }
+}
+type_info {
+}

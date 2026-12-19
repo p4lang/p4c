@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# bit<32> a, bit<128> b: key 1 sets the wide constant, other keys leave b unchanged.
+
+packet 0 00000001 00000000000000000000000000000000
+expect 0 00000001 112233445566778899aabbccddeeff00
+
+packet 0 00000002 00000000000000000000000000000000
+expect 0 00000002 00000000000000000000000000000000

@@ -19,6 +19,7 @@
 #include "frontends/p4/uniqueNames.h"
 #include "frontends/p4/unusedDeclarations.h"
 #include "midend/actionSynthesis.h"
+#include "midend/checkTableEntries.h"
 #include "midend/complexComparison.h"
 #include "midend/convertEnums.h"
 #include "midend/copyStructures.h"
@@ -73,6 +74,7 @@ const IR::ToplevelBlock *MidEnd::run(EbpfOptions &options, const IR::P4Program *
             new P4::SimplifyControlFlow(&typeMap, true),
             new P4::SimplifyKey(
                 &typeMap, new P4::OrPolicy(new P4::IsValid(&typeMap), new P4::IsLikeLeftValue())),
+            new P4::CheckTableEntries(true),
             new P4::ConstantFolding(&typeMap),
             // accept non-constant keysets
             new P4::SimplifySelectCases(&typeMap, false),

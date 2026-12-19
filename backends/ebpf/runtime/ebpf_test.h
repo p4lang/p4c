@@ -13,11 +13,11 @@
 #ifndef BACKENDS_EBPF_RUNTIME_EBPF_USER_H_
 #define BACKENDS_EBPF_RUNTIME_EBPF_USER_H_
 
-#include "ebpf_registry.h"
-#include "ebpf_common.h"
-
 #include <endian.h>
-#include <stdio.h>          // printf
+#include <stdio.h>  // printf
+
+#include "ebpf_common.h"
+#include "ebpf_registry.h"
 
 /// define some byte order conversions, these mimic bpf_endian.h
 #define htonll(x) htobe64(x)
@@ -30,19 +30,16 @@
 #define bpf_cpu_to_be64(x) htobe64(x)
 #define bpf_be64_to_cpu(x) be64toh(x)
 
-#define load_byte(data, b) (*(((u8*)(data)) + (b)))
-#define load_half(data, b) bpf_ntohs(*(u16 *)((u8*)(data) + (b)))
-#define load_word(data, b) bpf_ntohl(*(u32 *)((u8*)(data) + (b)))
-#define load_dword(data, b) bpf_be64_to_cpu(*(u64 *)((u8*)(data) + (b)))
+#define load_byte(data, b) (*(((u8 *)(data)) + (b)))
+#define load_half(data, b) bpf_ntohs(*(u16 *)((u8 *)(data) + (b)))
+#define load_word(data, b) bpf_ntohl(*(u32 *)((u8 *)(data) + (b)))
+#define load_dword(data, b) bpf_be64_to_cpu(*(u64 *)((u8 *)(data) + (b)))
 
-
-
-#define bpf_printk(fmt, ...)                                            \
-                ({                                                      \
-                        char ____fmt[] = fmt;                           \
-                        printf(____fmt, sizeof(____fmt),                \
-                                     ##__VA_ARGS__);                    \
-                })
+#define bpf_printk(fmt, ...)                             \
+    ({                                                   \
+        char ____fmt[] = fmt;                            \
+        printf(____fmt, sizeof(____fmt), ##__VA_ARGS__); \
+    })
 
 /// Helper macro to place programs, maps, license in
 /// different sections in elf_bpf file. Section names
@@ -58,10 +55,10 @@ struct sk_buff {
 };
 
 /// flags for BPF_MAP_UPDATE_ELEM command, copied from "linux/bpf".
-#define BPF_ANY     0 /// create new element or update existing
-#define BPF_NOEXIST 1 /// create new element if it didn't exist
-#define BPF_EXIST   2 /// update existing element
-#define BPF_F_LOCK  4 /// spin_lock-ed map_lookup/map_update
+#define BPF_ANY 0      /// create new element or update existing
+#define BPF_NOEXIST 1  /// create new element if it didn't exist
+#define BPF_EXIST 2    /// update existing element
+#define BPF_F_LOCK 4   /// spin_lock-ed map_lookup/map_update
 
 /// Supported bpf map types
 enum bpf_map_type {
@@ -69,28 +66,23 @@ enum bpf_map_type {
     BPF_MAP_TYPE_ARRAY,
 };
 
-
-
 #define SK_BUFF struct sk_buff
-#define REGISTER_START() \
-struct bpf_table tables[] = {
+#define REGISTER_START() struct bpf_table tables[] = {
 #define REGISTER_TABLE(NAME, TYPE, KEY_SIZE, VALUE_SIZE, MAX_ENTRIES) \
-    { MAP_PATH"/"#NAME, TYPE, KEY_SIZE, VALUE_SIZE, MAX_ENTRIES, NULL },
+    {MAP_PATH "/" #NAME, TYPE, KEY_SIZE, VALUE_SIZE, MAX_ENTRIES, NULL, 0, 0},
 #define REGISTER_END() \
-    { 0, 0, 0, 0, 0 } \
-};
+    { 0, 0, 0, 0, 0 }  \
+    }                  \
+    ;
 
-#define BPF_MAP_LOOKUP_ELEM(table, key) \
-    registry_lookup_table_elem(MAP_PATH"/"#table, key)
+#define BPF_MAP_LOOKUP_ELEM(table, key) registry_lookup_table_elem(MAP_PATH "/" #table, key)
 #define BPF_MAP_UPDATE_ELEM(table, key, value, flags) \
-    registry_update_table(MAP_PATH"/"#table, key, value, flags)
-#define BPF_MAP_DELETE_ELEM(table, key) \
-    registry_delete_table_elem(MAP_PATH"/"#table, key)
-#define BPF_USER_MAP_UPDATE_ELEM(index, key, value, flags)\
+    registry_update_table(MAP_PATH "/" #table, key, value, flags)
+#define BPF_MAP_DELETE_ELEM(table, key) registry_delete_table_elem(MAP_PATH "/" #table, key)
+#define BPF_USER_MAP_UPDATE_ELEM(index, key, value, flags) \
     registry_update_table_id(index, key, value, flags)
 #define BPF_OBJ_PIN(table, name) registry_add(table)
 #define BPF_OBJ_GET(name) registry_get_id(name)
-
 
 /// These should be automatically generated and included in the generated x.h header file.
 extern struct bpf_table tables[];
@@ -99,8 +91,7 @@ extern int ebpf_filter(struct sk_buff *skb);
 /// Helper function.
 /// Print a byte buffer according to the specified length.
 static inline void print_n_bytes(void *receiveBuffer, int num) {
-    for (int i = 0; i < num; i++)
-        printf("%02x", ((unsigned char *)receiveBuffer)[i]);
+    for (int i = 0; i < num; i++) printf("%02x", ((unsigned char *)receiveBuffer)[i]);
     printf("\n");
 }
 
