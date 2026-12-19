@@ -788,6 +788,18 @@ void ExternConverter_ActionSelector::convertExternInstance(UNUSED ConversionCont
     ctxt->action_profiles->append(action_profile);
 }
 
+// For an ActionSelector instantiated in a table property; same mapping as above.
+cstring Standard::ActionSelectorTraits<Standard::Arch::PSA>::convertHashAlgorithm(cstring algo) {
+    PortableCodeGenerator pcg;
+    auto v1modelHashName = pcg.convertHashAlgorithm(algo);
+    if (v1modelHashName.isNullOrEmpty()) return cstring::empty;
+    return ExternConverter::convertHashAlgorithm(v1modelHashName);
+}
+
+cstring Standard::ActionSelectorTraits<Standard::Arch::PNA>::convertHashAlgorithm(cstring algo) {
+    return ActionSelectorTraits<Standard::Arch::PSA>::convertHashAlgorithm(algo);
+}
+
 void ExternConverter_Digest::convertExternInstance(UNUSED ConversionContext *ctxt,
                                                    UNUSED const IR::Declaration *c,
                                                    UNUSED const IR::ExternBlock *eb,

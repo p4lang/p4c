@@ -60,7 +60,8 @@ class SharedActionSelectorCheck : public Inspector {
     }
 
     bool preorder(const IR::P4Table *table) override {
-        auto implementation = table->properties->getProperty("implementation");
+        cstring propertyName = Standard::ActionProfileTraits<arch>::propertyName();
+        auto implementation = table->properties->getProperty(propertyName);
         if (implementation == nullptr) return false;
         if (!implementation->value->is<IR::ExpressionValue>()) {
             ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected expression for property",
