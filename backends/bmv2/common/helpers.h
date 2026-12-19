@@ -158,6 +158,20 @@ struct RegisterTraits<Arch::PSA> {
 template <>
 struct RegisterTraits<Arch::PNA> : public RegisterTraits<Arch::PSA> {};
 
+/// Names of the PSA and PNA table properties that have no v1model counterpart.
+template <Arch arch>
+struct TablePropertyTraits;
+
+template <>
+struct TablePropertyTraits<Arch::PSA> {
+    static const cstring idleTimeout() { return "psa_idle_timeout"_cs; }
+};
+
+template <>
+struct TablePropertyTraits<Arch::PNA> {
+    static const cstring idleTimeout() { return "pna_idle_timeout"_cs; }
+};
+
 template <Arch arch>
 struct CounterExtern {};
 template <Arch arch>
