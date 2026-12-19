@@ -10,6 +10,7 @@
 #include "backends/bmv2/psa_switch/options.h"
 #include "frontends/common/constantFolding.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
+#include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/evaluator/evaluator.h"
 #include "frontends/p4/moveDeclarations.h"
 #include "frontends/p4/simplify.h"
@@ -80,6 +81,42 @@ class PsaEnumOn32Bits : public P4::ChooseEnumRepresentation {
     explicit PsaEnumOn32Bits(cstring filename) : filename(filename) {}
 };
 
+/// When a table hits an empty action selector group, BMv2 runs no action, which
+/// is what psa_empty_group_action = NoAction() asks for. Reject any other
+/// action instead of ignoring it.
+class CheckEmptyGroupAction : public Inspector {
+    P4::ReferenceMap *refMap;
+    P4::TypeMap *typeMap;
+
+ public:
+    CheckEmptyGroupAction(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
+        : refMap(refMap), typeMap(typeMap) {
+        setName("CheckEmptyGroupAction");
+    }
+
+    void postorder(const IR::P4Table *table) override {
+        auto property = table->properties->getProperty("psa_empty_group_action"_cs);
+        if (property == nullptr) return;
+        if (auto ev = property->value->to<IR::ExpressionValue>()) {
+            const IR::P4Action *action = nullptr;
+            if (auto mce = ev->expression->to<IR::MethodCallExpression>()) {
+                auto mi = P4::MethodInstance::resolve(mce, refMap, typeMap);
+                if (auto ac = mi->to<P4::ActionCall>()) action = ac->action;
+            } else if (auto pe = ev->expression->to<IR::PathExpression>()) {
+                // NoAction without parentheses, as allowed for default_action
+                if (auto decl = refMap->getDeclaration(pe->path)) action = decl->to<IR::P4Action>();
+            }
+            if (action != nullptr &&
+                action->name.originalName == P4::P4CoreLibrary::instance().noAction.name)
+                return;
+        }
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: only NoAction() is supported on this target, which runs no action "
+                    "for an empty action selector group",
+                    property);
+    }
+};
+
 PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStream)
     : PortableMidEnd(options) {
     auto convertEnums = new P4::ConvertEnums(&typeMap, new PsaEnumOn32Bits("psa.p4"_cs));
@@ -107,6 +144,7 @@ PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStre
             new P4::SimplifyExternMethodCalls(&typeMap),
             new P4::TypeChecking(&refMap, &typeMap),
             new CheckUnsupported(&typeMap),
+            new CheckEmptyGroupAction(&refMap, &typeMap),
             new P4::RemoveMiss(&typeMap),
             new P4::EliminateNewtype(&typeMap),
             new P4::EliminateInvalidHeaders(&typeMap),
@@ -148,6 +186,7 @@ PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStre
                 "psa_direct_counter"_cs,
                 "psa_direct_meter"_cs,
                 "psa_idle_timeout"_cs,
+                "psa_empty_group_action"_cs,
                 "size"_cs,
             }),
             new P4::SimplifyControlFlow(&typeMap, true),
