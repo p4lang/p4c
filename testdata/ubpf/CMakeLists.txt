@@ -4,6 +4,29 @@
 
 set(P4TEST_SUITES ${P4TEST_SUITES} "testdata/ubpf/*.p4" PARENT_SCOPE)
 
+# Run-time dependencies of the uBPF tests, as listed in
+# backends/ubpf/README.md#dependencies. Keep the two lists in sync.
+# The runner imports the ptf and ply Python packages and links the test runtime
+# against libpcap.
+set(UBPF_TEST_MISSING "")
+foreach(module ptf ply)
+  find_python_module(${module})
+  string(TOUPPER "${module}" upper)
+  if (NOT PY_${upper})
+    list(APPEND UBPF_TEST_MISSING "${module}")
+  endif()
+endforeach()
+find_library(UBPF_TEST_LIBPCAP pcap)
+if (NOT UBPF_TEST_LIBPCAP)
+  list(APPEND UBPF_TEST_MISSING "libpcap")
+endif()
+if (UBPF_TEST_MISSING)
+  list(JOIN UBPF_TEST_MISSING ", " missing)
+  message(WARNING "Skipping the uBPF tests, missing: ${missing}. "
+    "See backends/ubpf/README.md#dependencies.")
+  return()
+endif()
+
 set(runner "${P4C_SOURCE_DIR}/backends/ubpf/run-ubpf-test.py")
 set(UBPF_DRIVER "${runner} -t ubpf -c \"${P4C_BINARY_DIR}/p4c-ubpf\"")
 

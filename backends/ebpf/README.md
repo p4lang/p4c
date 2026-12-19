@@ -221,26 +221,32 @@ folder. CMake runs this script when it configures the eBPF backend and
 does not find libbpf.
 
 In addition to the [P4C dependencies](../../README.md#dependencies), the
-following packages are required to run the eBPF tests:
+eBPF tests need the following. CMake checks for them and skips, with a
+warning, the tests whose dependencies are missing. The list in
+`testdata/ebpf/CMakeLists.txt` mirrors this one.
 
-- clang and llvm, to compile the generated C code to eBPF byte code.
-  CMake warns if LLVM is older than 3.7.1.
+- All eBPF tests: the `ptf` and `ply` Python packages, which `uv sync`
+  installs as described in the top-level README. The `ebpf-bcc` and
+  `ebpf-errors` tests need nothing else.
 
-- libpcap-dev, because the test runtime reads and writes .pcap files
-  (`runtime/pcap_util.h`).
+- Userspace (`ebpf`) and kernel (`ebpf-kernel`) tests: libpcap-dev, because
+  the test runtime reads and writes .pcap files (`runtime/pcap_util.h`).
 
-- libelf-dev and zlib1g-dev, which the kernel test runtime links against.
+- Kernel (`ebpf-kernel`) tests only:
 
-- iproute2 with `clsact` support, to load eBPF programs with `tc` and
-  `ip` in the kernel tests.
+  - clang and llvm (`llc`), to compile the generated C code to eBPF byte
+    code. CMake warns if LLVM is older than 3.7.1.
 
-- iptables, which the kernel test environment uses
-  (`targets/ebpfenv.py`).
+  - libelf-dev and zlib1g-dev, which the kernel test runtime links against.
 
-- tcpdump, which the kernel tests use to capture packets.
+  - iproute2 with `clsact` support, to load eBPF programs with `tc` and `ip`.
 
-The CI also installs net-tools. The Python packages are installed by
-`uv sync`, as described in the top-level README.
+  - iptables, which the kernel test environment uses
+    (`targets/ebpfenv.py`).
+
+  - tcpdump, which the kernel tests use to capture packets.
+
+The CI also installs net-tools.
 
 On Ubuntu, the packages can be installed with:
 ```
