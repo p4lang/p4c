@@ -393,10 +393,26 @@ Util::IJson *ExternConverter_DirectMeter::convertExternObject(
         modelError("Expected 1 argument for %1%", mc);
         return nullptr;
     }
-    auto dest = mc->arguments->at(0);
-    ctxt->structure->directMeterMap.setDestination(em->object, dest->expression);
-    // Do not generate any code for this operation
-    return nullptr;
+    auto dest = mc->arguments->at(0)->expression;
+    ctxt->structure->directMeterMap.setDestination(em->object, dest);
+    // BMv2 writes the color to the destination when the table is applied, in
+    // its own encoding: GREEN 0, YELLOW 1, RED 2. The mid end encodes
+    // PSA_MeterColor_t and PNA_MeterColor_t in declaration order: RED 0,
+    // GREEN 1, YELLOW 2. Map the color where execute() is called:
+    // dest = (dest + 1) % 3.
+    auto type = ctxt->typeMap->getType(dest, true);
+    BUG_CHECK(type->is<IR::Type_Bits>(), "%1%: expected a bit<> meter color", dest);
+    auto sum = new IR::Add(type, dest, new IR::Constant(type, 1));
+    auto color = new IR::Mod(type, sum, new IR::Constant(type, 3));
+    ctxt->typeMap->setType(sum, type);
+    ctxt->typeMap->setType(color, type);
+    auto primitive = mkPrimitive("assign"_cs);
+    auto parameters = mkParameters(primitive);
+    primitive->emplace_non_null("source_info"_cs, s->sourceInfoJsonObj());
+    parameters->append(ctxt->conv->convertLeftValue(dest));
+    // The values are at most 3, so they need no wrap-around fixup.
+    parameters->append(ctxt->conv->convert(color, false));
+    return primitive;
 }
 
 Util::IJson *ExternConverter_Random::convertExternObject(UNUSED ConversionContext *ctxt,
