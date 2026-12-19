@@ -244,7 +244,7 @@ bool StateTranslationVisitor::preorder(const IR::SelectCase *selectCase) {
                 }
                 builder->appendFormat("((%v[%u] & 0x%v)", selectValue, i, hex.substr(2 * i, 2));
                 builder->append(" == ");
-                builder->appendFormat("(%v & %v))", value.substr(2 * i, 2), hex.substr(2 * i, 2));
+                builder->appendFormat("(0x%v & 0x%v))", value.substr(2 * i, 2), hex.substr(2 * i, 2));
                 first = false;
             }
             builder->append(") ");
