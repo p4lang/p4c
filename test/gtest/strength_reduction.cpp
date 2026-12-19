@@ -207,4 +207,52 @@ TEST_F(StrengthReductionTest, EnablePlusSliceToShiftTransformOnSignedSource) {
     EXPECT_NE(program_string.find(" >> headers.h.f2)[15:0]"), std::string::npos);
 }
 
+TEST_F(StrengthReductionTest, PlusSliceOfShrMismatchedWidths) {
+    auto test = createStrengthReductionTestCase(P4_SOURCE(R"(
+        bit<4> idx = (bit<4>)headers.h.f2;
+        bit<8> sh = (bit<8>)headers.h.f3;
+        headers.h.f4 = (headers.h.f1 >> sh)[idx+:16];
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    Util::SourceCodeBuilder builder;
+    ToP4 top4(builder, false);
+    test->program->apply(top4);
+
+    std::string program_string = builder.toString();
+    EXPECT_NE(program_string.find("bit<9>"), std::string::npos);
+}
+
+TEST_F(StrengthReductionTest, PlusSliceOfShrSameWidthWidensToPreventOverflow) {
+    auto test = createStrengthReductionTestCase(P4_SOURCE(R"(
+        bit<8> idx = (bit<8>)headers.h.f2;
+        bit<8> sh = (bit<8>)headers.h.f3;
+        headers.h.f4 = (headers.h.f1 >> sh)[idx+:16];
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    Util::SourceCodeBuilder builder;
+    ToP4 top4(builder, false);
+    test->program->apply(top4);
+
+    std::string program_string = builder.toString();
+    EXPECT_NE(program_string.find("bit<9>"), std::string::npos);
+}
+
+TEST_F(StrengthReductionTest, PlusSliceOfShrByZero) {
+    auto test = createStrengthReductionTestCase(P4_SOURCE(R"(
+        bit<4> idx = (bit<4>)headers.h.f2;
+        headers.h.f4 = (headers.h.f1 >> 8w0)[idx+:16];
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    Util::SourceCodeBuilder builder;
+    ToP4 top4(builder, false);
+    test->program->apply(top4);
+
+    std::string program_string = builder.toString();
+    EXPECT_EQ(program_string.find(">>"), std::string::npos);
+    EXPECT_NE(program_string.find("+:16]"), std::string::npos);
+}
+
 }  // namespace P4::Test
