@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Bytes: index, value, stack[0], stack[1].
+# The value is swapped with stack[0].
+packet 0 00 AA 11 22
+expect 0 00 11 AA 22
+
+# The value is swapped with stack[1].
+packet 0 01 AA 11 22
+expect 0 01 22 11 AA
