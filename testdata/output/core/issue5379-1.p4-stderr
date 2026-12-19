@@ -1,0 +1,3 @@
+issue5379-1.p4(27): [--Wwarn=unused] warning: 'v' is unused
+    action unused(in bit<8> v) {}
+                            ^
