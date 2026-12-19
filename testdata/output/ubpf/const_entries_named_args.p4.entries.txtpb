@@ -1,0 +1,31 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 34634864
+      match {
+        field_id: 1
+        exact {
+          value: "\000\000\000\001"
+        }
+      }
+      action {
+        action {
+          action_id: 29155514
+          params {
+            param_id: 1
+            value: "\000\000\000\001"
+          }
+          params {
+            param_id: 2
+            value: "\000\000\000\010"
+          }
+        }
+      }
+      is_const: true
+    }
+  }
+}

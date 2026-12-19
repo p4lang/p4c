@@ -79,8 +79,8 @@ class Target(EBPFTarget):
             generated += "struct %s_value %s = {\n\t\t" % (cmd.table, value_name)
             generated += ".action = %s,\n\t\t" % (cmd.action[0])
             generated += ".u = {.%s = {" % cmd.action[0]
-            for val_num, val_field in enumerate(cmd.action[1]):
-                generated += "%s," % val_field[1]
+            for val_field in cmd.action[1]:
+                generated += ".%s = %s," % (val_field[0], val_field[1])
             generated += "}},\n\t"
             generated += "};\n\t"
             generated += "ubpf_map_update(&%s, &%s, &%s);\n\t" % (

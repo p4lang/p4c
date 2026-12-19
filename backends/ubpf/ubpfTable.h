@@ -55,6 +55,7 @@ class UBPFTable final : public UBPFTableBase {
     cstring noActionName;
     std::map<const IR::KeyElement *, cstring> keyFieldNames;
     std::map<const IR::KeyElement *, EBPF::EBPFType *> keyTypes;
+    const IR::EntriesList *constEntries = nullptr;
 
     UBPFTable(const UBPFProgram *program, const IR::TableBlock *table,
               EBPF::CodeGenInspector *codeGen);
@@ -63,6 +64,8 @@ class UBPFTable final : public UBPFTableBase {
     void emitInstance(EBPF::CodeBuilder *pBuilder);
     void emitTypes(EBPF::CodeBuilder *builder);
     void emitActionArguments(EBPF::CodeBuilder *builder, const IR::P4Action *action, cstring name);
+    void emitActionAssignments(EBPF::CodeBuilder *builder, EBPF::CodeGenInspector &codeGen,
+                               cstring valueName, const IR::MethodCallExpression *actionCall);
     void emitKeyType(EBPF::CodeBuilder *builder);
     void emitValueType(EBPF::CodeBuilder *builder);
     void emitKey(EBPF::CodeBuilder *builder, cstring keyName);

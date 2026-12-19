@@ -1,0 +1,1 @@
+[--Werror=target-error] error: bit<65>: wide const-entry argument must be byte-aligned

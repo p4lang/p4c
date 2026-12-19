@@ -10,7 +10,10 @@
 #include "frontends/p4/parameterSubstitution.h"
 #include "frontends/p4/tableApply.h"
 #include "frontends/p4/typeMap.h"
+#include "lib/big_int.h"
+#include "lib/big_int_util.h"
 #include "lib/error.h"
+#include "lib/stringify.h"
 
 namespace P4::UBPF {
 
@@ -187,7 +190,55 @@ void UBPFControlBodyTranslator::processApply(const P4::ApplyMethod *method) {
     builder->appendFormat("struct %s *%s = NULL", table->valueTypeName.c_str(), valueName.c_str());
     builder->endOfStatement(true);
 
-    if (table->keyGenerator != nullptr) {
+    cstring constValueName;
+    EBPF::CodeGenInspector constCg(control->program->refMap, control->program->typeMap);
+    constCg.setBuilder(builder);
+
+    if (table->constEntries != nullptr) {
+        constValueName = control->program->refMap->newName("const_value");
+        builder->emitIndent();
+        builder->appendFormat("struct %s %s = {}", table->valueTypeName.c_str(),
+                              constValueName.c_str());
+        builder->endOfStatement(true);
+
+        bool first = true;
+        for (auto e : table->constEntries->entries) {
+            builder->emitIndent();
+            builder->append(first ? "if (" : "else if (");
+            first = false;
+            auto entryKeys = e->getKeys()->components;
+            size_t keyIndex = 0;
+            for (auto c : table->keyGenerator->keyElements) {
+                if (keyIndex > 0) builder->append(" && ");
+                cstring fieldName = ::P4::get(table->keyFieldNames, c);
+                CHECK_NULL(fieldName);
+                builder->appendFormat("%s.%s == ", keyname.c_str(), fieldName.c_str());
+                auto *keyExpr = entryKeys.at(keyIndex++);
+                auto *p4type =
+                    control->program->typeMap->getType(c->expression)->to<IR::Type_Bits>();
+                if (p4type != nullptr && p4type->isSigned) {
+                    // Key field is uintN_t: emit the constant truncated to the key width.
+                    auto *cst = keyExpr->to<IR::Constant>();
+                    BUG_CHECK(cst != nullptr, "%1%: expected a constant key", keyExpr);
+                    big_int truncated = cst->value & Util::mask(p4type->width_bits());
+                    builder->append(Util::toString(truncated, 0, false, 16));
+                } else {
+                    keyExpr->apply(constCg);
+                }
+            }
+            builder->append(") ");
+            builder->blockStart();
+
+            auto entryAction = e->getAction()->to<IR::MethodCallExpression>();
+            BUG_CHECK(entryAction != nullptr, "%1%: expected an action call", e->getAction());
+            table->emitActionAssignments(builder, constCg, constValueName, entryAction);
+
+            builder->emitIndent();
+            builder->appendFormat("%s = &%s", valueName.c_str(), constValueName.c_str());
+            builder->endOfStatement(true);
+            builder->blockEnd(true);
+        }
+    } else if (table->keyGenerator != nullptr) {
         builder->emitIndent();
         builder->appendLine("/* perform lookup */");
         builder->emitIndent();
@@ -209,10 +260,28 @@ void UBPFControlBodyTranslator::processApply(const P4::ApplyMethod *method) {
     builder->endOfStatement(true);
 
     builder->emitIndent();
-    builder->append("value = ");
+    builder->appendFormat("%s = ", valueName.c_str());
     builder->target->emitTableLookup(builder, table->defaultActionMapName,
                                      control->program->zeroKey, valueName);
     builder->endOfStatement(true);
+
+    if (table->constEntries != nullptr) {
+        builder->emitIndent();
+        builder->appendFormat("if (%s == NULL) ", valueName.c_str());
+        builder->blockStart();
+
+        const auto *defaultAction = table->table->container->getDefaultAction();
+        BUG_CHECK(defaultAction != nullptr, "%1%: table has no default action", table->table);
+        auto defaultActionCall = defaultAction->to<IR::MethodCallExpression>();
+        BUG_CHECK(defaultActionCall != nullptr, "%1%: expected an action call", defaultAction);
+        table->emitActionAssignments(builder, constCg, constValueName, defaultActionCall);
+
+        builder->emitIndent();
+        builder->appendFormat("%s = &%s", valueName.c_str(), constValueName.c_str());
+        builder->endOfStatement(true);
+        builder->blockEnd(true);
+    }
+
     builder->blockEnd(false);
     builder->append(" else ");
     builder->blockStart();

@@ -1,0 +1,3 @@
+const-entries-signed-wildcard.p4(36): [--Werror=target-error] error: DefaultExpression: const entries with keysets other than a single constant value are not supported by the uBPF target
+        const entries = { _ : set_b(0x11111111); }
+                          ^
