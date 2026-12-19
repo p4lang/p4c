@@ -208,22 +208,22 @@ using Parser = P4::P4Parser;
                   BEGIN(driver.saveState);
                   driver.template_args = false;
                   cstring name = cstring(yytext);
-                  Util::ProgramStructure::SymbolKind kind =
-                      driver.structure.lookupIdentifier(name);
+                  P4ParserDriver::SymbolKind kind =
+                      driver.lookupIdentifier(name);
                   switch (kind)
                   {
                   /* FIXME: if the type is a reserved keyword this doesn't work */
-                  case Util::ProgramStructure::SymbolKind::TemplateIdentifier:
+                  case P4ParserDriver::SymbolKind::TemplateIdentifier:
                       driver.template_args = true;
                       driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::Identifier:
+                  case P4ParserDriver::SymbolKind::Identifier:
                       driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::TemplateType:
+                  case P4ParserDriver::SymbolKind::TemplateType:
                       driver.template_args = true;
                       return Parser::make_TYPE_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::Type:
+                  case P4ParserDriver::SymbolKind::Type:
                       return Parser::make_TYPE_IDENTIFIER(name, driver.yylloc);
                   default:
                       BUG("Unexpected symbol kind");

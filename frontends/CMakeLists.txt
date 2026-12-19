@@ -52,7 +52,6 @@ set (P4_FRONTEND_SRCS
   p4/strengthReduction.cpp
   p4/structInitializers.cpp
   p4/switchAddDefault.cpp
-  p4/symbol_table.cpp
   p4/tableApply.cpp
   p4/tableKeyNames.cpp
   p4/ternaryBool.cpp
