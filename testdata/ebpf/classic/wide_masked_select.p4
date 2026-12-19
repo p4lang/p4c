@@ -1,3 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Prashant Sengar
+ * Copyright 2026 Prashant Sengar
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include <core.p4>
 #include <ebpf_model.p4>
 
