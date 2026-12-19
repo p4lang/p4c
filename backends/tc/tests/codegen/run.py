@@ -35,6 +35,19 @@ def execute(command, directory, tag, data=None, success=True):
     return result
 
 
+def multiarch_includes():
+    """-I for the host's multiarch headers, asked of the compiler that uses them."""
+    try:
+        triple = subprocess.run(
+            ["clang-19", "-print-target-triple"], capture_output=True, text=True
+        ).stdout.strip()
+    except OSError:
+        return []
+    arch = triple.replace("-pc-", "-").replace("-unknown-", "-")
+    path = Path("/usr/include") / arch
+    return ["-I" + str(path)] if arch and path.is_dir() else []
+
+
 def compile_units(directory, stem):
     """Compile a run's generated C units for the BPF target.
 
@@ -45,9 +58,8 @@ def compile_units(directory, stem):
         "-I" + str(directory),
         "-I" + str(ROOT / "backends/tc/runtime/include"),
         "-I" + str(ROOT / "backends/ebpf/runtime"),
+        *multiarch_includes(),
     ]
-    if Path("/usr/include/x86_64-linux-gnu").exists():
-        includes.append("-I/usr/include/x86_64-linux-gnu")
     for unit in ("parser", "control_blocks"):
         execute(
             [
@@ -94,9 +106,8 @@ def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
         "-I" + str(directory),
         "-I" + str(ROOT / "backends/tc/runtime/include"),
         "-I" + str(ROOT / "backends/ebpf/runtime"),
+        *multiarch_includes(),
     ]
-    if Path("/usr/include/x86_64-linux-gnu").exists():
-        includes.append("-I/usr/include/x86_64-linux-gnu")
     for unit in ["parser", "control_blocks"]:
         execute(
             [
@@ -783,9 +794,8 @@ def main():
             "-I" + str(directory),
             "-I" + str(ROOT / "backends/tc/runtime/include"),
             "-I" + str(ROOT / "backends/ebpf/runtime"),
+            *multiarch_includes(),
         ]
-        if Path("/usr/include/x86_64-linux-gnu").exists():
-            includes.append("-I/usr/include/x86_64-linux-gnu")
         for unit in ["parser", "control_blocks"]:
             execute(
                 [
@@ -837,9 +847,8 @@ def main():
             "-I" + str(directory),
             "-I" + str(ROOT / "backends/tc/runtime/include"),
             "-I" + str(ROOT / "backends/ebpf/runtime"),
+            *multiarch_includes(),
         ]
-        if Path("/usr/include/x86_64-linux-gnu").exists():
-            includes.append("-I/usr/include/x86_64-linux-gnu")
         for unit in ["parser", "control_blocks"]:
             execute(
                 [

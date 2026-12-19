@@ -262,12 +262,9 @@ void InternetChecksumAlgorithmPNA::emitSetInternalState(EBPF::CodeBuilder *build
 
 void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
                                                   const ArgumentsList &arguments, bool addData) {
-    // The extern's contract is that the added data is a multiple of 16 bits
-    // long. A list that ends mid-word cannot be added as a u16 word: the
-    // accumulator the loop below keeps would leave the last word unterminated
-    // and the add would be dropped, so the list is refused instead. The
-    // emitted block is discarded with the rest of the output when an error is
-    // reported, so nothing has to be rolled back here.
+    // Fields are packed into 16-bit words and added as they fill; a trailing
+    // partial word is rejected. The error discards the emitted block, so
+    // nothing is rolled back.
     cstring tmpVar = program->refMap->newName(baseName + "_tmp");
 
     builder->emitIndent();

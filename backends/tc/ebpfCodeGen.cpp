@@ -502,9 +502,6 @@ static bool checkOutlineLocals(EBPFPnaParser *parser) {
     return true;
 }
 
-// A helper runs a fragment of the parser body, so it declares only the locals
-// its region can reach: the packet cursor and the error it maintains.
-
 // A region's metadata bound can be stated in the program: a verify() on the
 // field as the entry state's first statement narrows the scalar the region
 // caches the field in, and that narrowing is what the helper's bounds proof

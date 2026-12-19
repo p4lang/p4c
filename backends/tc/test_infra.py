@@ -473,11 +473,10 @@ class TCInfra:
             self.virtme.run(f"modprobe {extern_mod}")
 
     def provision(self, extern_mods):
-        """Load the generated template, with no traffic and no expectations.
+        """Load the generated template and stop; no traffic, no stf file.
 
-        This is what a template load check runs: everything up to and including
-        the tc script, so a value it cannot parse fails here, and nothing after
-        it, so the check does not need an stf file.
+        Everything up to and including the tc script runs, so a constant the
+        runtime cannot parse fails here.
         """
         # Root is necessary to load ebpf into the kernel
         if not testutils.check_root():
