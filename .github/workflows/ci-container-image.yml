@@ -44,6 +44,15 @@ jobs:
         run: |
           docker build --network host -t p4c-test --build-arg IMAGE_TYPE=test \
             --build-arg CCACHE_MAXSIZE --build-arg CCACHE_COMPILERCHECK .
+      - name: Check Python modules (Docker test image)
+        run: |
+          docker run --rm -i p4c-test uv run --no-sync python3 - <<'PY'
+          import google.protobuf, grpc, google.rpc.status_pb2, scapy, ptf
+          import p4.v1.p4runtime_pb2, p4.config.v1.p4info_pb2
+          import thrift, bm_runtime, sswitch_runtime, pynng
+          from pathlib import Path
+          assert not Path("/p4c/.venv").exists()
+          PY
       - name: Run p4c tests (Docker image)
         run: |
           sudo docker run --privileged -w /p4c/build \
@@ -117,6 +126,11 @@ jobs:
                    MyComputeChecksum(), MyDeparser()) main;
           EOF
           docker run --rm -v /tmp/smoke.p4:/tmp/smoke.p4:ro $IMAGE p4test /tmp/smoke.p4
+          docker run --rm -i $IMAGE python3 - <<'PY'
+          import google.protobuf, grpc, google.rpc.status_pb2, scapy, ptf
+          import p4.v1.p4runtime_pb2, p4.config.v1.p4info_pb2
+          import thrift, bm_runtime, sswitch_runtime, pynng
+          PY
       - name: Push Docker image to registry
         if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
         run: |
