@@ -123,7 +123,8 @@ void EBPFProgram::emitC(CodeBuilder *builder, const std::filesystem::path &heade
         builder->appendFormat("return %s;\n", builder->target->dropReturnCode().c_str());
         builder->decreaseIndent();
     } else if (model.arch == ModelArchitecture::XdpSwitch) {
-        builder->append("return omd.output_action;");
+        builder->appendFormat("return %s.output_action;",
+                              control->xdpOutputMeta->name.name.c_str());
         builder->newline();
     } else {
         BUG("Invalid value for model.arch !");
@@ -280,10 +281,12 @@ void EBPFProgram::emitLocalVariables(CodeBuilder *builder) {
         builder->newline();
     } else if (model.arch == ModelArchitecture::XdpSwitch) {
         builder->emitIndent();
-        builder->append("struct xdp_input imd = { .input_port = skb->ingress_ifindex };");
+        builder->appendFormat("struct xdp_input %s = { .input_port = skb->ingress_ifindex };",
+                              control->xdpInputMeta->name.name.c_str());
         builder->newline();
         builder->emitIndent();
-        builder->append("struct xdp_output omd = { };");
+        builder->appendFormat("struct xdp_output %s = { };",
+                              control->xdpOutputMeta->name.name.c_str());
         builder->newline();
     } else {
         BUG("Invalid value for model.arch !");
