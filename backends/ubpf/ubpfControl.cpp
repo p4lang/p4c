@@ -511,11 +511,11 @@ bool UBPFControlBodyTranslator::comparison(const IR::Operation_Relation *b) {
         if (!et->is<EBPF::IHasWidth>())
             BUG("%1%: Comparisons for type %2% not yet implemented", b, type);
         unsigned width = et->to<EBPF::IHasWidth>()->implementationWidthInBits();
-        builder->append("memcmp(&");
+        builder->append("(memcmp(&");
         visit(b->left);
         builder->append(", &");
         visit(b->right);
-        builder->appendFormat(", %d)", width / 8);
+        builder->appendFormat(", %d) %v 0)", width / 8, b->getStringOp());
     }
     return false;
 }

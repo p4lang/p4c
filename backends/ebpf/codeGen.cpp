@@ -113,7 +113,7 @@ bool CodeGenInspector::comparison(const IR::Operation_Relation *b) {
         if (!et->is<IHasWidth>())
             BUG("%1%: Comparisons for type %2% not yet implemented", b->left, type);
         unsigned width = et->to<IHasWidth>()->implementationWidthInBits();
-        builder->append("__builtin_memcmp(&");
+        builder->append("(__builtin_memcmp(&");
         if (builder->target->name == "P4TC") {
             emitTCBinaryOperation(b);
         } else {
@@ -121,7 +121,7 @@ bool CodeGenInspector::comparison(const IR::Operation_Relation *b) {
             builder->append(", &");
             visit(b->right);
         }
-        builder->appendFormat(", %d)", width / 8);
+        builder->appendFormat(", %d) %v 0)", width / 8, b->getStringOp());
     }
     return false;
 }
