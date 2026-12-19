@@ -1,0 +1,3 @@
+psa-direct-counter-no-count.p4(58): [--Werror=target-error] error: set_type: action does not call cIngress.dcounter.count(), but this target counts every hit of table cIngress.counted; every action of the table except NoAction must call count()
+        actions = { forward; set_type; NoAction; }
+                             ^^^^^^^^

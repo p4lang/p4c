@@ -534,6 +534,10 @@ void ExternConverter_DirectCounter::convertExternInstance(UNUSED ConversionConte
     if (it == ctxt->structure->directCounterMap.end()) {
         ::P4::warning(ErrorType::WARN_UNUSED, "%1%: Direct counter not used; ignoring", inst);
     } else {
+        // The table counts the hits of its entries (with_counters), so BMv2
+        // needs only the direct counter array, as for a v1model direct_counter.
+        // There is no extern instance: psa_switch and pna_nic have no
+        // DirectCounter extern type and would not load the program.
         auto jctr = new Util::JsonObject();
         jctr->emplace("name"_cs, name);
         jctr->emplace("id"_cs, nextId("counter_arrays"_cs));
@@ -541,34 +545,6 @@ void ExternConverter_DirectCounter::convertExternInstance(UNUSED ConversionConte
         jctr->emplace("is_direct"_cs, true);
         jctr->emplace("binding"_cs, it->second->controlPlaneName());
         ctxt->json->counters->append(jctr);
-
-        // Adding direct counter to EXTERN_INSTANCES
-
-        auto extern_obj = new Util::JsonObject();
-        extern_obj->emplace("name"_cs, name);
-        extern_obj->emplace("id"_cs, nextId("extern_instances"_cs));
-        extern_obj->emplace("type"_cs, eb->getName());
-        extern_obj->emplace("source_info"_cs, inst->sourceInfoJsonObj());
-        ctxt->json->externs->append(extern_obj);
-        Util::JsonArray *arr = ctxt->json->insert_array_field(extern_obj, "attribute_values"_cs);
-
-        // Direct Counter only has a single argument, which is psa metadata
-        // converter in conversion context will handle this for us
-        auto tp = eb->findParameterValue("type"_cs);
-        if (!tp || !tp->is<IR::Declaration_ID>()) {
-            modelError("%1%: expected a declaration_id", tp ? tp->getNode() : eb->getNode());
-            return;
-        }
-        if (eb->getConstructorParameters()->size() < 1) {
-            modelError("%1%: expected 1 parameter", eb);
-            return;
-        }
-        auto arg = tp->to<IR::Declaration_ID>();
-        auto param = eb->getConstructorParameters()->getParameter(0);
-        auto mem = arg->toString();
-        LOG5("In convertParam with param " << param->toString() << " and mem " << mem);
-        auto jsn = ctxt->conv->convertParam(param, mem);
-        arr->append(jsn);
     }
 }
 

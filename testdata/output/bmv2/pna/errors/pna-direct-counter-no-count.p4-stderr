@@ -1,0 +1,6 @@
+pna-direct-counter-no-count.p4(55): [--Wwarn=unsupported] warning: forward(32w1): this target counts only table hits, so MainControlImpl.dcounter.count() in the default action counts nothing when table MainControlImpl.counted misses
+        default_action = forward((PortId_t) 1);
+                         ^^^^^^^^^^^^^^^^^^^^^
+pna-direct-counter-no-count.p4(54): [--Werror=target-error] error: set_type: action does not call MainControlImpl.dcounter.count(), but this target counts every hit of table MainControlImpl.counted; every action of the table except NoAction must call count()
+        actions = { forward; set_type; }
+                             ^^^^^^^^

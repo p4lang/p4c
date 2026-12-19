@@ -158,7 +158,9 @@ class ControlConverter : public Inspector {
         if (size == 0) size = BMV2::TableAttributes::defaultTableSize;
 
         result->emplace("max_size", size);
-        auto ctrs = table->properties->getProperty("counters");
+        using CounterTraits = Helpers::CounterlikeTraits<Standard::CounterExtern<arch>>;
+        const IR::Property *ctrs =
+            table->properties->getProperty(CounterTraits::directPropertyName());
         if (ctrs != nullptr) {
             // The counters attribute should list the counters of the table, accessed in
             // actions of the table.  We should be checking that this attribute and the
@@ -201,6 +203,9 @@ class ControlConverter : public Inspector {
                         ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected an instance",
                                     decl->getNode());
                         return result;
+                    }
+                    if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA) {
+                        if (!checkDirectCounter(table, ctrs, decl)) return result;
                     }
                     cstring ctrname = decl->controlPlaneName();
                     auto it = ctxt->structure->directCounterMap.find(ctrname);
@@ -605,6 +610,61 @@ class ControlConverter : public Inspector {
         ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: match type not supported on this target", mt);
         return "invalid"_cs;
     }
+    /// PSA and PNA count a DirectCounter only in the actions that call count(),
+    /// but BMv2 counts every hit of a table entry and no miss. Reject an action
+    /// that an entry can use and that does not call count(), and warn that
+    /// count() in the default action counts nothing on a miss.
+    bool checkDirectCounter(const IR::P4Table *table, const IR::Property *property,
+                            const IR::IDeclaration *counter) {
+        using CounterTraits = Helpers::CounterlikeTraits<Standard::CounterExtern<arch>>;
+        auto type = ctxt->typeMap->getType(counter->getNode(), true);
+        if (auto sc = type->to<IR::Type_SpecializedCanonical>()) type = sc->baseType;
+        auto te = type->to<IR::Type_Extern>();
+        if (te == nullptr || te->name != CounterTraits::directTypeName()) {
+            ::P4::error(ErrorType::ERR_UNEXPECTED, "%1%: Unexpected type %2% for property",
+                        property, type);
+            return false;
+        }
+        auto callsCount = [&](const IR::Path *path) {
+            auto action = ctxt->refMap->getDeclaration(path, true)->to<IR::P4Action>();
+            bool found = false;
+            forAllMatching<IR::MethodCallExpression>(
+                action->body, [&](const IR::MethodCallExpression *mce) {
+                    auto mi = P4::MethodInstance::resolve(mce, ctxt->refMap, ctxt->typeMap);
+                    auto em = mi->to<P4::ExternMethod>();
+                    if (em != nullptr && em->object == counter && em->method->name == "count")
+                        found = true;
+                });
+            return found;
+        };
+        auto defaultAction = table->getDefaultAction();
+        if (auto mce = defaultAction ? defaultAction->to<IR::MethodCallExpression>() : nullptr)
+            defaultAction = mce->method;
+        if (auto pe = defaultAction ? defaultAction->to<IR::PathExpression>() : nullptr) {
+            if (callsCount(pe->path))
+                ::P4::warning(ErrorType::WARN_UNSUPPORTED,
+                              "%1%: this target counts only table hits, so %2%.count() in the "
+                              "default action counts nothing when table %3% misses",
+                              table->getDefaultAction(), counter->controlPlaneName(),
+                              table->controlPlaneName());
+        }
+        bool ok = true;
+        for (auto ale : table->getActionList()->actionList) {
+            auto action = ctxt->refMap->getDeclaration(ale->getPath(), true)->to<IR::P4Action>();
+            if (action->name.originalName == corelib.noAction.name ||
+                ale->getAnnotation(IR::Annotation::defaultOnlyAnnotation) != nullptr ||
+                callsCount(ale->getPath()))
+                continue;
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: action does not call %2%.count(), but this target counts every "
+                        "hit of table %3%; every action of the table except NoAction must call "
+                        "count()",
+                        ale, counter->controlPlaneName(), table->controlPlaneName());
+            ok = false;
+        }
+        return ok;
+    }
+
     /// Return 'true' if the table is 'simple'
     bool handleTableImplementation(const IR::Property *implementation, const IR::Key *key,
                                    Util::JsonObject *table, Util::JsonArray *action_profiles,

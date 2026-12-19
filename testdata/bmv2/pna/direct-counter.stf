@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The entries get the handles 0 and 1.
+add counted hdr.ethernet.dst:0x000000000001 forward(port:2)
+add counted hdr.ethernet.dst:0x000000000002 forward(port:3)
+
+# One packet (14 bytes) hits entry 0, two packets (16 bytes) hit entry 1.
+packet 0 000000000001 000000000000 0000
+expect 2 000000000001 000000000000 0000
+packet 0 000000000002 000000000000 0000 0102
+expect 3 000000000002 000000000000 0000 0102
+packet 0 000000000002 000000000000 0000 0102
+expect 3 000000000002 000000000000 0000 0102
+
+# One packet misses: mark_miss, not counted.
+packet 0 000000000003 000000000000 0000
+expect 1 000000000003 000000000000 ffff
+
+wait
+check_counter dcounter(0) packets == 1
+check_counter dcounter(0) bytes == 14
+check_counter dcounter(1) packets == 2
+check_counter dcounter(1) bytes == 32
