@@ -70,6 +70,9 @@ class ValidateParsedProgram final : public Inspector {
     void postorder(const IR::EntriesList *l) override;
     void postorder(const IR::ReturnStatement *statement) override;
     void postorder(const IR::ExitStatement *statement) override;
+    void postorder(const IR::Type_Method *type) override {
+        distinctParameters(type->typeParameters, type->parameters, nullptr);
+    }
     void postorder(const IR::Type_Package *package) override { container(package); }
     void postorder(const IR::P4Control *control) override {
         container(control);

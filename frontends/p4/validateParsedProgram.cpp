@@ -114,15 +114,22 @@ void ValidateParsedProgram::distinctParameters(const IR::TypeParameters *typePar
                                                const IR::ParameterList *constr) {
     absl::flat_hash_map<cstring, const IR::Node *, Util::Hash> found;
 
-    for (auto p : typeParams->parameters) found.emplace(p->getName(), p);
-    for (auto p : apply->parameters) {
-        auto [it, inserted] = found.emplace(p->getName(), p);
-        if (!inserted) ::P4::error(ErrorType::ERR_DUPLICATE, "%1% duplicates %2%.", it->second, p);
+    if (typeParams != nullptr) {
+        for (auto p : typeParams->parameters) found.emplace(p->getName(), p);
     }
-    for (auto p : constr->parameters) {
-        auto it = found.find(p->getName());
-        if (it != found.end())
-            ::P4::error(ErrorType::ERR_DUPLICATE, "%1% duplicates %2%.", it->second, p);
+    if (apply != nullptr) {
+        for (auto p : apply->parameters) {
+            auto [it, inserted] = found.emplace(p->getName(), p);
+            if (!inserted)
+                ::P4::error(ErrorType::ERR_DUPLICATE, "%1% duplicates %2%.", it->second, p);
+        }
+    }
+    if (constr != nullptr) {
+        for (auto p : constr->parameters) {
+            auto it = found.find(p->getName());
+            if (it != found.end())
+                ::P4::error(ErrorType::ERR_DUPLICATE, "%1% duplicates %2%.", it->second, p);
+        }
     }
 }
 

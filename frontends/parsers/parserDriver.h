@@ -13,9 +13,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
-#include "frontends/p4/symbol_table.h"
 #include "frontends/parsers/p4/abstractP4Lexer.hpp"
 #include "frontends/parsers/p4/p4AnnotationLexer.hpp"
 #include "ir/ir.h"
@@ -84,6 +84,12 @@ class AbstractParserDriver {
 /// A ParserDriver that can parse P4-16 programs.
 class P4ParserDriver final : public AbstractParserDriver {
  public:
+    enum class SymbolKind {
+        Identifier,
+        TemplateIdentifier,
+        Type,
+        TemplateType,
+    };
     /**
      * Parse a P4-16 program.
      *
@@ -190,8 +196,24 @@ class P4ParserDriver final : public AbstractParserDriver {
     // Shared state manipulated directly by the lexer and parser.
     ////////////////////////////////////////////////////////////////////////////
 
-    /// Semantic information about the program being parsed.
-    Util::ProgramStructure structure;
+    void pushScope(IR::INamespace *ns);
+    void popScope();
+    void declareForwardExtern(cstring name);
+    void addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &loc);
+    void addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo);
+
+    template <typename T>
+    T *currentScope() const {
+        BUG_CHECK(!scopes.empty(), "No active parser scope");
+        auto *rv = scopes.back()->to<T>();
+        BUG_CHECK(rv != nullptr, "Unexpected scope type on parser stack");
+        return rv;
+    }
+
+    SymbolKind lookupIdentifier(cstring name);
+    void startAbsolutePath();
+    void relativePathFromLastSymbol();
+    void clearPath();
 
     /// The top-level object that makes up the P4 program (or program fragment)
     /// we're parsing.
@@ -229,6 +251,23 @@ class P4ParserDriver final : public AbstractParserDriver {
     /// is lazily created the first time we see a `match_kind` declaration. (This
     /// node is present in @declarations as well.)
     IR::Declaration_MatchKind *allMatchKinds = nullptr;
+    struct PathContext {
+        const IR::IDeclaration *previousDecl = nullptr;
+        /// std::nullopt = lexical lookup up `scopes`
+        /// nullptr      = empty namespace (failed dot-path lookup)
+        /// non-null     = restricted lookup inside this namespace
+        std::optional<const IR::INamespace *> lookupContext;
+    } identifierContext;
+
+    bool debugScopes = false;
+    std::vector<IR::INamespace *> scopes;
+    std::unordered_set<cstring> forwardExterns;
+
+    void lookupInNamespace(const IR::INamespace *ns, cstring name,
+                           std::vector<const IR::IDeclaration *> &out) const;
+    void lookupDecls(cstring name, const std::optional<const IR::INamespace *> &ctx,
+                     std::vector<const IR::IDeclaration *> &out) const;
+    const IR::INamespace *resolveTypeNamespace(const IR::Type *type) const;
 };
 
 }  // namespace P4
