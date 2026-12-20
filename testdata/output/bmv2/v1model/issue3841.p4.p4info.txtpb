@@ -1,0 +1,48 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 34728461
+    name: "ingress.t"
+    alias: "t"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.h.f"
+    bitwidth: 128
+    match_type: LPM
+  }
+  action_refs {
+    id: 19518537
+  }
+  action_refs {
+    id: 28364666
+  }
+  const_default_action_id: 28364666
+  initial_default_action {
+    action_id: 28364666
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 19518537
+    name: "ingress.a_hit"
+    alias: "a_hit"
+  }
+}
+actions {
+  preamble {
+    id: 28364666
+    name: "ingress.a_miss"
+    alias: "a_miss"
+  }
+}
+type_info {
+}
