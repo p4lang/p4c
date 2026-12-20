@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Headers: Ethernet, then the 6-, 7-, 5- and 3-byte headers. The packet ends with the
+# 3-byte header, so nothing may be read past it.
+
+# Every field has its expected value: the packet passes.
+packet 0 001122334455 66778899aabb 88b5 a1234567 89a5a123 456789ab c5a12345 6785848d 2a
+expect 0 001122334455 66778899aabb 88b5 a1234567 89a5a123 456789ab c5a12345 6785848d 2a
+
+# The 3-byte field is 0x1235 instead of 0x1234: the packet is dropped.
+packet 0 001122334455 66778899aabb 88b5 a1234567 89a5a123 456789ab c5a12345 6785848d 6a
+
+# The 7-byte field is 0x123456789abd instead of 0x123456789abc: the packet is dropped.
+packet 0 001122334455 66778899aabb 88b5 a1234567 89a5a123 456789ab d5a12345 6785848d 2a
