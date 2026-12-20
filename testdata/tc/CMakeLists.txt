@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(P4TEST_SUITES ${P4TEST_SUITES} "testdata/tc/*.p4" PARENT_SCOPE)
+if (NOT ENABLE_P4TC_TESTS)
+  message(STATUS "Skipping P4TC tests: ENABLE_P4TC_TESTS is OFF.")
+  return()
+endif()
 
 # The TC runner needs Linux 5.0 or newer and clang-19.
 include(CheckLinuxKernel)
@@ -40,6 +44,31 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
 add_codegen_test(register-init register_init.py)
+
+# The grammar test reads the emitted constants with iproute2's own parser, so it
+# needs a built iproute2 tree. The P4TC CI job builds one for the stf tests, so
+# take that tree when it is there; otherwise the test skips, and P4TC_IPROUTE2
+# names a tree from the environment instead. The negative half also feeds the
+# parser malformed text, which says nothing unless the parser is expected to
+# refuse it: the release the job clones carries the bit<128>/IPv6-mask fix, so
+# expecting the fix is the default, and a tree that predates it is asked for
+# with the option off.
+set(P4TC_IPROUTE2_DIR "${P4C_SOURCE_DIR}/backends/tc/runtime/iproute2-p4tc-pub"
+  CACHE PATH "A built iproute2 tree, used by p4tc-codegen/grammar")
+option(P4TC_GRAMMAR_EXPECT_FIXED
+  "Require the iproute2 parser to refuse malformed bit<128>/IPv6-mask text" ON)
+set(__p4tc_grammar_args --compiler $<TARGET_FILE:p4c-pna-p4tc>)
+if (P4TC_IPROUTE2_DIR)
+  list(APPEND __p4tc_grammar_args --iproute2 "${P4TC_IPROUTE2_DIR}")
+endif()
+if (P4TC_GRAMMAR_EXPECT_FIXED)
+  list(APPEND __p4tc_grammar_args --expect-fixed)
+endif()
+add_test(NAME "p4tc-codegen/grammar"
+  COMMAND ${Python3_EXECUTABLE} "${tc_backend}/tests/codegen/grammar.py"
+    ${__p4tc_grammar_args})
+set_tests_properties("p4tc-codegen/grammar" PROPERTIES
+  SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS "p4tc-codegen")
 
 # Packet tests share a runtime fixture and must run one at a time.
 find_program(BRCTL_EXEC brctl)
@@ -91,4 +120,16 @@ foreach(program tc-large-header-init tc-parser-advance tc-codegen-counter
     COMMAND ${P4TC_COMPILER_DRIVER} ${P4C_SOURCE_DIR}
       "${CMAKE_CURRENT_SOURCE_DIR}/${program}.p4" -tf "${CMAKE_CURRENT_SOURCE_DIR}/${program}.stf")
   set_tests_properties("${name}" PROPERTIES ${packet_properties} WORKING_DIRECTORY ${P4C_BINARY_DIR})
+endforeach()
+
+# Some fixtures have constants in their template and no stf file, so nothing
+# ever hands that template to tc. Load it in the guest and stop: the check is
+# that tc accepts every constant the compiler wrote.
+foreach(load_test tc/tc-register-init tc/compiler/const_typed_keys
+                   tc/compiler/test_ipv6_example)
+  add_test(NAME "p4tc-load/${load_test}"
+    COMMAND ${P4TC_COMPILER_DRIVER} ${P4C_SOURCE_DIR}
+      ${P4C_SOURCE_DIR}/testdata/${load_test}.p4 -P)
+  set_tests_properties("p4tc-load/${load_test}" PROPERTIES ${packet_properties}
+    WORKING_DIRECTORY ${P4C_BINARY_DIR})
 endforeach()

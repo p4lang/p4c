@@ -62,6 +62,9 @@ P4C_DIR=$(readlink -f ${THIS_DIR}/..)
 : "${SUPPORT_P4_14:=OFF}"
 # P4TC STF is only enabled when running p4tc tagged PRs.
 : "${INSTALL_STF_P4TC_DEPENDENCIES:=OFF}"
+# Whether to run the P4TC tests. They need the P4TC test environment, so only
+# the dedicated P4TC workflow enables them.
+: "${ENABLE_P4TC_TESTS:=OFF}"
 # This is the list of back ends that can be enabled.
 # Back ends can be enabled from the command line with "ENABLE_[backend]=TRUE/FALSE"
 UNAME_MACHINE=`uname --machine`
@@ -310,6 +313,7 @@ fi
 # ! ------  BEGIN P4TC -----------------------------------------------
 function install_stf_p4tc_test_deps() (
     P4C_STF_P4TC_PACKAGES=" libmnl-dev \
+                             libcap-dev \
                              bridge-utils \
                              python3-venv \
                              virtme-ng \
@@ -318,7 +322,7 @@ function install_stf_p4tc_test_deps() (
                              python3-scapy \
                              qemu-system-x86"
     sudo apt-get install -y --no-install-recommends ${P4C_STF_P4TC_PACKAGES}
-    git clone https://github.com/p4tc-dev/iproute2-p4tc-pub -b master-v17-rc11 ${P4C_DIR}/backends/tc/runtime/iproute2-p4tc-pub
+    git clone https://github.com/p4tc-dev/iproute2-p4tc-pub -b master-v17-rc12 ${P4C_DIR}/backends/tc/runtime/iproute2-p4tc-pub
     ${P4C_DIR}/backends/tc/runtime/build-iproute2 ${P4C_DIR}/backends/tc/runtime
     sudo apt-get install -y virtme-ng
 )
@@ -433,6 +437,8 @@ CMAKE_FLAGS+="-DENABLE_SANITIZERS=${ENABLE_SANITIZERS} "
 CMAKE_FLAGS+="-DBUILD_AUTO_VAR_INIT_PATTERN=${BUILD_AUTO_VAR_INIT_PATTERN} "
 # Enable P4-14 support.
 CMAKE_FLAGS+="-DSUPPORT_P4_14=${SUPPORT_P4_14} "
+# Enable P4TC tests.
+CMAKE_FLAGS+="-DENABLE_P4TC_TESTS=${ENABLE_P4TC_TESTS} "
 # Assemble the enabled back ends as a single CMake variable.
 build_cmake_enabled_backend_string
 CMAKE_FLAGS+="${CMAKE_ENABLE_BACKENDS} "
