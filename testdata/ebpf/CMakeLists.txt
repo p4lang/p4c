@@ -8,7 +8,7 @@ set(P4TEST_SUITES ${P4TEST_SUITES}
   PARENT_SCOPE)
 
 # Runners
-set(runner "${P4C_SOURCE_DIR}/backends/ebpf/run-ebpf-test.py")
+set(runner "${PYTHON_EXECUTABLE} ${P4C_SOURCE_DIR}/backends/ebpf/run-ebpf-test.py")
 set(compiler_arg "-c \"${P4C_BINARY_DIR}/p4c-ebpf\"")
 set(EBPF_DRIVER_KERNEL "${runner} -t kernel ${compiler_arg}")
 set(EBPF_DRIVER_BCC "${runner} -t bcc ${compiler_arg}")

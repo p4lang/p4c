@@ -27,7 +27,7 @@ if (UBPF_TEST_MISSING)
   return()
 endif()
 
-set(runner "${P4C_SOURCE_DIR}/backends/ubpf/run-ubpf-test.py")
+set(runner "${PYTHON_EXECUTABLE} ${P4C_SOURCE_DIR}/backends/ubpf/run-ubpf-test.py")
 set(UBPF_DRIVER "${runner} -t ubpf -c \"${P4C_BINARY_DIR}/p4c-ubpf\"")
 
 # The extern programs need a C implementation in addition to the P4 input.

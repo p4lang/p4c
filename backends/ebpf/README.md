@@ -221,36 +221,30 @@ folder. CMake runs this script when it configures the eBPF backend and
 does not find libbpf.
 
 In addition to the [P4C dependencies](../../README.md#dependencies), the
-eBPF tests need the following. CMake checks for them and skips, with a
-warning, the tests whose dependencies are missing. The list in
-`testdata/ebpf/CMakeLists.txt` mirrors this one.
+following packages are required to run the eBPF tests:
 
-- All eBPF tests: the `ptf` and `ply` Python packages, which `uv sync`
-  installs as described in the top-level README. The `ebpf-bcc` and
-  `ebpf-errors` tests need nothing else.
+- clang and llvm, to compile the generated C code to eBPF byte code.
+  CMake warns if LLVM is older than 3.7.1.
 
-- Userspace (`ebpf`) and kernel (`ebpf-kernel`) tests: libpcap-dev, because
-  the test runtime reads and writes .pcap files (`runtime/pcap_util.h`).
+- libpcap-dev, because the test runtime reads and writes .pcap files
+  (`runtime/pcap_util.h`).
 
-- Kernel (`ebpf-kernel`) tests only:
+- libelf-dev and zlib1g-dev, which the kernel test runtime links against.
 
-  - clang and llvm (`llc`), to compile the generated C code to eBPF byte
-    code. CMake warns if LLVM is older than 3.7.1.
+- iproute2 with `clsact` support, to load eBPF programs with `tc` and
+  `ip` in the kernel tests.
 
-  - libelf-dev and zlib1g-dev, which the kernel test runtime links against.
+- iptables, which the kernel test environment uses
+  (`targets/ebpfenv.py`).
 
-  - The libbpf archive that `build_libbpf` installs in
-    `runtime/install/libbpf/`. The kernel test runtime links this file, so a
-    system libbpf does not count.
+- tcpdump, which the kernel tests use to capture packets.
 
-  - iproute2 with `clsact` support, to load eBPF programs with `tc` and `ip`.
+The `ebpf-bcc` and `ebpf-errors` tests need only the Python packages, and the
+`ebpf` tests also need libpcap-dev. CMake skips tests whose dependencies are
+missing.
 
-  - iptables, which the kernel test environment uses
-    (`targets/ebpfenv.py`).
-
-  - tcpdump, which the kernel tests use to capture packets.
-
-The CI also installs net-tools.
+The CI also installs net-tools. The Python packages, `ptf` and `ply`, are
+installed by `uv sync`, as described in the top-level README.
 
 On Ubuntu, the packages can be installed with:
 ```
