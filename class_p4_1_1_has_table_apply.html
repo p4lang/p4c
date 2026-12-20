@@ -128,6 +128,7 @@ $(function(){initNavTree('class_p4_1_1_has_table_apply.html',''); initResizable(
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#pub-attribs">Public Attributes</a> &#124;
 <a href="class_p4_1_1_has_table_apply-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">P4::HasTableApply Class Reference</div></div>
@@ -367,6 +368,19 @@ const <a class="el" href="class_p4_1_1_i_r_1_1_i_declaration.html">IR::IDeclarat
 <tr class="memdesc:aa12b9915f218ea60f322e45d67b52ddd inherit pub_methods_class_p4_1_1_resolution_context"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolve reference for <code class="param">name</code>, restricted to <code class="param">type</code> declarations, and expect one result. <br /></td></tr>
 <tr class="separator:aa12b9915f218ea60f322e45d67b52ddd inherit pub_methods_class_p4_1_1_resolution_context"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:adb788a883485b942f7e917e0b2399851" id="r_adb788a883485b942f7e917e0b2399851"><td class="memItemLeft" align="right" valign="top"><a id="adb788a883485b942f7e917e0b2399851" name="adb788a883485b942f7e917e0b2399851"></a>
+static const IR::P4Table *&#160;</td><td class="memItemRight" valign="bottom"><b>appliedTable</b> (const IR::MethodCallExpression *expression, const <a class="el" href="class_p4_1_1_declaration_lookup.html">DeclarationLookup</a> *lookup, <a class="el" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap)</td></tr>
+<tr class="memdesc:adb788a883485b942f7e917e0b2399851"><td class="mdescLeft">&#160;</td><td class="mdescRight">The table applied by <code class="param">expression</code>, or nullptr if it is not a table.apply() call. <br /></td></tr>
+<tr class="separator:adb788a883485b942f7e917e0b2399851"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pub_static_methods_class_p4_1_1_visitor"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_class_p4_1_1_visitor')"><img src="closed.png" alt="-"/>&#160;Static Public Member Functions inherited from <a class="el" href="class_p4_1_1_visitor.html">P4::Visitor</a></td></tr>
+<tr class="memitem:acc1e5976fdbd48c1d087e5b037325978 inherit pub_static_methods_class_p4_1_1_visitor" id="r_acc1e5976fdbd48c1d087e5b037325978"><td class="memItemLeft" align="right" valign="top">
+static <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>demangle</b> (const char *)</td></tr>
+<tr class="separator:acc1e5976fdbd48c1d087e5b037325978 inherit pub_static_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ade6b7d83c083c4fbfb1b9cd414abdc67 inherit pub_static_methods_class_p4_1_1_visitor" id="r_ade6b7d83c083c4fbfb1b9cd414abdc67"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_visitor.html#ade6b7d83c083c4fbfb1b9cd414abdc67">warning_enabled</a> (const <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *visitor, int warning_kind)</td></tr>
+<tr class="separator:ade6b7d83c083c4fbfb1b9cd414abdc67 inherit pub_static_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a8439952b701a3b497cd477c0cc76bf91" id="r_a8439952b701a3b497cd477c0cc76bf91"><td class="memItemLeft" align="right" valign="top"><a id="a8439952b701a3b497cd477c0cc76bf91" name="a8439952b701a3b497cd477c0cc76bf91"></a>
@@ -395,12 +409,6 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a5dad232a664978bad2098dad85e275bb inherit pub_types_class_p4_1_1_visitor" id="r_a5dad232a664978bad2098dad85e275bb"><td class="memItemLeft" align="right" valign="top">
 typedef <a class="el" href="struct_p4_1_1_visitor___context.html">Visitor_Context</a>&#160;</td><td class="memItemRight" valign="bottom"><b>Context</b></td></tr>
 <tr class="separator:a5dad232a664978bad2098dad85e275bb inherit pub_types_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="inherit_header pub_static_methods_class_p4_1_1_visitor"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_class_p4_1_1_visitor')"><img src="closed.png" alt="-"/>&#160;Static Public Member Functions inherited from <a class="el" href="class_p4_1_1_visitor.html">P4::Visitor</a></td></tr>
-<tr class="memitem:acc1e5976fdbd48c1d087e5b037325978 inherit pub_static_methods_class_p4_1_1_visitor" id="r_acc1e5976fdbd48c1d087e5b037325978"><td class="memItemLeft" align="right" valign="top">
-static <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>demangle</b> (const char *)</td></tr>
-<tr class="separator:acc1e5976fdbd48c1d087e5b037325978 inherit pub_static_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ade6b7d83c083c4fbfb1b9cd414abdc67 inherit pub_static_methods_class_p4_1_1_visitor" id="r_ade6b7d83c083c4fbfb1b9cd414abdc67"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_visitor.html#ade6b7d83c083c4fbfb1b9cd414abdc67">warning_enabled</a> (const <a class="el" href="class_p4_1_1_visitor.html">Visitor</a> *visitor, int warning_kind)</td></tr>
-<tr class="separator:ade6b7d83c083c4fbfb1b9cd414abdc67 inherit pub_static_methods_class_p4_1_1_visitor"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_class_p4_1_1_visitor"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_class_p4_1_1_visitor')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="class_p4_1_1_visitor.html">P4::Visitor</a></td></tr>
 <tr class="memitem:a16268c6a9909821e47b5c6313c75d35e inherit pro_methods_class_p4_1_1_visitor" id="r_a16268c6a9909821e47b5c6313c75d35e"><td class="memItemLeft" align="right" valign="top">
 virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>init_join_flows</b> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *)</td></tr>

@@ -1182,6 +1182,8 @@ var hierarchy =
         [ "P4::SimplifyExternMethodCalls", "class_p4_1_1_simplify_extern_method_calls.html", null ],
         [ "P4::StatementSplitter", "struct_p4_1_1_statement_splitter.html", null ],
         [ "P4::SubstituteParameters", "class_p4_1_1_substitute_parameters.html", null ],
+        [ "P4::TablesInActions", "class_p4_1_1_tables_in_actions.html", null ],
+        [ "P4::TablesInKeys", "class_p4_1_1_tables_in_keys.html", null ],
         [ "P4::ToP4", "class_p4_1_1_to_p4.html", null ],
         [ "P4::TypeInferenceBase", "class_p4_1_1_type_inference_base.html", [
           [ "P4::ReadOnlyTypeInference", "class_p4_1_1_read_only_type_inference.html", null ],
