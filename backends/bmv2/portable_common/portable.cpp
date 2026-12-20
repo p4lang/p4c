@@ -301,6 +301,10 @@ cstring PortableCodeGenerator::convertHashAlgorithm(cstring algo) {
     if (algo == "IDENTITY") {
         return "identity"_cs;
     }
+    // BMv2's csum16 is the Internet checksum (RFC 1071)
+    if (algo == "ONES_COMPLEMENT16") {
+        return "csum16"_cs;
+    }
     // Target default chosen to be crc16
     if (algo == "TARGET_DEFAULT") {
         return "crc16"_cs;
