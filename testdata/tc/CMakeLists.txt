@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(P4TEST_SUITES ${P4TEST_SUITES} "testdata/tc/*.p4" PARENT_SCOPE)
+if (NOT ENABLE_P4TC_TESTS)
+  message(STATUS "Skipping P4TC tests: ENABLE_P4TC_TESTS is OFF.")
+  return()
+endif()
 
 # The TC runner needs Linux 5.0 or newer and clang-19.
 include(CheckLinuxKernel)

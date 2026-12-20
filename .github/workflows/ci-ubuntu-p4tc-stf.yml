@@ -31,6 +31,7 @@ jobs:
       IMAGE_TYPE: test
       BUILD_GENERATOR: Ninja
       INSTALL_STF_P4TC_DEPENDENCIES: ON
+      ENABLE_P4TC_TESTS: ON
       BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
       PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
     steps:
@@ -46,5 +47,5 @@ jobs:
 
       - name: Run tests (Ubuntu 24.04)
         # Need to use sudo for the eBPF kernel tests.
-        run: sudo -E env PATH="$PATH" uv run ctest --output-on-failure --schedule-random -R "testdata/tc/stf|tc-.*-stf|p4tc_cleanup|p4tc_setup|p4tc-codegen/grammar|p4tc-load"
+        run: sudo -E env PATH="$PATH" uv run ctest --output-on-failure --schedule-random --no-tests=error -R "^p4tc"
         working-directory: ./build

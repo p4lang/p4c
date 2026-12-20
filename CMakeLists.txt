@@ -41,6 +41,7 @@ CMAKE_DEPENDENT_OPTION (ENABLE_UBPF "Build the uBPF backend (required for the fu
 CMAKE_DEPENDENT_OPTION (ENABLE_DPDK "Build the DPDK backend (required for the full test suite)" ON ENABLE_CONTROL_PLANE OFF)
 CMAKE_DEPENDENT_OPTION (ENABLE_TOFINO "Build the TOFINO backend (required for the full test suite)" OFF ENABLE_CONTROL_PLANE OFF)
 CMAKE_DEPENDENT_OPTION (ENABLE_P4TC "Build the P4TC backend" ON ENABLE_CONTROL_PLANE OFF)
+CMAKE_DEPENDENT_OPTION (ENABLE_P4TC_TESTS "Enable the P4TC tests" ON ENABLE_P4TC OFF)
 OPTION (ENABLE_P4FMT "Build the P4FMT backend" ON)
 CMAKE_DEPENDENT_OPTION (ENABLE_P4TEST "Build the P4Test backend (required for the full test suite)" ON ENABLE_CONTROL_PLANE OFF)
 OPTION (ENABLE_TEST_TOOLS "Build the P4Tools development platform" OFF)
