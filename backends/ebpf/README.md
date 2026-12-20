@@ -239,6 +239,10 @@ warning, the tests whose dependencies are missing. The list in
 
   - libelf-dev and zlib1g-dev, which the kernel test runtime links against.
 
+  - The libbpf archive that `build_libbpf` installs in
+    `runtime/install/libbpf/`. The kernel test runtime links this file, so a
+    system libbpf does not count.
+
   - iproute2 with `clsact` support, to load eBPF programs with `tc` and `ip`.
 
   - iptables, which the kernel test environment uses

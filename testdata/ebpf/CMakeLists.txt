@@ -70,16 +70,6 @@ else()
   set (SUPPORTS_KERNEL FALSE)
 endif()
 
-# check for the libbpf library
-if (EBPF_LIBBPF)
-  message(STATUS "Found libbpf library at ${EBPF_LIBBPF}")
-else()
-  message(WARNING "Missing the libbpf dependency, disabling kernel tests."
-  " You can install libbpf by running './build_libbpf' in the "
-  "${P4C_SOURCE_DIR}/backends/ebpf folder.")
-  set (SUPPORTS_KERNEL FALSE)
-endif()
-
 # Extern tests also compile a C implementation of the extern.
 function(add_ebpf_extern suite driver name xfail)
   set(input "testdata/ebpf/classic/ebpf_${name}_extern.p4")
@@ -89,72 +79,77 @@ function(add_ebpf_extern suite driver name xfail)
 endfunction()
 
 # Run-time dependencies of the test runners, as listed in
-# backends/ebpf/README.md#dependencies. Keep the two lists in sync.
-# Every runner imports the ptf and ply Python packages. The userspace and
-# kernel runners link the test runtime against libpcap. The kernel runner also
-# compiles with clang and llc, links against libelf and zlib, and uses tc, ip,
-# iptables and tcpdump.
-set(EBPF_TEST_MISSING "")
+# backends/ebpf/README.md#dependencies. Keep the two in sync.
+
+# Every runner imports the ptf and ply Python packages.
+set(missing "")
 foreach(module ptf ply)
   find_python_module(${module})
   string(TOUPPER "${module}" upper)
   if (NOT PY_${upper})
-    list(APPEND EBPF_TEST_MISSING "${module}")
+    list(APPEND missing "${module}")
   endif()
 endforeach()
-set(EBPF_RUNTIME_MISSING "")
-find_library(EBPF_TEST_LIBPCAP pcap)
-if (NOT EBPF_TEST_LIBPCAP)
-  list(APPEND EBPF_RUNTIME_MISSING "libpcap")
-endif()
-set(EBPF_KERNEL_MISSING ${EBPF_RUNTIME_MISSING})
-foreach(program clang llc tc ip iptables tcpdump)
-  string(TOUPPER "EBPF_TEST_${program}" var)
-  find_program(${var} ${program})
-  if (NOT ${var})
-    list(APPEND EBPF_KERNEL_MISSING "${program}")
-  endif()
-endforeach()
-foreach(library elf z)
-  string(TOUPPER "EBPF_TEST_LIB${library}" var)
-  find_library(${var} ${library})
-  if (NOT ${var})
-    list(APPEND EBPF_KERNEL_MISSING "lib${library}")
-  endif()
-endforeach()
-
-if (EBPF_TEST_MISSING)
-  list(JOIN EBPF_TEST_MISSING ", " missing)
+if (missing)
+  list(JOIN missing ", " missing)
   message(WARNING "Skipping the eBPF tests, missing: ${missing}. "
     "See backends/ebpf/README.md#dependencies.")
   return()
 endif()
 
-# Kernel runner
-if (SUPPORTS_KERNEL AND NOT EBPF_KERNEL_MISSING)
-  p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} "${EBPF_TEST_SUITES}" "")
-  p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} "${EBPF_KERNEL_TEST_SUITES}" "")
-  add_ebpf_extern("ebpf-kernel" "${EBPF_DRIVER_KERNEL}" conntrack FALSE)
-  add_ebpf_extern("ebpf-kernel" "${EBPF_DRIVER_KERNEL}" checksum FALSE)
-elseif (SUPPORTS_KERNEL)
-  list(JOIN EBPF_KERNEL_MISSING ", " missing)
-  message(WARNING "Skipping the eBPF kernel tests, missing: ${missing}. "
-    "See backends/ebpf/README.md#dependencies.")
+# The userspace and kernel runners link the test runtime against libpcap.
+find_library(EBPF_TEST_LIBPCAP pcap)
+
+# Kernel runner. It also compiles with clang and llc, links against libelf,
+# zlib and the libbpf archive that backends/ebpf/build_libbpf installs, and uses
+# tc, ip, iptables and tcpdump.
+if (SUPPORTS_KERNEL)
+  set(missing "")
+  if (NOT EBPF_TEST_LIBPCAP)
+    list(APPEND missing "libpcap")
+  endif()
+  foreach(program clang llc tc ip iptables tcpdump)
+    string(TOUPPER "EBPF_TEST_${program}" var)
+    find_program(${var} ${program})
+    if (NOT ${var})
+      list(APPEND missing "${program}")
+    endif()
+  endforeach()
+  foreach(library elf z)
+    string(TOUPPER "EBPF_TEST_LIB${library}" var)
+    find_library(${var} ${library})
+    if (NOT ${var})
+      list(APPEND missing "lib${library}")
+    endif()
+  endforeach()
+  # The runner links this exact archive, so a system libbpf does not count.
+  if (NOT EXISTS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf/libbpf.a")
+    list(APPEND missing "runtime/install/libbpf/libbpf.a (run backends/ebpf/build_libbpf)")
+  endif()
+  if (missing)
+    list(JOIN missing ", " missing)
+    message(WARNING "Skipping the eBPF kernel tests, missing: ${missing}. "
+      "See backends/ebpf/README.md#dependencies.")
+  else()
+    p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} "${EBPF_TEST_SUITES}" "")
+    p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} "${EBPF_KERNEL_TEST_SUITES}" "")
+    add_ebpf_extern("ebpf-kernel" "${EBPF_DRIVER_KERNEL}" conntrack FALSE)
+    add_ebpf_extern("ebpf-kernel" "${EBPF_DRIVER_KERNEL}" checksum FALSE)
+  endif()
 endif()
 
 # The BCC runner does not build or run the program yet, and the error tests stop
-# at the compiler, so both only need the Python packages.
+# at the compiler, so both need only the common prerequisites.
 p4c_add_tests("ebpf-bcc" ${EBPF_DRIVER_BCC} "${EBPF_TEST_SUITES}" "${XFAIL_TESTS_BCC}")
 p4c_add_tests("ebpf-errors" ${EBPF_DRIVER_TEST} ${EBPF_ERRORS_SUITES} "${XFAIL_TESTS_TEST}")
 
 # Userspace runner
-if (NOT EBPF_RUNTIME_MISSING)
+if (EBPF_TEST_LIBPCAP)
   p4c_add_tests("ebpf" ${EBPF_DRIVER_TEST} "${EBPF_TEST_SUITES}" "${XFAIL_TESTS_TEST}")
   add_ebpf_extern("ebpf" "${EBPF_DRIVER_TEST}" checksum FALSE)
   # The userspace runner cannot add conntrack tables dynamically.
   add_ebpf_extern("ebpf" "${EBPF_DRIVER_TEST}" conntrack TRUE)
 else()
-  list(JOIN EBPF_RUNTIME_MISSING ", " missing)
-  message(WARNING "Skipping the eBPF userspace tests, missing: ${missing}. "
+  message(WARNING "Skipping the eBPF userspace tests, missing: libpcap. "
     "See backends/ebpf/README.md#dependencies.")
 endif()
