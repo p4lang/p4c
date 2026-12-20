@@ -1,0 +1,18 @@
+deprecated-field.p4(28): [--Wwarn=deprecated] warning: p.first: 'first' is deprecated. Please use 'second' instead.
+        p.second = p.first;
+                   ^^^^^^^
+deprecated-field.p4(11)
+    bit<8> first;
+           ^^^^^
+deprecated-field.p4(29): [--Wwarn=deprecated] warning: s.old: 'old' is deprecated. Please use 'newer' instead.
+        s.old[0].f = 1;
+        ^^^^^
+deprecated-field.p4(19)
+    hdr_t[2] old;
+             ^^^
+deprecated-field.p4(36): [--Wwarn=deprecated] warning: s.old: 'old' is deprecated. Please use 'newer' instead.
+        pkt.extract(s.old.next);
+                    ^^^^^
+deprecated-field.p4(19)
+    hdr_t[2] old;
+             ^^^
