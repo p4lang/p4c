@@ -294,14 +294,13 @@ void DoLocalCopyPropagation::dropValuesUsing(const std::set<cstring> &writes) {
 
     LOG6("dropValuesUsing(" << writes << ") over " << available.size() << " available entries");
     // Invalidating a value only clears it. Test all writes while the entry is in hand.
-    for (auto &entry : available) {
-        auto name = entry.first;
-        auto &info = entry.second;
+    for (auto &[name, info] : available) {
         if (!info.val) continue;
         LOG7("  checking " << name << " = " << info.val);
-        auto write = std::find_if(writes.begin(), writes.end(), [&](cstring written) {
-            return name_overlap(name, written) || exprUses(info.val, written);
-        });
+        auto write = std::find_if(
+            writes.begin(), writes.end(), [this, name = name, value = info.val](cstring written) {
+                return name_overlap(name, written) || exprUses(value, written);
+            });
         if (write != writes.end()) {
             LOG4("   dropping " << name << " due to write to " << *write);
             info.val = nullptr;
