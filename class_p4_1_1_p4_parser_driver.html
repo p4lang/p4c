@@ -128,6 +128,7 @@ $(function(){initNavTree('class_p4_1_1_p4_parser_driver.html',''); initResizable
 <div class="header">
   <div class="summary">
 <a href="#nested-classes">Classes</a> &#124;
+<a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="#pro-attribs">Protected Attributes</a> &#124;
@@ -151,6 +152,15 @@ Inheritance diagram for P4::P4ParserDriver:</div>
 Classes</h2></td></tr>
 <tr class="memitem:struct_p4_1_1_p4_parser_driver_1_1_parse_result" id="r_struct_p4_1_1_p4_parser_driver_1_1_parse_result"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#struct_p4_1_1_p4_parser_driver_1_1_parse_result">ParseResult</a></td></tr>
 <tr class="separator:struct_p4_1_1_p4_parser_driver_1_1_parse_result"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:acdaf4e844d48504d844e1e8646bce643" id="r_acdaf4e844d48504d844e1e8646bce643"><td class="memItemLeft" align="right" valign="top"><a id="acdaf4e844d48504d844e1e8646bce643" name="acdaf4e844d48504d844e1e8646bce643"></a>enum class &#160;</td><td class="memItemRight" valign="bottom"><b>SymbolKind</b> { <b>Identifier</b>
+, <b>TemplateIdentifier</b>
+, <b>Type</b>
+, <b>TemplateType</b>
+ }</td></tr>
+<tr class="separator:acdaf4e844d48504d844e1e8646bce643"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -216,6 +226,25 @@ static <a class="el" href="#struct_p4_1_1_p4_parser_driver_1_1_parse_result">Par
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
+<tr class="memitem:a5faf4b4ac9fd7d7f2d31ec287da2a9ce" id="r_a5faf4b4ac9fd7d7f2d31ec287da2a9ce"><td class="memItemLeft" align="right" valign="top"><a id="a5faf4b4ac9fd7d7f2d31ec287da2a9ce" name="a5faf4b4ac9fd7d7f2d31ec287da2a9ce"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>addState</b> (const IR::ParserState *state, const <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;srcInfo)</td></tr>
+<tr class="separator:a5faf4b4ac9fd7d7f2d31ec287da2a9ce"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2993494a017efe4579e606d1662a2548" id="r_a2993494a017efe4579e606d1662a2548"><td class="memItemLeft" align="right" valign="top"><a id="a2993494a017efe4579e606d1662a2548" name="a2993494a017efe4579e606d1662a2548"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>addStatement</b> (IR::StatOrDecl *stmt, const <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;loc)</td></tr>
+<tr class="separator:a2993494a017efe4579e606d1662a2548"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3a69d599ac09f17086a6c2e4ae7ecfb9" id="r_a3a69d599ac09f17086a6c2e4ae7ecfb9"><td class="memItemLeft" align="right" valign="top"><a id="a3a69d599ac09f17086a6c2e4ae7ecfb9" name="a3a69d599ac09f17086a6c2e4ae7ecfb9"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>clearPath</b> ()</td></tr>
+<tr class="separator:a3a69d599ac09f17086a6c2e4ae7ecfb9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5341856682e6f47f1d2b0287b1d6891e" id="r_a5341856682e6f47f1d2b0287b1d6891e"><td class="memTemplParams" colspan="2"><a id="a5341856682e6f47f1d2b0287b1d6891e" name="a5341856682e6f47f1d2b0287b1d6891e"></a>
+template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a5341856682e6f47f1d2b0287b1d6891e"><td class="memTemplItemLeft" align="right" valign="top">T *&#160;</td><td class="memTemplItemRight" valign="bottom"><b>currentScope</b> () const</td></tr>
+<tr class="separator:a5341856682e6f47f1d2b0287b1d6891e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a09581d421dd7dcaff238ce1c1e544bc5" id="r_a09581d421dd7dcaff238ce1c1e544bc5"><td class="memItemLeft" align="right" valign="top"><a id="a09581d421dd7dcaff238ce1c1e544bc5" name="a09581d421dd7dcaff238ce1c1e544bc5"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>declareForwardExtern</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
+<tr class="separator:a09581d421dd7dcaff238ce1c1e544bc5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aefaf8d8249813dca338a5ab1adfc58d6" id="r_aefaf8d8249813dca338a5ab1adfc58d6"><td class="memItemLeft" align="right" valign="top"><a id="aefaf8d8249813dca338a5ab1adfc58d6" name="aefaf8d8249813dca338a5ab1adfc58d6"></a>
+SymbolKind&#160;</td><td class="memItemRight" valign="bottom"><b>lookupIdentifier</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
+<tr class="separator:aefaf8d8249813dca338a5ab1adfc58d6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7c9087e66f21bcd95b1280cbf6ee2cc3" id="r_a7c9087e66f21bcd95b1280cbf6ee2cc3"><td class="memItemLeft" align="right" valign="top"><a id="a7c9087e66f21bcd95b1280cbf6ee2cc3" name="a7c9087e66f21bcd95b1280cbf6ee2cc3"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>onReadErrorDeclaration</b> (IR::Type_Error *<a class="el" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">error</a>)</td></tr>
 <tr class="memdesc:a7c9087e66f21bcd95b1280cbf6ee2cc3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify that the parser parsed a P4 <code>error</code> declaration. <br /></td></tr>
@@ -224,6 +253,18 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>onReadErrorDeclaratio
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>onReadMatchKindDeclaration</b> (IR::Declaration_MatchKind *matchKind)</td></tr>
 <tr class="memdesc:afb4fed3b16e2f1f89d9e56aadff74cf0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Notify that the parser parsed a P4 <code>match_kind</code> declaration. <br /></td></tr>
 <tr class="separator:afb4fed3b16e2f1f89d9e56aadff74cf0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad5e9a4e76e4a6f66adac5a590f2ee85d" id="r_ad5e9a4e76e4a6f66adac5a590f2ee85d"><td class="memItemLeft" align="right" valign="top"><a id="ad5e9a4e76e4a6f66adac5a590f2ee85d" name="ad5e9a4e76e4a6f66adac5a590f2ee85d"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>popScope</b> ()</td></tr>
+<tr class="separator:ad5e9a4e76e4a6f66adac5a590f2ee85d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af6ba415bab8eb419f35b8d15cf09e122" id="r_af6ba415bab8eb419f35b8d15cf09e122"><td class="memItemLeft" align="right" valign="top"><a id="af6ba415bab8eb419f35b8d15cf09e122" name="af6ba415bab8eb419f35b8d15cf09e122"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>pushScope</b> (IR::INamespace *ns)</td></tr>
+<tr class="separator:af6ba415bab8eb419f35b8d15cf09e122"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac9dee40827cf3d4f070d3c9cb1e1cc44" id="r_ac9dee40827cf3d4f070d3c9cb1e1cc44"><td class="memItemLeft" align="right" valign="top"><a id="ac9dee40827cf3d4f070d3c9cb1e1cc44" name="ac9dee40827cf3d4f070d3c9cb1e1cc44"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>relativePathFromLastSymbol</b> ()</td></tr>
+<tr class="separator:ac9dee40827cf3d4f070d3c9cb1e1cc44"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a514fe3d52448fa1cf95920fba4e1a758" id="r_a514fe3d52448fa1cf95920fba4e1a758"><td class="memItemLeft" align="right" valign="top"><a id="a514fe3d52448fa1cf95920fba4e1a758" name="a514fe3d52448fa1cf95920fba4e1a758"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>startAbsolutePath</b> ()</td></tr>
+<tr class="separator:a514fe3d52448fa1cf95920fba4e1a758"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_class_p4_1_1_abstract_parser_driver"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_class_p4_1_1_abstract_parser_driver')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="class_p4_1_1_abstract_parser_driver.html">P4::AbstractParserDriver</a></td></tr>
 <tr class="memitem:a16cd6f60a578e74dcf477d06eeb156ee inherit pro_methods_class_p4_1_1_abstract_parser_driver" id="r_a16cd6f60a578e74dcf477d06eeb156ee"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_abstract_parser_driver.html#a16cd6f60a578e74dcf477d06eeb156ee">onParseError</a> (const <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;location, const std::string &amp;message)</td></tr>
 <tr class="separator:a16cd6f60a578e74dcf477d06eeb156ee inherit pro_methods_class_p4_1_1_abstract_parser_driver"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -256,10 +297,6 @@ Protected Attributes</h2></td></tr>
 <tr class="separator:a8a30f32342ca6b9f4c766faeeb68d3f1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aeb57bc5fea47bdb995b029d3f8ef13ad" id="r_aeb57bc5fea47bdb995b029d3f8ef13ad"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb57bc5fea47bdb995b029d3f8ef13ad">stringLiteral</a></td></tr>
 <tr class="separator:aeb57bc5fea47bdb995b029d3f8ef13ad"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa00cd9651592cef8b9fdfdfab2a98e4c" id="r_aa00cd9651592cef8b9fdfdfab2a98e4c"><td class="memItemLeft" align="right" valign="top"><a id="aa00cd9651592cef8b9fdfdfab2a98e4c" name="aa00cd9651592cef8b9fdfdfab2a98e4c"></a>
-<a class="el" href="class_p4_1_1_util_1_1_program_structure.html">Util::ProgramStructure</a>&#160;</td><td class="memItemRight" valign="bottom"><b>structure</b></td></tr>
-<tr class="memdesc:aa00cd9651592cef8b9fdfdfab2a98e4c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Semantic information about the program being parsed. <br /></td></tr>
-<tr class="separator:aa00cd9651592cef8b9fdfdfab2a98e4c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3bcb15d624ead60c2c41e559a11173ee" id="r_a3bcb15d624ead60c2c41e559a11173ee"><td class="memItemLeft" align="right" valign="top"><a id="a3bcb15d624ead60c2c41e559a11173ee" name="a3bcb15d624ead60c2c41e559a11173ee"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>template_args</b> = false</td></tr>
 <tr class="separator:a3bcb15d624ead60c2c41e559a11173ee"><td class="memSeparator" colspan="2">&#160;</td></tr>

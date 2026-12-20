@@ -1,13 +1,5 @@
 var NAVTREEINDEX31 =
 {
-"class_ternary_match_key_constraints.html":[13,0,668],
-"class_test_f_e_policy.html":[13,0,669],
-"class_thread_visitor.html":[13,0,670],
-"class_to_funnel_shift_instruction.html":[13,0,682],
-"class_tofino_1_1_mau_asm_output.html":[12,0,23,3],
-"class_tofino_1_1_mau_asm_output.html":[13,0,20,3],
-"class_tofino_1_1_setup_attached_tables.html":[12,0,23,5],
-"class_tofino_1_1_setup_attached_tables.html":[13,0,20,5],
 "class_tofino_arch_spec.html":[13,0,672],
 "class_tofino_device.html":[13,0,673],
 "class_tofino_i_mem_spec.html":[13,0,674],
@@ -249,5 +241,13 @@ var NAVTREEINDEX31 =
 "functions_vars_b.html":[13,3,2,2],
 "functions_vars_c.html":[13,3,2,3],
 "functions_vars_d.html":[13,3,2,4],
-"functions_vars_e.html":[13,3,2,5]
+"functions_vars_e.html":[13,3,2,5],
+"functions_vars_f.html":[13,3,2,6],
+"functions_vars_g.html":[13,3,2,7],
+"functions_vars_h.html":[13,3,2,8],
+"functions_vars_i.html":[13,3,2,9],
+"functions_vars_j.html":[13,3,2,10],
+"functions_vars_k.html":[13,3,2,11],
+"functions_vars_l.html":[13,3,2,12],
+"functions_vars_m.html":[13,3,2,13]
 };

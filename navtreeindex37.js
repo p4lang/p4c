@@ -1,13 +1,5 @@
 var NAVTREEINDEX37 =
 {
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike_traits_3_1_1_b_f_n_1_1_meter_exterd3411a572e098b4a65a6f8a1eff2ad89.html":[13,0,12,3,0,12],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_builder_iface.html":[12,0,14,1,10],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_builder_iface.html":[13,0,12,3,10],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_builder_iface.html#a21b092c70f9fc11c2c36992185eac351":[12,0,14,1,10,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_builder_iface.html#a21b092c70f9fc11c2c36992185eac351":[13,0,12,3,10,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html":[12,0,14,1,16],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html":[13,0,12,3,16],
-"struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html#a0dea86d37cb14fbef0f3f1527678a406":[12,0,14,1,16,0],
 "struct_p4_1_1_control_plane_a_p_i_1_1_p4_symbol_suffix_set.html#a0dea86d37cb14fbef0f3f1527678a406":[13,0,12,3,16,0],
 "struct_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_action_profile.html":[12,0,14,1,1,0],
 "struct_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_action_profile.html":[13,0,12,3,1,0],
@@ -249,5 +241,13 @@ var NAVTREEINDEX37 =
 "struct_p4_1_1_inline_summary_1_1_per_caller_1_1key__hash.html":[12,0,14,271,0,1],
 "struct_p4_1_1_inline_summary_1_1_per_caller_1_1key__hash.html":[13,0,12,284,0,1],
 "struct_p4_1_1_json_data_1_1error.html":[12,0,14,287,0],
-"struct_p4_1_1_json_data_1_1error.html":[13,0,12,300,0]
+"struct_p4_1_1_json_data_1_1error.html":[13,0,12,300,0],
+"struct_p4_1_1_location_path.html":[12,0,14,303],
+"struct_p4_1_1_location_path.html":[13,0,12,316],
+"struct_p4_1_1_location_path.html#ab5866c9f57cedc8da6f9b8ad2fff5cdd":[12,0,14,303,0],
+"struct_p4_1_1_location_path.html#ab5866c9f57cedc8da6f9b8ad2fff5cdd":[13,0,12,316,0],
+"struct_p4_1_1_log_abbrev.html":[12,0,14,305],
+"struct_p4_1_1_log_abbrev.html":[13,0,12,318],
+"struct_p4_1_1_marshaled_from.html":[12,0,14,308],
+"struct_p4_1_1_marshaled_from.html":[13,0,12,321]
 };

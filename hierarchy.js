@@ -2180,13 +2180,6 @@ var hierarchy =
           [ "P4::Util::JsonArray", "class_p4_1_1_util_1_1_json_array.html", null ],
           [ "P4::Util::JsonObject", "class_p4_1_1_util_1_1_json_object.html", null ],
           [ "P4::Util::JsonValue", "class_p4_1_1_util_1_1_json_value.html", null ]
-        ] ],
-        [ "P4::Util::NamedSymbol", "class_p4_1_1_util_1_1_named_symbol.html", [
-          [ "P4::Util::Namespace", "class_p4_1_1_util_1_1_namespace.html", [
-            [ "P4::Util::ContainerType", "class_p4_1_1_util_1_1_container_type.html", null ]
-          ] ],
-          [ "P4::Util::Object", "class_p4_1_1_util_1_1_object.html", null ],
-          [ "P4::Util::SimpleType", "class_p4_1_1_util_1_1_simple_type.html", null ]
         ] ]
       ] ]
     ] ],
@@ -2373,7 +2366,6 @@ var hierarchy =
       ] ]
     ] ],
     [ "P4::Util::Options::Option", "class_p4_1_1_util_1_1_options.html#struct_p4_1_1_util_1_1_options_1_1_option", null ],
-    [ "P4::Util::ProgramStructure", "class_p4_1_1_util_1_1_program_structure.html", null ],
     [ "P4::Util::ScopedTimer", "class_p4_1_1_util_1_1_scoped_timer.html", null ],
     [ "P4::Util::ScopedTimerCtx", "struct_p4_1_1_util_1_1_scoped_timer_ctx.html", null ],
     [ "P4::Util::SourceCodeBuilder", "class_p4_1_1_util_1_1_source_code_builder.html", [
