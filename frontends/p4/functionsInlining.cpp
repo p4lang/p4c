@@ -26,14 +26,16 @@ void DiscoverFunctionsInlining::postorder(const IR::MethodCallExpression *mce) {
     auto stat = findContext<IR::Statement>();
     CHECK_NULL(stat);
 
-    BUG_CHECK(
-        bool(RTTI::isAny<IR::MethodCallStatement, IR::BaseAssignmentStatement, IR::IfStatement>(
-            stat)),
-        "%1%: unexpected statement with call", stat);
+    BUG_CHECK(bool(RTTI::isAny<IR::MethodCallStatement, IR::BaseAssignmentStatement,
+                               IR::IfStatement, IR::SwitchStatement>(stat)),
+              "%1%: unexpected statement with call", stat);
 
     if (const auto *ifStat = stat->to<IR::IfStatement>()) {
         // Check that we're inside condition of IfStatement
         BUG_CHECK(isInContext(ifStat->condition), "%1%: unexpected statement with call", stat);
+    } else if (const auto *switchStat = stat->to<IR::SwitchStatement>()) {
+        // Check that we're inside expression of SwitchStatement
+        BUG_CHECK(isInContext(switchStat->expression), "%1%: unexpected statement with call", stat);
     }
 
     auto aci = new FunctionCallInfo(caller, ac->function, stat, mce);
@@ -189,6 +191,18 @@ const IR::Node *FunctionsInliner::preorder(IR::IfStatement *statement) {
     auto [callee, callExpr] = get(*replMap, orig);
     if (callee == nullptr) return statement;
     BUG_CHECK(callExpr != nullptr, "%1%: expected a method call", statement->condition);
+    return inlineBefore(callee, callExpr, statement);
+}
+
+const IR::Node *FunctionsInliner::preorder(IR::SwitchStatement *statement) {
+    auto orig = getOriginal<IR::SwitchStatement>();
+    LOG2("Visiting " << dbp(orig));
+    auto replMap = getReplacementMap();
+    if (replMap == nullptr) return statement;
+
+    auto [callee, callExpr] = get(*replMap, orig);
+    if (callee == nullptr) return statement;
+    BUG_CHECK(callExpr != nullptr, "%1%: expected a method call", statement->expression);
     return inlineBefore(callee, callExpr, statement);
 }
 
@@ -351,6 +365,13 @@ const IR::Statement *FunctionsInliner::inlineBefore(const IR::Node *calleeNode,
         // return value to pending list to be replaced afterwards
         CHECK_NULL(retExpr);
         body.push_back(ifStatement->clone());
+        auto [it, inserted] = pendingReplacements.emplace(mce, retExpr);
+        BUG_CHECK(inserted, "%1%: duplicate value for pending replacements", it->first);
+    } else if (const auto *switchStatement = statement->to<IR::SwitchStatement>()) {
+        // We already checked that we are inside expression of switch statement. Add
+        // return value to pending list to be replaced afterwards
+        CHECK_NULL(retExpr);
+        body.push_back(switchStatement->clone());
         auto [it, inserted] = pendingReplacements.emplace(mce, retExpr);
         BUG_CHECK(inserted, "%1%: duplicate value for pending replacements", it->first);
     } else {
