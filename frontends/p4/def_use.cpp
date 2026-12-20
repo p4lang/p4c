@@ -371,8 +371,10 @@ Definitions *Definitions::writes(ProgramPoint point, const LocationSet &location
     if (locations.isEmpty()) {
         auto result = new Definitions();
         result->unreachable = unreachable;
-        if (!sharedDefinitions && !definitions.empty())
+        if (!sharedDefinitions && !definitions.empty()) {
             sharedDefinitions = new DefinitionMap(std::move(definitions));
+            definitions.clear();
+        }
         result->sharedDefinitions = sharedDefinitions;
         return result;
     }
