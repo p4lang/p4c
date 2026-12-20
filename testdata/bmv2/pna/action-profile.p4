@@ -69,7 +69,7 @@ control MainControlImpl(inout headers_t hdr,
             hdr.ethernet.src: selector;
         }
         actions = { set_type; NoAction; }
-        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
+        @name("inline_sel") pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
     }
 
     apply {

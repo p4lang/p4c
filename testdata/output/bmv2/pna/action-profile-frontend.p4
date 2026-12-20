@@ -71,7 +71,7 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
             set_type_1();
             NoAction_3();
         }
-        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 32w128, 32w16);
+        @name("inline_sel") pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 32w128, 32w16);
         default_action = NoAction_3();
     }
     apply {

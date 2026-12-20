@@ -60,7 +60,7 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
             set_type;
             NoAction;
         }
-        pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
+        @name("inline_sel") pna_implementation = ActionSelector(PNA_HashAlgorithm_t.CRC32, 128, 16);
     }
     apply {
         send_to_port((PortId_t)1);

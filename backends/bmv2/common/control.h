@@ -684,15 +684,19 @@ class ControlConverter : public Inspector {
                         selector->emplace("algo", algo);
                 }
                 auto input = mkArrayField(selector, "input"_cs);
-                for (auto ke : key->keyElements) {
-                    auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
-                                  ->to<IR::Declaration_ID>();
-                    BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
-                    if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName) continue;
+                // A table without a key gives the selector an empty input.
+                if (key != nullptr) {
+                    for (auto ke : key->keyElements) {
+                        auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
+                                      ->to<IR::Declaration_ID>();
+                        BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
+                        if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName)
+                            continue;
 
-                    auto expr = ke->expression;
-                    auto jk = ctxt->conv->convert(expr);
-                    input->append(jk);
+                        auto expr = ke->expression;
+                        auto jk = ctxt->conv->convert(expr);
+                        input->append(jk);
+                    }
                 }
             } else if (implementationType->name ==
                        Standard::ActionProfileTraits<arch>::typeName()) {
