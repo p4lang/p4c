@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 The P4 Language Consortium
 #
 # SPDX-License-Identifier: Apache-2.0
-"""Check digest memcpy sources in generated C, without a P4TC runtime."""
+"""Check generated digest memcpy sources and sizes without a P4TC runtime."""
 
 import argparse
 import re
@@ -46,6 +46,12 @@ def main():
                 text,
             )
             assert sources == expected, f"{source}: expected {expected}, got {sources}"
+            pack_calls = re.findall(
+                r"bpf_p4tc_extern_digest_pack\(skb, &ext_params, sizeof\(ext_params\)\);", text
+            )
+            assert len(pack_calls) == len(
+                expected
+            ), f"{source}: expected {len(expected)} sized digest calls, got {len(pack_calls)}"
             print(f"{source}: {sources}")
     return 0
 

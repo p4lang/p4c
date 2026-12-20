@@ -4,6 +4,19 @@
 
 set(P4TEST_SUITES ${P4TEST_SUITES} "testdata/tc/*.p4" PARENT_SCOPE)
 
+set(tc_backend "${P4C_SOURCE_DIR}/backends/tc")
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+function(add_codegen_test name script)
+  add_test(NAME "p4tc-codegen/${name}"
+    COMMAND ${Python3_EXECUTABLE} "${tc_backend}/tests/codegen/${script}"
+      --compiler $<TARGET_FILE:p4c-pna-p4tc> ${ARGN})
+  set_tests_properties("p4tc-codegen/${name}" PROPERTIES
+    SKIP_RETURN_CODE 77 TIMEOUT 180 LABELS "p4tc-codegen")
+endfunction()
+
+# This source check only runs the P4TC compiler and needs no P4TC runtime or BPF Clang.
+add_codegen_test(digest digest.py)
+
 # The TC runner needs Linux 5.0 or newer and clang-19.
 include(CheckLinuxKernel)
 check_minimum_kernel_version("5.0.0" SUPPORTS_KERNEL)
@@ -15,7 +28,6 @@ if(NOT SUPPORTS_KERNEL OR NOT SUPPORTS_LIBC OR NOT P4TC_CLANG_EXEC)
 endif()
 
 # Compiler tests
-set(tc_backend "${P4C_SOURCE_DIR}/backends/tc")
 set(P4TC_COMPILER_DRIVER "${tc_backend}/run-tc-test.py")
 set(compiler_inputs
   "testdata/tc/compiler/*.p4"
@@ -26,20 +38,10 @@ set(compiler_inputs
 p4c_add_tests("p4tc" ${P4TC_COMPILER_DRIVER} "${compiler_inputs}" "")
 
 # Generated code checks
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-function(add_codegen_test name script)
-  add_test(NAME "p4tc-codegen/${name}"
-    COMMAND ${Python3_EXECUTABLE} "${tc_backend}/tests/codegen/${script}"
-      --compiler $<TARGET_FILE:p4c-pna-p4tc> ${ARGN})
-  set_tests_properties("p4tc-codegen/${name}" PROPERTIES
-    SKIP_RETURN_CODE 77 TIMEOUT 180 LABELS "p4tc-codegen")
-endfunction()
-
 foreach(mode counter emission parser deparser deparser-bits reject-error narrow-cache vlan
              comparison advance bitfields arithmetic)
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
-add_codegen_test(digest digest.py)
 add_codegen_test(register-init register_init.py)
 
 # Packet tests share a runtime fixture and must run one at a time.

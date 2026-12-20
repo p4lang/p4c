@@ -596,11 +596,7 @@ void EBPFDigestPNA::emitPushElement(EBPF::CodeBuilder *builder, const IR::Expres
     builder->newline();
     builder->emitIndent();
     builder->append("__builtin_memcpy(ext_params.in_params, ");
-    const auto *pe = elem->to<IR::PathExpression>();
-    auto *cg = dynamic_cast<EBPF::CodeGenInspector *>(codegen);
-    if (pe == nullptr || cg == nullptr || !cg->isPointerVariable(pe->path->name.name)) {
-        builder->append("&");
-    }
+    emitAddressOfIfNeeded(builder, elem, codegen);
     codegen->visit(elem);
     builder->append(", sizeof(");
     this->valueType->declare(builder, cstring::empty, false);
