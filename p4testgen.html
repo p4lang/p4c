@@ -249,10 +249,14 @@ Installation</h2>
 <p>P4Testgen is available as part of the <a href="https://hub.docker.com/r/p4lang/p4c/">official P4C docker image</a>. On Debian-based systems, it is also possible to install a P4Testgen binary by following <a href="https://github.com/p4lang/p4c#installing-packaged-versions-of-p4c">these</a> instructions.</p>
 <h3><a class="anchor" id="dependencies-6"></a>
 Dependencies</h3>
-<p>In addition to <a class="el" href="getting_started.html#dependencies">P4Tools'</a> own dependencies P4Testgen depends on the following external software:</p><ul>
-<li><a href="https://github.com/pantor/inja">inja</a> template engine for testcase generation.</li>
+<p>In addition to the <a class="el" href="getting_started.html#dependencies">P4Tools dependencies</a>, P4Testgen requires:</p>
+<ul>
+<li><a href="https://github.com/pantor/inja">Inja</a> template engine to generate test cases.<ul>
+<li>Pass <code>-DCPM_DOWNLOAD_inja=OFF</code> to prefer a system installation of Inja 3.4.0 or newer.</li>
 </ul>
-<p>These dependencies are automatically installed via CMakelist's <a href="https://cmake.org/cmake/help/latest/module/FetchContent.html">FetchContent</a> module.</p>
+</li>
+</ul>
+<p>By default, P4C fetches these dependencies automatically via <a href="https://github.com/cpm-cmake/CPM.cmake">CPM.cmake</a>.</p>
 <h2><a class="anchor" id="extensions-1"></a>
 Extensions</h2>
 <p>P4Testgen extensions are instantiations of a particular combination of P4 architecture and the target that executes the P4 code. For example, the <code>v1model.p4</code> architecture can be executed on the behavioral model. P4Testgen extension make use of the core P4Testgen framework to generate tests. Several open-source extensions are available.</p>

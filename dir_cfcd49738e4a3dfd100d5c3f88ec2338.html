@@ -187,7 +187,7 @@ cmake --build build
 Dependencies</h2>
 <p>In addition to the <a class="el" href="getting_started.html#dependencies">P4C dependencies</a>, the Tofino backend requires:</p>
 <ul>
-<li>Boost 1.83 or newer headers. On Ubuntu 24.04, this is the <code>libboost-dev</code> package. On older systems, either install a newer Boost (and point CMake to it with <code>BOOST_ROOT</code>), or configure with <code>-DP4C_USE_PREINSTALLED_MULTIPRECISION=ON</code>.</li>
+<li>Boost headers (<code>libboost-dev</code> on Ubuntu). The default build requires Boost 1.83 or later. If your system has an older version, pass <code>-DCPM_DOWNLOAD_multiprecision=OFF</code> to use the matching installed Multiprecision headers, or point <code>BOOST_ROOT</code> to a newer Boost installation.</li>
 <li>RapidJSON 1.1.0 (<code>rapidjson-dev</code> on Ubuntu).</li>
 <li>The Python packages <code>jsl</code>, <code>pyinstaller</code>, <code>jsonschema</code> and <code>pyyaml</code>, which are used during the build to generate code from the JSON schemas in <code>backends/tofino/compiler_interfaces</code> and to package the <code>p4c-build-logs</code> tool.</li>
 </ul>

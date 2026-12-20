@@ -192,13 +192,13 @@ Building</h2>
 </div><!-- fragment --><h2><a class="anchor" id="dependencies-5"></a>
 Dependencies</h2>
 <ul>
-<li><a href="https://github.com/Z3Prover/z3">z3</a> SMT solver to compute path constraints.<ul>
-<li>System installations require Z3 4.8.14 or newer (<code>-DUSE_PREINSTALLED_Z3=ON</code>).</li>
-<li>With garbage collection enabled, system Z3 4.12 or newer requires glibc. On other platforms, disable garbage collection.</li>
+<li><a href="https://github.com/Z3Prover/z3">Z3</a> SMT solver to compute path constraints.<ul>
+<li>Pass <code>-DCPM_DOWNLOAD_Z3=OFF</code> to prefer a system installation of Z3 4.8.12 or newer.</li>
+<li>With garbage collection enabled, system Z3 4.12 or newer requires glibc, macOS or FreeBSD. On other platforms, use the pinned version or disable garbage collection with <code>-DENABLE_GC=OFF</code>.</li>
 </ul>
 </li>
 </ul>
-<p>These dependencies are automatically installed via CMakelist's <a href="https://cmake.org/cmake/help/latest/module/FetchContent.html">FetchContent</a> module.</p>
+<p>By default, P4C fetches these dependencies automatically via <a href="https://github.com/cpm-cmake/CPM.cmake">CPM.cmake</a>.</p>
 <h2><a class="anchor" id="development-style"></a>
 Development Style</h2>
 <p>Currently, each C++ source directory has a few subdirectories, including:</p><ul>

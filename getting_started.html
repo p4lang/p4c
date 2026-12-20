@@ -163,11 +163,11 @@ $(function(){initNavTree('getting_started.html',''); initResizable(true); });
         <a href="#dependencies">Dependencies</a>
         <ul>
           <li class="level3">
+            <a href="#p4runtime">P4Runtime</a>
+          </li>
+          <li class="level3">
             <a href="#ubuntu-dependencies">Ubuntu dependencies</a>
             <ul>
-              <li class="level4">
-                <a href="#p4runtime">P4Runtime</a>
-              </li>
               <li class="level4">
                 <a href="#cmake">CMake</a>
               </li>
@@ -372,12 +372,12 @@ Installing P4C from source</h3>
 <li><code>-DENABLE_DOCS=ON|OFF</code>. Build documentation. Default is OFF.</li>
 <li><code>-DENABLE_GC=ON|OFF</code>. Enable the use of the garbage collection library. Default is ON.</li>
 <li><code>-DENABLE_GTESTS=ON|OFF</code>. Enable building and running GTest unit tests. Default is ON.</li>
-<li><code>-DP4C_USE_PREINSTALLED_ABSEIL=ON|OFF</code>. Try to find a system version of Abseil instead of a fetched one. Default is OFF.</li>
-<li><code>-DP4C_USE_PREINSTALLED_MULTIPRECISION=ON|OFF</code>. Use installed Multiprecision headers and their matching Boost dependencies instead of fetching standalone Multiprecision. Default is OFF.</li>
-<li><code>-DP4C_USE_PREINSTALLED_PROTOBUF=ON|OFF</code>. Try to find a system version of Protobuf instead of a CMake version. Default is OFF.</li>
-<li><code>-DP4C_USE_PREINSTALLED_P4RUNTIME=ON|OFF</code>. Use an installed P4Runtime CMake package with C++ bindings instead of fetching it. Default is OFF.</li>
-<li><code>-DENABLE_ABSEIL_STATIC=ON|OFF</code>. Enable the use of static abseil libraries. Default is ON. Only has an effect when <code>P4C_USE_PREINSTALLED_ABSEIL</code> is enabled.</li>
-<li><code>-DENABLE_PROTOBUF_STATIC=ON|OFF</code>. Enable the use of static protobuf libraries. Default is ON. Only has an effect when <code>P4C_USE_PREINSTALLED_PROTOBUF</code> is enabled.</li>
+<li><code>-DCPM_DOWNLOAD_&lt;name&gt;=OFF</code>. Look for an installed package before building that dependency from source.</li>
+<li><code>-DCPM_USE_LOCAL_PACKAGES=ON</code>. Prefer installed packages for all libraries.</li>
+<li><code>-DCPM_LOCAL_PACKAGES_ONLY=ON</code>. Require installed libraries.</li>
+<li><code>-DCPM_&lt;name&gt;_SOURCE=&lt;path&gt;</code>. Build a dependency from local sources.</li>
+<li><code>-DCPM_SOURCE_CACHE=&lt;path&gt;</code>. Share downloaded sources across builds.</li>
+<li><code>-DENABLE_ABSEIL_STATIC=ON</code>. Prefer static libraries when searching for Abseil.</li>
 <li><code>-DENABLE_MULTITHREAD=ON|OFF</code>. Use multithreading. Default is OFF.</li>
 <li><code>-DBUILD_LINK_WITH_GOLD=ON|OFF</code>. Use Gold linker for build if available.</li>
 <li><code>-DBUILD_LINK_WITH_LLD=ON|OFF</code>. Use LLD linker for build if available (overrides <code>BUILD_LINK_WITH_GOLD</code>).</li>
@@ -385,6 +385,7 @@ Installing P4C from source</h3>
 <li><code>-DENABLE_WERROR=ON|OFF</code>. Treat warnings as errors. Default is OFF.</li>
 <li><code>-DCMAKE_UNITY_BUILD=ON|OFF</code>. Enable <a href="https://cmake.org/cmake/help/latest/prop_tgt/UNITY_BUILD.html">unity builds</a> for faster compilation. Default is OFF.</li>
 </ul>
+<p class="startli">See Managing dependencies with CPM for package names and examples. The <a href="cmake/tests">CPM integration tests</a> show how these options work together in different build workflows.</p>
 <p class="startli">If adding new targets to this build system, please see <a class="el" href="#defining-new-cmake-targets">instructions</a>.</p>
 </li>
 <li>(Optional) Install the compiler and the P4 shared headers globally. <code> sudo cmake --build build --target install </code> The compiler driver <code>p4c</code> and binaries for each of the backends are installed in <code>/usr/local/bin</code> by default; the P4 headers are placed in <code>/usr/local/share/p4c</code>.</li>
@@ -402,14 +403,15 @@ Dependencies</h2>
 <li>Python 3 and uv for scripting and running tests</li>
 <li>Optional: Documentation generation requires Doxygen (1.13.2) and Graphviz (2.38.0 or higher).</li>
 </ul>
-<p>The following libraries are integral to P4C. By default, CMake downloads and builds pinned versions of them as part of the P4C build, so they do not need to be installed beforehand. To use versions installed on the system instead, see the dependency options in <a class="el" href="#installing-p4c-from-source">Installing P4C from source</a>.</p>
+<p>By default, P4C uses CPM.cmake to download and build pinned versions of the following libraries. You do not need to install them separately.</p>
 <ul>
-<li>The Boehm-Weiser garbage collector (<a href="https://github.com/ivmai/bdwgc">bdwgc</a>). See also <a class="el" href="#garbage-collector">Garbage collector</a>.</li>
+<li>The Boehm–Demers–Weiser garbage collector (<a href="https://github.com/ivmai/bdwgc">bdwgc</a>). See also <a class="el" href="#garbage-collector">Garbage collector</a>.</li>
 <li>Google Abseil.</li>
 <li>Boost.Multiprecision for arbitrary precision arithmetic.</li>
-<li>Google Protocol Buffers (v3.25.3) for control plane API generation. Protobuf is only required when the control-plane library is enabled (<code>-DENABLE_CONTROL_PLANE=ON</code>, the default).</li>
+<li>Google Protocol Buffers (Protobuf) and <a class="el" href="#p4runtime">P4Runtime</a> for the control-plane library (<code>-DENABLE_CONTROL_PLANE=ON</code> by default).</li>
 </ul>
-<p>Backends may have additional dependencies. The dependencies for the backends included with <code>P4C</code> are documented here:</p><ul>
+<p>For additional requirements, see the documentation for your backend:</p>
+<ul>
 <li>BMv2</li>
 <li><a class="el" href="#dependencies">eBPF</a></li>
 <li><a class="el" href="#dependencies">uBPF</a></li>
@@ -419,6 +421,13 @@ Dependencies</h2>
 <li>P4Tools</li>
 <li><a class="el" href="#dependencies">Tofino</a></li>
 </ul>
+<h3><a class="anchor" id="p4runtime"></a>
+P4Runtime</h3>
+<p>P4C builds the P4Runtime C++ bindings with the same Protobuf library and <code>protoc</code> compiler that it uses for its own code. To prefer an installed P4Runtime package, point CMake to its installation prefix:</p>
+<div class="fragment"><div class="line">cmake -S . -B build \</div>
+<div class="line">  -DCPM_DOWNLOAD_p4runtime=OFF \</div>
+<div class="line">  -DCMAKE_PREFIX_PATH=/path/to/p4runtime/install</div>
+</div><!-- fragment --><p>Use P4Runtime 1.6 or later with the <code>p4runtime::cpp</code> target and the <code>.proto</code> files. If CMake cannot find a suitable package, P4C builds the pinned version from source.</p>
 <h3><a class="anchor" id="ubuntu-dependencies"></a>
 Ubuntu dependencies</h3>
 <p>Most dependencies can be installed using <code>apt-get install</code>:</p>
@@ -441,20 +450,9 @@ Ubuntu dependencies</h3>
 </div><!-- fragment --> <b>Theme</b> <div class="fragment"><div class="line">git clone --depth 1 -b v2.3.4 https://github.com/jothepro/doxygen-awesome-css ./docs/doxygen/awesome_css</div>
 </div><!-- fragment --></li>
 </ul>
-<p><code>P4C</code> also depends on Google Protocol Buffers (Protobuf). <code>P4C</code> requires version 3.0 or higher, so the packaged version provided in Ubuntu 22.04 <b>should</b> work. However, P4C typically installs its own version of Protobuf using CMake's <code>FetchContent</code> module (at the moment, 3.25.3). If you are experiencing issues with the Protobuf version shipped with your OS distribution, we recommend that to install Protobuf 3.25.3 from source. You can find instructions <a href="https://github.com/protocolbuffers/protobuf/blob/v3.25.3/src/README.md">here</a>. After cloning Protobuf and before you build, check-out version 3.25.3:</p>
-<p><code>git checkout v3.25.3</code></p>
-<p>Please note that while all Protobuf versions newer than 3.0 should work for P4C itself, you may run into trouble with Abseil, some extensions and other p4lang projects unless you install version 3.25.3.</p>
-<p>P4C also depends on Google Abseil library. This library is also a pre-requisite for Protobuf of any version newer than 3.21. Therefore the use of Protobuf of suitable version automatically fulfils Abseil dependency. P4C typically installs its own version of Abseil using CMake's <code>FetchContent</code> module (Abseil LTS 20240722.1 at the moment).</p>
-<h4><a class="anchor" id="p4runtime"></a>
-P4Runtime</h4>
-<p>P4C fetches P4Runtime and links its <code>p4runtime::cpp</code> target by default. The bindings are built with P4C's Protobuf library and <code>protoc</code>.</p>
-<p>To instead use an installed package (requires P4runtime 1.6 or newer) configure P4C with:</p>
-<div class="fragment"><div class="line">cmake -S . -B build \</div>
-<div class="line">  -DP4C_USE_PREINSTALLED_P4RUNTIME=ON \</div>
-<div class="line">  -DCMAKE_PREFIX_PATH=/path/to/p4runtime/install</div>
-</div><!-- fragment --><h4><a class="anchor" id="cmake"></a>
+<h4><a class="anchor" id="cmake"></a>
 CMake</h4>
-<p>P4C requires a CMake version of at least 3.16.3 or higher. On older systems, a newer version of CMake can be installed using <code>pip3 install --user cmake==3.16.3</code>, but there is no guarantee that this will lead to a successful build.</p>
+<p>P4C requires CMake 3.16.3 or later. If your distribution ships an older version, you can install CMake with <code>pip3 install --user cmake==3.16.3</code>.</p>
 <h3><a class="anchor" id="fedora-dependencies"></a>
 Fedora dependencies</h3>
 <div class="fragment"><div class="line">sudo dnf install -y cmake g++ git automake libtool bison flex \</div>
@@ -493,13 +491,10 @@ macOS dependencies</h3>
 </div><!-- fragment --> <b>Optional Documentation theme:</b> <div class="fragment"><div class="line">git clone --depth 1 -b v2.3.4 https://github.com/jothepro/doxygen-awesome-css ./docs/doxygen/awesome_css</div>
 </div><!-- fragment --></li>
 </ul>
-<p class="startli">Homebrew offers a <code>protobuf</code> formula. It installs version 3.2, which should work for P4C itself but may cause problems with some extensions. It's preferable to use the version of Protobuf which is supplied with CMake's fetchcontent (3.25.3).</p>
-<p class="startli">The <code>protobuf</code> formula requires the following CMake variables to be set, otherwise CMake does not find the libraries or fails in linking. It is likely that manually installed Protobuf will require similar treatment.</p>
-<div class="fragment"><div class="line">PB_PREFIX=&quot;$(brew --prefix --installed protobuf)&quot;</div>
-<div class="line">./bootstrap.sh \</div>
-<div class="line">  -DProtobuf_INCLUDE_DIR=&quot;${PB_PREFIX}/include/&quot; \</div>
-<div class="line">  -DProtobuf_LIBRARY=&quot;${PB_PREFIX}/lib/libprotobuf.dylib&quot; \</div>
-<div class="line">  -DENABLE_PROTOBUF_STATIC=OFF</div>
+<p class="startli">To prefer Homebrew's <code>protobuf</code> package, point CMake to its installation prefix:</p>
+<div class="fragment"><div class="line">cmake -S . -B build \</div>
+<div class="line">  -DCPM_DOWNLOAD_Protobuf=OFF \</div>
+<div class="line">  -DCMAKE_PREFIX_PATH=&quot;$(brew --prefix --installed protobuf)&quot;</div>
 </div><!-- fragment --></li>
 </ul>
 <h3><a class="anchor" id="garbage-collector"></a>
