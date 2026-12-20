@@ -492,19 +492,13 @@ class ControlConverter : public Inspector {
                     if (k->is<IR::Mask>()) {
                         auto km = k->to<IR::Mask>();
                         key->emplace("key", stringRepr(km->left->to<IR::Constant>()->value, k8));
-                        auto trailing_zeros = [](unsigned long n, unsigned long keyWidth) {
-                            return n ? __builtin_ctzl(n) : static_cast<int>(keyWidth);
-                        };
-                        auto count_ones = [](unsigned long n) {
-                            return n ? __builtin_popcountl(n) : 0;
-                        };
-                        auto mask =
-                            static_cast<unsigned long>(km->right->to<IR::Constant>()->value);
-                        auto len = trailing_zeros(mask, keyWidth);
-                        if (len + count_ones(mask) != keyWidth)  // any remaining 0s in the prefix?
+                        auto mask = km->right->to<IR::Constant>()->value & Util::mask(keyWidth);
+                        int trailingZeros = mask == 0 ? keyWidth : P4::ffs(mask);
+                        int ones = P4::bitcount(mask);
+                        if (trailingZeros + ones != keyWidth)
                             ::P4::error(ErrorType::ERR_INVALID, "%1%: invalid mask for LPM key", k);
                         else
-                            key->emplace("prefix_length", keyWidth - len);
+                            key->emplace("prefix_length", keyWidth - trailingZeros);
                     } else if (k->is<IR::Constant>()) {
                         key->emplace("key", stringRepr(k->to<IR::Constant>()->value, k8));
                         key->emplace("prefix_length", keyWidth);

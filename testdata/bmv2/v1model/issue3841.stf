@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
+# SPDX-License-Identifier: Apache-2.0
+
+# Top three bits 001 match the /3 entry.
+packet 0 20000000000000000000000000000000
+expect 1 20000000000000000000000000000000
+
+# Low bits are ignored by the /3 entry.
+packet 0 3f000000000000000000000000000000
+expect 1 3f000000000000000000000000000000
+
+# Top three bits 010 miss the /3 entry.
+packet 0 40000000000000000000000000000000
+expect 2 40000000000000000000000000000000
