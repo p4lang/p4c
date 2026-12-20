@@ -27,7 +27,6 @@ bool EBPFProgram::build() {
             return false;
         }
         model.arch = ModelArchitecture::XdpSwitch;
-        progTarget = new XdpTarget(options.emitTraceMessages);
     } else {
         if (pack->type->name != "ebpfFilter")
             ::P4::warning(ErrorType::WARN_INVALID,
