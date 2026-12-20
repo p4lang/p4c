@@ -1,36 +1,26 @@
 #include <core.p4>
 
-struct eth_t {
-    bit<48> dstAddr;
-    bit<48> srcAddr;
+bit<8> f(in bool x, in bool y) {
+    return 8w0;
 }
-
-bit<32> fun(in eth_t var) {
-    return 32w0;
-}
-control ingress() {
-    action a() {
-    }
+control C() {
     table tb1 {
         actions = {
-            a();
             @defaultonly NoAction();
         }
         default_action = NoAction();
     }
     table tb2 {
         actions = {
-            a();
             @defaultonly NoAction();
         }
         default_action = NoAction();
     }
+    action a(in bit<8> v) {
+    }
     table tb {
-        key = {
-            fun((eth_t){dstAddr = (tb1.apply().hit ? 48w0 : 48w1),srcAddr = (tb2.apply().hit ? 48w0 : 48w1)}): exact @name("abc");
-        }
         actions = {
-            a();
+            a(f(tb1.apply().hit, tb2.apply().hit));
             @defaultonly NoAction();
         }
         default_action = NoAction();
@@ -40,6 +30,6 @@ control ingress() {
     }
 }
 
-control Ingress();
-package top(Ingress ig);
-top(ingress()) main;
+control CT();
+package P(CT c);
+P(C()) main;
