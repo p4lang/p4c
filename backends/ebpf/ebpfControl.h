@@ -71,6 +71,13 @@ class EBPFControl : public EBPFObject {
     virtual void emitTableInitializers(CodeBuilder *builder);
     virtual void emitTableInstances(CodeBuilder *builder);
     virtual bool build();
+    virtual ControlBodyTranslator *createControlTranslator() const {
+        return new ControlBodyTranslator(this);
+    }
+    virtual EBPFTable *createTable(const EBPFProgram *program, const IR::TableBlock *table,
+                                   CodeGenInspector *codeGen) const {
+        return new EBPFTable(program, table, codeGen);
+    }
     EBPFTable *getTable(cstring name) const {
         auto result = ::P4::get(tables, name);
         BUG_CHECK(result != nullptr, "No table named %1%", name);

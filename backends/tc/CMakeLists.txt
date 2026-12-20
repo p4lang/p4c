@@ -24,6 +24,7 @@ set(P4TC_BACKEND_SOURCES
     ../ebpf/target.cpp
     ../ebpf/ebpfType.cpp
     ../ebpf/codeGen.cpp
+    ../ebpf/filter/ebpfFilterCodeGen.cpp
     ../ebpf/ebpfModel.cpp
     ../ebpf/midend.cpp
     ../ebpf/lower.cpp
@@ -57,6 +58,7 @@ set(P4TC_BACKEND_HEADERS
    handleBitAlignment.h
    version.h
    ../ebpf/codeGen.h
+   ../ebpf/filter/ebpfFilterCodeGen.h
    ../ebpf/ebpfBackend.h
    ../ebpf/ebpfControl.h
    ../ebpf/ebpfDeparser.h

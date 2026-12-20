@@ -449,6 +449,12 @@ bool CodeGenInspector::preorder(const IR::IfStatement *s) {
     return false;
 }
 
+// Loops are supported only by targets that override these visitors.
+bool CodeGenInspector::preorder(const IR::ForStatement *s) { return notSupported(s); }
+bool CodeGenInspector::preorder(const IR::ForInStatement *s) { return notSupported(s); }
+bool CodeGenInspector::preorder(const IR::BreakStatement *s) { return notSupported(s); }
+bool CodeGenInspector::preorder(const IR::ContinueStatement *s) { return notSupported(s); }
+
 bool CodeGenInspector::preorder(const IR::MethodCallStatement *s) {
     visit(s->methodCall);
     builder->endOfStatement();

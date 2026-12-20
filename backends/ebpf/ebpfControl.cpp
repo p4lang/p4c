@@ -502,7 +502,7 @@ void EBPFControl::scanConstants() {
         if (!b->is<IR::Block>()) continue;
         if (b->is<IR::TableBlock>()) {
             auto tblblk = b->to<IR::TableBlock>();
-            auto tbl = new EBPFTable(program, tblblk, codeGen);
+            auto tbl = createTable(program, tblblk, codeGen);
             tables.emplace(tblblk->container->name, tbl);
         } else if (b->is<IR::ExternBlock>()) {
             auto ctrblk = b->to<IR::ExternBlock>();
@@ -522,7 +522,7 @@ void EBPFControl::scanConstants() {
 
 bool EBPFControl::build() {
     hitVariable = program->refMap->newName("hit");
-    codeGen = new ControlBodyTranslator(this);
+    codeGen = createControlTranslator();
     auto pl = controlBlock->container->type->applyParams;
     auto it = pl->parameters.begin();
 
