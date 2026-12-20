@@ -332,11 +332,13 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
         // At the end of a header they can lie outside the packet range checked before the
         // extract, and the verifier rejects the program, so read only the field's bytes.
         auto headerType = state->parser->typeMap->getType(expr)->to<IR::Type_StructLike>();
+        unsigned headerWidth = headerType->width_bits();
         if (wordsToRead < 8 && wordsToRead * 8 != loadSize &&
-            hdrOffsetBits / 8 * 8 + loadSize > headerType->width_bits()) {
+            hdrOffsetBits / 8 * 8 + loadSize > headerWidth) {
             helper = nullptr;
             loadSize = wordsToRead * 8;
         }
+
         builder->emitIndent();
         visit(expr);
         builder->appendFormat(".%s = (", fieldName.c_str());
