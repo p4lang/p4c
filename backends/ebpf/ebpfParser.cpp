@@ -274,9 +274,11 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
     builder->target->emitTraceMessage(builder, msgStr.c_str());
 
     if (widthToExtract <= 64) {
+        BUG_CHECK(widthToExtract > 0, "Cannot extract a zero-width scalar field");
         unsigned lastBitIndex = widthToExtract + alignment - 1;
         unsigned lastWordIndex = lastBitIndex / 8;
         unsigned wordsToRead = lastWordIndex + 1;
+        BUG_CHECK(wordsToRead <= 9, "Unexpected scalar extraction size: %1% bytes", wordsToRead);
         unsigned loadSize;
 
         const char *helper = nullptr;

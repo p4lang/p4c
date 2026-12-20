@@ -1,6 +1,12 @@
 #include <core.p4>
 #include <ebpf_model.p4>
 
+header Ethernet {
+    bit<48> dst;
+    bit<48> src;
+    bit<16> etherType;
+}
+
 header H {
     bit<1>  flag;
     bit<64> value;
@@ -9,11 +15,13 @@ header H {
 }
 
 struct Headers {
-    H h;
+    Ethernet ethernet;
+    H        h;
 }
 
 parser Parse(packet_in p, out Headers h) {
     state start {
+        p.extract(h.ethernet);
         p.extract(h.h);
         transition accept;
     }
