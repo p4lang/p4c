@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 # Managing dependencies with CPM
 
 By default, P4C builds the dependency versions pinned in its CMake files.
-CMake downloads [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) and the
+P4C includes [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) to download the
 sources for the components you enable. You don't need to install CPM separately.
 
 Run the shell commands below from the P4C repository root. The
@@ -117,15 +117,14 @@ cmake -S . -B build
 ```
 
 You can also pass `-DCPM_SOURCE_CACHE=/path/to/cache` to CMake. The cache
-stores the CPM script and dependency sources. Each build compiles its own
+stores dependency sources. Each build compiles its own
 libraries. Use ccache to reuse compiled objects.
 
 ### Configure offline
 
-First, populate the cache by configuring online with the same dependencies
-and backends enabled. Then pass `-DFETCHCONTENT_FULLY_DISCONNECTED=ON` to
-prevent CMake's FetchContent module from downloading sources. CMake loads
-the CPM script separately, so the script must already be in the cache.
+If you use the cache, populate it by configuring online with the same dependencies
+and backends enabled. Pass `-DFETCHCONTENT_FULLY_DISCONNECTED=ON` to
+prevent CMake's FetchContent module from downloading sources.
 
 `CPM_LOCAL_PACKAGES_ONLY=ON` controls library selection. It still allows
 downloads of source-only dependencies such as Boost.Config and bpftool.
@@ -133,12 +132,10 @@ The eBPF build expects bpftool in `backends/ebpf/runtime/contrib/bpftool`
 in each P4C checkout. Put the sources there or pass `-DENABLE_EBPF=OFF`.
 
 For example, to build a distribution package offline, unpack P4Runtime into
-`sources/p4runtime` and install the other libraries on the build host. With
-the CPM script cached as above, run:
+`sources/p4runtime` and install the other libraries on the build host. Run:
 
 ```sh
 cmake -S . -B build \
-  -DCPM_SOURCE_CACHE="$HOME/.cache/CPM" \
   -DCPM_LOCAL_PACKAGES_ONLY=ON \
   -DCPM_p4runtime_SOURCE="$PWD/sources/p4runtime" \
   -DFETCHCONTENT_FULLY_DISCONNECTED=ON \

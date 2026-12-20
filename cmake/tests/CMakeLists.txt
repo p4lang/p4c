@@ -2,15 +2,14 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Each subdirectory describes a build workflow. configure.cmake runs its
-# CMake project with the options a user would pass, without compiling P4C.
+# configure.cmake runs each workflow with the options a user would pass,
+# without compiling P4C.
 # Run from the repository root with P4C's usual build tools installed:
 #   cmake -S cmake/tests -B build/cpm-tests
 #   ctest --test-dir build/cpm-tests --output-on-failure
 
 cmake_minimum_required(VERSION 3.16.3)
 project(P4CDependencyTests NONE)
-include("${CMAKE_CURRENT_LIST_DIR}/../CPM.cmake")
 
 # Provide a local installation so the tests see the same versions on every host.
 include(CMakePackageConfigHelpers)
@@ -45,9 +44,9 @@ file(WRITE "${prefix}/include/boost/multiprecision/cpp_int.hpp" "")
 file(WRITE "${prefix}/include/boost/version.hpp" "#define BOOST_VERSION 108300\n")
 
 enable_testing()
-foreach(workflow package-maintainer pinned-build downstream-project)
+foreach(workflow package-maintainer pinned-build downstream-project offline)
   add_test(NAME cpm-${workflow}
     COMMAND ${CMAKE_COMMAND}
-      -DWORKFLOW=${workflow} -DCPM_SCRIPT=${CPM_FILE} -DPREFIX=${prefix}
+      -DWORKFLOW=${workflow} -DPREFIX=${prefix}
       -P "${CMAKE_CURRENT_LIST_DIR}/configure.cmake")
 endforeach()

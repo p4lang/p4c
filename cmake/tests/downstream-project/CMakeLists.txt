@@ -9,7 +9,7 @@
 cmake_minimum_required(VERSION 3.16.3)
 project(Downstream C CXX)
 get_filename_component(p4c "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-include("${p4c}/cmake/CPM.cmake")
+include("${p4c}/cmake/third_party/CPM.cmake")
 add_custom_target(check)
 add_custom_target(uninstall)
 

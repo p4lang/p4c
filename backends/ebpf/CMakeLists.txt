@@ -8,13 +8,15 @@ message(STATUS "Start configuring the eBPF back end")
 
 if(NOT APPLE)
   # The runtime build scripts require bpftool sources at this location.
-  CPMAddPackage(
-    NAME bpfrepo
-    URL https://github.com/libbpf/bpftool/releases/download/v7.5.0/bpftool-libbpf-v7.5.0-sources.tar.gz
-    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/runtime/contrib/bpftool
-    DOWNLOAD_ONLY YES
-    FORCE YES
-  )
+  if(NOT FETCHCONTENT_FULLY_DISCONNECTED)
+    CPMAddPackage(
+      NAME bpfrepo
+      URL https://github.com/libbpf/bpftool/releases/download/v7.5.0/bpftool-libbpf-v7.5.0-sources.tar.gz
+      SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/runtime/contrib/bpftool
+      DOWNLOAD_ONLY YES
+      FORCE YES
+    )
+  endif()
   # Check if we have already built the libbpf library.
   find_library(LIBBPF NAMES bpf HINTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/")
   if (NOT LIBBPF)

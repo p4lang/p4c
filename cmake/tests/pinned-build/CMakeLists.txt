@@ -10,7 +10,6 @@ cmake_minimum_required(VERSION 3.16.3)
 project(PinnedBuild NONE)
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../..")
 include(P4CDependencies)
-include(CPM)
 
 # Make an installed package available to catch accidental host discovery.
 set(P4CFixture_DIR "${CMAKE_CURRENT_BINARY_DIR}/installed")

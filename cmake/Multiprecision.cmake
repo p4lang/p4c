@@ -4,14 +4,21 @@
 
 macro(p4c_obtain_multiprecision)
   set(P4C_MULTIPRECISION_VERSION "1.90.0")
-  # Standalone mode uses headers directly, so skip Boost's CMake targets.
+  # On CMake 3.30.3+, CPM's DOWNLOAD_ONLY ignores disconnected mode.
+  # Neither Boost package has an include/CMakeLists.txt, so pointing
+  # FetchContent there skips both projects while honoring offline builds.
+  if(FETCHCONTENT_FULLY_DISCONNECTED AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.30.3)
+    set(_boost_source_args SOURCE_SUBDIR include)
+  else()
+    set(_boost_source_args DOWNLOAD_ONLY YES)
+  endif()
   p4c_find_package(
     NAME multiprecision
     LEGACY_OPTION P4C_USE_PREINSTALLED_MULTIPRECISION
     URL https://github.com/boostorg/multiprecision/archive/refs/tags/boost-${P4C_MULTIPRECISION_VERSION}.tar.gz
     URL_HASH SHA256=b28a20f95712e596b3eb8aa4ae2264363016a609a63ebc3d84ee8cb49831de67
     FIND_PACKAGE_ARGUMENTS MODULE
-    DOWNLOAD_ONLY YES
+    ${_boost_source_args}
   )
   # Usage requirements for the P4C libraries whose headers use big_int.
   add_library(p4c_multiprecision INTERFACE)
@@ -22,7 +29,7 @@ macro(p4c_obtain_multiprecision)
       NAME boost_config
       URL https://github.com/boostorg/config/archive/refs/tags/boost-${P4C_MULTIPRECISION_VERSION}.tar.gz
       URL_HASH SHA256=1390bd79fbf270e40cfe5ac6b899f4a9c4e47139b6e17b4c1f7f78822adaa9fc
-      DOWNLOAD_ONLY YES
+      ${_boost_source_args}
       FORCE YES
     )
     set(P4C_MULTIPRECISION_INCLUDE_DIR ${multiprecision_SOURCE_DIR}/include)
@@ -42,6 +49,7 @@ macro(p4c_obtain_multiprecision)
     find_package(multiprecision REQUIRED)
     set(P4C_MULTIPRECISION_STANDALONE OFF)
   endif()
+  unset(_boost_source_args)
   p4c_record_dependency(NAME multiprecision VERSION "${multiprecision_VERSION}"
     SOURCE_DIR "${multiprecision_SOURCE_DIR}")
   include_directories(SYSTEM ${P4C_MULTIPRECISION_INCLUDE_DIR} ${P4C_BOOST_CONFIG_INCLUDE_DIR})

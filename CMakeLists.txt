@@ -212,7 +212,6 @@ endif ()
 if (NOT FORMATTING_ONLY)
 
 include(P4CDependencies)
-include(${P4C_SOURCE_DIR}/cmake/CPM.cmake)
 
 # Required tools and libraries.
 find_package (PythonInterp 3 REQUIRED)

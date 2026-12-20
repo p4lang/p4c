@@ -12,6 +12,14 @@ endif()
 option(CPM_DOWNLOAD_ALL "Build CPM dependencies from source by default" ${P4C_CPM_DOWNLOAD_DEFAULT})
 unset(P4C_CPM_DOWNLOAD_DEFAULT)
 
+# Reuse CPM when a parent project has already loaded it.
+if(NOT COMMAND CPMAddPackage)
+  # CPM's include guard may still point to a copy downloaded by an earlier configure.
+  unset(CPM_DIRECTORY CACHE)
+  # Unmodified release: https://github.com/cpm-cmake/CPM.cmake/releases/download/v0.42.0/CPM.cmake
+  include("${CMAKE_CURRENT_LIST_DIR}/third_party/CPM.cmake")
+endif()
+
 # Keep changes to CPM's selection options local to this dependency.
 function(p4c_find_package)
   cmake_parse_arguments(arg "" "NAME;FIND_PACKAGE_ARGUMENTS;LEGACY_OPTION;LEGACY_SOURCE" "" ${ARGN})
@@ -42,6 +50,14 @@ function(p4c_find_package)
   # Older offline builds used FetchContent names that differ from the package names.
   if(arg_LEGACY_SOURCE AND NOT CPM_${name}_SOURCE AND NOT "${${arg_LEGACY_SOURCE}}" STREQUAL "")
     set(CPM_${name}_SOURCE "${${arg_LEGACY_SOURCE}}")
+  endif()
+
+  # Before CMake 3.19, disconnected FetchContent ignores the SOURCE_DIR that
+  # CPM declares. Set its override locally so the checkout can change on reconfigure.
+  if(CMAKE_VERSION VERSION_LESS 3.19 AND FETCHCONTENT_FULLY_DISCONNECTED AND CPM_${name}_SOURCE)
+    string(TOUPPER "${name}" upper_name)
+    set(FETCHCONTENT_SOURCE_DIR_${upper_name} "" CACHE PATH "Local sources for ${name}")
+    set(FETCHCONTENT_SOURCE_DIR_${upper_name} "${CPM_${name}_SOURCE}")
   endif()
 
   set(${name}_ADDED NO)
