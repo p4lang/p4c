@@ -224,21 +224,23 @@ class ControlConverter : public Inspector {
         }
 
         bool sup_to = false;
-        auto timeout = table->properties->getProperty("support_timeout");
-        if (timeout != nullptr) {
-            if (timeout->value->is<IR::ExpressionValue>()) {
-                auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
-                if (!expr->is<IR::BoolLiteral>()) {
-                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
-                } else {
-                    sup_to = expr->to<IR::BoolLiteral>()->value;
-                }
-            } else {
-                ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
-            }
-        }
         if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA) {
-            if (idleTimeoutNotifiesControl(table)) sup_to = true;
+            // support_timeout is a v1model property; PSA and PNA have their own.
+            sup_to = idleTimeoutNotifiesControl(table);
+        } else {
+            auto timeout = table->properties->getProperty("support_timeout");
+            if (timeout != nullptr) {
+                if (timeout->value->is<IR::ExpressionValue>()) {
+                    auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
+                    if (!expr->is<IR::BoolLiteral>()) {
+                        ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
+                    } else {
+                        sup_to = expr->to<IR::BoolLiteral>()->value;
+                    }
+                } else {
+                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
+                }
+            }
         }
         result->emplace("support_timeout", sup_to);
 

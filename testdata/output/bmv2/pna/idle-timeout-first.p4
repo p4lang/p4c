@@ -47,10 +47,33 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
         pna_idle_timeout = PNA_IdleTimeout_t.NO_TIMEOUT;
         default_action = NoAction();
     }
+    table tbl_no_idle_timeout_prop {
+        key = {
+            hdr.ethernet.etherType: exact @name("hdr.ethernet.etherType");
+        }
+        actions = {
+            forward();
+            NoAction();
+        }
+        default_action = NoAction();
+    }
+    table tbl_v1model_property {
+        key = {
+            hdr.ethernet.dst: exact @name("hdr.ethernet.dst");
+        }
+        actions = {
+            forward();
+            NoAction();
+        }
+        support_timeout = true;
+        default_action = NoAction();
+    }
     apply {
         send_to_port((PortId_t)32w1);
         tbl_idle_timeout.apply();
         tbl_no_idle_timeout.apply();
+        tbl_no_idle_timeout_prop.apply();
+        tbl_v1model_property.apply();
     }
 }
 

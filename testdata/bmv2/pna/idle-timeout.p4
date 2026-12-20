@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// The pna_idle_timeout table property with NOTIFY_CONTROL and NO_TIMEOUT.
+// The pna_idle_timeout table property with NOTIFY_CONTROL, NO_TIMEOUT and
+// without it. support_timeout is a v1model property, so PNA ignores it.
 
 #include <core.p4>
 #include <bmv2/pna.p4>
@@ -52,10 +53,23 @@ control MainControlImpl(inout headers_t hdr,
         pna_idle_timeout = PNA_IdleTimeout_t.NO_TIMEOUT;
     }
 
+    table tbl_no_idle_timeout_prop {
+        key = { hdr.ethernet.etherType: exact; }
+        actions = { forward; NoAction; }
+    }
+
+    table tbl_v1model_property {
+        key = { hdr.ethernet.dst: exact; }
+        actions = { forward; NoAction; }
+        support_timeout = true;
+    }
+
     apply {
         send_to_port((PortId_t) 1);
         tbl_idle_timeout.apply();
         tbl_no_idle_timeout.apply();
+        tbl_no_idle_timeout_prop.apply();
+        tbl_v1model_property.apply();
     }
 }
 

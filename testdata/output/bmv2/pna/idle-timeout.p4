@@ -45,10 +45,31 @@ control MainControlImpl(inout headers_t hdr, inout metadata_t meta, in pna_main_
         }
         pna_idle_timeout = PNA_IdleTimeout_t.NO_TIMEOUT;
     }
+    table tbl_no_idle_timeout_prop {
+        key = {
+            hdr.ethernet.etherType: exact;
+        }
+        actions = {
+            forward;
+            NoAction;
+        }
+    }
+    table tbl_v1model_property {
+        key = {
+            hdr.ethernet.dst: exact;
+        }
+        actions = {
+            forward;
+            NoAction;
+        }
+        support_timeout = true;
+    }
     apply {
         send_to_port((PortId_t)1);
         tbl_idle_timeout.apply();
         tbl_no_idle_timeout.apply();
+        tbl_no_idle_timeout_prop.apply();
+        tbl_v1model_property.apply();
     }
 }
 
