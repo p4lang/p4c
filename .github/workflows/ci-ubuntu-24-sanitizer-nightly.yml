@@ -32,8 +32,8 @@ jobs:
       COMPILE_WITH_CLANG: ON
       BUILD_AUTO_VAR_INIT_PATTERN: ON
       ENABLE_SANITIZERS: ON
-      BMV2_REF: 5c722502bc390cbd5f5b77f0d107c9b3fb92ab56
-      PI_REF: d415e4b781f508f187e3315354b7bb734ddf0816
+      BMV2_REF: 9dc07179fc19e87e1ff93558b133f890754d5af5
+      PI_REF: f963d0e152377be334ff528fce8ce6871b85455f
       UBSAN_OPTIONS: print_stacktrace=1
       ASAN_OPTIONS: print_stacktrace=1:detect_leaks=0
     steps:
