@@ -1381,6 +1381,12 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>FunctionsInlineWorkL
 <tr class="memitem:a7307caae32a69d3ff43e64baeb257fb2" id="r_a7307caae32a69d3ff43e64baeb257fb2"><td class="memItemLeft" align="right" valign="top"><a id="a7307caae32a69d3ff43e64baeb257fb2" name="a7307caae32a69d3ff43e64baeb257fb2"></a>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>GeneratedVariablesMap</b> = std::map&lt;<a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::PathExpression *&gt;</td></tr>
 <tr class="separator:a7307caae32a69d3ff43e64baeb257fb2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af2c3c50a641d237ff02ba6aa13d8946c" id="r_af2c3c50a641d237ff02ba6aa13d8946c"><td class="memItemLeft" align="right" valign="top"><a id="af2c3c50a641d237ff02ba6aa13d8946c" name="af2c3c50a641d237ff02ba6aa13d8946c"></a>
+using&#160;</td><td class="memItemRight" valign="bottom"><b>GlobalCopyPropActions</b> = std::map&lt;const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *, GlobalCopyPropValues&gt;</td></tr>
+<tr class="separator:af2c3c50a641d237ff02ba6aa13d8946c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a638aab5e211679adbf03c15de67d3e70" id="r_a638aab5e211679adbf03c15de67d3e70"><td class="memItemLeft" align="right" valign="top"><a id="a638aab5e211679adbf03c15de67d3e70" name="a638aab5e211679adbf03c15de67d3e70"></a>
+using&#160;</td><td class="memItemRight" valign="bottom"><b>GlobalCopyPropValues</b> = std::map&lt;<a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::Expression *&gt;</td></tr>
+<tr class="separator:a638aab5e211679adbf03c15de67d3e70"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4945362f52d549e08b2245c1f01b9ffb" id="r_a4945362f52d549e08b2245c1f01b9ffb"><td class="memItemLeft" align="right" valign="top"><a id="a4945362f52d549e08b2245c1f01b9ffb" name="a4945362f52d549e08b2245c1f01b9ffb"></a>
 typedef <a class="el" href="class_p4_1_1_inline_driver.html">InlineDriver</a>&lt; <a class="el" href="class_p4_1_1_simple_inline_list.html">ActionsInlineList</a>, <a class="el" href="class_p4_1_1_simple_inline_work_list.html">AInlineWorkList</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>InlineActionsDriver</b></td></tr>
 <tr class="separator:a4945362f52d549e08b2245c1f01b9ffb"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1556,12 +1562,12 @@ template&lt;class Iter&gt; </td></tr>
 <tr class="memitem:a73ce18af6072ef92024ba2c21d8381fb" id="r_a73ce18af6072ef92024ba2c21d8381fb"><td class="memItemLeft" align="right" valign="top"><a id="a73ce18af6072ef92024ba2c21d8381fb" name="a73ce18af6072ef92024ba2c21d8381fb"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>cgMakeString</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> s)</td></tr>
 <tr class="separator:a73ce18af6072ef92024ba2c21d8381fb"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a052a7c57884d895e8fd246878f700c3c" id="r_a052a7c57884d895e8fd246878f700c3c"><td class="memItemLeft" align="right" valign="top"><a id="a052a7c57884d895e8fd246878f700c3c" name="a052a7c57884d895e8fd246878f700c3c"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>checkParametersForMap</b> (const <a class="el" href="class_p4_1_1_method_instance.html">MethodInstance</a> *mi, std::map&lt; <a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::Expression * &gt; *vars)</td></tr>
-<tr class="separator:a052a7c57884d895e8fd246878f700c3c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a95b64c72da99420bf2504bd25864f48b" id="r_a95b64c72da99420bf2504bd25864f48b"><td class="memItemLeft" align="right" valign="top"><a id="a95b64c72da99420bf2504bd25864f48b" name="a95b64c72da99420bf2504bd25864f48b"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>compareValuesInMaps</b> (std::map&lt; <a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::Expression * &gt; *oldValues, std::map&lt; <a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::Expression * &gt; *newValues)</td></tr>
-<tr class="separator:a95b64c72da99420bf2504bd25864f48b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad48f00d516c256f83880b3759e6eb382" id="r_ad48f00d516c256f83880b3759e6eb382"><td class="memItemLeft" align="right" valign="top"><a id="ad48f00d516c256f83880b3759e6eb382" name="ad48f00d516c256f83880b3759e6eb382"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>checkParametersForMap</b> (const <a class="el" href="class_p4_1_1_method_instance.html">MethodInstance</a> *mi, GlobalCopyPropValues *vars)</td></tr>
+<tr class="separator:ad48f00d516c256f83880b3759e6eb382"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ade73c238cbbd7b31f794ce87677a819c" id="r_ade73c238cbbd7b31f794ce87677a819c"><td class="memItemLeft" align="right" valign="top"><a id="ade73c238cbbd7b31f794ce87677a819c" name="ade73c238cbbd7b31f794ce87677a819c"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>compareValuesInMaps</b> (GlobalCopyPropValues *oldValues, GlobalCopyPropValues *newValues)</td></tr>
+<tr class="separator:ade73c238cbbd7b31f794ce87677a819c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9b34db29e2705248af0a54a7e2e27a90" id="r_a9b34db29e2705248af0a54a7e2e27a90"><td class="memTemplParams" colspan="2"><a id="a9b34db29e2705248af0a54a7e2e27a90" name="a9b34db29e2705248af0a54a7e2e27a90"></a>
 template&lt;class C, class T&gt; </td></tr>
 <tr class="memitem:a9b34db29e2705248af0a54a7e2e27a90"><td class="memTemplItemLeft" align="right" valign="top">bool&#160;</td><td class="memTemplItemRight" valign="bottom"><b>contains</b> (C &amp;c, const T &amp;val)</td></tr>
@@ -2319,9 +2325,9 @@ const IR::P4Program *&#160;</td><td class="memItemRight" valign="bottom"><b>pars
 template&lt;class C, class Pred&gt; </td></tr>
 <tr class="memitem:a51b065eff061eb7e06fecbd0dfab6ccc"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><b>remove_if</b> (C &amp;c, Pred pred)</td></tr>
 <tr class="separator:a51b065eff061eb7e06fecbd0dfab6ccc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aad678f387670402d3182d42c69154204" id="r_aad678f387670402d3182d42c69154204"><td class="memItemLeft" align="right" valign="top"><a id="aad678f387670402d3182d42c69154204" name="aad678f387670402d3182d42c69154204"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>removeVarsContaining</b> (std::map&lt; <a class="el" href="class_p4_1_1cstring.html">cstring</a>, const IR::Expression * &gt; *vars, <a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
-<tr class="separator:aad678f387670402d3182d42c69154204"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a216e38b5fd98476c6fd1cf1d579206cf" id="r_a216e38b5fd98476c6fd1cf1d579206cf"><td class="memItemLeft" align="right" valign="top"><a id="a216e38b5fd98476c6fd1cf1d579206cf" name="a216e38b5fd98476c6fd1cf1d579206cf"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>removeVarsContaining</b> (GlobalCopyPropValues *vars, <a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
+<tr class="separator:a216e38b5fd98476c6fd1cf1d579206cf"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gac5908e4f7cec045505a846602d39b5a6" id="r_gac5908e4f7cec045505a846602d39b5a6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__control__plane.html#gac5908e4f7cec045505a846602d39b5a6">serializeP4RuntimeIfRequired</a> (const IR::P4Program *program, const <a class="el" href="class_p4_1_1_compiler_options.html">CompilerOptions</a> &amp;options)</td></tr>
 <tr class="separator:gac5908e4f7cec045505a846602d39b5a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a039b1db509012ec2c5e44fb52712b4e1" id="r_a039b1db509012ec2c5e44fb52712b4e1"><td class="memItemLeft" align="right" valign="top"><a id="a039b1db509012ec2c5e44fb52712b4e1" name="a039b1db509012ec2c5e44fb52712b4e1"></a>
