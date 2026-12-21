@@ -273,8 +273,15 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
     msgStr = absl::StrFormat("Parser: extracting field %v", fieldName);
     builder->target->emitTraceMessage(builder, msgStr.c_str());
 
+    if (widthToExtract == 0) {
+        builder->emitIndent();
+        visit(expr);
+        builder->appendFormat(".%v = 0", fieldName);
+        builder->endOfStatement(true);
+        return;
+    }
+
     if (widthToExtract <= 64) {
-        BUG_CHECK(widthToExtract > 0, "Cannot extract a zero-width scalar field");
         unsigned lastBitIndex = widthToExtract + alignment - 1;
         unsigned lastWordIndex = lastBitIndex / 8;
         unsigned wordsToRead = lastWordIndex + 1;
