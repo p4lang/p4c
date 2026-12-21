@@ -426,6 +426,9 @@ unsigned ParserConverter::combine(const IR::Expression *keySet, const IR::ListEx
         BUG_CHECK(select->components.size() == 1, "%1%: mismatched select/label", select);
         convertSimpleKey(keySet, value, mask);
         auto type = ctxt->typeMap->getType(select->components.at(0), true);
+        const auto fieldMask = Util::mask(type->width_bits());
+        value &= fieldMask;
+        if (keySet->is<IR::Mask>()) mask &= fieldMask;
         return ROUNDUP(type->width_bits(), 8);
     }
 }
