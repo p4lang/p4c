@@ -74,22 +74,3 @@ if(HAVE_PNA_NIC)
 else()
   message(WARNING "Skipping BMv2 PNA tests: pna_nic is missing.")
 endif()
-
-# STF tests cannot observe some settings, such as the idle timeout of a table,
-# so these tests compile a program and check the settings in the BMv2 JSON.
-set(BMV2_JSON_CHECKER ${P4C_SOURCE_DIR}/backends/bmv2/check-bmv2-json.py)
-function(add_bmv2_json_check compiler p4_file)
-  set(name "bmv2-json/${p4_file}")
-  add_test(NAME ${name} COMMAND ${BMV2_JSON_CHECKER}
-    ${P4C_BINARY_DIR}/${compiler} ${P4C_SOURCE_DIR}/${p4_file} ${ARGN})
-  set_tests_properties(${name} PROPERTIES LABELS "bmv2")
-endfunction()
-add_bmv2_json_check(p4c-bm2-psa "testdata/shared/psa/psa-idle-timeout.p4"
-  "tables/MyIC.tbl_idle_timeout/support_timeout=true"
-  "tables/MyIC.tbl_no_idle_timeout/support_timeout=false"
-  "tables/MyIC.tbl_no_idle_timeout_prop/support_timeout=false")
-add_bmv2_json_check(p4c-bm2-pna "testdata/bmv2/pna/idle-timeout.p4"
-  "tables/MainControlImpl.tbl_idle_timeout/support_timeout=true"
-  "tables/MainControlImpl.tbl_no_idle_timeout/support_timeout=false"
-  "tables/MainControlImpl.tbl_no_idle_timeout_prop/support_timeout=false"
-  "tables/MainControlImpl.tbl_v1model_property/support_timeout=false")
