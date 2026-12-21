@@ -213,7 +213,7 @@ Guidelines</h3>
 </ul>
 <h3><a class="anchor" id="measuring-compiler-performance"></a>
 Measuring compiler performance</h3>
-<p>Choose programs that exercise the code you changed. For frontend and midend changes, try <code>build/p4test</code> on these inputs from the repository root:</p>
+<p>Choose inputs that exercise your change. For frontend and midend changes, try <code>build/p4test</code> on these programs. For backend changes, use the target compiler.</p>
 <ul>
 <li><code>testdata/core/switch_p4_16.p4</code></li>
 <li><code>testdata/bmv2/v1model/pins/pins_fabric.p4</code></li>
@@ -221,7 +221,11 @@ Measuring compiler performance</h3>
 <li><code>testdata/tofino/tofino1_only/switch_tofino_x1.p4</code></li>
 <li><code>testdata/tofino/tofino2_only/switch_tofino2_y2.p4</code></li>
 </ul>
-<p>For backend changes, use the target compiler. Compare Release builds with the same flags on the same machine. Warm up both builds, then alternate runs. In your PR, give the commands and number of runs. Report the median and range of wall times for each program before and after the change. To time a pass separately, add <code>-Tvisitor:1</code> and sum the times for all its invocations per compilation, excluding nested visitors.</p>
+<p>Compare Release builds on the same machine with identical flags. Warm up both, then alternate runs. Report commands and run count. For each program, compare the median and range of wall times before and after the change.</p>
+<ul>
+<li><code>-Tvisitor:1</code> prints each pass's elapsed time on completion. Sum its invocations per compilation. Indented passes precede their parent, whose time already includes them.</li>
+<li><code>-Tlog:2</code> adds timestamps to enabled logs. Use the difference between timestamps to time a sequence of passes or code outside visitors.</li>
+</ul>
 <h3><a class="anchor" id="finding-a-task"></a>
 Finding a Task</h3>
 <ul>
