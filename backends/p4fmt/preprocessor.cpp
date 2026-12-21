@@ -68,9 +68,7 @@ std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenI
                                               (name[0] >= 'A' && name[0] <= 'Z') || name[0] == '_');
     // Type-specialized calls also carry argument lists, including tuple literals.
     const bool chained = afterArguments && name == ")";
-    if ((!identifier && !chained && name != ">" && name != ">>") || name == "if" ||
-        name == "switch" || name == "select" || name == "for")
-        return std::nullopt;
+    if (!identifier && !chained && name != ">" && name != ">>") return std::nullopt;
     unsigned depth = 1;
     for (size_t j = tokenIndex + 1; j < source.tokens.size(); ++j) {
         if (source.tokens[j].kind != FormatTokens::Kind::Token) continue;

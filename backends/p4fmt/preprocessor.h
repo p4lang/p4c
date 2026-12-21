@@ -25,7 +25,7 @@ struct Directive {
 std::vector<Directive> scanDirectives(const FormatTokens &source);
 
 /// Return the byte after a possibly macro-invoked argument list beginning at
-/// tokenIndex. Unknown identifiers are conservatively considered macro names.
+/// tokenIndex. Every identifier, even a keyword, is conservatively considered a macro name.
 /// With afterArguments, a list that follows another list counts too, like SELECT(0)(a+b).
 /// sawDirective is set when a directive line cuts the list short.
 std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex,

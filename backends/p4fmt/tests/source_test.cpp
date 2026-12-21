@@ -142,10 +142,14 @@ TEST(P4FmtSource, KeepsSpacingInsideMacroArguments) {
     EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(defines + "const string s=SELECT(0)(a+b);\n"),
                                         "const string s = SELECT(0)(a + b);\n"),
               defines + "const string s = SELECT(0)(a+b);\n");
-    // P4 has no while keyword, so while can name a macro.
+    // Any name can be a macro, even the keyword if, since cpp runs before the P4 lexer.
     EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("const string s=while(a+b);\n"),
                                         "const string s = while(a + b);\n"),
               "const string s = while(a+b);\n");
+    const std::string ifMacro = "#define if(x) if (#x == \"v==1\")\n";
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(ifMacro + "if(v==1) { o=1; }\n"),
+                                        "if (v == 1) {\n    o = 1;\n}\n"),
+              ifMacro + "if (v==1) {\n    o = 1;\n}\n");
     // A cast is not a call, so its operand is still formatted.
     EXPECT_EQ(
         SyntaxRecovery::reconcile(FormatTokens("x=(bit<8>)(a+b);\n"), "x = (bit<8>)(a + b);\n"),
