@@ -14,29 +14,29 @@ control Write(inout bool y) {
         }
         default_action = NoAction_0();
     }
-    @hidden action issue6162l16() {
+    @hidden action issue6162l19() {
         y = true;
     }
-    @hidden action issue6162l16_0() {
+    @hidden action issue6162l19_0() {
         y = false;
     }
-    @hidden table tbl_issue6162l16 {
+    @hidden table tbl_issue6162l19 {
         actions = {
-            issue6162l16();
+            issue6162l19();
         }
-        const default_action = issue6162l16();
+        const default_action = issue6162l19();
     }
-    @hidden table tbl_issue6162l16_0 {
+    @hidden table tbl_issue6162l19_0 {
         actions = {
-            issue6162l16_0();
+            issue6162l19_0();
         }
-        const default_action = issue6162l16_0();
+        const default_action = issue6162l19_0();
     }
     apply {
         if (t.apply().hit) {
-            tbl_issue6162l16.apply();
+            tbl_issue6162l19.apply();
         } else {
-            tbl_issue6162l16_0.apply();
+            tbl_issue6162l19_0.apply();
         }
     }
 }

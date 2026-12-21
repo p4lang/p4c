@@ -16,28 +16,28 @@ control Example(out bool result) {
         }
         default_action = NoAction_0();
     }
-    @hidden action issue6159l9() {
+    @hidden action issue6159l12() {
         flag = false;
     }
-    @hidden action issue6159l11() {
+    @hidden action issue6159l14() {
         result = flag;
     }
-    @hidden table tbl_issue6159l9 {
+    @hidden table tbl_issue6159l12 {
         actions = {
-            issue6159l9();
+            issue6159l12();
         }
-        const default_action = issue6159l9();
+        const default_action = issue6159l12();
     }
-    @hidden table tbl_issue6159l11 {
+    @hidden table tbl_issue6159l14 {
         actions = {
-            issue6159l11();
+            issue6159l14();
         }
-        const default_action = issue6159l11();
+        const default_action = issue6159l14();
     }
     apply {
-        tbl_issue6159l9.apply();
+        tbl_issue6159l12.apply();
         t.apply();
-        tbl_issue6159l11.apply();
+        tbl_issue6159l14.apply();
     }
 }
 

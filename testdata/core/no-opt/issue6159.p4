@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 AnisHon
+// SPDX-License-Identifier: Apache-2.0
+
 #include <core.p4>
 
 action flip(inout bool b) { b = !b; }

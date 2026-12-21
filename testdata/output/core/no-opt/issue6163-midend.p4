@@ -42,29 +42,29 @@ control Write(inout bool y) {
         }
         default_action = NoAction_3();
     }
-    @hidden action issue6163l10() {
+    @hidden action issue6163l13() {
         y = true;
     }
-    @hidden action issue6163l11() {
+    @hidden action issue6163l14() {
         y = false;
     }
-    @hidden table tbl_issue6163l10 {
+    @hidden table tbl_issue6163l13 {
         actions = {
-            issue6163l10();
+            issue6163l13();
         }
-        const default_action = issue6163l10();
+        const default_action = issue6163l13();
     }
-    @hidden table tbl_issue6163l11 {
+    @hidden table tbl_issue6163l14 {
         actions = {
-            issue6163l11();
+            issue6163l14();
         }
-        const default_action = issue6163l11();
+        const default_action = issue6163l14();
     }
     apply {
         a.apply();
         switch (a_action_run) {
             a_action_run_t.a_toggle: {
-                tbl_issue6163l10.apply();
+                tbl_issue6163l13.apply();
             }
             default: {
             }
@@ -72,7 +72,7 @@ control Write(inout bool y) {
         b.apply();
         switch (b_action_run) {
             b_action_run_t.b_toggle: {
-                tbl_issue6163l11.apply();
+                tbl_issue6163l14.apply();
             }
             default: {
             }
