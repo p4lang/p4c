@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Each slice is (x >> offset)[3:0] for x = value, value << 4 and value as int<8>.
+packet 0 D6 00 FF 00
+expect 0 D6 00 60 60
+packet 0 D6 03 FF 00
+expect 1 D6 03 AC A0
+packet 0 D6 04 FF 00
+expect 2 D6 04 D6 D0
+packet 0 D6 05 FF 00
+expect 3 D6 05 63 E0
+packet 0 D6 FF FF 00
+expect 4 D6 FF 00 F0
