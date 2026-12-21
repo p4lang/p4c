@@ -54,10 +54,13 @@ TEST(P4FmtSource, RejectsChangesToSpellingAndTokenBoundaries) {
 }
 
 TEST(P4FmtSource, PreservesUnsupportedInput) {
-    for (auto text : {"x\\\ny", "// comment\\\r\ncontinued", "/* unterminated", "\"unterminated",
-                      "a = b ## c;\n", "x = __LINE__;\n"}) {
+    // cpp also splices with spaces or tabs after the backslash, and before a lone CR line end.
+    for (auto text : {"x\\\ny", "// comment\\\r\ncontinued", "// comment\\   \nx=1; y=2;",
+                      "// comment\\\t\r\ncontinued", "// comment\\\rcontinued", "/* unterminated",
+                      "\"unterminated", "a = b ## c;\n", "x = __LINE__;\n"}) {
         EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens(text))) << text;
     }
+    EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("x; // a\\ b\n")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("{#}")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("\"#define X\" /* # */")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("#include <x.p4>\n#vendor y\n")));

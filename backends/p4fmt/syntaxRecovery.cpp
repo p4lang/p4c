@@ -95,9 +95,14 @@ std::optional<std::string_view> SyntaxRecovery::preservationReason(const FormatT
     if (!source.complete) return "unterminated string/comment or unsupported token";
     // Line splicing precedes comment recognition in the C preprocessor. Until
     // logical lines are modeled, preserve even splices inside comments/strings.
-    if (source.source.find("\\\n") != std::string_view::npos ||
-        source.source.find("\\\r\n") != std::string_view::npos) {
-        return "line splicing is not supported";
+    // GCC and Clang also splice with spaces or tabs after the backslash, and before a lone CR.
+    const std::string_view input(source.source);
+    for (auto pos = input.find('\\'); pos != std::string_view::npos;
+         pos = input.find('\\', pos + 1)) {
+        const auto next = input.find_first_not_of(" \t\f\v", pos + 1);
+        if (next != std::string_view::npos && (input[next] == '\n' || input[next] == '\r')) {
+            return "line splicing is not supported";
+        }
     }
     const auto directive = directiveTokens(source);
     for (size_t i = 0; i < source.tokens.size(); ++i) {
