@@ -630,6 +630,10 @@ class RunBMV2(object):
             "meter_set_rates",
             "meter_array_set_rates",
         ):
+            if cmd == "counter_write" and self.counterChecks:
+                # The deferred checks run at the end, after this write.
+                testutils.log.error("counter_write after check_counter needs a test with one port")
+                self.counterCheckFailed = True
             # Pass through multicast group commands unchanged, with
             # same arguments as expected by simple_switch_CLI
             self.do_cli_command(" ".join(stf_entry))
@@ -661,7 +665,9 @@ class RunBMV2(object):
             # BMv2 takes the packets of all ports in time order, so it waits
             # for a packet or the end on each port. With more than one port,
             # it processes the packets only when the inputs are closed at the
-            # end of the test; check the counter then.
+            # end of the test; check the counter then. A packet or a
+            # counter_write after the check would change its result, so they
+            # are errors then.
             if len(self.interfaces) > 1:
                 self.counterChecks.append(stf_entry)
             elif self.check_counter(stf_entry) != testutils.SUCCESS:
