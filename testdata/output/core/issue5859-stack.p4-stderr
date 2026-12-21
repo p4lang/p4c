@@ -1,0 +1,3 @@
+issue5859-stack.p4(43): [--Wwarn=uninitialized] warning: hdr.s.next: reading uninitialized value
+        hdr.s.next.setValid();
+        ^^^^^^^^^^

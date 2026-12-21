@@ -17,6 +17,8 @@ struct M {
 parser ParserI(packet_in pkt, out H hdr, inout M meta, inout standard_metadata_t smeta) {
     state start {
         pkt.extract<Header>(hdr.h1[0]);
+        hdr.h1[0].data = 32w1;
+        hdr.h1[1].data = 32w1;
         transition init;
     }
     state init {

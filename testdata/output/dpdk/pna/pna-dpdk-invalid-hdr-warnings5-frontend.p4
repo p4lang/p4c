@@ -31,6 +31,7 @@ parser ParserImpl(packet_in pkt, out H hdr, inout M meta, in pna_main_parser_inp
         hdr.u1.h3.data = 32w1;
         hdr.u1.h1 = hdr.u1.h3;
         hdr.u1.h1.data = 32w1;
+        hdr.u1.h3.data = 32w1;
         transition select(hdr.u1.h1.data) {
             32w0: next;
             default: last;

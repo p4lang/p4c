@@ -446,7 +446,7 @@ class FindUninitialized : public Inspector {
     }
 
     void checkOutParameters(const IR::IDeclaration *block, const IR::ParameterList *parameters,
-                            Definitions *defs) {
+                            Definitions *defs, bool warnUninitialized = true) {
         LOG2("Checking output parameters of " << block << "; definitions are " << IndentCtl::endl
                                               << defs);
         for (auto p : parameters->parameters) {
@@ -457,7 +457,7 @@ class FindUninitialized : public Inspector {
 
                 const auto *points = defs->getPoints(LocationSet(storage));
                 hasUses.add(points);
-                if (typeMap->typeIsEmpty(storage->type)) continue;
+                if (!warnUninitialized || typeMap->typeIsEmpty(storage->type)) continue;
                 // Check uninitialized non-headers (headers can be invalid).
                 // inout parameters can never match here, so we could skip them.
                 points = defs->getPoints(storage->removeHeaders());
@@ -468,6 +468,14 @@ class FindUninitialized : public Inspector {
                          p, block->getName());
             }
         }
+    }
+
+    // The parser may reject here, which ends it with the current values of its out parameters.
+    void mayReject() {
+        const auto *parser = findContext<IR::P4Parser>();
+        if (parser == nullptr) return;
+        checkOutParameters(parser, parser->getApplyMethodType()->parameters,
+                           getCurrentDefinitions(), false);
     }
 
     bool preorder(const IR::P4Control *control) override {
@@ -1264,6 +1272,8 @@ class FindUninitialized : public Inspector {
         LOG3("FU Visiting [" << expression->id << "]: " << expression);
         visit(expression->method);
         auto mi = MethodInstance::resolve(expression, refMap, typeMap);
+        // Any call except a built-in may reject, like extract, lookahead, verify or a sub-parser.
+        if (!mi->is<BuiltInMethod>()) mayReject();
         if (auto bim = mi->to<BuiltInMethod>()) {
             auto base = getReads(bim->appliedTo, true);
             cstring name = bim->name.name;
@@ -1421,6 +1431,8 @@ class FindUninitialized : public Inspector {
             if (expression->member.name == IR::Type_Array::next ||
                 expression->member.name == IR::Type_Array::last) {
                 // Accessing these fields implies reading the whole stack
+                // A full stack (.next) or an empty one (.last) rejects with StackOutOfBounds.
+                mayReject();
                 auto save = lhs;
                 lhs = false;
                 visit(expression->expr);
