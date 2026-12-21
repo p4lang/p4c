@@ -6,6 +6,18 @@
 # CMakefile for the EBPF P4-16 back-end.
 message(STATUS "Start configuring the eBPF back end")
 
+function(find_ebpf_libbpf)
+  set(CMAKE_FIND_LIBRARY_SUFFIXES "${CMAKE_STATIC_LIBRARY_SUFFIX}")
+  unset(EBPF_LIBBPF CACHE)
+  find_library(EBPF_LIBBPF
+    # Try the exact filename first to avoid stale directory listings.
+    NAMES "${CMAKE_STATIC_LIBRARY_PREFIX}bpf${CMAKE_STATIC_LIBRARY_SUFFIX}" bpf
+    PATHS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf"
+    NO_DEFAULT_PATH
+    NO_CMAKE_FIND_ROOT_PATH
+  )
+endfunction()
+
 if(NOT APPLE)
   # The runtime build scripts require bpftool sources at this location.
   if(NOT FETCHCONTENT_FULLY_DISCONNECTED)
@@ -19,17 +31,18 @@ if(NOT APPLE)
     )
   endif()
   # Check if we have already built the libbpf library.
-  if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/libbpf.a" OR
-    NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/bpftool")
+  find_ebpf_libbpf()
+  if (NOT EBPF_LIBBPF OR
+      NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/bpftool")
     message("Building libbpf...")
     execute_process(
       COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build_libbpf
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     )
+    find_ebpf_libbpf()
   endif()
   message(STATUS "Done with setting up libbpf for P4C.")
 endif()
-
 
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/version.h.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY)
