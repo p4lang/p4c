@@ -6,8 +6,8 @@ set(P4TEST_SUITES ${P4TEST_SUITES} "testdata/ubpf/*.p4" PARENT_SCOPE)
 
 # Run-time dependencies of the uBPF tests, as listed in
 # backends/ubpf/README.md#dependencies. Keep the two lists in sync.
-# The runner imports the ptf and ply Python packages and links the test runtime
-# against libpcap.
+# The runner imports the ptf and ply Python packages, and the test runtime
+# includes pcap/pcap.h and links against libpcap.
 set(UBPF_TEST_MISSING "")
 foreach(module ptf ply)
   find_python_module(${module})
@@ -16,9 +16,17 @@ foreach(module ptf ply)
     list(APPEND UBPF_TEST_MISSING "${module}")
   endif()
 endforeach()
+include(CheckIncludeFile)
 find_library(UBPF_TEST_LIBPCAP pcap)
 if (NOT UBPF_TEST_LIBPCAP)
   list(APPEND UBPF_TEST_MISSING "libpcap")
+endif()
+# Check the header with the compiler on every configure, so the result does not go
+# stale.
+unset(UBPF_TEST_PCAP_H CACHE)
+check_include_file(pcap/pcap.h UBPF_TEST_PCAP_H)
+if (NOT UBPF_TEST_PCAP_H)
+  list(APPEND UBPF_TEST_MISSING "pcap/pcap.h")
 endif()
 if (UBPF_TEST_MISSING)
   list(JOIN UBPF_TEST_MISSING ", " missing)

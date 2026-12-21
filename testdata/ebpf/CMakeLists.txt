@@ -97,17 +97,26 @@ if (missing)
   return()
 endif()
 
-# The userspace and kernel runners link the test runtime against libpcap.
+# The userspace and kernel runtimes include pcap/pcap.h and link against libpcap.
+# Check the header with the compiler on every configure, so the result does not go
+# stale.
+include(CheckIncludeFile)
 find_library(EBPF_TEST_LIBPCAP pcap)
+unset(EBPF_TEST_PCAP_H CACHE)
+check_include_file(pcap/pcap.h EBPF_TEST_PCAP_H)
+set(pcap_missing "")
+if (NOT EBPF_TEST_LIBPCAP)
+  list(APPEND pcap_missing "libpcap")
+endif()
+if (NOT EBPF_TEST_PCAP_H)
+  list(APPEND pcap_missing "pcap/pcap.h")
+endif()
 
 # Kernel runner. It also compiles with clang and llc, links against libelf,
-# zlib and the libbpf archive that backends/ebpf/build_libbpf installs, and uses
-# tc, ip, iptables and tcpdump.
+# zlib and the libbpf that backends/ebpf/build_libbpf installs, and uses tc, ip,
+# iptables and tcpdump.
 if (SUPPORTS_KERNEL)
-  set(missing "")
-  if (NOT EBPF_TEST_LIBPCAP)
-    list(APPEND missing "libpcap")
-  endif()
+  set(missing ${pcap_missing})
   foreach(program clang llc tc ip iptables tcpdump)
     string(TOUPPER "EBPF_TEST_${program}" var)
     find_program(${var} ${program})
@@ -122,10 +131,13 @@ if (SUPPORTS_KERNEL)
       list(APPEND missing "lib${library}")
     endif()
   endforeach()
-  # The runner links this exact archive, so a system libbpf does not count.
-  if (NOT EXISTS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf/libbpf.a")
-    list(APPEND missing "runtime/install/libbpf/libbpf.a (run backends/ebpf/build_libbpf)")
-  endif()
+  # The runtime links the local libbpf archive and includes its headers, so a
+  # system libbpf does not count.
+  foreach(file libbpf.a include/bpf/bpf.h include/bpf/bpf_endian.h include/bpf/bpf_helpers.h)
+    if (NOT EXISTS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf/${file}")
+      list(APPEND missing "runtime/install/libbpf/${file}")
+    endif()
+  endforeach()
   if (missing)
     list(JOIN missing ", " missing)
     message(WARNING "Skipping the eBPF kernel tests, missing: ${missing}. "
@@ -144,12 +156,13 @@ p4c_add_tests("ebpf-bcc" ${EBPF_DRIVER_BCC} "${EBPF_TEST_SUITES}" "${XFAIL_TESTS
 p4c_add_tests("ebpf-errors" ${EBPF_DRIVER_TEST} ${EBPF_ERRORS_SUITES} "${XFAIL_TESTS_TEST}")
 
 # Userspace runner
-if (EBPF_TEST_LIBPCAP)
+if (NOT pcap_missing)
   p4c_add_tests("ebpf" ${EBPF_DRIVER_TEST} "${EBPF_TEST_SUITES}" "${XFAIL_TESTS_TEST}")
   add_ebpf_extern("ebpf" "${EBPF_DRIVER_TEST}" checksum FALSE)
   # The userspace runner cannot add conntrack tables dynamically.
   add_ebpf_extern("ebpf" "${EBPF_DRIVER_TEST}" conntrack TRUE)
 else()
-  message(WARNING "Skipping the eBPF userspace tests, missing: libpcap. "
+  list(JOIN pcap_missing ", " missing)
+  message(WARNING "Skipping the eBPF userspace tests, missing: ${missing}. "
     "See backends/ebpf/README.md#dependencies.")
 endif()
