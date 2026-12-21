@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+add counted hdr.ethernet.dst:0x000000000001 forward(port:2) = A
+add counted hdr.ethernet.dst:0x000000000002 discard() = B
+
+# Two packets (14 and 18 bytes) hit entry A.
+packet 0 000000000001 000000000000 0000
+expect 2 000000000001 000000000000 0000
+packet 0 000000000001 000000000000 0000 01020304
+expect 2 000000000001 000000000000 0000 01020304
+
+# One packet hits entry B and is dropped; it is still counted.
+packet 0 000000000002 000000000000 0000
+
+# One packet misses: NoAction, not counted.
+packet 0 000000000003 000000000000 0000
+expect 1 000000000003 000000000000 0000
+
+wait
+check_counter dcounter($A) packets == 2
+check_counter dcounter($A) bytes == 32
+check_counter dcounter($B) packets == 1
+check_counter dcounter($B) bytes == 14
