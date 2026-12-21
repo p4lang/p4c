@@ -16,6 +16,7 @@ header op_t {
     bit<4> pad;
     bit<16> wide;
     bit<8> wide_slice;
+    bit<8> full_slice;
 }
 
 struct headers_t {
@@ -39,6 +40,7 @@ control ingress(inout headers_t h, inout metadata_t m, inout standard_metadata_t
         h.op.shifted_slice = (h.op.value << 4)[h.op.offset +: 4];
         h.op.int_slice = ((int<8>)h.op.value)[h.op.offset +: 4];
         h.op.wide_slice = h.op.wide[h.op.offset +: 8];  // A value wider than its offset.
+        h.op.full_slice = h.op.value[h.op.offset +: 8];  // A slice as wide as its value.
         // Fix the values and give each offset its own port, so P4Testgen makes one test per offset.
         if (h.op.value != 0xD6 || h.op.wide != 0xD6A5) {
             mark_to_drop(sm);

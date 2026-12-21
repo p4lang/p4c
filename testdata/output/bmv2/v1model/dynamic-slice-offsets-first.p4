@@ -11,6 +11,7 @@ header op_t {
     bit<4>  pad;
     bit<16> wide;
     bit<8>  wide_slice;
+    bit<8>  full_slice;
 }
 
 struct headers_t {
@@ -38,6 +39,7 @@ control ingress(inout headers_t h, inout metadata_t m, inout standard_metadata_t
         h.op.shifted_slice = (h.op.value << 4)[h.op.offset+:4];
         h.op.int_slice = ((int<8>)h.op.value)[h.op.offset+:4];
         h.op.wide_slice = h.op.wide[h.op.offset+:8];
+        h.op.full_slice = h.op.value[h.op.offset+:8];
         if (h.op.value != 8w0xd6 || h.op.wide != 16w0xd6a5) {
             mark_to_drop(sm);
         } else if (h.op.offset == 8w0) {
