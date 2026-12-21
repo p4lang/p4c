@@ -101,6 +101,11 @@ struct peer_mac_args_t {
     bit<48> dmac;
 }
 
+struct peer_pair_args_t {
+    bit<48>  dmac;
+    PortId_t port;
+}
+
 %(extra)s
 struct main_metadata_t {
     bit<8> stage;
@@ -147,6 +152,10 @@ control MainControlImpl(
         user_meta.stage = (bit<8>)dmac;
     }
 
+    action peer_pair(@tc_type("macaddr") bit<48> dmac, @tc_type("dev") PortId_t port) {
+        hdr.ethernet.srcAddr = dmac;
+    }
+
     action probe() {
 %(body)s
     }
@@ -164,6 +173,7 @@ control MainControlImpl(
             peer;
             peer_net;
             peer_mac;
+            peer_pair;
             probe;
             dflt_route_drop;
         }
@@ -243,6 +253,23 @@ WRITE_STATUSES = re.compile(
     r": P4TC_SET_ENTRY_EXPIRE_ERROR;"
 )
 
+# The parameter write names the action it stores, so the update cannot degrade
+# into an ageing-only one, and it stores the caller's parameter values.
+WRITE_ENTRY_PARAMS = re.compile(
+    r"update_act_bpf_val->u\.MainControlImpl_peer\.role = " r"user_meta->peer\.role;"
+)
+WRITE_ENTRY_ACTION = re.compile(
+    r"update_act_bpf_val->action = " r"MAINCONTROLIMPL_IPV4_TBL_ACT_MAINCONTROLIMPL_PEER;"
+)
+WRITE_ENTRY_PROFILE = re.compile(r"update_params->profile_id = user_meta->profile;")
+WRITE_ENTRY_STATUSES = re.compile(
+    r"int p4tc_keyed_status = " + UPDATE_CALL.pattern + r";\s*"
+    r"\w+ = p4tc_keyed_status == 0 \? P4TC_WRITE_ENTRY_SUCCESS\s*"
+    r": p4tc_keyed_status == -ENOENT \? P4TC_WRITE_ENTRY_NOT_FOUND\s*"
+    r": p4tc_keyed_status == -EPERM \? P4TC_WRITE_ENTRY_NOT_PERMITTED\s*"
+    r": p4tc_keyed_status == -ENOSPC \? P4TC_WRITE_ENTRY_NO_INSTANCE"
+)
+
 CONDITIONAL_WRITE = re.compile(
     r"if \(hdr->ipv4\.protocol==6\) \{.*?"
     r"int p4tc_keyed_status = .*?"
@@ -252,6 +279,58 @@ CONDITIONAL_WRITE = re.compile(
 
 # The key member the positive cases call through.
 DEFAULT_KEY = "    peer_key_t k;\n"
+
+WRITE_METADATA = DEFAULT_KEY + "    ExpireTimeProfileId_t profile;\n"
+
+# A parameter the action declares network-order, read into an unannotated
+# caller member: the value crosses from the stored encoding to the caller's.
+NET_PARAM_READ = re.compile(
+    r"user_meta->net_args\.addr = "
+    r"bpf_ntohl\(p4tc_keyed_read_value->u\.MainControlImpl_peer_net\.addr\);"
+)
+# The same parameter written from an unannotated caller member: the value
+# crosses the other way, so the call is the mirror of the read.
+NET_PARAM_WRITE = re.compile(
+    r"update_act_bpf_val->u\.MainControlImpl_peer_net\.addr = "
+    r"bpf_htonl\(user_meta->net_args\.addr\);"
+)
+# The same two crossings for a value held as a byte array: the copy runs through
+# getPrimitive/storePrimitive, and the swap acts on the loaded value shifted into
+# the significant end of its 64-bit register, which reverses the stored bytes.
+MAC_PARAM_READ = re.compile(
+    r"storePrimitive64\(\(u8 \*\)&user_meta->mac_args\.dmac, 48, "
+    r"ntohll\(getPrimitive64\(\(u8 \*\)"
+    r"p4tc_keyed_read_value->u\.MainControlImpl_peer_mac\.dmac, 48\) << 16\)\);"
+)
+MAC_PARAM_WRITE = re.compile(
+    r"storePrimitive64\(\(u8 \*\)&update_act_bpf_val->u\.MainControlImpl_peer_mac\.dmac, 48, "
+    r"bpf_htonll\(getPrimitive64\(\(u8 \*\)user_meta->mac_args\.dmac, 48\)\) >> 16\);"
+)
+MAC_PAIR_WRITE = re.compile(
+    r"storePrimitive64\(\(u8 \*\)&update_act_bpf_val->u\.MainControlImpl_peer_pair\.dmac, 48, "
+    r"bpf_htonll\(getPrimitive64\(\(u8 \*\)user_meta->mac_args\.dmac, 48\)\) >> 16\);"
+)
+NET_METADATA = DEFAULT_KEY + "    peer_net_args_t net_args;\n"
+MAC_METADATA = DEFAULT_KEY + "    peer_mac_args_t mac_args;\n"
+
+# The same shape checks, with the other action's identifier: the status split and
+# the named action are what these pin, so they are spelled out per action rather
+# than loosened to match any action.
+PEER_ACT = "MAINCONTROLIMPL_IPV4_TBL_ACT_MAINCONTROLIMPL_PEER"
+PEER_NET_ACT = "MAINCONTROLIMPL_IPV4_TBL_ACT_MAINCONTROLIMPL_PEER_NET"
+READ_STATUSES_NET = re.compile(
+    READ_STATUSES.pattern.replace(PEER_ACT, PEER_NET_ACT), READ_STATUSES.flags
+)
+WRITE_ENTRY_ACTION_NET = re.compile(
+    WRITE_ENTRY_ACTION.pattern.replace(PEER_ACT, PEER_NET_ACT), WRITE_ENTRY_ACTION.flags
+)
+PEER_MAC_ACT = "MAINCONTROLIMPL_IPV4_TBL_ACT_MAINCONTROLIMPL_PEER_MAC"
+READ_STATUSES_MAC = re.compile(
+    READ_STATUSES.pattern.replace(PEER_ACT, PEER_MAC_ACT), READ_STATUSES.flags
+)
+WRITE_ENTRY_ACTION_MAC = re.compile(
+    WRITE_ENTRY_ACTION.pattern.replace(PEER_ACT, PEER_MAC_ACT), WRITE_ENTRY_ACTION.flags
+)
 
 CASES = {
     "read": {
@@ -299,6 +378,142 @@ CASES = {
         "updates": 1,
         "member": True,
         "metadata": DEFAULT_KEY,
+        "apply_extra": "",
+    },
+    # The parameter write: the caller's values stored under the named action, the
+    # action named, and the profile taken from the operand.
+    "write-entry": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status =
+            write_entry_by_key(user_meta.k, "peer", user_meta.peer, user_meta.profile);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [
+            UPDATE_CALL,
+            KEY_UPDATE_SWAP,
+            WRITE_ENTRY_PARAMS,
+            WRITE_ENTRY_ACTION,
+            WRITE_ENTRY_PROFILE,
+            WRITE_ENTRY_STATUSES,
+        ],
+        "forbids": [NO_TOUCH_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 0,
+        "updates": 1,
+        "member": True,
+        "metadata": WRITE_METADATA,
+        "apply_extra": "",
+    },
+    # A parameter whose action declares network-order, read into an unannotated
+    # member: without the conversion the caller would hold a byte-swapped value.
+    "read-network": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        ReadEntryStatus_t status =
+            read_entry_by_key(user_meta.k, "peer_net", user_meta.net_args);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [NO_TOUCH_CALL, READ_STATUSES_NET, NET_PARAM_READ, KEY_SWAP, KEY_PLAIN],
+        "forbids": [UPDATE_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 1,
+        "updates": 0,
+        "member": False,
+        "metadata": NET_METADATA,
+        "apply_extra": "",
+    },
+    # The mirror: the same parameter written from an unannotated member crosses
+    # back into the stored encoding.
+    "write-entry-network": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status = write_entry_by_key(
+            user_meta.k, "peer_net", user_meta.net_args, user_meta.profile);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [
+            UPDATE_CALL,
+            KEY_UPDATE_SWAP,
+            NET_PARAM_WRITE,
+            WRITE_ENTRY_ACTION_NET,
+            WRITE_ENTRY_PROFILE,
+            WRITE_ENTRY_STATUSES,
+        ],
+        "forbids": [NO_TOUCH_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 0,
+        "updates": 1,
+        "member": True,
+        "metadata": NET_METADATA + "    ExpireTimeProfileId_t profile;\n",
+        "apply_extra": "",
+    },
+    # The same crossing where the value is a byte array: the read reverses the
+    # six stored bytes into the caller's host-order member.
+    "read-entry-mac": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        ReadEntryStatus_t status =
+            read_entry_by_key(user_meta.k, "peer_mac", user_meta.mac_args);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [NO_TOUCH_CALL, READ_STATUSES_MAC, MAC_PARAM_READ, KEY_SWAP, KEY_PLAIN],
+        "forbids": [UPDATE_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 1,
+        "updates": 0,
+        "member": False,
+        "metadata": MAC_METADATA,
+        "apply_extra": "",
+    },
+    # The mirror: the caller's host-order bytes reversed back into the stored
+    # network-order encoding on the write.
+    "write-entry-mac": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status = write_entry_by_key(
+            user_meta.k, "peer_mac", user_meta.mac_args, user_meta.profile);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [
+            UPDATE_CALL,
+            KEY_UPDATE_SWAP,
+            MAC_PARAM_WRITE,
+            WRITE_ENTRY_PROFILE,
+            WRITE_ENTRY_STATUSES,
+        ],
+        "forbids": [NO_TOUCH_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 0,
+        "updates": 1,
+        "member": True,
+        "metadata": MAC_METADATA + "    ExpireTimeProfileId_t profile;\n",
+        "apply_extra": "",
+    },
+    # The values come from a reordered literal: the copy takes the value the
+    # field names, not the one at the field's position.
+    "write-entry-mac-reordered": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        {
+            peer_pair_args_t tv = {port = (PortId_t) 1, dmac = user_meta.mac_args.dmac};
+            WriteEntryStatus_t ws2 =
+                write_entry_by_key(user_meta.k, "peer_pair", tv, user_meta.profile);
+            user_meta.stage = (bit<8>)ws2;
+        }""",
+        "expects": [
+            UPDATE_CALL,
+            KEY_UPDATE_SWAP,
+            MAC_PAIR_WRITE,
+            WRITE_ENTRY_PROFILE,
+            WRITE_ENTRY_STATUSES,
+        ],
+        "forbids": [NO_TOUCH_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 0,
+        "updates": 1,
+        "member": True,
+        "metadata": MAC_METADATA + "    ExpireTimeProfileId_t profile;\n",
         "apply_extra": "",
     },
 }
@@ -369,6 +584,54 @@ struct encoded_key_t {
 """,
         "apply_extra": "",
         "expected": "declares an encoding",
+    },
+    "write-params-member-renamed": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status =
+            write_entry_by_key(user_meta.k, "peer", user_meta.bad_args, PROFILE_CLOSE);
+        user_meta.stage = (bit<8>)status;""",
+        "metadata": "    peer_key_t k;\n    bad_args_t bad_args;\n",
+        "extra": """\
+struct bad_args_t {
+    bit<8> wrong;
+}
+""",
+        "apply_extra": "",
+        "expected": "must match the parameters of peer",
+    },
+    "read-params-encoding-contradiction": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        ReadEntryStatus_t status =
+            read_entry_by_key(user_meta.k, "peer_net", user_meta.bad_net_args);
+        user_meta.stage = (bit<8>)status;""",
+        "metadata": "    peer_key_t k;\n    bad_net_args_t bad_net_args;\n",
+        "extra": """\
+struct bad_net_args_t {
+    @tc_type("dev") bit<32> addr;
+}
+""",
+        "apply_extra": "",
+        "expected": "must hold the encoding that parameter",
+    },
+    "write-params-encoding-contradiction": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status = write_entry_by_key(
+            user_meta.k, "peer_net", user_meta.bad_net_args, PROFILE_CLOSE);
+        user_meta.stage = (bit<8>)status;""",
+        "metadata": "    peer_key_t k;\n    bad_net_args_t bad_net_args;\n",
+        "extra": """\
+struct bad_net_args_t {
+    @tc_type("dev") bit<32> addr;
+}
+""",
+        "apply_extra": "",
+        "expected": "must hold the encoding that parameter",
     },
     # The call sits in the control's apply, where no table anchors the key and
     # the action name it gives.  Such a program has no entry to name, so it must
@@ -482,6 +745,154 @@ def mutations(case, code):
     """Edits that must each be rejected, so the check is not vacuous."""
     rows = []
     if case == "read":
+        rows.append(
+            (
+                "the read now counts as a use of the entry it finds",
+                code.replace("bpf_p4tc_tbl_read_no_touch(", "bpf_p4tc_tbl_read(", 1),
+            )
+        )
+        rows.append(
+            (
+                "an entry with another action reported as absent",
+                code.replace(
+                    "= P4TC_READ_ENTRY_ACTION_MISMATCH;", "= P4TC_READ_ENTRY_NOT_FOUND;", 1
+                ),
+            )
+        )
+        rows.append(
+            (
+                "the action parameters never written to the caller",
+                code.replace(
+                    "user_meta->peer.role = " "p4tc_keyed_read_value->u.MainControlImpl_peer.role;",
+                    "",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "the key left in host order",
+                code.replace(
+                    "p4tc_keyed_read_key.field0 = bpf_htonl(user_meta->k.dstAddr);",
+                    "p4tc_keyed_read_key.field0 = user_meta->k.dstAddr;",
+                    1,
+                ),
+            )
+        )
+    if case == "read-network":
+        rows.append(
+            (
+                "the stored value handed over in its own encoding",
+                code.replace(
+                    "bpf_ntohl(p4tc_keyed_read_value->u.MainControlImpl_peer_net.addr)",
+                    "p4tc_keyed_read_value->u.MainControlImpl_peer_net.addr",
+                    1,
+                ),
+            )
+        )
+    if case == "write-entry-network":
+        rows.append(
+            (
+                "the caller's value stored without crossing to the parameter's encoding",
+                code.replace("bpf_htonl(user_meta->net_args.addr)", "user_meta->net_args.addr", 1),
+            )
+        )
+        rows.append(
+            (
+                "the key left in host order",
+                code.replace(
+                    "p4tc_keyed_write_key.field0 = bpf_htonl(user_meta->k.dstAddr);",
+                    "p4tc_keyed_write_key.field0 = user_meta->k.dstAddr;",
+                    1,
+                ),
+            )
+        )
+    if case == "read-entry-mac":
+        rows.append(
+            (
+                "the stored bytes handed over in their own encoding",
+                code.replace(
+                    "ntohll(getPrimitive64((u8 *)"
+                    "p4tc_keyed_read_value->u.MainControlImpl_peer_mac.dmac, 48) << 16)",
+                    "getPrimitive64((u8 *)"
+                    "p4tc_keyed_read_value->u.MainControlImpl_peer_mac.dmac, 48)",
+                    1,
+                ),
+            )
+        )
+    if case == "write-entry-mac":
+        rows.append(
+            (
+                "the caller's bytes stored without crossing to the parameter's encoding",
+                code.replace(
+                    "bpf_htonll(getPrimitive64((u8 *)user_meta->mac_args.dmac, 48)) >> 16",
+                    "getPrimitive64((u8 *)user_meta->mac_args.dmac, 48)",
+                    1,
+                ),
+            )
+        )
+    if case == "write-entry":
+        rows.append(
+            (
+                "the action never named, so the update only re-ages",
+                code.replace(
+                    "update_act_bpf_val->action = "
+                    "MAINCONTROLIMPL_IPV4_TBL_ACT_MAINCONTROLIMPL_PEER;",
+                    "",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "the caller's parameters never stored",
+                code.replace(
+                    "update_act_bpf_val->u.MainControlImpl_peer.role = " "user_meta->peer.role;",
+                    "",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "the profile operand ignored",
+                code.replace(
+                    "update_params->profile_id = user_meta->profile;",
+                    "update_params->profile_id = 0;",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "an absent entry reported as a successful write",
+                code.replace(
+                    "p4tc_keyed_status == -ENOENT ? P4TC_WRITE_ENTRY_NOT_FOUND",
+                    "p4tc_keyed_status == -ENOENT ? P4TC_WRITE_ENTRY_SUCCESS",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "an exhausted action pool reported as an absent entry",
+                code.replace(
+                    "p4tc_keyed_status == -ENOSPC ? P4TC_WRITE_ENTRY_NO_INSTANCE",
+                    "p4tc_keyed_status == -ENOSPC ? P4TC_WRITE_ENTRY_NOT_FOUND",
+                    1,
+                ),
+            )
+        )
+        rows.append(
+            (
+                "the key left in host order",
+                code.replace(
+                    "p4tc_keyed_write_key.field0 = bpf_htonl(user_meta->k.dstAddr);",
+                    "p4tc_keyed_write_key.field0 = user_meta->k.dstAddr;",
+                    1,
+                ),
+            )
+        )
         rows.append(
             (
                 "the read now counts as a use of the entry it finds",

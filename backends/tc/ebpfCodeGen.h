@@ -551,6 +551,11 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     /* Move the entry the caller's key names to another expire-time profile. */
     void emitSetEntryExpireTimeByKey(const IR::Expression *keyExpr,
                                      const IR::Expression *expireTimeProfileId);
+    /* Replace the value of the entry the caller's key names: the named action,
+     * its parameters and its expire-time profile. */
+    void emitWriteEntryByKey(const IR::P4Action *action, const IR::Expression *keyExpr,
+                             const IR::Expression *actionParams,
+                             const IR::Expression *expireTimeProfileId);
     /* Move the matched entry to another expire-time profile. The update call is
      * emitted without a trailing semicolon, so the caller can end the statement
      * or close a block around it. */

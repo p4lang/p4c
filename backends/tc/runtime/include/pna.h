@@ -36,6 +36,14 @@
 #define P4TC_READ_ENTRY_NOT_FOUND 1
 #define P4TC_READ_ENTRY_ACTION_MISMATCH 2
 
+/* Keyed write status; keep in step with WriteEntryStatus_t in
+ * p4include/tc/pna_ext_keyed_entry.p4. */
+#define P4TC_WRITE_ENTRY_SUCCESS 0
+#define P4TC_WRITE_ENTRY_NOT_FOUND 1
+#define P4TC_WRITE_ENTRY_NOT_PERMITTED 2
+#define P4TC_WRITE_ENTRY_NO_INSTANCE 3
+#define P4TC_WRITE_ENTRY_ERROR 4
+
 /* The status a keyed expiry write reports.  The first five values are the
  * standard's; ERROR covers a refusal the target has no name for.  Keep in step
  * with SetEntryExpireStatus_t and its constants in

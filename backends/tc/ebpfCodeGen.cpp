@@ -3895,6 +3895,164 @@ void ControlBodyTranslatorPNA::emitSetEntryExpireTimeByKey(
     builder->blockEnd(true);
 }
 
+void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
+                                                   const IR::Expression *keyExpr,
+                                                   const IR::Expression *actionParams,
+                                                   const IR::Expression *expireTimeProfileId) {
+    /* A mirrors action_name's parameters in order, as for the read. */
+    auto paramsType = typeMap->getType(actionParams, true);
+    auto structType = paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
+    auto parameters = action->getParameters();
+    if (structType == nullptr) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the action parameters of write_entry_by_key() must be a struct",
+                    actionParams);
+        return;
+    }
+    if (structType->fields.size() != parameters->parameters.size()) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the action parameters have %2% member(s) but action %3% has "
+                    "%4% parameter(s)",
+                    actionParams, structType->fields.size(), action->name,
+                    parameters->parameters.size());
+        return;
+    }
+    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
+        auto sf = structType->fields.at(i);
+        auto parameter = parameters->parameters.at(i);
+        if (sf->name.originalName != parameter->name.originalName ||
+            !sameType(typeMap, sf->type, parameter->type)) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the action parameters of write_entry_by_key() must match the "
+                        "parameters of %1% by name and type; member %2% does not match "
+                        "parameter %3%",
+                        action->name, sf->name, parameter->name);
+            return;
+        }
+    }
+
+    auto controlName = control->controlBlock->getName().originalName;
+    auto tableName = table->instanceName.substr(controlName.size() + 1);
+    auto tblId = tcIR->getTableId(tableName);
+    BUG_CHECK(tblId != 0, "Table ID not found");
+    auto actionIdName = dynamic_cast<const EBPFTablePNA *>(table)->p4ActionToActionIDName(action);
+    cstring actionStructName = EBPF::EBPFObject::externalName(action);
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
+    auto structExpr = actionParams->to<IR::StructExpression>();
+
+    ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
+
+    /* Keep the 292-byte update block in per-CPU header metadata. */
+    builder->emitIndent();
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendLine(
+        "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+        "&hdrMd->p4tc_create_params;");
+    builder->emitIndent();
+    builder->appendLine(
+        "__builtin_memset(&update_params->act_bpf, 0, "
+        "sizeof(update_params->act_bpf));");
+    builder->emitIndent();
+    builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+    builder->emitIndent();
+    builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+    builder->emitIndent();
+    builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+    builder->emitIndent();
+    builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
+    builder->emitIndent();
+    builder->appendFormat("update_params->tblid = %d;", tblId);
+    builder->newline();
+    builder->emitIndent();
+    builder->append("update_params->profile_id = ");
+    visit(expireTimeProfileId);
+    builder->endOfStatement(true);
+    emitKeyFromStruct("p4tc_keyed_write_key"_cs, keyExpr, tblId);
+
+    if (!parameters->parameters.empty()) {
+        builder->emitIndent();
+        builder->appendFormat(
+            "struct %s *update_act_bpf_val = (struct %s*) "
+            "&update_params->act_bpf;",
+            table->valueTypeName.c_str(), table->valueTypeName.c_str());
+        builder->newline();
+        for (size_t i = 0; i < parameters->parameters.size(); ++i) {
+            auto sf = structType->fields.at(i);
+            auto parameter = parameters->parameters.at(i);
+            /* Reject a caller member whose encoding differs from the parameter's. */
+            cstring paramOrder = tcTarget->getByteOrderFromAnnotation(parameter);
+            cstring callerOrder = tcTarget->getByteOrderFromAnnotation(sf);
+            if (sf->getAnnotation("tc_type"_cs) != nullptr && callerOrder != paramOrder) {
+                ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                            "the action parameters of write_entry_by_key() must hold the "
+                            "encoding that parameter %1% declares; member %2% does not",
+                            parameter->name, sf->name);
+                return;
+            }
+            auto ptype = typeMap->getType(parameter, true);
+            auto et = ptype == nullptr ? nullptr : EBPF::EBPFTypeFactory::instance->create(ptype);
+            auto scalar = et != nullptr && et->is<EBPF::EBPFScalarType>()
+                              ? et->to<EBPF::EBPFScalarType>()
+                              : nullptr;
+            emitEntryFieldCopy(
+                scalar, callerOrder, paramOrder,
+                [&]() {
+                    builder->appendFormat("update_act_bpf_val->u.%v.%v", actionStructName,
+                                          parameter->externalName());
+                },
+                [&]() {
+                    if (structExpr != nullptr) {
+                        /* The components are in source order; the value is
+                         * the one the field names. */
+                        visit(structExpr->getField(sf->name)->expression);
+                    } else {
+                        visit(actionParams);
+                        builder->appendFormat(".%v", sf->externalName());
+                    }
+                });
+        }
+        builder->emitIndent();
+        builder->appendFormat("update_act_bpf_val->action = %v;", actionIdName);
+        builder->newline();
+    } else {
+        builder->emitIndent();
+        builder->appendFormat("update_params->act_bpf.act_id = %v;", actionIdName);
+        builder->newline();
+    }
+
+    if (keyedEntryResult == nullptr) {
+        builder->emitIndent();
+        builder->append(
+            "(void)bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), "
+            "&p4tc_keyed_write_key, sizeof(p4tc_keyed_write_key))");
+        builder->endOfStatement(true);
+    } else {
+        /* Map the kfunc status into the P4 status type. */
+        builder->emitIndent();
+        builder->appendLine(
+            "int p4tc_keyed_status = bpf_p4tc_entry_update(skb, update_params, "
+            "sizeof(*update_params), &p4tc_keyed_write_key, "
+            "sizeof(p4tc_keyed_write_key));");
+        builder->emitIndent();
+        visit(keyedEntryResult);
+        builder->appendLine(" = p4tc_keyed_status == 0 ? P4TC_WRITE_ENTRY_SUCCESS");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -ENOENT ? P4TC_WRITE_ENTRY_NOT_FOUND");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -EPERM ? P4TC_WRITE_ENTRY_NOT_PERMITTED");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -ENOSPC ? P4TC_WRITE_ENTRY_NO_INSTANCE");
+        builder->emitIndent();
+        builder->appendLine(": P4TC_WRITE_ENTRY_ERROR;");
+    }
+    builder->blockEnd(true);
+}
+
 void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expression *actionParams,
                                             const IR::Expression *expireTimeProfileId,
                                             bool scopeOpened) {
@@ -3969,8 +4127,13 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
                     cstring value =
                         "update_act_bpf_val->u."_cs + actionExtName + "."_cs + param->toString();
                     auto valuetype = typeMap->getType(param, true);
-                    emitTCAssignmentEndianessConversion(valuetype, nullptr,
-                                                        components.at(index)->expression, value);
+                    /* A named literal names each value; an unnamed one is
+                     * positional. */
+                    auto named = actionParams->to<IR::StructExpression>()->getField(param->name);
+                    emitTCAssignmentEndianessConversion(
+                        valuetype, nullptr,
+                        named != nullptr ? named->expression : components.at(index)->expression,
+                        value);
                     builder->endOfStatement();
                     builder->newline();
                 }
@@ -4161,6 +4324,31 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
             builder->blockEnd(true);
         }
         builder->blockEnd(true);
+        return;
+    } else if (function->expr->method->toString() == "write_entry_by_key") {
+        /* add_entry() without the miss, for the entry named by key. */
+        auto arguments = function->expr->arguments;
+        BUG_CHECK(arguments->size() == 4,
+                  "%1%: expected a key, an action name, action parameters and an expire "
+                  "time profile",
+                  function);
+        if (!table) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: must be called from an action of the table whose entry it "
+                        "names",
+                        function->expr->method->toString());
+            return;
+        }
+        auto actionName = arguments->at(1)->expression->to<IR::StringLiteral>();
+        if (actionName == nullptr) {
+            ::P4::error(ErrorType::ERR_UNEXPECTED,
+                        "write_entry_by_key(): the action name must be a string literal");
+            return;
+        }
+        auto action = GetTableAction(actionName->value);
+        if (action == nullptr) return;
+        emitWriteEntryByKey(action, arguments->at(0)->expression, arguments->at(2)->expression,
+                            arguments->at(3)->expression);
         return;
     } else if (function->expr->method->toString() == "add_entry" ||
                function->expr->method->toString() == "add_entry_if") {
@@ -4583,7 +4771,8 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
             // Keyed entry operation reporting a status.
             if (functionName == "read_entry_by_key" ||
                 functionName == "set_entry_expire_time_by_key" ||
-                functionName == "set_entry_expire_time_if_by_key") {
+                functionName == "set_entry_expire_time_if_by_key" ||
+                functionName == "write_entry_by_key") {
                 auto saved = keyedEntryResult;
                 keyedEntryResult = a->left;
                 processFunction(externFunction);
