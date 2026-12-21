@@ -274,10 +274,19 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
     msgStr = absl::StrFormat("Parser: extracting field %v", fieldName);
     builder->target->emitTraceMessage(builder, msgStr.c_str());
 
+    if (widthToExtract == 0) {
+        builder->emitIndent();
+        visit(expr);
+        builder->appendFormat(".%v = 0", fieldName);
+        builder->endOfStatement(true);
+        return;
+    }
+
     if (widthToExtract <= 64) {
         unsigned lastBitIndex = widthToExtract + alignment - 1;
         unsigned lastWordIndex = lastBitIndex / 8;
         unsigned wordsToRead = lastWordIndex + 1;
+        BUG_CHECK(wordsToRead <= 9, "Unexpected scalar extraction size: %1% bytes", wordsToRead);
         unsigned loadSize;
 
         const char *helper = nullptr;
@@ -291,21 +300,29 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
             helper = "load_word";
             loadSize = 32;
         } else {
-            // TODO: this is wrong, since a 60-bit unaligned read may require 9 words.
-            if (wordsToRead > 64) BUG("Unexpected width %d", widthToExtract);
             helper = "load_dword";
             loadSize = 64;
         }
 
-        unsigned shift = loadSize - alignment - widthToExtract;
         builder->emitIndent();
         visit(expr);
         builder->appendFormat(".%s = (", fieldName.c_str());
         type->emit(builder);
-        builder->appendFormat(")((%s(%s, BYTES(%u))", helper, program->headerStartVar.c_str(),
-                              hdrOffsetBits);
-        if (shift != 0) builder->appendFormat(" >> %d", shift);
+        builder->appendFormat(")(%s(%s(%s, BYTES(%u))", wordsToRead > 8 ? "(" : "", helper,
+                              program->headerStartVar.c_str(), hdrOffsetBits);
+        if (wordsToRead > 8) {
+            // An unaligned scalar can span nine bytes. Append the remaining high bits
+            // of the ninth byte to the bits already loaded in network order.
+            unsigned tailBits = alignment + widthToExtract - loadSize;
+            builder->appendFormat(" << %u) | (load_byte(%s, BYTES(%u) + 8) >> %u", tailBits,
+                                  program->headerStartVar.c_str(), hdrOffsetBits, 8 - tailBits);
+        } else {
+            unsigned shift = loadSize - alignment - widthToExtract;
+            if (shift != 0) builder->appendFormat(" >> %u", shift);
+        }
         builder->append(")");
+
+        if (wordsToRead > 8) builder->append(")");
 
         if (widthToExtract != loadSize) {
             builder->append(" & EBPF_MASK(");
