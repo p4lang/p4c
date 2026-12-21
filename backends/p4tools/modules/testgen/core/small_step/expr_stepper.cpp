@@ -506,6 +506,10 @@ bool ExprStepper::preorder(const IR::AbstractSlice *slice) {
         const auto *width = plusSlice->e2->checkedTo<IR::Constant>();
         if (!plusSlice->e1->is<IR::Constant>() && width->value > 0 &&
             plusSlice->e0->type->is<IR::Type_Bits>()) {
+            if (width->value > plusSlice->e0->type->width_bits()) {
+                P4C_UNIMPLEMENTED("%1%: slice width %2% exceeds source width %3%", plusSlice,
+                                  width->asInt(), plusSlice->e0->type->width_bits());
+            }
             const auto *shift =
                 new IR::Shr(plusSlice->srcInfo, plusSlice->e0->type, plusSlice->e0, plusSlice->e1);
             state.replaceTopBody(Continuation::Return(
