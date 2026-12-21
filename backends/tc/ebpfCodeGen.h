@@ -507,6 +507,9 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
  public:
     const ConvertToBackendIR *tcIR;
     const EBPF::EBPFTablePSA *table;
+    /* The left hand side a data-plane create is reporting its status to, or
+     * nullptr while the create is emitted as a plain statement. */
+    const IR::Expression *addEntryResult = nullptr;
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control);
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control,
                                       const ConvertToBackendIR *tcIR);

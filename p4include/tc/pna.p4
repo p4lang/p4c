@@ -698,14 +698,19 @@ extern void mirror_packet(in MirrorSlotId_t mirror_slot_id,
 // BEGIN:add_entry_extern_function
 // The bit width of this type is allowed to be different for different
 // target devices.  It must be at least a 1-bit wide type.
+// The tc target uses all 8 bits so the results below can be distinguished.
 
-typedef bit<1> AddEntryErrorStatus_t;
+typedef bit<8> AddEntryErrorStatus_t;
 
 const AddEntryErrorStatus_t ADD_ENTRY_SUCCESS = 0;
 const AddEntryErrorStatus_t ADD_ENTRY_NOT_DONE = 1;
 
 // Targets may define target-specific non-0 constants of type
 // AddEntryErrorStatus_t if they wish.
+
+// The tc target defines these two.
+const AddEntryErrorStatus_t ADD_ENTRY_EXISTS = 2;
+const AddEntryErrorStatus_t ADD_ENTRY_NO_SPACE = 3;
 
 // The add_entry() extern function causes an entry, i.e. a key and its
 // corresponding action and action parameter values, to be added to a

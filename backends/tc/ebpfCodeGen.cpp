@@ -3515,6 +3515,13 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         auto controlName = control->controlBlock->getName().originalName;
 
         if (auto action = GetAddOnMissHitAction(actionName)) {
+            /* A create that reports its status opens a block of its own, so two
+             * such creates in one action do not declare their parameters and
+             * status in the same scope. */
+            if (addEntryResult != nullptr) {
+                builder->emitIndent();
+                builder->blockStart();
+            }
             /* A create parameter block is 292 bytes, which a program cannot
              * spare in its stack frame. Keep it in the per-CPU header metadata,
              * which this program already owns for the packet, and clear the
@@ -3604,9 +3611,33 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                             param);
             }
             builder->emitIndent();
-            builder->append(
-                "bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), "
-                "&key, sizeof(key))");
+            if (addEntryResult == nullptr) {
+                builder->append(
+                    "bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), "
+                    "&key, sizeof(key))");
+            } else {
+                /* The kfunc reports 0 for a created entry, -EEXIST for a key that
+                 * is already there, -ENOSPC for a full table and another negative
+                 * code for a create that did not happen. Hand that to the program
+                 * as this target's status values. */
+                builder->append(
+                    "int p4tc_create_status = bpf_p4tc_entry_create_on_miss(skb, update_params, "
+                    "sizeof(*update_params), &key, sizeof(key))");
+                builder->endOfStatement(true);
+                builder->emitIndent();
+                visit(addEntryResult);
+                builder->appendLine(" = p4tc_create_status == 0 ? P4TC_ADD_ENTRY_SUCCESS");
+                builder->increaseIndent();
+                builder->emitIndent();
+                builder->appendLine(": p4tc_create_status == -EEXIST ? P4TC_ADD_ENTRY_EXISTS");
+                builder->emitIndent();
+                builder->appendLine(": p4tc_create_status == -ENOSPC ? P4TC_ADD_ENTRY_NO_SPACE");
+                builder->emitIndent();
+                builder->append(": P4TC_ADD_ENTRY_NOT_DONE");
+                builder->endOfStatement(true);
+                builder->decreaseIndent();
+            }
+            if (addEntryResult != nullptr) builder->blockEnd(true);
         }
         return;
     }
@@ -3969,6 +4000,24 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
         }
         auto mi = P4::MethodInstance::resolve(methodCallExpr, control->program->refMap,
                                               control->program->typeMap);
+        // Extern functions whose result may be assigned.
+        if (auto externFunction = mi->to<P4::ExternFunction>(); externFunction != nullptr) {
+            auto functionName = externFunction->method->toString();
+            if (functionName == "add_entry") {
+                auto saved = addEntryResult;
+                addEntryResult = a->left;
+                processFunction(externFunction);
+                addEntryResult = saved;
+                return false;
+            }
+            if (functionName == "add_entry_if") {
+                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                            "%1%: this target does not implement add_entry_if; call add_entry "
+                            "from the miss action instead",
+                            methodCallExpr);
+                return false;
+            }
+        }
         auto ext = mi->to<P4::ExternMethod>();
         auto pnaControl = dynamic_cast<const EBPFControlPNA *>(control);
         if (ext == nullptr) {

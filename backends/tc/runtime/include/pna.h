@@ -14,7 +14,19 @@
 
 #include <stdbool.h>
 
+#include <linux/errno.h>
+
 // pna.p4 information
+
+/* The status a data-plane add_entry reports to the program, and the C names the
+ * compiler writes for them.  Keep in step with AddEntryErrorStatus_t and its
+ * constants in p4include/tc/pna.p4.  A create succeeds, or reports that the key
+ * is already there (the kfunc's -EEXIST), that the table is full (-ENOSPC), or
+ * that it did not happen for any other reason. */
+#define P4TC_ADD_ENTRY_SUCCESS 0
+#define P4TC_ADD_ENTRY_NOT_DONE 1
+#define P4TC_ADD_ENTRY_EXISTS 2
+#define P4TC_ADD_ENTRY_NO_SPACE 3
 
 typedef __u32 PortId_t;
 typedef __u64 Timestamp_t;
