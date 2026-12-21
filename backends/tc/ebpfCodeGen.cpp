@@ -3493,6 +3493,408 @@ void ControlBodyTranslatorPNA::emitSetEntryExpireTime(const IR::Expression *expi
         "sizeof(key))");
 }
 
+static const IR::Type *resolveTypeName(P4::TypeMap *typeMap, const IR::Type *type) {
+    const IR::Type *t = type;
+    while (auto tn = t == nullptr ? nullptr : t->to<IR::Type_Name>())
+        t = typeMap->getTypeType(tn, true);
+    return t;
+}
+
+/* Structural key type equality; bit types compare by width and signedness. */
+static bool sameType(P4::TypeMap *typeMap, const IR::Type *left, const IR::Type *right) {
+    left = resolveTypeName(typeMap, left);
+    right = resolveTypeName(typeMap, right);
+    if (left == nullptr || right == nullptr) return false;
+    if (auto lb = left->to<IR::Type_Bits>()) {
+        auto rb = right->to<IR::Type_Bits>();
+        return rb != nullptr && lb->width_bits() == rb->width_bits() &&
+               lb->isSigned == rb->isSigned;
+    }
+    return typeMap->equivalent(left, right);
+}
+
+const IR::P4Action *ControlBodyTranslatorPNA::GetTableAction(cstring actionName) {
+    for (auto a : table->actionList->actionList) {
+        auto adecl = control->program->refMap->getDeclaration(a->getPath(), true);
+        auto action = adecl->getNode()->to<IR::P4Action>();
+        if (action->name.originalName == actionName) return action;
+    }
+    ::P4::error(ErrorType::ERR_UNEXPECTED,
+                "%1% is not an action of table %2%, so no entry of that table can "
+                "carry it.",
+                actionName, table->instanceName);
+    return nullptr;
+}
+
+cstring ControlBodyTranslatorPNA::KeyElementName(const IR::KeyElement *key) {
+    if (auto mem = key->expression->to<IR::Member>()) return mem->member.name;
+    if (auto path = key->expression->to<IR::PathExpression>()) return path->path->name.name;
+    // An unnamed expression matches by position and type only.
+    return cstring();
+}
+
+/* Copy one field between a caller-side value and an entry or key field.  A field
+ * that is not a machine scalar is held as a byte array and moves through
+ * getPrimitive/storePrimitive; an encoding change reverses its bytes, which the
+ * byte-swap expresses on the loaded value shifted into the significant end. */
+void ControlBodyTranslatorPNA::emitEntryFieldCopy(const EBPF::EBPFScalarType *scalar,
+                                                  cstring srcOrder, cstring dstOrder,
+                                                  const std::function<void()> &emitDst,
+                                                  const std::function<void()> &emitSrc) {
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
+    builder->emitIndent();
+    if (scalar == nullptr) {
+        emitDst();
+        builder->append(" = ");
+        emitSrc();
+        builder->endOfStatement(true);
+        return;
+    }
+    unsigned width = scalar->widthInBits();
+    unsigned impl = scalar->implementationWidthInBits();
+    unsigned loadSize = width <= 16 ? 16 : width <= 32 ? 32 : 64;
+    cstring toHost = loadSize == 16   ? "bpf_ntohs"_cs
+                     : loadSize == 32 ? "bpf_ntohl"_cs
+                                      : "ntohll"_cs;
+    cstring toNetwork = loadSize == 16   ? "bpf_htons"_cs
+                        : loadSize == 32 ? "bpf_htonl"_cs
+                                         : "bpf_htonll"_cs;
+    cstring swap = nullptr;
+    if (width > 8 && srcOrder != dstOrder) swap = dstOrder == "HOST" ? toHost : toNetwork;
+
+    if (impl > 64) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                    "a keyed entry operation cannot copy a %1%-bit field; fields wider "
+                    "than 64 bits are not supported",
+                    scalar->widthInBits());
+        return;
+    }
+    if (tcTarget->isPrimitiveByteAligned(impl)) {
+        emitDst();
+        builder->append(" = ");
+        if (!swap.isNullOrEmpty()) builder->appendFormat("%v(", swap);
+        emitSrc();
+        if (!swap.isNullOrEmpty()) builder->append(")");
+        builder->endOfStatement(true);
+        return;
+    }
+
+    unsigned storeSize = impl <= 32 ? 32 : 64;
+    cstring storePrimitive = storeSize == 32 ? "storePrimitive32"_cs : "storePrimitive64"_cs;
+    cstring getPrimitive = storeSize == 32 ? "getPrimitive32"_cs : "getPrimitive64"_cs;
+    unsigned shift = loadSize - width;
+    builder->appendFormat("%v((u8 *)&", storePrimitive);
+    emitDst();
+    builder->appendFormat(", %d, ", impl);
+    if (swap.isNullOrEmpty()) {
+        builder->appendFormat("%v((u8 *)", getPrimitive);
+        emitSrc();
+        builder->appendFormat(", %d)", impl);
+    } else if (dstOrder == "HOST") {
+        builder->appendFormat("%v(%v((u8 *)", swap, getPrimitive);
+        emitSrc();
+        builder->appendFormat(", %d)", impl);
+        if (shift != 0) builder->appendFormat(" << %d", shift);
+        builder->append(")");
+    } else {
+        builder->appendFormat("%v(%v((u8 *)", swap, getPrimitive);
+        emitSrc();
+        builder->appendFormat(", %d))", impl);
+        if (shift != 0) builder->appendFormat(" >> %d", shift);
+    }
+    builder->append(")");
+    builder->endOfStatement(true);
+}
+
+void ControlBodyTranslatorPNA::emitKeyFromStruct(cstring keyname, const IR::Expression *keyExpr,
+                                                 unsigned tblId) {
+    /* The keyed operations name one entry by its key, which the kernel's
+     * lookup and update paths define for an exact-match table only. */
+    {
+        auto controlName = control->controlBlock->getName().originalName;
+        cstring tableName = table->instanceName.substr(controlName.size() + 1);
+        if (tcIR->getTableMatchType(tableName) != TC::EXACT_TYPE) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: the keyed entry operations are defined for exact-match "
+                        "tables only; table %2% matches on another kind",
+                        keyExpr, table->instanceName);
+            return;
+        }
+    }
+    auto keyType = typeMap->getType(keyExpr, true);
+    auto structType = keyType == nullptr ? nullptr : keyType->to<IR::Type_StructLike>();
+    if (structType == nullptr) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the key of a keyed entry operation must be a struct whose "
+                    "members match the key fields of table %2%",
+                    keyExpr, table->instanceName);
+        return;
+    }
+    auto keyElements = table->keyGenerator->keyElements;
+    if (structType->fields.size() != keyElements.size()) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the key has %2% member(s) but the key of table %3% has %4% "
+                    "field(s)",
+                    keyExpr, structType->fields.size(), table->instanceName, keyElements.size());
+        return;
+    }
+
+    builder->emitIndent();
+    builder->appendFormat("struct %s %s", table->keyTypeName.c_str(), keyname.c_str());
+    builder->endOfStatement(true);
+    builder->emitIndent();
+    builder->appendFormat("__builtin_memset(&%s, 0, sizeof(%s))", keyname.c_str(), keyname.c_str());
+    builder->endOfStatement(true);
+    builder->emitIndent();
+    builder->appendFormat("%s.keysz = %u;", keyname.c_str(), tcIR->getTableKeysize(tblId));
+    builder->newline();
+
+    unsigned index = 0;
+    for (auto c : keyElements) {
+        auto sf = structType->fields.at(index);
+        auto elemType = typeMap->getType(c->expression, true);
+        auto keyName = KeyElementName(c);
+        if (!keyName.isNullOrEmpty() && keyName != sf->name.originalName) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the key member %1% must be named %2%, the name of the key "
+                        "field of table %3% it stands for",
+                        sf->name, keyName, table->instanceName);
+        }
+        if (elemType == nullptr || !sameType(typeMap, sf->type, elemType)) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the key member %1% has type %2%, but the key field it stands "
+                        "for has type %3%",
+                        sf->name, sf->type, elemType);
+        }
+
+        auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
+        cstring isKeyBigEndian = tcTarget->getByteOrderFromAnnotation(c);
+        /* Reject a caller member whose encoding differs from the key field's. */
+        cstring isDefnBigEndian = tcTarget->getByteOrderFromAnnotation(sf);
+        if (sf->getAnnotation("tc_type"_cs) != nullptr && isKeyBigEndian != isDefnBigEndian) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the key member %1% declares an encoding that the key field "
+                        "of table %2% does not, so it cannot name the same entry",
+                        sf->name, table->instanceName);
+        }
+
+        auto ebpfType = ::P4::get(table->keyTypes, c);
+        cstring fieldName = ::P4::get(table->keyFieldNames, c);
+        if (ebpfType == nullptr || fieldName == nullptr) {
+            ++index;
+            continue;
+        }
+        EBPF::EBPFScalarType *scalar =
+            ebpfType->is<EBPF::EBPFScalarType>() ? ebpfType->to<EBPF::EBPFScalarType>() : nullptr;
+        /* A key expression cannot name an action parameter, so the table's codeGen loses no
+         * substitution here. */
+        emitEntryFieldCopy(
+            scalar, isDefnBigEndian, isKeyBigEndian,
+            [&]() { builder->appendFormat("%v.%v", keyname, fieldName); },
+            [&]() {
+                table->codeGen->visit(keyExpr);
+                builder->appendFormat(".%v", sf->externalName());
+            });
+        ++index;
+    }
+}
+
+void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
+                                                  const IR::Expression *keyExpr,
+                                                  const IR::Expression *actionParams) {
+    if (keyedEntryResult == nullptr) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                    "the result of read_entry_by_key() must be used; a read has no "
+                    "effect of its own");
+        return;
+    }
+
+    /* A mirrors action_name's parameters in order. */
+    auto paramsType = typeMap->getType(actionParams, true);
+    auto structType = paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
+    auto parameters = action->getParameters();
+    if (structType == nullptr) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the action parameters of read_entry_by_key() must be a struct",
+                    actionParams);
+        return;
+    }
+    if (structType->fields.size() != parameters->parameters.size()) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the action parameters have %2% member(s) but action %3% has "
+                    "%4% parameter(s)",
+                    actionParams, structType->fields.size(), action->name,
+                    parameters->parameters.size());
+        return;
+    }
+    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
+        auto sf = structType->fields.at(i);
+        auto parameter = parameters->parameters.at(i);
+        if (sf->name.originalName != parameter->name.originalName ||
+            !sameType(typeMap, sf->type, parameter->type)) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the action parameters of read_entry_by_key() must match the "
+                        "parameters of %1% by name and type; member %2% does not match "
+                        "parameter %3%",
+                        action->name, sf->name, parameter->name);
+            return;
+        }
+    }
+
+    auto controlName = control->controlBlock->getName().originalName;
+    auto tableName = table->instanceName.substr(controlName.size() + 1);
+    auto tblId = tcIR->getTableId(tableName);
+    BUG_CHECK(tblId != 0, "Table ID not found");
+    auto actionIdName = dynamic_cast<const EBPFTablePNA *>(table)->p4ActionToActionIDName(action);
+    cstring actionStructName = EBPF::EBPFObject::externalName(action);
+
+    builder->emitIndent();
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendLine("struct p4tc_table_entry_act_bpf_params__local p4tc_keyed_read_params = {");
+    builder->increaseIndent();
+    builder->emitIndent();
+    builder->appendLine(".pipeid = p4tc_filter_fields.pipeid,");
+    builder->emitIndent();
+    builder->appendFormat(".tblid = %d", tblId);
+    builder->newline();
+    builder->decreaseIndent();
+    builder->emitIndent();
+    builder->appendLine("};");
+    emitKeyFromStruct("p4tc_keyed_read_key"_cs, keyExpr, tblId);
+    builder->emitIndent();
+    builder->appendFormat(
+        "struct %s *p4tc_keyed_read_value = (struct %s *)"
+        "bpf_p4tc_tbl_read_no_touch(skb, &p4tc_keyed_read_params, "
+        "sizeof(p4tc_keyed_read_params), &p4tc_keyed_read_key, "
+        "sizeof(p4tc_keyed_read_key))",
+        table->valueTypeName.c_str(), table->valueTypeName.c_str());
+    builder->endOfStatement(true);
+    builder->emitIndent();
+    visit(keyedEntryResult);
+    builder->append(" = P4TC_READ_ENTRY_NOT_FOUND");
+    builder->endOfStatement(true);
+    builder->emitIndent();
+    builder->append("if (p4tc_keyed_read_value != NULL) ");
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("if (p4tc_keyed_read_value->action == %v) ", actionIdName);
+    builder->blockStart();
+    builder->emitIndent();
+    visit(keyedEntryResult);
+    builder->append(" = P4TC_READ_ENTRY_SUCCESS");
+    builder->endOfStatement(true);
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
+    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
+        auto sf = structType->fields.at(i);
+        auto parameter = parameters->parameters.at(i);
+        /* Reject a caller member whose encoding differs from the parameter's. */
+        cstring paramOrder = tcTarget->getByteOrderFromAnnotation(parameter);
+        cstring callerOrder = tcTarget->getByteOrderFromAnnotation(sf);
+        if (sf->getAnnotation("tc_type"_cs) != nullptr && callerOrder != paramOrder) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the action parameters of read_entry_by_key() must hold the encoding "
+                        "that parameter %1% declares; member %2% does not",
+                        parameter->name, sf->name);
+            return;
+        }
+        auto ptype = typeMap->getType(parameter, true);
+        auto et = ptype == nullptr ? nullptr : EBPF::EBPFTypeFactory::instance->create(ptype);
+        auto scalar = et != nullptr && et->is<EBPF::EBPFScalarType>()
+                          ? et->to<EBPF::EBPFScalarType>()
+                          : nullptr;
+        emitEntryFieldCopy(
+            scalar, paramOrder, callerOrder,
+            [&]() {
+                visit(actionParams);
+                builder->appendFormat(".%v", sf->externalName());
+            },
+            [&]() {
+                builder->appendFormat("p4tc_keyed_read_value->u.%v.%v", actionStructName,
+                                      parameter->externalName());
+            });
+    }
+    builder->blockEnd(true);
+    builder->emitIndent();
+    builder->append("else ");
+    builder->blockStart();
+    builder->emitIndent();
+    visit(keyedEntryResult);
+    builder->append(" = P4TC_READ_ENTRY_ACTION_MISMATCH");
+    builder->endOfStatement(true);
+    builder->blockEnd(true);
+    builder->blockEnd(true);
+    builder->blockEnd(true);
+}
+
+void ControlBodyTranslatorPNA::emitSetEntryExpireTimeByKey(
+    const IR::Expression *keyExpr, const IR::Expression *expireTimeProfileId) {
+    /* Keep the 292-byte update block in per-CPU header metadata. */
+    ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
+    auto controlName = control->controlBlock->getName().originalName;
+    auto tableName = table->instanceName.substr(controlName.size() + 1);
+    auto tblId = tcIR->getTableId(tableName);
+    BUG_CHECK(tblId != 0, "Table ID not found");
+
+    builder->emitIndent();
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendLine(
+        "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+        "&hdrMd->p4tc_create_params;");
+    builder->emitIndent();
+    builder->appendLine(
+        "__builtin_memset(&update_params->act_bpf, 0, "
+        "sizeof(update_params->act_bpf));");
+    builder->emitIndent();
+    builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+    builder->emitIndent();
+    builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+    builder->emitIndent();
+    builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+    builder->emitIndent();
+    builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
+    builder->emitIndent();
+    builder->appendFormat("update_params->tblid = %d;", tblId);
+    builder->newline();
+    builder->emitIndent();
+    builder->append("update_params->profile_id = ");
+    visit(expireTimeProfileId);
+    builder->endOfStatement(true);
+    emitKeyFromStruct("p4tc_keyed_update_key"_cs, keyExpr, tblId);
+
+    if (keyedEntryResult == nullptr) {
+        builder->emitIndent();
+        builder->append(
+            "(void)bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), "
+            "&p4tc_keyed_update_key, sizeof(p4tc_keyed_update_key))");
+        builder->endOfStatement(true);
+    } else {
+        /* Map the kfunc status into the P4 status type. */
+        builder->emitIndent();
+        builder->appendLine(
+            "int p4tc_keyed_status = bpf_p4tc_entry_update(skb, update_params, "
+            "sizeof(*update_params), &p4tc_keyed_update_key, "
+            "sizeof(p4tc_keyed_update_key));");
+        builder->emitIndent();
+        visit(keyedEntryResult);
+        builder->appendLine(" = p4tc_keyed_status == 0 ? P4TC_SET_ENTRY_EXPIRE_SUCCESS");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -ENOENT ? P4TC_SET_ENTRY_EXPIRE_NOT_FOUND");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -EINVAL ? P4TC_SET_ENTRY_EXPIRE_NOT_DYNAMIC");
+        builder->emitIndent();
+        builder->appendLine(": p4tc_keyed_status == -EPERM ? P4TC_SET_ENTRY_EXPIRE_NOT_PERMITTED");
+        builder->emitIndent();
+        builder->appendLine(": P4TC_SET_ENTRY_EXPIRE_ERROR;");
+    }
+    builder->blockEnd(true);
+}
+
 void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expression *actionParams,
                                             const IR::Expression *expireTimeProfileId,
                                             bool scopeOpened) {
@@ -3695,6 +4097,70 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
             "/* restart_expire_timer(): a table hit already advances the "
             "entry's last-hit clock on this target. */");
         builder->supressStatementSemi();
+        return;
+    } else if (function->expr->method->toString() == "read_entry_by_key") {
+        /* Keyed read: no hit count, no timer update, no action execution. */
+        auto arguments = function->expr->arguments;
+        BUG_CHECK(arguments->size() == 3,
+                  "%1%: expected a key, an action name and action parameters", function);
+        if (!table) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: must be called from an action of the table whose entry it "
+                        "names",
+                        function->expr->method->toString());
+            return;
+        }
+        auto actionName = arguments->at(1)->expression->to<IR::StringLiteral>();
+        if (actionName == nullptr) {
+            ::P4::error(ErrorType::ERR_UNEXPECTED,
+                        "read_entry_by_key(): the action name must be a string literal");
+            return;
+        }
+        auto action = GetTableAction(actionName->value);
+        if (action == nullptr) return;
+        emitReadEntryByKey(action, arguments->at(0)->expression, arguments->at(2)->expression);
+        return;
+    } else if (function->expr->method->toString() == "set_entry_expire_time_by_key") {
+        auto arguments = function->expr->arguments;
+        BUG_CHECK(arguments->size() == 2, "%1%: expected a key and an expire time profile",
+                  function);
+        if (!table) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: must be called from an action of the table whose entry it "
+                        "names",
+                        function->expr->method->toString());
+            return;
+        }
+        emitSetEntryExpireTimeByKey(arguments->at(0)->expression, arguments->at(1)->expression);
+        return;
+    } else if (function->expr->method->toString() == "set_entry_expire_time_if_by_key") {
+        auto arguments = function->expr->arguments;
+        BUG_CHECK(arguments->size() == 3,
+                  "%1%: expected a condition, a key and an expire time profile", function);
+        if (!table) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                        "%1%: must be called from an action of the table whose entry it "
+                        "names",
+                        function->expr->method->toString());
+            return;
+        }
+        builder->emitIndent();
+        builder->blockStart();
+        beginExternCondition(arguments->at(0)->expression);
+        emitSetEntryExpireTimeByKey(arguments->at(1)->expression, arguments->at(2)->expression);
+        builder->blockEnd(true);
+        if (keyedEntryResult != nullptr) {
+            /* Report a false condition as SKIPPED. */
+            builder->emitIndent();
+            builder->append("else ");
+            builder->blockStart();
+            builder->emitIndent();
+            visit(keyedEntryResult);
+            builder->append(" = P4TC_SET_ENTRY_EXPIRE_SKIPPED");
+            builder->endOfStatement(true);
+            builder->blockEnd(true);
+        }
+        builder->blockEnd(true);
         return;
     } else if (function->expr->method->toString() == "add_entry" ||
                function->expr->method->toString() == "add_entry_if") {
@@ -4112,6 +4578,16 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
                 addEntryResult = a->left;
                 processFunction(externFunction);
                 addEntryResult = saved;
+                return false;
+            }
+            // Keyed entry operation reporting a status.
+            if (functionName == "read_entry_by_key" ||
+                functionName == "set_entry_expire_time_by_key" ||
+                functionName == "set_entry_expire_time_if_by_key") {
+                auto saved = keyedEntryResult;
+                keyedEntryResult = a->left;
+                processFunction(externFunction);
+                keyedEntryResult = saved;
                 return false;
             }
         }

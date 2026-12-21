@@ -396,6 +396,7 @@ class ConvertToBackendIR : public Inspector {
     const IR::Expression *ExtractExpFromCast(const IR::Expression *exp);
     unsigned getTcType(const IR::StringLiteral *sl);
     unsigned getTableId(cstring tableName) const;
+    unsigned getTableMatchType(cstring tableName) const;
     unsigned getActionId(cstring actionName) const;
     cstring getExternId(cstring externName) const;
     unsigned getExternInstanceId(cstring externName, cstring instanceName) const;

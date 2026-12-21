@@ -8,6 +8,7 @@
 #ifndef BACKENDS_TC_EBPFCODEGEN_H_
 #define BACKENDS_TC_EBPFCODEGEN_H_
 
+#include <functional>
 #include <set>
 
 #include "backend.h"
@@ -510,6 +511,9 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     /* The left hand side a data-plane create is reporting its status to, or
      * nullptr while the create is emitted as a plain statement. */
     const IR::Expression *addEntryResult = nullptr;
+    /* The left hand side a keyed read or keyed expiry write is reporting its
+     * status to, or nullptr while the call is emitted as a plain statement. */
+    const IR::Expression *keyedEntryResult = nullptr;
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control);
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control,
                                       const ConvertToBackendIR *tcIR);
@@ -526,6 +530,27 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     void ValidateAddOnMissMissAction(const IR::P4Action *act, cstring externName);
     /* Emit "if (<condition>) {" for a conditional extern call. */
     void beginExternCondition(const IR::Expression *condition);
+    /* The action of the enclosing table that actionName names, or nullptr after
+     * reporting why no action answers to that name. */
+    const IR::P4Action *GetTableAction(cstring actionName);
+    /* The name a table key element is known by, for the structural match a
+     * keyed extern's key argument must satisfy. Empty when the element is an
+     * expression that has no field name, in which case only its position and
+     * type are checked. */
+    static cstring KeyElementName(const IR::KeyElement *key);
+    void emitEntryFieldCopy(const EBPF::EBPFScalarType *scalar, cstring srcOrder, cstring dstOrder,
+                            const std::function<void()> &emitDst,
+                            const std::function<void()> &emitSrc);
+    /* Emit the declaration and filling of a key struct of the enclosing
+     * table's key type from a value of the caller's key struct type. */
+    void emitKeyFromStruct(cstring keyname, const IR::Expression *keyExpr, unsigned tblId);
+    /* Report the named action's parameter values for the entry the caller's key
+     * names, without running the action. */
+    void emitReadEntryByKey(const IR::P4Action *action, const IR::Expression *keyExpr,
+                            const IR::Expression *actionParams);
+    /* Move the entry the caller's key names to another expire-time profile. */
+    void emitSetEntryExpireTimeByKey(const IR::Expression *keyExpr,
+                                     const IR::Expression *expireTimeProfileId);
     /* Move the matched entry to another expire-time profile. The update call is
      * emitted without a trailing semicolon, so the caller can end the statement
      * or close a block around it. */
