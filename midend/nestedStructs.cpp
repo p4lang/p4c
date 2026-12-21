@@ -56,7 +56,7 @@ const IR::Node *RemoveNestedStructs::postorder(IR::Declaration_Variable *decl) {
     auto map = new ComplexValues::FieldsMap(type);
     values.values.emplace(getOriginal<IR::Declaration_Variable>(), map);
     if (isInContext<IR::Function>()) {
-        auto result = new IR::IndexedVector<IR::StatOrDecl>();
+        auto result = new IR::Vector<IR::StatOrDecl>();
         values.explode(decl->getName().string_view(), type->to<IR::Type_Struct>(), map, result);
         return result;
     } else {
