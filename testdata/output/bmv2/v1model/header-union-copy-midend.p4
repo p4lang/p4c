@@ -20,9 +20,13 @@ struct Metadata {
 parser Parse(packet_in pkt, out Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
     @name("parsed_0_first") H parsed_0_first_0;
     @name("parsed_0_second") H parsed_0_second_0;
+    @name("tmp") H tmp_5;
+    @name("tmp_0") H tmp_6;
     state start {
         parsed_0_first_0.setInvalid();
         parsed_0_second_0.setInvalid();
+        parsed_0_second_0.setInvalid();
+        parsed_0_first_0.setInvalid();
         pkt.extract<H>(hdr.tag);
         transition select(hdr.tag.value) {
             8w0: first;
@@ -41,35 +45,27 @@ parser Parse(packet_in pkt, out Headers hdr, inout Metadata meta, inout standard
         transition copy;
     }
     state copy {
-        transition select(parsed_0_first_0.isValid()) {
+        tmp_5 = parsed_0_first_0;
+        tmp_6 = parsed_0_second_0;
+        hdr.src_first.setInvalid();
+        hdr.src_second.setInvalid();
+        transition select(tmp_5.isValid()) {
             true: copy_true;
-            false: copy_false;
+            false: copy_join;
         }
     }
     state copy_true {
-        hdr.src_first.setValid();
-        hdr.src_first = parsed_0_first_0;
-        hdr.src_second.setInvalid();
-        transition copy_join;
-    }
-    state copy_false {
-        hdr.src_first.setInvalid();
+        hdr.src_first = tmp_5;
         transition copy_join;
     }
     state copy_join {
-        transition select(parsed_0_second_0.isValid()) {
+        transition select(tmp_6.isValid()) {
             true: copy_true_0;
-            false: copy_false_0;
+            false: copy_join_0;
         }
     }
     state copy_true_0 {
-        hdr.src_second.setValid();
-        hdr.src_second = parsed_0_second_0;
-        hdr.src_first.setInvalid();
-        transition copy_join_0;
-    }
-    state copy_false_0 {
-        hdr.src_second.setInvalid();
+        hdr.src_second = tmp_6;
         transition copy_join_0;
     }
     state copy_join_0 {
@@ -94,35 +90,31 @@ control TestEgress(inout Headers hdr, inout Metadata meta, inout standard_metada
 
 control TestIngress(inout Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
     @hidden @name("headerunioncopy57") action headerunioncopy57_0() {
+        @name("tmp_1") H tmp_7;
+        @name("tmp_2") H tmp_8;
+        @name("tmp_3") H tmp_9;
+        @name("tmp_4") H tmp_10;
         hdr.dst_first.setValid();
         hdr.dst_second.setInvalid();
-        if (hdr.src_first.isValid()) {
-            hdr.dst_first.setValid();
-            hdr.dst_first = hdr.src_first;
-            hdr.dst_second.setInvalid();
-        } else {
-            hdr.dst_first.setInvalid();
+        tmp_7 = hdr.src_first;
+        tmp_8 = hdr.src_second;
+        hdr.dst_first.setInvalid();
+        hdr.dst_second.setInvalid();
+        if (tmp_7.isValid()) {
+            hdr.dst_first = tmp_7;
         }
-        if (hdr.src_second.isValid()) {
-            hdr.dst_second.setValid();
-            hdr.dst_second = hdr.src_second;
-            hdr.dst_first.setInvalid();
-        } else {
-            hdr.dst_second.setInvalid();
+        if (tmp_8.isValid()) {
+            hdr.dst_second = tmp_8;
         }
-        if (hdr.src_first.isValid()) {
-            hdr.dst_first.setValid();
-            hdr.dst_first = hdr.src_first;
-            hdr.dst_second.setInvalid();
-        } else {
-            hdr.dst_first.setInvalid();
+        tmp_9 = hdr.src_first;
+        tmp_10 = hdr.src_second;
+        hdr.dst_first.setInvalid();
+        hdr.dst_second.setInvalid();
+        if (tmp_9.isValid()) {
+            hdr.dst_first = tmp_9;
         }
-        if (hdr.src_second.isValid()) {
-            hdr.dst_second.setValid();
-            hdr.dst_second = hdr.src_second;
-            hdr.dst_first.setInvalid();
-        } else {
-            hdr.dst_second.setInvalid();
+        if (tmp_10.isValid()) {
+            hdr.dst_second = tmp_10;
         }
         sm.egress_spec = 9w1;
     }

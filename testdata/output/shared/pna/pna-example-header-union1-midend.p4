@@ -68,30 +68,27 @@ control ingress(inout headers hdr, inout metadata meta, in pna_main_input_metada
         retval = false;
     }
     @hidden action pnaexampleheaderunion1l78() {
+        O1 tmp;
+        O2 tmp_0;
         hdr_1_base = hdr.base;
-        if (hdr.u_byte.isValid()) {
-            hdr_1_u_byte.setValid();
-            hdr_1_u_byte = hdr.u_byte;
+        tmp = hdr.u_byte;
+        tmp_0 = hdr.u_short;
+        hdr_1_u_short.setInvalid();
+        if (tmp.isValid()) {
+            hdr_1_u_byte = tmp;
         }
-        if (hdr.u_short.isValid()) {
-            hdr_1_u_short.setValid();
-            hdr_1_u_short = hdr.u_short;
-        } else {
-            hdr_1_u_short.setInvalid();
+        if (tmp_0.isValid()) {
+            hdr_1_u_short = tmp_0;
         }
     }
     @hidden action pnaexampleheaderunion1l79() {
         hdr.base.t = 8w3;
     }
     @hidden action pnaexampleheaderunion1l81() {
-        hdr.u_short.setValid();
         hdr.u_short.data = 16w0xffff;
-        hdr.u_byte.setInvalid();
     }
     @hidden action pnaexampleheaderunion1l83() {
-        hdr.u_byte.setValid();
         hdr.u_byte.data = 8w0xff;
-        hdr.u_short.setInvalid();
     }
     @hidden table tbl_pnaexampleheaderunion1l78 {
         actions = {

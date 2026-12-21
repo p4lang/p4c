@@ -74,7 +74,6 @@ control ingress(inout headers_t hdr) {
     @name("ingress.gone") H gone_0;
     @hidden action elimdeadsetinvalid64() {
         us_0[0].a.setValid();
-        us_0[0].b.setInvalid();
     }
     @hidden action elimdeadsetinvalid60() {
         copy_0.setInvalid();

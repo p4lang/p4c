@@ -8,6 +8,8 @@
 #ifndef MIDEND_FLATTENUNIONS_H_
 #define MIDEND_FLATTENUNIONS_H_
 
+#include <set>
+
 #include "./frontends/p4/parserControlFlow.h"
 #include "./frontends/p4/simplifyDefUse.h"
 #include "./frontends/p4/unusedDeclarations.h"
@@ -40,6 +42,8 @@ class DoFlattenHeaderUnion : public Transform {
  protected:
     P4::ReferenceMap *refMap;
     P4::TypeMap *typeMap;
+    bool flattenStacks;
+    std::set<int> retainedUnionStackTemps;
     // A field name is only unique within its declaring struct.
     std::map<std::pair<cstring, cstring>, std::map<cstring, cstring>> structReplacementMap;
     std::map<cstring, std::map<cstring, cstring>> replacementMap;
@@ -47,8 +51,9 @@ class DoFlattenHeaderUnion : public Transform {
     std::map<IR::Declaration_Variable *, IR::IndexedVector<IR::Declaration>> replaceDVMap;
 
  public:
-    DoFlattenHeaderUnion(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
-        : refMap(refMap), typeMap(typeMap) {}
+    DoFlattenHeaderUnion(P4::ReferenceMap *refMap, P4::TypeMap *typeMap, bool flattenStacks)
+        : refMap(refMap), typeMap(typeMap), flattenStacks(flattenStacks) {}
+    const IR::Node *preorder(IR::P4Program *program) override;
     const IR::Node *postorder(IR::Type_Struct *sf) override;
     const IR::Node *postorder(IR::Declaration_Variable *dv) override;
     const IR::Node *postorder(IR::Member *m) override;
@@ -90,7 +95,7 @@ class DoFlattenHeaderUnionStack : public DoFlattenHeaderUnion {
 
  public:
     DoFlattenHeaderUnionStack(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
-        : DoFlattenHeaderUnion(refMap, typeMap) {
+        : DoFlattenHeaderUnion(refMap, typeMap, true) {
         setName("DoFlattenHeaderUnionStack");
     }
     const IR::Node *postorder(IR::Type_Struct *sf) override;
@@ -99,23 +104,27 @@ class DoFlattenHeaderUnionStack : public DoFlattenHeaderUnion {
     bool hasHeaderUnionStackField(IR::Type_Struct *s);
 };
 
-/** This pass handles the validity semantics of header union.
- * 1) On assignment to any element of the header union, it is set to Valid and other elements
- *    of the header union are set to Invalid.
+/** This pass lowers header-union validity operations before flattening. Assignments,
+ * setValid()/setInvalid(), and extract() operations targeting unions that remain union-typed are
+ * left unchanged; isValid() calls are still expanded into member checks.
+ * 1) On assignment to a member header of a flattened header union, it is set to Valid and other
+ *    elements of the header union are set to Invalid.
  *   a)  U u;                         | if (my_h1.isValid()) {
  *       H1 my_h1 = { 8w0 };          |     u_h1.setValid();
  *       u.h1 = my_h1;                |     // all other elements set to Invalid
  *                                    |     u_h1 = my_h1;
  *                                    | } else {
- *                                    |     u_h1.setInvalid()
+ *                                    |     // all elements set to Invalid
+ *                                    |     u_h1.setInvalid();
+ *                                    |     // all other elements set to Invalid
  *                                    | }
  *   b) u.h1 = {16W1}                 | This is already transformed into individual element copy
  *                                    | by earlier passes and individual assignment is translated
  *                                    | as same as (a)
  *   c) u1.h1 = u2.h1                 | same as a) with my_h1 replaced with u2_h1
- *   d) u1 = u2                       | This is already transformed into individual element copy
- *                                    | by earlier passes and individual assignment is translated
- *                                    | same as (c)
+ *   d) u1 = u2                       | Whole-union copies are lowered from snapshots of the
+ *                                    | source members when either side is flattened; copies of
+ *                                    | unions that remain union-typed are preserved.
  *   e) a = u.isValid()               | tmp = 0;
  *   Only one element should be valid | for elements in union
  *                                    |     if (element.isvalid)
@@ -126,9 +135,10 @@ class DoFlattenHeaderUnionStack : public DoFlattenHeaderUnion {
  *    replaced with tmp calculated in (1e)
  *   a) switch(u.isValid())           | switch (tmp == 1)
  *   b) if(u.isValid())               | if (tmp == 1)
- * 3) When setValid method is called on a header element, it is translated to setValid for the
- *    given element and setInvalid for rest of the elements
- * 4) Extracting into a header element is followed by setInvalid for rest of the elements
+ * 3) When setValid or setInvalid is called on an element of a flattened union, the call is followed
+ *    by setInvalid for the rest of the elements.
+ * 4) Extracting into an element of a flattened union is followed by setInvalid for the rest of the
+ *    elements.
  * 5) Equality/inequality comparisons on unions are unrolled into element-wise comparisons by
  *    earlier passes and hence no-action required here.
  */
@@ -136,6 +146,7 @@ class HandleValidityHeaderUnion : public Transform {
     P4::ReferenceMap *refMap;
     P4::TypeMap *typeMap;
     bool flattenStacks;
+    std::set<int> retainedUnionStackTemps;
     IR::IndexedVector<IR::Declaration> toInsert;  // temporaries
 
     bool isFlattened(const IR::Expression *u) const;
@@ -145,6 +156,7 @@ class HandleValidityHeaderUnion : public Transform {
         : refMap(refMap), typeMap(typeMap), flattenStacks(flattenStacks) {
         setName("HandleValidityHeaderUnion");
     }
+    const IR::Node *preorder(IR::P4Program *program) override;
     const IR::Node *postorder(IR::AssignmentStatement *assn) override;
     const IR::Node *postorder(IR::IfStatement *a) override;
     const IR::Node *postorder(IR::SwitchStatement *a) override;
@@ -162,10 +174,9 @@ class HandleValidityHeaderUnion : public Transform {
                                   IR::IndexedVector<IR::StatOrDecl> &code_block);
 };
 
-/** Lower push_front/pop_front on a header union stack into member-wise element
- * copies plus setInvalid on the vacated elements. Runs before
- * HandleValidityHeaderUnion (so the copies get validity handling) and before
- * DoFlattenHeaderUnionStack (which only rewrites [] index accesses).
+/** Lower push_front/pop_front on a header union stack into whole-union element copies and
+ * invalidations. Runs before HandleValidityHeaderUnion (so the copies get validity handling) and
+ * before DoFlattenHeaderUnionStack (which only rewrites [] index accesses).
  */
 class DoExpandHeaderUnionStackPushPop : public Transform {
     P4::TypeMap *typeMap;
@@ -189,6 +200,31 @@ class RemoveUnusedHUDeclarations : public Transform {
     }
 };
 
+class CollectUsedDirectHeaderUnionTypeReferences : public Inspector {
+    UsedDeclSet &used;
+
+    void collect(const IR::Type *type) {
+        if (auto headerUnion = type->to<IR::Type_HeaderUnion>()) {
+            used.setUsed(headerUnion);
+        } else if (auto array = type->to<IR::Type_Array>()) {
+            collect(array->elementType);
+        } else if (auto tuple = type->to<IR::Type_Tuple>()) {
+            for (auto component : tuple->components) collect(component);
+        } else if (auto structLike = type->to<IR::Type_StructLike>()) {
+            for (auto field : structLike->fields) collect(field->type);
+        }
+    }
+
+ public:
+    explicit CollectUsedDirectHeaderUnionTypeReferences(UsedDeclSet &used) : used(used) {}
+
+    void postorder(const IR::Declaration_Variable *variable) override { collect(variable->type); }
+
+    void postorder(const IR::Parameter *parameter) override { collect(parameter->type); }
+
+    void postorder(const IR::StructField *field) override { collect(field->type); }
+};
+
 class RemoveAllUnusedHUDDeclarations : public PassManager {
     UsedDeclSet used;
 
@@ -196,6 +232,7 @@ class RemoveAllUnusedHUDDeclarations : public PassManager {
     RemoveAllUnusedHUDDeclarations()
         : PassManager({
               new CollectUsedDeclarations(used),
+              new CollectUsedDirectHeaderUnionTypeReferences(used),
               new RemoveUnusedHUDeclarations(used),
           }) {
         setName("RemoveAllUnusedHUDDeclarations");
@@ -213,8 +250,6 @@ class FlattenHeaderUnion : public PassManager {
  public:
     FlattenHeaderUnion(P4::ReferenceMap *refMap, P4::TypeMap *typeMap, bool loopsUnroll = true) {
         passes.push_back(new P4::TypeChecking(refMap, typeMap));
-        // Lower push_front/pop_front on header union stacks first; the new nodes need
-        // types before HandleValidityHeaderUnion.
         if (loopsUnroll) {
             passes.push_back(new DoExpandHeaderUnionStackPushPop(typeMap));
             passes.push_back(new P4::ClearTypeMap(typeMap));
@@ -226,13 +261,19 @@ class FlattenHeaderUnion : public PassManager {
         // header union stack elements are accessed using [] notation. This pass does not handle
         // .next .last etc accessors for stack elements.
         if (loopsUnroll) {
+            // HandleValidityHeaderUnion may add temporaries for assignments between members of
+            // the same union. Refresh the type map before DoFlattenHeaderUnionStack inspects local
+            // declarations.
+            passes.push_back(new P4::ClearTypeMap(typeMap));
+            passes.push_back(new P4::TypeInference(typeMap, false));
+            passes.push_back(new P4::TypeChecking(refMap, typeMap));
             passes.push_back(new DoFlattenHeaderUnionStack(refMap, typeMap));
             passes.push_back(new P4::RemoveAllUnusedDeclarations(RemoveUnusedPolicy()));
         }
         passes.push_back(new P4::ClearTypeMap(typeMap));
         passes.push_back(new P4::TypeInference(typeMap, false));
         passes.push_back(new P4::TypeChecking(refMap, typeMap));
-        passes.push_back(new DoFlattenHeaderUnion(refMap, typeMap));
+        passes.push_back(new DoFlattenHeaderUnion(refMap, typeMap, loopsUnroll));
         passes.push_back(new P4::RemoveAllUnusedDeclarations(RemoveUnusedPolicy()));
         passes.push_back(new P4::RemoveAllUnusedHUDDeclarations());
         passes.push_back(new P4::ClearTypeMap(typeMap));

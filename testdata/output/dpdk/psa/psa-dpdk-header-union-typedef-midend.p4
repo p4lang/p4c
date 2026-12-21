@@ -54,8 +54,9 @@ parser MyIP(packet_in buffer, out ethernet_t h, inout metadata b, in psa_ingress
 parser MyEP(packet_in buffer, out EMPTY_H a, inout metadata b, in psa_egress_parser_input_metadata_t c, in EMPTY_BRIDGE d, in clone_metadata_t e, in clone_metadata_t f) {
     @name("clone_md_data_h0") clone_0_t clone_md_data_h0_0;
     @name("clone_md_data_h1") clone_1_t clone_md_data_h1_0;
+    @name("tmp") clone_0_t tmp_1;
+    @name("tmp_0") clone_1_t tmp_2;
     state start {
-        clone_md_data_h1_0.setValid();
         clone_md_data_h1_0.setValid();
         clone_md_data_h1_0.data = 32w0;
         transition select((bit<1>)(b.meta == 32w1)) {
@@ -65,31 +66,25 @@ parser MyEP(packet_in buffer, out EMPTY_H a, inout metadata b, in psa_egress_par
         }
     }
     state start_true {
-        transition select(e.data_h0.isValid()) {
+        tmp_1 = e.data_h0;
+        tmp_2 = e.data_h1;
+        transition select(tmp_1.isValid()) {
             true: start_true_true;
-            false: start_true_false;
+            false: start_true_join;
         }
     }
     state start_true_true {
-        clone_md_data_h0_0.setValid();
-        clone_md_data_h0_0 = e.data_h0;
-        transition start_true_join;
-    }
-    state start_true_false {
+        clone_md_data_h0_0 = tmp_1;
         transition start_true_join;
     }
     state start_true_join {
-        transition select(e.data_h1.isValid()) {
+        transition select(tmp_2.isValid()) {
             true: start_true_true_0;
-            false: start_true_false_0;
+            false: start_true_join_0;
         }
     }
     state start_true_true_0 {
-        clone_md_data_h1_0.setValid();
-        clone_md_data_h1_0 = e.data_h1;
-        transition start_true_join_0;
-    }
-    state start_true_false_0 {
+        clone_md_data_h1_0 = tmp_2;
         transition start_true_join_0;
     }
     state start_true_join_0 {
