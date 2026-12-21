@@ -100,6 +100,15 @@ void PNAEbpfGenerator::emitGlobalHeadersMetadata(EBPF::CodeBuilder *builder) con
     builder->append("__u8 __hook");
     builder->endOfStatement(true);
 
+    // A create parameter block is 292 bytes, which a program cannot spare in
+    // its stack frame. Keep it in the per-CPU metadata the program already
+    // owns for the packet.
+    if (!tcIR->add_on_miss_tables.empty()) {
+        builder->emitIndent();
+        builder->append("struct p4tc_table_entry_create_bpf_params__local p4tc_create_params");
+        builder->endOfStatement(true);
+    }
+
     builder->blockEnd(false);
     builder->endOfStatement(true);
     builder->newline();
@@ -3506,8 +3515,42 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         auto controlName = control->controlBlock->getName().originalName;
 
         if (auto action = GetAddOnMissHitAction(actionName)) {
+            /* A create parameter block is 292 bytes, which a program cannot
+             * spare in its stack frame. Keep it in the per-CPU header metadata,
+             * which this program already owns for the packet, and clear the
+             * action value there before filling it. */
             builder->emitIndent();
-            builder->appendLine("struct p4tc_table_entry_act_bpf update_act_bpf = {};");
+            builder->appendLine("/* construct key */");
+            builder->emitIndent();
+            builder->appendLine(
+                "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+                "&hdrMd->p4tc_create_params;");
+            builder->emitIndent();
+            builder->appendLine(
+                "__builtin_memset(&update_params->act_bpf, 0, "
+                "sizeof(update_params->act_bpf));");
+            builder->emitIndent();
+            builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+            builder->emitIndent();
+            builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+            builder->emitIndent();
+            builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+            builder->emitIndent();
+            builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+            builder->emitIndent();
+            builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+            builder->emitIndent();
+            builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
+            builder->emitIndent();
+            auto tableName = table->instanceName.substr(controlName.size() + 1);
+            auto tblId = tcIR->getTableId(tableName);
+            BUG_CHECK(tblId != 0, "Table ID not found");
+            builder->appendFormat("update_params->tblid = %d;", tblId);
+            builder->newline();
+            builder->emitIndent();
+            builder->append("update_params->profile_id = ");
+            visit(expire_time_profile_id);
+            builder->endOfStatement(true);
 
             if (param->is<IR::StructExpression>()) {
                 auto paramList = action->getParameters();
@@ -3521,12 +3564,12 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                 if (paramList->parameters.size() != 0) {
                     builder->emitIndent();
                     builder->appendFormat(
-                        "struct %s *update_act_bpf_val = (struct %s*) &update_act_bpf;",
+                        "struct %s *update_act_bpf_val = "
+                        "(struct %s*) &update_params->act_bpf;",
                         table->valueTypeName.c_str(), table->valueTypeName.c_str());
                     builder->newline();
                     cstring actionExtName = EBPF::EBPFObject::externalName(action);
-                    // Assign Variables
-                    for (size_t index = 0; index < components.size(); index++) {
+                        for (size_t index = 0; index < components.size(); index++) {
                         auto param = paramList->getParameter(index);
                         if (param->direction != IR::Direction::None) {
                             ::P4::error(ErrorType::ERR_UNEXPECTED,
@@ -3550,7 +3593,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                     builder->newline();
                 } else {
                     builder->emitIndent();
-                    builder->appendFormat("update_act_bpf.act_id = %v;",
+                    builder->appendFormat("update_params->act_bpf.act_id = %v;",
                                           table->p4ActionToActionIDName(action));
                     builder->newline();
                 }
@@ -3560,42 +3603,11 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                             "action parameters of add_entry extern should be a structure only. %1%",
                             param);
             }
+            builder->emitIndent();
+            builder->append(
+                "bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), "
+                "&key, sizeof(key))");
         }
-        builder->newline();
-        builder->emitIndent();
-        builder->appendLine("/* construct key */");
-        builder->emitIndent();
-        builder->appendLine("struct p4tc_table_entry_create_bpf_params__local update_params = {");
-        builder->emitIndent();
-        builder->appendLine("    .act_bpf = update_act_bpf,");
-        builder->emitIndent();
-        builder->appendLine("    .pipeid = p4tc_filter_fields.pipeid,");
-        builder->emitIndent();
-        builder->appendLine("    .handle = p4tc_filter_fields.handle,");
-        builder->emitIndent();
-        builder->appendLine("    .classid = p4tc_filter_fields.classid,");
-        builder->emitIndent();
-        builder->appendLine("    .chain = p4tc_filter_fields.chain,");
-        builder->emitIndent();
-        builder->appendLine("    .proto = p4tc_filter_fields.proto,");
-        builder->emitIndent();
-        builder->appendLine("    .prio = p4tc_filter_fields.prio,");
-        builder->emitIndent();
-        auto tableName = table->instanceName.substr(controlName.size() + 1);
-        auto tblId = tcIR->getTableId(tableName);
-        BUG_CHECK(tblId != 0, "Table ID not found");
-        builder->appendFormat("    .tblid = %d,", tblId);
-        builder->newline();
-        builder->emitIndent();
-        builder->append("    .profile_id = ");
-        visit(expire_time_profile_id);
-        builder->newline();
-        builder->emitIndent();
-        builder->appendLine("};");
-        builder->emitIndent();
-        builder->append(
-            "bpf_p4tc_entry_create_on_miss(skb, &update_params, sizeof(update_params), &key, "
-            "sizeof(key))");
         return;
     }
 
