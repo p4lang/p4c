@@ -656,7 +656,11 @@ bool ComputeWriteSet::preorder(const IR::SelectExpression *expression) {
 }
 
 bool ComputeWriteSet::preorder(const IR::ListExpression *expression) {
+    // A list is not an l-value, so its components are only read.
+    auto save = lhs;
+    lhs = false;
     visit(expression->components, "components");
+    lhs = save;
     auto l = LocationSet::empty;
     for (auto c : expression->components) {
         auto cl = getWrites(c);

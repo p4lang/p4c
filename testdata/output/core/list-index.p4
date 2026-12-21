@@ -1,0 +1,16 @@
+extern bit<8> f(in bit<8> v);
+control C(inout bit<8> x, inout bit<8> y) {
+    apply {
+        x = { y, 8w2 }[0];
+        y = { x, f(y) }[1];
+        y = f({ x, y }[1]);
+        y = f({ x, f(y) }[0]);
+        if ({ { x, 8w3 }, y }[0][1] == x) {
+            x = { 8w4, { y, x } }[1][0];
+        }
+    }
+}
+
+control CT(inout bit<8> x, inout bit<8> y);
+package Top(CT c);
+Top(C()) main;

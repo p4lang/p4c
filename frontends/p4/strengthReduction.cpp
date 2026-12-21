@@ -394,6 +394,11 @@ const IR::Node *DoStrengthReduction::postorder(IR::ArrayIndex *expr) {
             return ae->components.at(index);
         }
     }
+    if (auto list = expr->left->to<IR::ListExpression>()) {
+        // The type checker has already checked that the index is in range.
+        auto cst = expr->right->to<IR::Constant>();
+        if (cst && !hasSideEffects(list)) return list->components.at(cst->asInt());
+    }
     return expr;
 }
 
