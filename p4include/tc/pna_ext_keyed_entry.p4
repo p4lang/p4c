@@ -16,8 +16,14 @@
  *
  * Each operation names one entry by its key, which is defined for an
  * exact-match table only; a program that uses them on another match kind
- * is refused at compile time.  If PNA adopts equivalents, this
- * header can be removed without changing program text.
+ * is refused at compile time.
+ *
+ * The keyed expiry updates and write_entry_by_key() require the table's
+ * @tc_acl to grant the data-update permission; entries inherit the table's
+ * permissions.
+ *
+ * If PNA adopts equivalents, this header can be removed without changing
+ * program text.
  */
 
 // Status of read_entry_by_key().  ACTION_MISMATCH means the entry exists but
@@ -62,4 +68,22 @@ extern SetEntryExpireStatus_t set_entry_expire_time_by_key<T>(
 extern SetEntryExpireStatus_t set_entry_expire_time_if_by_key<T>(
     in bool condition,
     in T key,
+    in ExpireTimeProfileId_t expire_time_profile_id);
+
+// Status of write_entry_by_key().  NO_INSTANCE means the action pool is full.
+typedef bit<8> WriteEntryStatus_t;
+const WriteEntryStatus_t WRITE_ENTRY_SUCCESS = 0;
+const WriteEntryStatus_t WRITE_ENTRY_NOT_FOUND = 1;
+const WriteEntryStatus_t WRITE_ENTRY_NOT_PERMITTED = 2;
+const WriteEntryStatus_t WRITE_ENTRY_NO_INSTANCE = 3;
+const WriteEntryStatus_t WRITE_ENTRY_ERROR = 4;
+
+// Sets the value of the entry named by key: action_name, its parameters in A,
+// and expire_time_profile_id.  The entry must exist; its action need not match
+// action_name, and every write re-arms the entry.  T and A are as for
+// read_entry_by_key().
+extern WriteEntryStatus_t write_entry_by_key<T, A>(
+    in T key,
+    string action_name,
+    in A action_params,
     in ExpireTimeProfileId_t expire_time_profile_id);
