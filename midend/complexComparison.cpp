@@ -7,6 +7,22 @@
 
 namespace P4 {
 
+namespace {
+
+/// @returns the element of @p tuple at @p index. @p tuple is a list, a choice between two tuples,
+/// or any other expression with a tuple type, such as a variable.
+const IR::Expression *tupleElement(Util::SourceInfo srcInfo, const IR::Expression *tuple,
+                                   size_t index) {
+    if (auto list = tuple->to<IR::ListExpression>()) return list->components.at(index);
+    if (auto mux = tuple->to<IR::Mux>()) {
+        return new IR::Mux(srcInfo, mux->e0, tupleElement(srcInfo, mux->e1, index),
+                           tupleElement(srcInfo, mux->e2, index));
+    }
+    return new IR::ArrayIndex(srcInfo, tuple, new IR::Constant(index));
+}
+
+}  // namespace
+
 const IR::Expression *RemoveComplexComparisons::explode(Util::SourceInfo srcInfo,
                                                         const IR::Type *leftType,
                                                         const IR::Expression *left,
@@ -17,6 +33,9 @@ const IR::Expression *RemoveComplexComparisons::explode(Util::SourceInfo srcInfo
     // header == list
     // list == header
     // list == list
+    // tuple == tuple
+    // tuple == list
+    // list == tuple
     // struct == struct
     // array == array
     // struct == list
@@ -71,7 +90,7 @@ const IR::Expression *RemoveComplexComparisons::explode(Util::SourceInfo srcInfo
                 }
                 rightType = f->type;
             } else {
-                fright = right->to<IR::ListExpression>()->components.at(index);
+                fright = tupleElement(srcInfo, right, index);
                 rightType = rightTuple->components.at(index);
             }
             auto rec = explode(srcInfo, ftype, fleft, rightType, fright);
@@ -99,7 +118,7 @@ const IR::Expression *RemoveComplexComparisons::explode(Util::SourceInfo srcInfo
                 }
                 rightType = f->type;
             } else {
-                fright = right->to<IR::ListExpression>()->components.at(index);
+                fright = tupleElement(srcInfo, right, index);
                 rightType = rightTuple->components.at(index);
             }
             index++;
@@ -123,11 +142,10 @@ const IR::Expression *RemoveComplexComparisons::explode(Util::SourceInfo srcInfo
     } else if (leftTuple) {
         BUG_CHECK(rightTuple, "%1% vs %2%: unexpected comparison", left, right);
         const IR::Expression *result = new IR::BoolLiteral(true);
-        auto leftList = left->to<IR::ListExpression>();
-        for (size_t index = 0; index < leftList->components.size(); index++) {
-            auto fleft = leftList->components.at(index);
+        for (size_t index = 0; index < leftTuple->components.size(); index++) {
+            auto fleft = tupleElement(srcInfo, left, index);
             auto leftType = leftTuple->components.at(index);
-            auto fright = right->to<IR::ListExpression>()->components.at(index);
+            auto fright = tupleElement(srcInfo, right, index);
             auto rightType = rightTuple->components.at(index);
             auto rec = explode(srcInfo, leftType, fleft, rightType, fright);
             result = new IR::LAnd(srcInfo, result, rec);
