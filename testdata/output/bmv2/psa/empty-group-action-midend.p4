@@ -27,10 +27,16 @@ parser IngressParserImpl(packet_in pkt, out headers_t hdr, inout metadata_t user
 control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress_input_metadata_t istd, inout psa_ingress_output_metadata_t ostd) {
     @noWarn("unused") @name(".NoAction") action NoAction_1() {
     }
-    @noWarn("unused") @name(".send_to_port") action send_to_port_0() {
+    @noWarn("unused") @name(".send_to_port") action send_to_port_1() {
         ostd.drop = false;
         ostd.multicast_group = 32w0;
         ostd.egress_port = 32w1;
+    }
+    @noWarn("unused") @name(".send_to_port") action send_to_port_2() {
+        ostd.egress_port = 32w4;
+    }
+    @noWarn("unused") @name(".send_to_port") action send_to_port_3() {
+        ostd.egress_port = 32w5;
     }
     @name("cIngress.as") ActionSelector(PSA_HashAlgorithm_t.CRC16, 32w128, 32w16) as_0;
     @name("cIngress.set_port") action set_port(@name("port") bit<32> port) {
@@ -53,13 +59,32 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
     }
     @hidden table tbl_send_to_port {
         actions = {
-            send_to_port_0();
+            send_to_port_1();
         }
-        const default_action = send_to_port_0();
+        const default_action = send_to_port_1();
+    }
+    @hidden table tbl_send_to_port_0 {
+        actions = {
+            send_to_port_2();
+        }
+        const default_action = send_to_port_2();
+    }
+    @hidden table tbl_send_to_port_1 {
+        actions = {
+            send_to_port_3();
+        }
+        const default_action = send_to_port_3();
     }
     apply {
         tbl_send_to_port.apply();
-        forwarding_0.apply();
+        switch (forwarding_0.apply().action_run) {
+            NoAction_1: {
+                tbl_send_to_port_0.apply();
+            }
+            default: {
+                tbl_send_to_port_1.apply();
+            }
+        }
     }
 }
 
@@ -76,32 +101,32 @@ control cEgress(inout headers_t hdr, inout metadata_t user_meta, in psa_egress_i
 }
 
 control IngressDeparserImpl(packet_out buffer, out empty_metadata_t clone_i2e_meta, out empty_metadata_t resubmit_meta, out empty_metadata_t normal_meta, inout headers_t hdr, in metadata_t meta, in psa_ingress_output_metadata_t istd) {
-    @hidden action emptygroupaction94() {
+    @hidden action emptygroupaction98() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_emptygroupaction94 {
+    @hidden table tbl_emptygroupaction98 {
         actions = {
-            emptygroupaction94();
+            emptygroupaction98();
         }
-        const default_action = emptygroupaction94();
+        const default_action = emptygroupaction98();
     }
     apply {
-        tbl_emptygroupaction94.apply();
+        tbl_emptygroupaction98.apply();
     }
 }
 
 control EgressDeparserImpl(packet_out buffer, out empty_metadata_t clone_e2e_meta, out empty_metadata_t recirculate_meta, inout headers_t hdr, in metadata_t meta, in psa_egress_output_metadata_t istd, in psa_egress_deparser_input_metadata_t edstd) {
-    @hidden action emptygroupaction106() {
+    @hidden action emptygroupaction110() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_emptygroupaction106 {
+    @hidden table tbl_emptygroupaction110 {
         actions = {
-            emptygroupaction106();
+            emptygroupaction110();
         }
-        const default_action = emptygroupaction106();
+        const default_action = emptygroupaction110();
     }
     apply {
-        tbl_emptygroupaction106.apply();
+        tbl_emptygroupaction110.apply();
     }
 }
 

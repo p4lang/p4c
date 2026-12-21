@@ -44,7 +44,14 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
     }
     apply {
         send_to_port(ostd, (PortId_t)32w1);
-        forwarding.apply();
+        switch (forwarding.apply().action_run) {
+            NoAction: {
+                send_to_port(ostd, (PortId_t)32w4);
+            }
+            default: {
+                send_to_port(ostd, (PortId_t)32w5);
+            }
+        }
     }
 }
 

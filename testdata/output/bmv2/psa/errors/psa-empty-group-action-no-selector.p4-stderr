@@ -1,0 +1,6 @@
+psa-empty-group-action-no-selector.p4(54): [--Werror=invalid] error: psa_empty_group_action: requires an ActionSelector as psa_implementation
+        psa_empty_group_action = NoAction();
+        ^^^^^^^^^^^^^^^^^^^^^^
+psa-empty-group-action-no-selector.p4(61): [--Werror=invalid] error: psa_empty_group_action: requires an ActionSelector as psa_implementation
+        psa_empty_group_action = NoAction();
+        ^^^^^^^^^^^^^^^^^^^^^^

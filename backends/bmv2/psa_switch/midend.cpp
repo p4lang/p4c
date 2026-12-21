@@ -6,11 +6,11 @@
 #include "midend.h"
 
 #include "backends/bmv2/common/check_unsupported.h"
+#include "backends/bmv2/common/helpers.h"
 #include "backends/bmv2/common/v1model.h"
 #include "backends/bmv2/psa_switch/options.h"
 #include "frontends/common/constantFolding.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
-#include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/evaluator/evaluator.h"
 #include "frontends/p4/moveDeclarations.h"
 #include "frontends/p4/simplify.h"
@@ -83,10 +83,21 @@ class PsaEnumOn32Bits : public P4::ChooseEnumRepresentation {
 
 /// When a table hits an empty action selector group, BMv2 runs no action, which
 /// is what psa_empty_group_action = NoAction() asks for. Reject any other
-/// action instead of ignoring it.
+/// action instead of ignoring it, and the property on a table without an
+/// ActionSelector.
 class CheckEmptyGroupAction : public Inspector {
     P4::ReferenceMap *refMap;
     P4::TypeMap *typeMap;
+
+    bool hasActionSelector(const IR::P4Table *table) const {
+        auto impl = table->properties->getProperty("psa_implementation"_cs);
+        if (impl == nullptr) return false;
+        auto ev = impl->value->to<IR::ExpressionValue>();
+        if (ev == nullptr) return false;
+        auto type = typeMap->getType(ev->expression);
+        auto et = type != nullptr ? type->to<IR::Type_Extern>() : nullptr;
+        return et != nullptr && et->name == "ActionSelector";
+    }
 
  public:
     CheckEmptyGroupAction(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
@@ -97,22 +108,17 @@ class CheckEmptyGroupAction : public Inspector {
     void postorder(const IR::P4Table *table) override {
         auto property = table->properties->getProperty("psa_empty_group_action"_cs);
         if (property == nullptr) return;
-        if (auto ev = property->value->to<IR::ExpressionValue>()) {
-            const IR::P4Action *action = nullptr;
-            if (auto mce = ev->expression->to<IR::MethodCallExpression>()) {
-                auto mi = P4::MethodInstance::resolve(mce, refMap, typeMap);
-                if (auto ac = mi->to<P4::ActionCall>()) action = ac->action;
-            } else if (auto pe = ev->expression->to<IR::PathExpression>()) {
-                // NoAction without parentheses, as allowed for default_action
-                if (auto decl = refMap->getDeclaration(pe->path)) action = decl->to<IR::P4Action>();
-            }
-            if (action != nullptr &&
-                action->name.originalName == P4::P4CoreLibrary::instance().noAction.name)
-                return;
+        if (!hasActionSelector(table)) {
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1%: requires an ActionSelector as psa_implementation", property);
+            return;
         }
+        // NoAction or NoAction(), as for default_action
+        auto action = getPropertyAction(property, refMap);
+        if (action != nullptr && isCoreNoAction(action)) return;
         ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
-                    "%1%: only NoAction() is supported on this target, which runs no action "
-                    "for an empty action selector group",
+                    "%1%: only the NoAction of core.p4 is supported on this target, which runs "
+                    "no action for an empty action selector group",
                     property);
     }
 };

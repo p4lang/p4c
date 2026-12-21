@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// psa_empty_group_action = NoAction() on a table with an ActionSelector.
+// psa_empty_group_action = NoAction() on a table with an ActionSelector. When
+// the table runs no action, action_run is NoAction.
 
 #include <core.p4>
 #include <bmv2/psa.p4>
@@ -59,7 +60,10 @@ control cIngress(inout headers_t hdr,
 
     apply {
         send_to_port(ostd, (PortId_t) 1);
-        forwarding.apply();
+        switch (forwarding.apply().action_run) {
+            NoAction: { send_to_port(ostd, (PortId_t) 4); }
+            default: { send_to_port(ostd, (PortId_t) 5); }
+        }
     }
 }
 
