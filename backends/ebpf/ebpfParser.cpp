@@ -147,6 +147,7 @@ bool StateTranslationVisitor::preorder(const IR::ParserState *parserState) {
     cstring offsetStr = absl::StrFormat("%v - (u8*)%v", state->parser->program->headerStartVar,
                                         state->parser->program->packetStartVar);
     builder->target->emitTraceMessage(builder, msgStr.c_str(), 1, offsetStr.c_str());
+    emitParserStateEvent(parserState, offsetStr);
 
     visit(parserState->components, "components");
     if (parserState->selectExpression == nullptr) {
