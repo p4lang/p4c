@@ -3423,6 +3423,12 @@ void ControlBodyTranslatorPNA::ValidateAddOnMissMissAction(const IR::P4Action *a
     if (!act) {
         ::P4::error(ErrorType::ERR_UNEXPECTED, "%1% extern can only be used in an action",
                     externName);
+        return;
+    }
+    if (!table) {
+        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                    "%1% extern can only be used in an action of a table", externName);
+        return;
     }
     const IR::P4Table *t = table->table->container;
     const IR::Expression *defaultAction = t->getDefaultAction();
@@ -4141,6 +4147,7 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
                             "Action params in add_entry should be same as no of action "
                             "parameters. %1%",
                             actionParams);
+                return;
             }
             if (paramList->parameters.size() != 0) {
                 builder->emitIndent();
@@ -4186,7 +4193,8 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
 
         } else {
             ::P4::error(ErrorType::ERR_UNEXPECTED,
-                        "action parameters of add_entry extern should be a structure only. %1%",
+                        "action parameters of add_entry extern must be written as a struct "
+                        "literal { ... }; a variable of struct type is not supported. %1%",
                         actionParams);
         }
         builder->emitIndent();
@@ -4407,6 +4415,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         size_t first = conditional ? 1 : 0;
         auto act = findContext<IR::P4Action>();
         ValidateAddOnMissMissAction(act, methodName);
+        if (!act || !table) return;
         auto arguments = function->expr->arguments;
         BUG_CHECK(arguments->size() == first + 3, "%1%: expected %2% arguments", function,
                   first + 3);
