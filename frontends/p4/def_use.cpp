@@ -352,9 +352,7 @@ void Definitions::removeLocation(const StorageLocation *location) {
     LocationSet locset(location);
     for (const auto *sl : locset.canonical()) {
         auto bl = sl->to<BaseLocation>();
-        auto &writable = writeDefinitions();
-        auto it = writable.find(bl);
-        if (it != writable.end()) writable.erase(it);
+        if (readDefinitions().count(bl)) writeDefinitions().erase(bl);
     }
 }
 
