@@ -332,6 +332,9 @@ struct ConversionContext {
           json(json) {}
 
     void addToFieldList(const IR::Expression *expr, Util::JsonArray *fl);
+    /// Converts @p expr and appends it to @p input, the input of an action selector.
+    /// BMv2 only accepts fields there, so anything else is an error.
+    void addToSelectorInput(const IR::Expression *expr, Util::JsonArray *input);
     int createFieldList(const IR::Expression *expr, cstring listName, bool learn = false);
     cstring createCalculation(cstring algo, const IR::Expression *fields,
                               Util::JsonArray *calculations, bool usePayload, const IR::Node *node);

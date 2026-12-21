@@ -115,6 +115,18 @@ void ConversionContext::addToFieldList(const IR::Expression *expr, Util::JsonArr
     fl->append(j);
 }
 
+void ConversionContext::addToSelectorInput(const IR::Expression *expr, Util::JsonArray *input) {
+    auto j = conv->convert(expr);
+    auto jo = j->to<Util::JsonObject>();
+    auto type = jo ? jo->getAs<Util::JsonValue>("type") : nullptr;
+    if (type == nullptr || !(*type == "field")) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: the input of an action selector must be a field on this target", expr);
+        return;
+    }
+    input->append(j);
+}
+
 int ConversionContext::createFieldList(const IR::Expression *expr, cstring listName, bool learn) {
     cstring group;
     auto fl = new Util::JsonObject();

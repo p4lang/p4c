@@ -779,10 +779,7 @@ void ExternConverter_ActionSelector::convertExternInstance(UNUSED ConversionCont
         return;
     }
     auto j_input = mkArrayField(selector, "input"_cs);
-    for (auto expr : *input) {
-        auto jk = ctxt->conv->convert(expr);
-        j_input->append(jk);
-    }
+    for (auto expr : *input) ctxt->addToSelectorInput(expr, j_input);
     action_profile->emplace("selector"_cs, selector);
 
     ctxt->action_profiles->append(action_profile);

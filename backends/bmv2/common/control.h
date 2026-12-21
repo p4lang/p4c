@@ -693,9 +693,7 @@ class ControlConverter : public Inspector {
                         if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName)
                             continue;
 
-                        auto expr = ke->expression;
-                        auto jk = ctxt->conv->convert(expr);
-                        input->append(jk);
+                        ctxt->addToSelectorInput(ke->expression, input);
                     }
                 }
             } else if (implementationType->name ==
