@@ -459,15 +459,14 @@ Dependencies</h3>
 <p>Our eBPF programs require a Linux kernel with version 4.15 or newer. The eBPF backend relies on <a href="https://github.com/libbpf/libbpf">libbpf</a>, which provides kernel- and distribution-independent header files. libbpf must be available in order to compile the generated eBPF C code into eBPF byte code. To install libbpf, run <code>python3 backends/ebpf/build_libbpf</code> in the p4c folder. CMake runs this script when it configures the eBPF backend and does not find libbpf.</p>
 <p>In addition to the <a class="el" href="getting_started.html#dependencies">P4C dependencies</a>, the following packages are required to run the eBPF tests:</p>
 <ul>
-<li>clang and llvm, to compile the generated C code to eBPF byte code. CMake warns if LLVM is older than 3.7.1.</li>
-<li>libpcap-dev, because the test runtime reads and writes .pcap files (<code>runtime/pcap_util.h</code>).</li>
+<li>clang and llvm, to compile the generated C code to eBPF byte code in the kernel tests. CMake warns if LLVM is older than 3.7.1.</li>
+<li>libpcap-dev, because the test runtime reads and writes .pcap files (<code>runtime/pcap_util.h</code>) in the userspace and kernel tests.</li>
 <li>libelf-dev and zlib1g-dev, which the kernel test runtime links against.</li>
 <li>iproute2 with <code>clsact</code> support, to load eBPF programs with <code>tc</code> and <code>ip</code> in the kernel tests.</li>
 <li>iptables, which the kernel test environment uses (<code>targets/ebpfenv.py</code>).</li>
 <li>tcpdump, which the kernel tests use to capture packets.</li>
 </ul>
-<p>The <code>ebpf-bcc</code> and <code>ebpf-errors</code> tests need only the Python packages, and the <code>ebpf</code> tests also need libpcap-dev. CMake skips tests whose dependencies are missing.</p>
-<p>The CI also installs net-tools. The Python packages, <code>ptf</code> and <code>ply</code>, are installed by <code>uv sync</code>, as described in the top-level README.</p>
+<p>The CI also installs net-tools. The Python packages are installed by <code>uv sync</code>, as described in the top-level README; all eBPF tests need <code>ptf</code> and <code>ply</code>.</p>
 <p>On Ubuntu, the packages can be installed with: </p><div class="fragment"><div class="line">sudo apt-get install clang llvm libpcap-dev libelf-dev zlib1g-dev \</div>
 <div class="line">  iproute2 iptables net-tools tcpdump</div>
 </div><!-- fragment --><p> The CI installs the same packages (see <code>build_ebpf</code> in <a href="../../tools/ci-build.sh"><code>tools/ci-build.sh</code></a>; tcpdump is part of the core dependencies there).</p>
