@@ -353,6 +353,7 @@ class ConvertToBackendIR : public Inspector {
     ordered_map<unsigned, cstring> actionIDList;
     ordered_map<unsigned, unsigned> tableKeysizeList;
     safe_vector<const IR::P4Table *> add_on_miss_tables;
+    bool uses_set_entry_expire_time = false;
     ordered_map<cstring, std::pair<cstring, cstring> *> tablePermissions;
     ordered_map<cstring, const IR::Type_Struct *> ControlStructPerExtern;
     ordered_map<cstring, struct ExternBlock *> externsInfo;

@@ -117,12 +117,17 @@ if (/* hdr->ipv4.isValid() */
                                 {
 /* set_entry_expire_time(2) */
                                     /* construct key */
-                                    struct p4tc_table_entry_create_bpf_params__local update_params = {
-                                        .pipeid = p4tc_filter_fields.pipeid,
-                                        .tblid = 1,
-                                        .profile_id = 2
-                                    };
-                                    bpf_p4tc_entry_update(skb, &update_params, sizeof(update_params), &key, sizeof(key));
+                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                    update_params->pipeid = p4tc_filter_fields.pipeid;
+                                    update_params->handle = p4tc_filter_fields.handle;
+                                    update_params->classid = p4tc_filter_fields.classid;
+                                    update_params->chain = p4tc_filter_fields.chain;
+                                    update_params->proto = p4tc_filter_fields.proto;
+                                    update_params->prio = p4tc_filter_fields.prio;
+                                    update_params->tblid = 1;
+                                    update_params->profile_id = 2;
+                                    bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &key, sizeof(key));
                                 }
                                 break;
                             case MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_DEFAULT_ROUTE_DROP: 
@@ -172,12 +177,17 @@ if (/* hdr->ipv4.isValid() */
                                 {
 /* set_entry_expire_time(2) */
                                     /* construct key */
-                                    struct p4tc_table_entry_create_bpf_params__local update_params = {
-                                        .pipeid = p4tc_filter_fields.pipeid,
-                                        .tblid = 2,
-                                        .profile_id = 2
-                                    };
-                                    bpf_p4tc_entry_update(skb, &update_params, sizeof(update_params), &key, sizeof(key));
+                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                    update_params->pipeid = p4tc_filter_fields.pipeid;
+                                    update_params->handle = p4tc_filter_fields.handle;
+                                    update_params->classid = p4tc_filter_fields.classid;
+                                    update_params->chain = p4tc_filter_fields.chain;
+                                    update_params->proto = p4tc_filter_fields.proto;
+                                    update_params->prio = p4tc_filter_fields.prio;
+                                    update_params->tblid = 2;
+                                    update_params->profile_id = 2;
+                                    bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &key, sizeof(key));
                                 }
                                 break;
                             case MAINCONTROLIMPL_IPV4_TBL_2_ACT_MAINCONTROLIMPL_DROP: 

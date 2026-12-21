@@ -48,6 +48,7 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
 add_codegen_test(register-init register_init.py)
+add_codegen_test(expire-time-params expire_time_params.py)
 add_codegen_test(add-entry-status add_entry_status.py)
 add_codegen_test(add-entry-stack add_entry_stack.py)
 add_codegen_test(wide-param-store wide_param_store.py)

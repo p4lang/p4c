@@ -100,10 +100,8 @@ void PNAEbpfGenerator::emitGlobalHeadersMetadata(EBPF::CodeBuilder *builder) con
     builder->append("__u8 __hook");
     builder->endOfStatement(true);
 
-    // A create parameter block is 292 bytes, which a program cannot spare in
-    // its stack frame. Keep it in the per-CPU metadata the program already
-    // owns for the packet.
-    if (!tcIR->add_on_miss_tables.empty()) {
+    // Keep the 292-byte create/update block in per-CPU metadata, off the stack.
+    if (!tcIR->add_on_miss_tables.empty() || tcIR->uses_set_entry_expire_time) {
         builder->emitIndent();
         builder->append("struct p4tc_table_entry_create_bpf_params__local p4tc_create_params");
         builder->endOfStatement(true);
@@ -3462,13 +3460,33 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         return;
     } else if (function->expr->method->toString() == "set_entry_expire_time") {
         if (table) {
+            /* A data-plane update hands the same parameter block to
+             * bpf_p4tc_entry_update, so keep it in the per-CPU header metadata
+             * instead of a 292-byte local object. The action value is cleared:
+             * the update names no action and only moves the entry's expiry. */
+            ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
             builder->emitIndent();
             builder->appendLine("/* construct key */");
             builder->emitIndent();
             builder->appendLine(
-                "struct p4tc_table_entry_create_bpf_params__local update_params = {");
+                "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+                "&hdrMd->p4tc_create_params;");
             builder->emitIndent();
-            builder->appendLine("    .pipeid = p4tc_filter_fields.pipeid,");
+            builder->appendLine(
+                "__builtin_memset(&update_params->act_bpf, 0, "
+                "sizeof(update_params->act_bpf));");
+            builder->emitIndent();
+            builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+            builder->emitIndent();
+            builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+            builder->emitIndent();
+            builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+            builder->emitIndent();
+            builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+            builder->emitIndent();
+            builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+            builder->emitIndent();
+            builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
             builder->emitIndent();
             auto controlName = control->controlBlock->getName().originalName;
             /* Table instanceName is control_block_name + "_" + original table name.
@@ -3476,19 +3494,17 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
             auto tableName = table->instanceName.substr(controlName.size() + 1);
             auto tblId = tcIR->getTableId(tableName);
             BUG_CHECK(tblId != 0, "Table ID not found");
-            builder->appendFormat("    .tblid = %d,", tblId);
+            builder->appendFormat("update_params->tblid = %d;", tblId);
             builder->newline();
             builder->emitIndent();
-            builder->append("    .profile_id = ");
+            builder->append("update_params->profile_id = ");
             for (auto a : *function->expr->arguments) {
                 visit(a);
             }
-            builder->newline();
-            builder->emitIndent();
-            builder->appendLine("};");
+            builder->endOfStatement(true);
             builder->emitIndent();
             builder->append(
-                "bpf_p4tc_entry_update(skb, &update_params, sizeof(update_params), &key, "
+                "bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &key, "
                 "sizeof(key))");
         }
         return;
