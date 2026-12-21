@@ -530,6 +530,9 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     void ValidateAddOnMissMissAction(const IR::P4Action *act, cstring externName);
     /* Emit "if (<condition>) {" for a conditional extern call. */
     void beginExternCondition(const IR::Expression *condition);
+    /* Warn when the enclosing table is not exact-match, which is the one shape
+     * whose entries the target lets an expiry update move. */
+    void warnNonExactExpireTime(const P4::ExternFunction *call);
     /* The action of the enclosing table that actionName names, or nullptr after
      * reporting why no action answers to that name. */
     const IR::P4Action *GetTableAction(cstring actionName);

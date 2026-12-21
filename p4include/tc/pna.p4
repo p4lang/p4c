@@ -806,6 +806,11 @@ extern FlowId_t allocate_flow_id();
 
 // It _also_ behaves as if restart_expire_timer() was called.
 
+// The tc target moves the expiry of an entry only in an exact-match
+// table.  A table whose key has a ternary or lpm field does not take
+// this update: the data plane refuses it, and the compiler warns where
+// such a call is bound to that table.
+
 extern void set_entry_expire_time(
     in ExpireTimeProfileId_t expire_time_profile_id);
 

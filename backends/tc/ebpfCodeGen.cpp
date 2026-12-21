@@ -3450,6 +3450,41 @@ void ControlBodyTranslatorPNA::beginExternCondition(const IR::Expression *condit
     builder->blockStart();
 }
 
+/* The match kinds of the table's key that the kernel refuses an expiry update
+ * for, named the way the program declared them.  Every kind but exact reaches
+ * the kernel as a non-exact key. */
+static cstring nonExactKeyKinds(const IR::P4Table *t, P4::ReferenceMap *refMap) {
+    auto key = t->getKey();
+    if (key == nullptr) return nullptr;
+    std::vector<cstring> kinds;
+    for (auto k : key->keyElements) {
+        auto mtdecl = refMap->getDeclaration(k->matchType->path, true);
+        auto matchType = mtdecl->getNode()->checkedTo<IR::Declaration_ID>();
+        cstring name = matchType->name.name;
+        if (name == P4::P4CoreLibrary::instance().exactMatch.name) continue;
+        if (std::find(kinds.begin(), kinds.end(), name) == kinds.end()) kinds.push_back(name);
+    }
+    cstring result = nullptr;
+    for (auto kind : kinds) result = result == nullptr ? kind : result + " and " + kind;
+    return result;
+}
+
+void ControlBodyTranslatorPNA::warnNonExactExpireTime(const P4::ExternFunction *call) {
+    if (table == nullptr) return;
+    auto controlName = control->controlBlock->getName().originalName;
+    auto tableName = table->instanceName.substr(controlName.size() + 1);
+    /* The table definition's match type is what the kernel is told the table is,
+     * and it folds a range, rangelist or optional key into the ternary bucket.
+     * The generic isTernaryTable()/isLPMTable() pair knows only the two literal
+     * kinds, so it would stay silent for those three. */
+    if (((ConvertToBackendIR *)tcIR)->getTableMatchType(tableName) == TC::EXACT_TYPE) return;
+    cstring kinds = nonExactKeyKinds(table->table->container, control->program->refMap);
+    ::P4::warning(ErrorType::WARN_UNSUPPORTED,
+                  "%1%: the target moves the expiry of an entry only in a table whose key "
+                  "is exact-match; table %2% is keyed by %3%, so this call does nothing",
+                  call->expr->method, tableName, kinds);
+}
+
 void ControlBodyTranslatorPNA::emitSetEntryExpireTime(const IR::Expression *expireTimeProfileId) {
     /* Keep the 292-byte update block in per-CPU header metadata. */
     ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
@@ -4209,6 +4244,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
     } else if (function->expr->method->toString() == "set_entry_expire_time") {
         BUG_CHECK(function->expr->arguments->size() == 1,
                   "%1%: expected one expire time profile argument", function);
+        warnNonExactExpireTime(function);
         if (table) {
             /* Every call gets its own scope so declarations do not collide, and
              * the block is the whole statement, so no outer terminator. */
@@ -4223,6 +4259,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
     } else if (function->expr->method->toString() == "set_entry_expire_time_if") {
         BUG_CHECK(function->expr->arguments->size() == 2,
                   "%1%: expected a condition and an expire time profile", function);
+        warnNonExactExpireTime(function);
         if (table) {
             beginExternCondition(function->expr->arguments->at(0)->expression);
             emitSetEntryExpireTime(function->expr->arguments->at(1)->expression);
@@ -4234,6 +4271,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
     } else if (function->expr->method->toString() == "update_expire_info") {
         BUG_CHECK(function->expr->arguments->size() == 3,
                   "%1%: expected two conditions and an expire time profile", function);
+        warnNonExactExpireTime(function);
         if (table) {
             /* PNA expansion for update_expire_info(); restart emits no call. */
             beginExternCondition(function->expr->arguments->at(0)->expression);
