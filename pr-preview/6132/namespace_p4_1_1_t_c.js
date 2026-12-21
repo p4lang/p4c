@@ -45,6 +45,7 @@ var namespace_p4_1_1_t_c =
     [ "KeyFieldAttributes", "struct_p4_1_1_t_c_1_1_key_field_attributes.html", null ],
     [ "MidEnd", "class_p4_1_1_t_c_1_1_mid_end.html", null ],
     [ "ParsePnaArchitecture", "class_p4_1_1_t_c_1_1_parse_pna_architecture.html", "class_p4_1_1_t_c_1_1_parse_pna_architecture" ],
+    [ "ParserOutlineRegion", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_parser_outline_region", null ],
     [ "ParseTCAnnotations", "class_p4_1_1_t_c_1_1_parse_t_c_annotations.html", null ],
     [ "PNAArchTC", "class_p4_1_1_t_c_1_1_p_n_a_arch_t_c.html", "class_p4_1_1_t_c_1_1_p_n_a_arch_t_c" ],
     [ "PNAEbpfGenerator", "class_p4_1_1_t_c_1_1_p_n_a_ebpf_generator.html", null ],
