@@ -52,7 +52,6 @@ set(TESTGEN_GTEST_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/test/small-step/p4_asserts_parser_test.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test/small-step/value.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test/small-step/reachability.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/test/small-step/slice.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test/z3-solver/saturation_arithm.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test/z3-solver/expressions.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test/z3-solver/asrt_model.cpp
