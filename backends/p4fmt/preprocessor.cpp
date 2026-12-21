@@ -57,7 +57,8 @@ std::vector<Directive> scanDirectives(const FormatTokens &source) {
     return result;
 }
 
-std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex) {
+std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex,
+                                       bool afterArguments) {
     if (source.logicalSpelling(source.tokens[tokenIndex]) != "(") return std::nullopt;
     size_t previous = tokenIndex;
     while (previous > 0 && source.tokens[--previous].kind != FormatTokens::Kind::Token) {
@@ -66,8 +67,9 @@ std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenI
     const bool identifier = !name.empty() && ((name[0] >= 'a' && name[0] <= 'z') ||
                                               (name[0] >= 'A' && name[0] <= 'Z') || name[0] == '_');
     // Type-specialized calls also carry argument lists, including tuple literals.
-    if ((!identifier && name != ">" && name != ">>") || name == "if" || name == "switch" ||
-        name == "select" || name == "for" || name == "while")
+    const bool chained = afterArguments && name == ")";
+    if ((!identifier && !chained && name != ">" && name != ">>") || name == "if" ||
+        name == "switch" || name == "select" || name == "for")
         return std::nullopt;
     unsigned depth = 1;
     for (size_t j = tokenIndex + 1; j < source.tokens.size(); ++j) {

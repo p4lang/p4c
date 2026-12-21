@@ -156,7 +156,8 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
         }
         result += source.spelling(token);
         if (token.begin >= argumentEnd) {
-            if (auto end = macroArgumentEnd(source, index)) argumentEnd = *end;
+            const bool afterArguments = argumentEnd != 0 && sourceEnd == argumentEnd;
+            if (auto end = macroArgumentEnd(source, index, afterArguments)) argumentEnd = *end;
         }
         sourceEnd = token.end;
         proposalEnd = replacement.end;

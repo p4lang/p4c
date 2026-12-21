@@ -130,6 +130,25 @@ TEST(P4FmtSource, NoSpaceInsideAPreprocessingNumber) {
     EXPECT_FALSE(SyntaxRecovery::reconcile(FormatTokens("a = 1 .. M;"), "a = 1..M;\n"));
 }
 
+TEST(P4FmtSource, KeepsSpacingInsideMacroArguments) {
+    // STR turns its argument into a string, so a space added there changes the program.
+    const std::string defines = "#define STR(x) #x\n#define SELECT(x) STR\n";
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(defines + "const string s=STR(a+b);\n"),
+                                        "const string s = STR(a + b);\n"),
+              defines + "const string s = STR(a+b);\n");
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(defines + "const string s=SELECT(0)(a+b);\n"),
+                                        "const string s = SELECT(0)(a + b);\n"),
+              defines + "const string s = SELECT(0)(a+b);\n");
+    // P4 has no while keyword, so while can name a macro.
+    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("const string s=while(a+b);\n"),
+                                        "const string s = while(a + b);\n"),
+              "const string s = while(a+b);\n");
+    // A cast is not a call, so its operand is still formatted.
+    EXPECT_EQ(
+        SyntaxRecovery::reconcile(FormatTokens("x=(bit<8>)(a+b);\n"), "x = (bit<8>)(a + b);\n"),
+        "x = (bit<8>)(a + b);\n");
+}
+
 TEST(P4FmtSource, RejectsDirectivesOnlyThePrinterHas) {
     EXPECT_FALSE(SyntaxRecovery::reconcile(FormatTokens("a; b;"), "a;\n#include <core.p4>\nb;\n"));
 }

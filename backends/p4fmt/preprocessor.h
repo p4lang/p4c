@@ -26,7 +26,9 @@ std::vector<Directive> scanDirectives(const FormatTokens &source);
 
 /// Return the byte after a possibly macro-invoked argument list beginning at
 /// tokenIndex. Unknown identifiers are conservatively considered macro names.
-std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex);
+/// With afterArguments, a list that follows another list counts too, like SELECT(0)(a+b).
+std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex,
+                                       bool afterArguments = false);
 
 }  // namespace P4::P4Fmt
 #endif /* BACKENDS_P4FMT_PREPROCESSOR_H_ */
