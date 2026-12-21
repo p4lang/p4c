@@ -45,8 +45,8 @@ We welcome and appreciate new contributions. Check out [git usage](docs/README.m
 
 ### Measuring compiler performance
 
-Choose programs that exercise the code you changed. For frontend and midend
-changes, try `build/p4test` on these inputs from the repository root:
+Choose inputs that exercise your change. For frontend and midend changes,
+try `build/p4test` on these programs. For backend changes, use the target compiler.
 
 * `testdata/core/switch_p4_16.p4`
 * `testdata/bmv2/v1model/pins/pins_fabric.p4`
@@ -54,12 +54,15 @@ changes, try `build/p4test` on these inputs from the repository root:
 * `testdata/tofino/tofino1_only/switch_tofino_x1.p4`
 * `testdata/tofino/tofino2_only/switch_tofino2_y2.p4`
 
-For backend changes, use the target compiler. Compare Release builds with the
-same flags on the same machine. Warm up both builds, then alternate runs.
-In your PR, give the commands and number of runs. Report the median and range
-of wall times for each program before and after the change. To time a pass
-separately, add `-Tvisitor:1` and sum the times for all its invocations per
-compilation, excluding nested visitors.
+Compare Release builds on the same machine with identical flags. Warm up both,
+then alternate runs. Report commands and run count. For each program, compare
+the median and range of wall times before and after the change.
+
+* `-Tvisitor:1` prints each pass's elapsed time on completion. Sum its
+  invocations per compilation. Indented passes precede their parent, whose
+  time already includes them.
+* `-Tlog:2` adds timestamps to enabled logs. Use the difference between
+  timestamps to time a sequence of passes or code outside visitors.
 
 ### Finding a Task
 - Check out the issues that have specifically been [marked as being friendly to new contributors](https://github.com/p4lang/p4c/issues?q=is%3Aopen+is%3Aissue+label%3Agood-first-issue)
