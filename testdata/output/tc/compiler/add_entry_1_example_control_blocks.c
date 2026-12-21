@@ -97,22 +97,25 @@ if (/* hdr->ipv4.isValid() */
                             case MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_NEXT_HOP: 
                                 {
 /* add_entry(""send_nh"", {hdr->ethernet.dstAddr, hdr->ethernet.srcAddr}, 2) */
-                                    /* construct key */
-                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
-                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
-                                    update_params->pipeid = p4tc_filter_fields.pipeid;
-                                    update_params->handle = p4tc_filter_fields.handle;
-                                    update_params->classid = p4tc_filter_fields.classid;
-                                    update_params->chain = p4tc_filter_fields.chain;
-                                    update_params->proto = p4tc_filter_fields.proto;
-                                    update_params->prio = p4tc_filter_fields.prio;
-                                    update_params->tblid = 1;
-                                    update_params->profile_id = 2;
-                                    struct MainControlImpl_ipv4_tbl_1_value *update_act_bpf_val = (struct MainControlImpl_ipv4_tbl_1_value*) &update_params->act_bpf;
-                                    storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
-                                    storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, (ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));
-                                    update_act_bpf_val->action = MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_SEND_NH;
-                                    bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), &key, sizeof(key));
+                                    {
+                                        /* construct key */
+                                        struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                        __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                        update_params->pipeid = p4tc_filter_fields.pipeid;
+                                        update_params->handle = p4tc_filter_fields.handle;
+                                        update_params->classid = p4tc_filter_fields.classid;
+                                        update_params->chain = p4tc_filter_fields.chain;
+                                        update_params->proto = p4tc_filter_fields.proto;
+                                        update_params->prio = p4tc_filter_fields.prio;
+                                        update_params->tblid = 1;
+                                        update_params->profile_id = 2;
+                                        struct MainControlImpl_ipv4_tbl_1_value *update_act_bpf_val = (struct MainControlImpl_ipv4_tbl_1_value*) &update_params->act_bpf;
+                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, (ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));
+                                        update_act_bpf_val->action = MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_SEND_NH;
+                                        bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), &key, sizeof(key));
+                                    }
+
                                 }
                                 break;
                             case MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_SEND_NH: 

@@ -157,22 +157,25 @@ static __always_inline int process(struct __sk_buff *skb, struct headers_t *hdr,
                         case INGRESS_ADD_ON_MISS_ARGS_ACT_INGRESS_MISS: 
                             {
 /* add_entry(""hit"", {5, 6}, 2) */
-                                /* construct key */
-                                struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
-                                __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
-                                update_params->pipeid = p4tc_filter_fields.pipeid;
-                                update_params->handle = p4tc_filter_fields.handle;
-                                update_params->classid = p4tc_filter_fields.classid;
-                                update_params->chain = p4tc_filter_fields.chain;
-                                update_params->proto = p4tc_filter_fields.proto;
-                                update_params->prio = p4tc_filter_fields.prio;
-                                update_params->tblid = 2;
-                                update_params->profile_id = 2;
-                                struct Ingress_add_on_miss_args_value *update_act_bpf_val = (struct Ingress_add_on_miss_args_value*) &update_params->act_bpf;
-                                update_act_bpf_val->u.Ingress_hit.p = 5;
-                                update_act_bpf_val->u.Ingress_hit.q = 6;
-                                update_act_bpf_val->action = INGRESS_ADD_ON_MISS_ARGS_ACT_INGRESS_HIT;
-                                bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), &key, sizeof(key));
+                                {
+                                    /* construct key */
+                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                    update_params->pipeid = p4tc_filter_fields.pipeid;
+                                    update_params->handle = p4tc_filter_fields.handle;
+                                    update_params->classid = p4tc_filter_fields.classid;
+                                    update_params->chain = p4tc_filter_fields.chain;
+                                    update_params->proto = p4tc_filter_fields.proto;
+                                    update_params->prio = p4tc_filter_fields.prio;
+                                    update_params->tblid = 2;
+                                    update_params->profile_id = 2;
+                                    struct Ingress_add_on_miss_args_value *update_act_bpf_val = (struct Ingress_add_on_miss_args_value*) &update_params->act_bpf;
+                                    update_act_bpf_val->u.Ingress_hit.p = 5;
+                                    update_act_bpf_val->u.Ingress_hit.q = 6;
+                                    update_act_bpf_val->action = INGRESS_ADD_ON_MISS_ARGS_ACT_INGRESS_HIT;
+                                    bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), &key, sizeof(key));
+                                }
+
                             }
                             break;
                         case INGRESS_ADD_ON_MISS_ARGS_ACT_NOACTION: 

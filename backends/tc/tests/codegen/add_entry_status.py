@@ -16,10 +16,11 @@ kernel's answer onto the target's status values: 0 is a created entry, -EEXIST a
 key that is already there, -ENOSPC a full table and anything else a create that
 did not happen.  This compiles a program that stores and tests that status and
 checks the emitted shape plus the stack frame Clang reports, that a program which
-ignores the result still gets a plain statement, and that the unsupported
-add_entry_if is refused with a message rather than dropped.  Mutated control
-blocks must each be rejected, so the check is not satisfied by shape alone.  It
-compiles to BPF only: no BPF load, no VM and no network interface touched.
+ignores the result still gets a plain statement, and that ``add_entry_if`` is the
+same create behind its condition, with ``ADD_ENTRY_NOT_DONE`` as the value the
+program reads when the condition does not hold.  Mutated control blocks must each
+be rejected, so the check is not satisfied by shape alone.  It compiles to BPF
+only: no BPF load, no VM and no network interface touched.
 """
 
 import argparse
@@ -169,7 +170,7 @@ ADD_ENTRY_IF_FIXTURE = FIXTURE.replace(
     ],
     """\
     action next_hop() {
-        user_meta.create_status = add_entry_if(true, "send_nh",
+        user_meta.create_status = add_entry_if(hdr.ipv4.ttl != 0, "send_nh",
                 {hdr.ethernet.dstAddr, hdr.ethernet.srcAddr},
                 EXPIRE_TIME_PROFILE_NOW);
     }
@@ -194,6 +195,14 @@ STATEMENT_CREATE = re.compile(
 )
 STATUS_VARIABLE = re.compile(r"p4tc_create_status")
 STATUS_FIELD = re.compile(r"^\s*u8 create_status;", re.MULTILINE)
+IF_CREATE = re.compile(
+    r"if \(hdr->ipv4\.ttl!=0\) \{ /\* construct key \*/ .*?"
+    r"int p4tc_create_status = bpf_p4tc_entry_create_on_miss\(skb, update_params, "
+    r"sizeof\(\*update_params\), &key, sizeof\(key\)\); .*?"
+    r"user_meta->create_status = p4tc_create_status == 0 \? P4TC_ADD_ENTRY_SUCCESS "
+    r".*?: P4TC_ADD_ENTRY_NOT_DONE; \} "
+    r"else \{ user_meta->create_status = P4TC_ADD_ENTRY_NOT_DONE; \}"
+)
 
 
 def execute(argv, directory, tag, expect_success=True):
@@ -265,6 +274,52 @@ def check(code, header):
     if "bpf_p4tc_entry_create_on_miss" not in code:
         problems.append("the control block creates no entry")
     return problems
+
+
+def conditional_problems(code, header):
+    """The conditional create is the plain one behind its condition."""
+    problems = []
+    flat = normalise(code)
+    if not MEMBER.search(header):
+        problems.append("hdr_md does not carry the create parameter block")
+    if len(re.findall(r"bpf_p4tc_entry_create_on_miss", flat)) != 1:
+        problems.append(
+            "the conditional create emits %d creates, expected 1"
+            % len(re.findall(r"bpf_p4tc_entry_create_on_miss", flat))
+        )
+    if not IF_CREATE.search(flat):
+        problems.append(
+            "the create is not guarded by its condition with "
+            "ADD_ENTRY_NOT_DONE as the other branch"
+        )
+    return problems
+
+
+def conditional_mutations(code):
+    """Edits the conditional check must reject."""
+    flat = normalise(code)
+    rows = []
+    if "if (hdr->ipv4.ttl!=0) { /* construct key */" in flat:
+        rows.append(
+            (
+                "the create no longer guarded by its condition",
+                flat.replace(
+                    "if (hdr->ipv4.ttl!=0) { /* construct key */", "/* construct key */", 1
+                ),
+            )
+        )
+    if "else { user_meta->create_status = P4TC_ADD_ENTRY_NOT_DONE; }" in flat:
+        rows.append(
+            (
+                "a create the condition refused reported as done",
+                flat.replace(
+                    "else { user_meta->create_status = P4TC_ADD_ENTRY_NOT_DONE; }",
+                    "else { user_meta->create_status = P4TC_ADD_ENTRY_SUCCESS; }",
+                    1,
+                ),
+            )
+        )
+    return [row for row in rows if row[1] != flat]
 
 
 def statement_problems(code):
@@ -362,46 +417,60 @@ def main():
     elif plain_frame > FRAME_LIMIT:
         problems.append("the plain entry function uses a %d-byte frame" % plain_frame)
 
-    # add_entry_if is not implemented here and must say so instead of vanishing.
-    (output / "unsupported.p4").write_text(ADD_ENTRY_IF_FIXTURE)
-    refused = execute(
+    # add_entry_if is the same create behind its condition.
+    (output / "conditional.p4").write_text(ADD_ENTRY_IF_FIXTURE)
+    execute(
         [
             args.compiler.resolve(),
             "-I",
             ROOT / "p4include",
-            output / "unsupported.p4",
+            output / "conditional.p4",
             "-o",
-            output / "unsupported",
+            output,
         ],
         output,
-        "p4-unsupported",
-        expect_success=False,
+        "p4-conditional",
     )
-    if refused.returncode == 0:
-        problems.append("add_entry_if is accepted but not implemented")
-    elif "add_entry_if" not in refused.stderr:
-        problems.append("the add_entry_if refusal does not name the function")
+    conditional_code = (output / "conditional_control_blocks.c").read_text()
+    conditional_header = (output / "conditional_parser.h").read_text()
+    problems += conditional_problems(conditional_code, conditional_header)
+    conditional_frame = bpf_frame(output / "conditional_control_blocks.c", output, "conditional")
+    if conditional_frame is None:
+        problems.append("the conditional control block has no tc_ingress_func")
+    elif conditional_frame > FRAME_LIMIT:
+        problems.append("the conditional entry function uses a %d-byte frame" % conditional_frame)
 
-    rejected = []
-    for index, (label, edited) in enumerate(mutations(code)):
-        row = {"mutation": label, "rejected": False, "reason": ""}
-        found = check(edited, header)
-        if not found:
-            mutant = output / ("mutant%d" % index)
-            mutant.mkdir(exist_ok=True)
-            (mutant / "case_parser.h").write_text(header)
-            control = mutant / "case_control_blocks.c"
-            control.write_text(edited)
-            try:
-                mutant_frame = bpf_frame(control, mutant, "entry")
-            except AssertionError as error:
-                found = ["the mutant does not compile: %s" % error]
-            else:
-                if mutant_frame is not None and mutant_frame > FRAME_LIMIT:
-                    found = ["the entry function uses a %d-byte frame" % mutant_frame]
-        row["rejected"] = bool(found)
-        row["reason"] = "; ".join(found)
-        rejected.append(row)
+    def reject(rows, problems_of, given_header, tag):
+        """Compile each mutant whose text still passes, and collect the verdicts."""
+        rejected = []
+        for index, (label, edited) in enumerate(rows):
+            row = {"mutation": label, "rejected": False, "reason": ""}
+            found = problems_of(edited, given_header)
+            if not found:
+                mutant = output / (tag + "mutant%d" % index)
+                mutant.mkdir(exist_ok=True)
+                (mutant / "case_parser.h").write_text(given_header)
+                control = mutant / "case_control_blocks.c"
+                control.write_text(edited)
+                try:
+                    mutant_frame = bpf_frame(control, mutant, "entry")
+                except AssertionError as error:
+                    found = ["the mutant does not compile: %s" % error]
+                else:
+                    if mutant_frame is not None and mutant_frame > FRAME_LIMIT:
+                        found = ["the entry function uses a %d-byte frame" % mutant_frame]
+            row["rejected"] = bool(found)
+            row["reason"] = "; ".join(found)
+            rejected.append(row)
+        return rejected
+
+    rejected = reject(mutations(code), check, header, "")
+    rejected += reject(
+        conditional_mutations(conditional_code),
+        conditional_problems,
+        conditional_header,
+        "conditional-",
+    )
 
     record = {
         "status": (
@@ -413,6 +482,7 @@ def main():
         "statement_sample": STATEMENT_SAMPLE,
         "frame_bytes": frame,
         "frame_limit": FRAME_LIMIT,
+        "conditional_frame_bytes": conditional_frame,
         "problems": problems,
         "mutations": rejected,
     }

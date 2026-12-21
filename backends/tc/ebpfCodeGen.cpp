@@ -3418,10 +3418,11 @@ const IR::P4Action *ControlBodyTranslatorPNA::GetAddOnMissHitAction(cstring acti
     return nullptr;
 }
 
-void ControlBodyTranslatorPNA::ValidateAddOnMissMissAction(const IR::P4Action *act) {
+void ControlBodyTranslatorPNA::ValidateAddOnMissMissAction(const IR::P4Action *act,
+                                                           cstring externName) {
     if (!act) {
-        ::P4::error(ErrorType::ERR_UNEXPECTED, "%1% add_entry extern can only be used in an action",
-                    act);
+        ::P4::error(ErrorType::ERR_UNEXPECTED, "%1% extern can only be used in an action",
+                    externName);
     }
     const IR::P4Table *t = table->table->container;
     const IR::Expression *defaultAction = t->getDefaultAction();
@@ -3430,14 +3431,196 @@ void ControlBodyTranslatorPNA::ValidateAddOnMissMissAction(const IR::P4Action *a
     CHECK_NULL(defaultActionName);
     if (defaultActionName->path->name.originalName != act->name.originalName) {
         ::P4::error(ErrorType::ERR_UNEXPECTED,
-                    "add_entry extern can only be applied in default action of the table.");
+                    "%1% extern can only be applied in default action of the table.", externName);
     }
     if (!IsTableAddOnMiss(t)) {
         ::P4::warning(ErrorType::WARN_MISSING,
-                      "add_entry extern can only be used in an action"
-                      " of a table with property add_on_miss equals to true.");
+                      "%1% extern can only be used in an action"
+                      " of a table with property add_on_miss equals to true.",
+                      externName);
     }
     ((ConvertToBackendIR *)tcIR)->updateAddOnMissTable(t);
+}
+
+void ControlBodyTranslatorPNA::beginExternCondition(const IR::Expression *condition) {
+    builder->emitIndent();
+    builder->append("if (");
+    visit(condition);
+    builder->append(") ");
+    builder->blockStart();
+}
+
+void ControlBodyTranslatorPNA::emitSetEntryExpireTime(const IR::Expression *expireTimeProfileId) {
+    /* Keep the 292-byte update block in per-CPU header metadata. */
+    ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
+    builder->emitIndent();
+    builder->appendLine("/* construct key */");
+    builder->emitIndent();
+    builder->appendLine(
+        "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+        "&hdrMd->p4tc_create_params;");
+    builder->emitIndent();
+    builder->appendLine(
+        "__builtin_memset(&update_params->act_bpf, 0, "
+        "sizeof(update_params->act_bpf));");
+    builder->emitIndent();
+    builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+    builder->emitIndent();
+    builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+    builder->emitIndent();
+    builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+    builder->emitIndent();
+    builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+    builder->emitIndent();
+    builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
+    builder->emitIndent();
+    auto controlName = control->controlBlock->getName().originalName;
+    // table->instanceName is "<control>_<table>".
+    auto tableName = table->instanceName.substr(controlName.size() + 1);
+    auto tblId = tcIR->getTableId(tableName);
+    BUG_CHECK(tblId != 0, "Table ID not found");
+    builder->appendFormat("update_params->tblid = %d;", tblId);
+    builder->newline();
+    builder->emitIndent();
+    builder->append("update_params->profile_id = ");
+    visit(expireTimeProfileId);
+    builder->endOfStatement(true);
+    builder->emitIndent();
+    builder->append(
+        "bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &key, "
+        "sizeof(key))");
+}
+
+void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expression *actionParams,
+                                            const IR::Expression *expireTimeProfileId,
+                                            bool scopeOpened) {
+    auto controlName = control->controlBlock->getName().originalName;
+
+    if (auto action = GetAddOnMissHitAction(actionName)) {
+        /* Every call gets its own scope so declarations do not collide. */
+        if (!scopeOpened) {
+            builder->emitIndent();
+            builder->blockStart();
+        }
+        /* Keep the 292-byte create block in per-CPU header metadata and clear the value. */
+        builder->emitIndent();
+        builder->appendLine("/* construct key */");
+        builder->emitIndent();
+        builder->appendLine(
+            "struct p4tc_table_entry_create_bpf_params__local *update_params = "
+            "&hdrMd->p4tc_create_params;");
+        builder->emitIndent();
+        builder->appendLine(
+            "__builtin_memset(&update_params->act_bpf, 0, "
+            "sizeof(update_params->act_bpf));");
+        builder->emitIndent();
+        builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
+        builder->emitIndent();
+        builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
+        builder->emitIndent();
+        builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
+        builder->emitIndent();
+        builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
+        builder->emitIndent();
+        builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
+        builder->emitIndent();
+        builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
+        builder->emitIndent();
+        auto tableName = table->instanceName.substr(controlName.size() + 1);
+        auto tblId = tcIR->getTableId(tableName);
+        BUG_CHECK(tblId != 0, "Table ID not found");
+        builder->appendFormat("update_params->tblid = %d;", tblId);
+        builder->newline();
+        builder->emitIndent();
+        builder->append("update_params->profile_id = ");
+        visit(expireTimeProfileId);
+        builder->endOfStatement(true);
+
+        if (actionParams->is<IR::StructExpression>()) {
+            auto paramList = action->getParameters();
+            auto components = actionParams->to<IR::StructExpression>()->components;
+            if (paramList->parameters.size() != components.size()) {
+                ::P4::error(ErrorType::ERR_UNEXPECTED,
+                            "Action params in add_entry should be same as no of action "
+                            "parameters. %1%",
+                            actionParams);
+            }
+            if (paramList->parameters.size() != 0) {
+                builder->emitIndent();
+                builder->appendFormat(
+                    "struct %s *update_act_bpf_val = "
+                    "(struct %s*) &update_params->act_bpf;",
+                    table->valueTypeName.c_str(), table->valueTypeName.c_str());
+                builder->newline();
+                cstring actionExtName = EBPF::EBPFObject::externalName(action);
+                for (size_t index = 0; index < components.size(); index++) {
+                    auto param = paramList->getParameter(index);
+                    if (param->direction != IR::Direction::None) {
+                        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                                    "Parameters of action called from add_entry should be "
+                                    "directionless. %1%",
+                                    actionName);
+                    }
+                    builder->emitIndent();
+                    cstring value =
+                        "update_act_bpf_val->u."_cs + actionExtName + "."_cs + param->toString();
+                    auto valuetype = typeMap->getType(param, true);
+                    emitTCAssignmentEndianessConversion(valuetype, nullptr,
+                                                        components.at(index)->expression, value);
+                    builder->endOfStatement();
+                    builder->newline();
+                }
+
+                builder->emitIndent();
+                builder->appendFormat("update_act_bpf_val->action = %v;",
+                                      table->p4ActionToActionIDName(action));
+                builder->newline();
+            } else {
+                builder->emitIndent();
+                builder->appendFormat("update_params->act_bpf.act_id = %v;",
+                                      table->p4ActionToActionIDName(action));
+                builder->newline();
+            }
+
+        } else {
+            ::P4::error(ErrorType::ERR_UNEXPECTED,
+                        "action parameters of add_entry extern should be a structure only. %1%",
+                        actionParams);
+        }
+        builder->emitIndent();
+        if (addEntryResult == nullptr) {
+            builder->append(
+                "bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), "
+                "&key, sizeof(key))");
+            /* The create is its own statement and needs the terminator. */
+            builder->endOfStatement(true);
+        } else {
+            /* Map the kfunc result to the P4 create status. */
+            builder->append(
+                "int p4tc_create_status = bpf_p4tc_entry_create_on_miss(skb, update_params, "
+                "sizeof(*update_params), &key, sizeof(key))");
+            builder->endOfStatement(true);
+            builder->emitIndent();
+            visit(addEntryResult);
+            builder->appendLine(" = p4tc_create_status == 0 ? P4TC_ADD_ENTRY_SUCCESS");
+            builder->increaseIndent();
+            builder->emitIndent();
+            builder->appendLine(": p4tc_create_status == -EEXIST ? P4TC_ADD_ENTRY_EXISTS");
+            builder->emitIndent();
+            builder->appendLine(": p4tc_create_status == -ENOSPC ? P4TC_ADD_ENTRY_NO_SPACE");
+            builder->emitIndent();
+            builder->append(": P4TC_ADD_ENTRY_NOT_DONE");
+            builder->endOfStatement(true);
+            builder->decreaseIndent();
+        }
+        if (!scopeOpened) {
+            builder->blockEnd(true);
+            /* The block is the whole statement, so no outer terminator. */
+            if (addEntryResult == nullptr) builder->supressStatementSemi();
+        }
+    }
 }
 
 void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *function) {
@@ -3459,56 +3642,62 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         builder->append(")");
         return;
     } else if (function->expr->method->toString() == "set_entry_expire_time") {
+        BUG_CHECK(function->expr->arguments->size() == 1,
+                  "%1%: expected one expire time profile argument", function);
         if (table) {
-            /* A data-plane update hands the same parameter block to
-             * bpf_p4tc_entry_update, so keep it in the per-CPU header metadata
-             * instead of a 292-byte local object. The action value is cleared:
-             * the update names no action and only moves the entry's expiry. */
-            ((ConvertToBackendIR *)tcIR)->uses_set_entry_expire_time = true;
+            /* Every call gets its own scope so declarations do not collide, and
+             * the block is the whole statement, so no outer terminator. */
             builder->emitIndent();
-            builder->appendLine("/* construct key */");
-            builder->emitIndent();
-            builder->appendLine(
-                "struct p4tc_table_entry_create_bpf_params__local *update_params = "
-                "&hdrMd->p4tc_create_params;");
-            builder->emitIndent();
-            builder->appendLine(
-                "__builtin_memset(&update_params->act_bpf, 0, "
-                "sizeof(update_params->act_bpf));");
-            builder->emitIndent();
-            builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
-            builder->emitIndent();
-            builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
-            builder->emitIndent();
-            builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
-            builder->emitIndent();
-            builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
-            builder->emitIndent();
-            builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
-            builder->emitIndent();
-            builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
-            builder->emitIndent();
-            auto controlName = control->controlBlock->getName().originalName;
-            /* Table instanceName is control_block_name + "_" + original table name.
-            Truncating control name to get the table name.*/
-            auto tableName = table->instanceName.substr(controlName.size() + 1);
-            auto tblId = tcIR->getTableId(tableName);
-            BUG_CHECK(tblId != 0, "Table ID not found");
-            builder->appendFormat("update_params->tblid = %d;", tblId);
-            builder->newline();
-            builder->emitIndent();
-            builder->append("update_params->profile_id = ");
-            for (auto a : *function->expr->arguments) {
-                visit(a);
-            }
+            builder->blockStart();
+            emitSetEntryExpireTime(function->expr->arguments->at(0)->expression);
             builder->endOfStatement(true);
-            builder->emitIndent();
-            builder->append(
-                "bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &key, "
-                "sizeof(key))");
+            builder->blockEnd(true);
+            builder->supressStatementSemi();
         }
         return;
-    } else if (function->expr->method->toString() == "add_entry") {
+    } else if (function->expr->method->toString() == "set_entry_expire_time_if") {
+        BUG_CHECK(function->expr->arguments->size() == 2,
+                  "%1%: expected a condition and an expire time profile", function);
+        if (table) {
+            beginExternCondition(function->expr->arguments->at(0)->expression);
+            emitSetEntryExpireTime(function->expr->arguments->at(1)->expression);
+            builder->endOfStatement(true);
+            builder->blockEnd(true);
+            builder->supressStatementSemi();
+        }
+        return;
+    } else if (function->expr->method->toString() == "update_expire_info") {
+        BUG_CHECK(function->expr->arguments->size() == 3,
+                  "%1%: expected two conditions and an expire time profile", function);
+        if (table) {
+            /* PNA expansion for update_expire_info(); restart emits no call. */
+            beginExternCondition(function->expr->arguments->at(0)->expression);
+            beginExternCondition(function->expr->arguments->at(1)->expression);
+            emitSetEntryExpireTime(function->expr->arguments->at(2)->expression);
+            builder->endOfStatement(true);
+            builder->blockEnd(false);
+            builder->append(" else ");
+            builder->blockStart();
+            builder->emitIndent();
+            builder->appendLine(
+                "/* restart_expire_timer(): a table hit already advances "
+                "the entry's last-hit clock on this target. */");
+            builder->blockEnd(true);
+            builder->blockEnd(true);
+            builder->supressStatementSemi();
+        }
+        return;
+    } else if (function->expr->method->toString() == "restart_expire_timer") {
+        BUG_CHECK(function->expr->arguments->size() == 0, "%1%: takes no arguments", function);
+        /* A table hit already advances the entry's last-hit clock on this target. */
+        builder->emitIndent();
+        builder->appendLine(
+            "/* restart_expire_timer(): a table hit already advances the "
+            "entry's last-hit clock on this target. */");
+        builder->supressStatementSemi();
+        return;
+    } else if (function->expr->method->toString() == "add_entry" ||
+               function->expr->method->toString() == "add_entry_if") {
         /*
         add_entry() to be called with the following restrictions:
         * Only from within an action
@@ -3518,142 +3707,41 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         * The type T is a struct containing one member for each directionless parameter of the hit
           action to be added. The member names must match the hit action parameter names, and their
           types must be the same as the corresponding hit action parameters.
+        add_entry_if() takes the same arguments behind a condition, and PNA defines the effect as
+        (condition) ? add_entry(...) : ADD_ENTRY_NOT_DONE.
         */
+        auto methodName = function->expr->method->toString();
+        bool conditional = methodName == "add_entry_if";
+        size_t first = conditional ? 1 : 0;
         auto act = findContext<IR::P4Action>();
-        ValidateAddOnMissMissAction(act);
-        BUG_CHECK(function->expr->arguments->size() == 3,
-                  "%1%: expected 3 arguments in add_entry extern", function);
-
-        auto action = function->expr->arguments->at(0);
-        auto actionName = action->expression->to<IR::StringLiteral>()->value;
-        auto param = function->expr->arguments->at(1)->expression;
-        auto expire_time_profile_id = function->expr->arguments->at(2);
-        auto controlName = control->controlBlock->getName().originalName;
-
-        if (auto action = GetAddOnMissHitAction(actionName)) {
-            /* A create that reports its status opens a block of its own, so two
-             * such creates in one action do not declare their parameters and
-             * status in the same scope. */
+        ValidateAddOnMissMissAction(act, methodName);
+        auto arguments = function->expr->arguments;
+        BUG_CHECK(arguments->size() == first + 3, "%1%: expected %2% arguments", function,
+                  first + 3);
+        auto actionName = arguments->at(first)->expression->to<IR::StringLiteral>();
+        if (actionName == nullptr) {
+            ::P4::error(ErrorType::ERR_UNEXPECTED, "%1%: the action name must be a string literal",
+                        methodName);
+            return;
+        }
+        if (conditional) beginExternCondition(arguments->at(0)->expression);
+        emitAddEntry(actionName->value, arguments->at(first + 1)->expression,
+                     arguments->at(first + 2)->expression, conditional);
+        if (conditional) {
+            builder->blockEnd(true);
             if (addEntryResult != nullptr) {
                 builder->emitIndent();
+                builder->append("else ");
                 builder->blockStart();
-            }
-            /* A create parameter block is 292 bytes, which a program cannot
-             * spare in its stack frame. Keep it in the per-CPU header metadata,
-             * which this program already owns for the packet, and clear the
-             * action value there before filling it. */
-            builder->emitIndent();
-            builder->appendLine("/* construct key */");
-            builder->emitIndent();
-            builder->appendLine(
-                "struct p4tc_table_entry_create_bpf_params__local *update_params = "
-                "&hdrMd->p4tc_create_params;");
-            builder->emitIndent();
-            builder->appendLine(
-                "__builtin_memset(&update_params->act_bpf, 0, "
-                "sizeof(update_params->act_bpf));");
-            builder->emitIndent();
-            builder->appendLine("update_params->pipeid = p4tc_filter_fields.pipeid;");
-            builder->emitIndent();
-            builder->appendLine("update_params->handle = p4tc_filter_fields.handle;");
-            builder->emitIndent();
-            builder->appendLine("update_params->classid = p4tc_filter_fields.classid;");
-            builder->emitIndent();
-            builder->appendLine("update_params->chain = p4tc_filter_fields.chain;");
-            builder->emitIndent();
-            builder->appendLine("update_params->proto = p4tc_filter_fields.proto;");
-            builder->emitIndent();
-            builder->appendLine("update_params->prio = p4tc_filter_fields.prio;");
-            builder->emitIndent();
-            auto tableName = table->instanceName.substr(controlName.size() + 1);
-            auto tblId = tcIR->getTableId(tableName);
-            BUG_CHECK(tblId != 0, "Table ID not found");
-            builder->appendFormat("update_params->tblid = %d;", tblId);
-            builder->newline();
-            builder->emitIndent();
-            builder->append("update_params->profile_id = ");
-            visit(expire_time_profile_id);
-            builder->endOfStatement(true);
-
-            if (param->is<IR::StructExpression>()) {
-                auto paramList = action->getParameters();
-                auto components = param->to<IR::StructExpression>()->components;
-                if (paramList->parameters.size() != components.size()) {
-                    ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                "Action params in add_entry should be same as no of action "
-                                "parameters. %1%",
-                                action);
-                }
-                if (paramList->parameters.size() != 0) {
-                    builder->emitIndent();
-                    builder->appendFormat(
-                        "struct %s *update_act_bpf_val = "
-                        "(struct %s*) &update_params->act_bpf;",
-                        table->valueTypeName.c_str(), table->valueTypeName.c_str());
-                    builder->newline();
-                    cstring actionExtName = EBPF::EBPFObject::externalName(action);
-                        for (size_t index = 0; index < components.size(); index++) {
-                        auto param = paramList->getParameter(index);
-                        if (param->direction != IR::Direction::None) {
-                            ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                        "Parameters of action called from add_entry should be "
-                                        "directionless. %1%",
-                                        actionName);
-                        }
-                        builder->emitIndent();
-                        cstring value = "update_act_bpf_val->u."_cs + actionExtName + "."_cs +
-                                        param->toString();
-                        auto valuetype = typeMap->getType(param, true);
-                        emitTCAssignmentEndianessConversion(
-                            valuetype, nullptr, components.at(index)->expression, value);
-                        builder->endOfStatement();
-                        builder->newline();
-                    }
-
-                    builder->emitIndent();
-                    builder->appendFormat("update_act_bpf_val->action = %v;",
-                                          table->p4ActionToActionIDName(action));
-                    builder->newline();
-                } else {
-                    builder->emitIndent();
-                    builder->appendFormat("update_params->act_bpf.act_id = %v;",
-                                          table->p4ActionToActionIDName(action));
-                    builder->newline();
-                }
-
-            } else {
-                ::P4::error(ErrorType::ERR_UNEXPECTED,
-                            "action parameters of add_entry extern should be a structure only. %1%",
-                            param);
-            }
-            builder->emitIndent();
-            if (addEntryResult == nullptr) {
-                builder->append(
-                    "bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), "
-                    "&key, sizeof(key))");
-            } else {
-                /* The kfunc reports 0 for a created entry, -EEXIST for a key that
-                 * is already there, -ENOSPC for a full table and another negative
-                 * code for a create that did not happen. Hand that to the program
-                 * as this target's status values. */
-                builder->append(
-                    "int p4tc_create_status = bpf_p4tc_entry_create_on_miss(skb, update_params, "
-                    "sizeof(*update_params), &key, sizeof(key))");
-                builder->endOfStatement(true);
                 builder->emitIndent();
                 visit(addEntryResult);
-                builder->appendLine(" = p4tc_create_status == 0 ? P4TC_ADD_ENTRY_SUCCESS");
-                builder->increaseIndent();
-                builder->emitIndent();
-                builder->appendLine(": p4tc_create_status == -EEXIST ? P4TC_ADD_ENTRY_EXISTS");
-                builder->emitIndent();
-                builder->appendLine(": p4tc_create_status == -ENOSPC ? P4TC_ADD_ENTRY_NO_SPACE");
-                builder->emitIndent();
-                builder->append(": P4TC_ADD_ENTRY_NOT_DONE");
+                builder->append(" = P4TC_ADD_ENTRY_NOT_DONE");
                 builder->endOfStatement(true);
-                builder->decreaseIndent();
+                builder->blockEnd(true);
+            } else {
+                /* The block already is the statement, so no outer terminator. */
+                builder->supressStatementSemi();
             }
-            if (addEntryResult != nullptr) builder->blockEnd(true);
         }
         return;
     }
@@ -4019,18 +4107,11 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
         // Extern functions whose result may be assigned.
         if (auto externFunction = mi->to<P4::ExternFunction>(); externFunction != nullptr) {
             auto functionName = externFunction->method->toString();
-            if (functionName == "add_entry") {
+            if (functionName == "add_entry" || functionName == "add_entry_if") {
                 auto saved = addEntryResult;
                 addEntryResult = a->left;
                 processFunction(externFunction);
                 addEntryResult = saved;
-                return false;
-            }
-            if (functionName == "add_entry_if") {
-                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
-                            "%1%: this target does not implement add_entry_if; call add_entry "
-                            "from the miss action instead",
-                            methodCallExpr);
                 return false;
             }
         }

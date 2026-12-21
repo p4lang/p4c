@@ -523,7 +523,17 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     bool preorder(const IR::Member *) override;
     bool IsTableAddOnMiss(const IR::P4Table *table);
     const IR::P4Action *GetAddOnMissHitAction(cstring actionName);
-    void ValidateAddOnMissMissAction(const IR::P4Action *act);
+    void ValidateAddOnMissMissAction(const IR::P4Action *act, cstring externName);
+    /* Emit "if (<condition>) {" for a conditional extern call. */
+    void beginExternCondition(const IR::Expression *condition);
+    /* Move the matched entry to another expire-time profile. The update call is
+     * emitted without a trailing semicolon, so the caller can end the statement
+     * or close a block around it. */
+    void emitSetEntryExpireTime(const IR::Expression *expireTimeProfileId);
+    /* Emit the create that add_entry and add_entry_if share. scopeOpened says a
+     * block around the create's declarations is already open. */
+    void emitAddEntry(cstring actionName, const IR::Expression *actionParams,
+                      const IR::Expression *expireTimeProfileId, bool scopeOpened);
     bool arithCommon(const IR::Operation_Binary *, const char *, const char *);
     bool sarithCommon(const IR::Operation_Binary *, const char *);
     bool preorder(const IR::Concat *) override;
