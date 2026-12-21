@@ -41,6 +41,7 @@ p4tools_add_xfail_reason(
   # Most of these come from varbits
   issue5558.p4  # Variable-offset slices are not supported by P4Testgen.
   shifted-dynamic-slice.p4  # Variable-offset slices are not supported by P4Testgen.
+  strength-reduction-plusslice-shr.p4  # Variable-offset slices are not supported by P4Testgen.
 )
 
 p4tools_add_xfail_reason(
