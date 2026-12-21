@@ -363,8 +363,8 @@ broken bison C++ skeleton, it gets declarations in the wrong order and it won't
 compile.  Not having it (just) means that the parser scope stack may be out of
 sync after a syntax error causing a spurious error cascade, which isn't too bad.
 
-%destructor { driver.popScope(); } functionPrototype parserTypeDeclaration
-                                   controlTypeDeclaration
+%destructor { driver.popScope(yyla); } functionPrototype parserTypeDeclaration
+                                       controlTypeDeclaration
 */
 
 %%
@@ -471,7 +471,7 @@ p4rtControllerType
         { $$ = new IR::Constant(parseConstantChecked(@1, $1)); }
     ;
 
-program : input END { driver.popScope(); YYACCEPT; };
+program : input END { driver.popScope(yyla); YYACCEPT; };
 
 input
     : %empty             { auto *prog = new IR::P4Program;
@@ -791,7 +791,7 @@ optObjInitializer
     | "=" "{" <IR::BlockStatement*>{
           driver.pushScope(($$ = new IR::BlockStatement(@2))); }
       objDeclarations "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $3->srcInfo = @2 + @5;
           $$ = $3; }
     ;
@@ -820,10 +820,10 @@ dotPrefix
 parserDeclaration
     : parserTypeDeclaration optConstructorParameters "{" <IR::P4Parser*>{
           auto *pl = new IR::ParameterList(@2, std::move($2));
-          driver.popScope();
+          driver.popScope(yyla);
           driver.pushScope(($$ = new IR::P4Parser($1->name.srcInfo, $1->name, $1, pl))); }
       parserLocalElements parserStates "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = $4; }
     ;
 
@@ -862,7 +862,7 @@ parserState
           driver.pushScope(($$ = new IR::ParserState(@3, std::move($3), std::move($1),
                                                      nullptr))); }
       "{" parserStatements transitionStatement "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $4->selectExpression = $7;
           $$ = $4; }
     ;
@@ -885,7 +885,7 @@ parserBlockStatement
     : optAnnotations "{" <IR::BlockStatement*>{
           driver.pushScope(($$ = new IR::BlockStatement(@1 + @2, std::move($1)))); }
       parserStatements "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $3->srcInfo = @1 + @5;
           $$ = $3; }
     ;
@@ -970,11 +970,11 @@ valueSetDeclaration
 controlDeclaration
     : controlTypeDeclaration optConstructorParameters "{" <IR::P4Control*>{
           auto *pl = new IR::ParameterList(@2, std::move($2));
-          driver.popScope();
+          driver.popScope(yyla);
           driver.pushScope(($$ = new IR::P4Control($1->name.srcInfo, $1->name, $1, pl,
                                                    new IR::BlockStatement()))); }
       controlLocalDeclarations APPLY controlBody "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $4->body = $7;
           $$ = $4; }
     ;
@@ -1016,10 +1016,10 @@ externDeclaration
           driver.pushScope(($$ = new IR::Type_Extern(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" methodPrototypes "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = $4; }
     | optAnnotations EXTERN functionPrototype ";" {
-          driver.popScope();
+          driver.popScope(yyla);
           $3->annotations = std::move($1);
           $$ = $3; }
     | optAnnotations EXTERN name ";" {
@@ -1046,10 +1046,10 @@ functionPrototype
 
 methodPrototype
     : optAnnotations functionPrototype ";" {
-            driver.popScope();
+            driver.popScope(yyla);
             $$ = $2; $2->annotations = std::move($1); }
     | optAnnotations ABSTRACT functionPrototype ";" {
-            driver.popScope();
+            driver.popScope(yyla);
             $$ = $3; $$->setAbstract();
             $3->annotations = std::move($1); }
     | optAnnotations TYPE_IDENTIFIER "(" parameterList ")" ";" {  // constructor
@@ -1167,9 +1167,9 @@ realTypeArgumentList
 typeDeclaration
     : derivedTypeDeclaration     { $$ = $1; }
     | typedefDeclaration ";"     { $$ = $1; }
-    | parserTypeDeclaration ";"  { driver.popScope(); $$ = $1; }
-    | controlTypeDeclaration ";" { driver.popScope(); $$ = $1; }
-    | packageTypeDeclaration ";" { driver.popScope(); $$ = $1; }
+    | parserTypeDeclaration ";"  { driver.popScope(yyla); $$ = $1; }
+    | controlTypeDeclaration ";" { driver.popScope(yyla); $$ = $1; }
+    | packageTypeDeclaration ";" { driver.popScope(yyla); $$ = $1; }
     ;
 
 derivedTypeDeclaration
@@ -1190,7 +1190,7 @@ headerTypeDeclaration
           driver.pushScope(($$ = new IR::Type_Header(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = $4; }
     ;
 
@@ -1199,7 +1199,7 @@ structTypeDeclaration
           driver.pushScope(($$ = new IR::Type_Struct(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = $4; }
     ;
 
@@ -1208,7 +1208,7 @@ headerUnionDeclaration
           driver.pushScope(($$ = new IR::Type_HeaderUnion(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = $4; }
     ;
 
@@ -1231,7 +1231,7 @@ enumDeclaration
     | optAnnotations ENUM typeRef name <IR::Type_SerEnum*>{
           driver.pushScope(($$ = new IR::Type_SerEnum(@4, $4, std::move($1), $3, {}))); }
       "{" specifiedIdentifierList optTrailingComma "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $5->members = std::move($7);
           $$ = $5; }
     ;
@@ -1365,7 +1365,7 @@ blockStatement
     : optAnnotations "{" <IR::BlockStatement*>{
           driver.pushScope(($$ = new IR::BlockStatement(@1 + @2, std::move($1)))); }
       statOrDeclList "}" {
-          driver.popScope();
+          driver.popScope(yyla);
           $3->srcInfo = @1 + @5;
           $$ = $3; }
     ;
@@ -1415,7 +1415,7 @@ forStatement
           driver.pushScope(fs);
           $$ = fs; }
       expression ";" forUpdateStatements ")" statement {
-          driver.popScope();
+          driver.popScope(yyla);
           $6->srcInfo = @2 + @10;
           $6->condition = $7;
           $6->updates = std::move($9);
@@ -1428,7 +1428,7 @@ forStatement
           driver.pushScope(fs);
           $$ = fs; }
       statement {
-          driver.popScope();
+          driver.popScope(yyla);
           $9->body = $10;
           $$ = $9; }
     | optAnnotations FOR "(" annotations typeRef name IN forCollectionExpr ")" <IR::ForInStatement*>{
@@ -1438,7 +1438,7 @@ forStatement
           driver.pushScope(fs);
           $$ = fs; }
       statement {
-          driver.popScope();
+          driver.popScope(yyla);
           $10->body = $11;
           $$ = $10; }
     ;
@@ -1566,7 +1566,7 @@ actionDeclaration
     : optAnnotations ACTION name "(" parameterList ")" <IR::ParameterList*>{
           driver.pushScope(($$ = new IR::ParameterList(@5, std::move($5)))); }
       blockStatement {
-          driver.popScope();
+          driver.popScope(yyla);
           $$ = new IR::P4Action(@3, $3, std::move($1), $7, $8); }
     ;
 
@@ -1607,10 +1607,10 @@ initializer
 
 functionDeclaration
     : annotations functionPrototype blockStatement   {
-            driver.popScope();
+            driver.popScope(yyla);
             $$ = new IR::Function($2->srcInfo, $2->name, std::move($1), $2->type, $3); }
     | functionPrototype blockStatement   {
-            driver.popScope();
+            driver.popScope(yyla);
             $$ = new IR::Function($1->srcInfo, $1->name, $1->type, $2); }
     ;
 
