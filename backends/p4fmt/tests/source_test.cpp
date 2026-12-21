@@ -152,6 +152,16 @@ TEST(P4FmtSource, KeepsSpacingInsideMacroArguments) {
         "x = (bit<8>)(a + b);\n");
 }
 
+TEST(P4FmtSource, PreservesDirectivesInsideMacroArguments) {
+    // With FEATURE defined, STR would see the spaces the printer adds inside a+b.
+    const std::string text =
+        "#define STR(x) #x\nconst string s=STR(\n#ifdef FEATURE\na+b\n#endif\n);\n";
+    EXPECT_EQ(SyntaxRecovery::preservationReason(FormatTokens(text)),
+              "directive inside possible macro arguments");
+    EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(
+        FormatTokens("const string s=STR(a+b);\n#ifdef FEATURE\n#endif\n")));
+}
+
 TEST(P4FmtSource, RejectsDirectivesOnlyThePrinterHas) {
     EXPECT_FALSE(SyntaxRecovery::reconcile(FormatTokens("a; b;"), "a;\n#include <core.p4>\nb;\n"));
 }

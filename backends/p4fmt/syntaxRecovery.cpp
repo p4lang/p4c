@@ -114,6 +114,12 @@ std::optional<std::string_view> SyntaxRecovery::preservationReason(const FormatT
             return "preprocessor syntax outside a directive line";
         }
     }
+    // A directive inside a macro's arguments can change what the macro sees.
+    for (size_t i = 0; i < source.tokens.size(); ++i) {
+        bool sawDirective = false;
+        if (!directive[i]) macroArgumentEnd(source, i, true, &sawDirective);
+        if (sawDirective) return "directive inside possible macro arguments";
+    }
     return std::nullopt;
 }
 

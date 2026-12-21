@@ -58,7 +58,7 @@ std::vector<Directive> scanDirectives(const FormatTokens &source) {
 }
 
 std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenIndex,
-                                       bool afterArguments) {
+                                       bool afterArguments, bool *sawDirective) {
     if (source.logicalSpelling(source.tokens[tokenIndex]) != "(") return std::nullopt;
     size_t previous = tokenIndex;
     while (previous > 0 && source.tokens[--previous].kind != FormatTokens::Kind::Token) {
@@ -75,6 +75,7 @@ std::optional<size_t> macroArgumentEnd(const FormatTokens &source, size_t tokenI
     for (size_t j = tokenIndex + 1; j < source.tokens.size(); ++j) {
         if (source.tokens[j].kind != FormatTokens::Kind::Token) continue;
         const auto text = source.logicalSpelling(source.tokens[j]);
+        if (text == "#" && sawDirective != nullptr) *sawDirective = true;
         if (text == "#" || text == "@pragma") return std::nullopt;
         if (text == "(") ++depth;
         if (text == ")" && --depth == 0) return source.tokens[j].end;
