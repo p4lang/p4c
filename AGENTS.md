@@ -57,6 +57,7 @@ Optional tools:
 - See `backends/{bmv2,dpdk,ebpf,graphs,p4fmt,p4test,p4tools,tc,tofino,ubpf}/AGENTS.md` for backend-specific guidance.
 
 ## Testing Guidelines
+- See [Measuring compiler performance](CONTRIBUTING.md#measuring-compiler-performance).
 - Run the full suite with `cmake --build build --target check` (additional `check-*` targets are defined in CMake files when present).
 - Idiomatic filtered runs: `ctest --test-dir build -j<N> --output-on-failure -R <filter>` (use the relevant suite or backend filter).
 - Expected outputs live under `testdata/output/`; refresh them with `P4TEST_REPLACE=1 cmake --build build --target check`.
