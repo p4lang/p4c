@@ -113,15 +113,27 @@ bool CodeGenInspector::comparison(const IR::Operation_Relation *b) {
         if (!et->is<IHasWidth>())
             BUG("%1%: Comparisons for type %2% not yet implemented", b->left, type);
         unsigned width = et->to<IHasWidth>()->implementationWidthInBits();
-        builder->append("(__builtin_memcmp(&");
         if (builder->target->name == "P4TC") {
+            builder->append("(__builtin_memcmp(&");
             emitTCBinaryOperation(b);
-        } else {
+            builder->appendFormat(", %d) %v 0)", width / 8, b->getStringOp());
+        } else if (b->is<IR::Equ>() || b->is<IR::Neq>()) {
+            // Avoid __builtin_memcmp(...) == 0 / != 0: clang -emit-llvm without
+            // -target bpf lowers it to bcmp(), which BPF/libbpf cannot resolve.
+            if (b->is<IR::Neq>()) builder->append("(!");
+            builder->append("ebpf_mem_eq(&");
             visit(b->left);
             builder->append(", &");
             visit(b->right);
+            builder->appendFormat(", %d)", width / 8);
+            if (b->is<IR::Neq>()) builder->append(")");
+        } else {
+            builder->append("(__builtin_memcmp(&");
+            visit(b->left);
+            builder->append(", &");
+            visit(b->right);
+            builder->appendFormat(", %d) %v 0)", width / 8, b->getStringOp());
         }
-        builder->appendFormat(", %d) %v 0)", width / 8, b->getStringOp());
     }
     return false;
 }

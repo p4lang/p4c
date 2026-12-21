@@ -150,6 +150,18 @@ void UBPFProgram::emitPreamble(EBPF::CodeBuilder *builder) {
     builder->newline();
     builder->appendLine("void* memcpy(void* dest, const void* src, size_t num);");
     builder->newline();
+    builder->appendLine(
+        "static inline __attribute__((always_inline)) int "
+        "ebpf_mem_eq(const void *a, const void *b, unsigned int n) {\n"
+        "    const unsigned char *p = (const unsigned char *)a;\n"
+        "    const unsigned char *q = (const unsigned char *)b;\n"
+        "    unsigned char diff = 0;\n"
+        "    for (unsigned int i = 0; i < n; i++) {\n"
+        "        diff |= p[i] ^ q[i];\n"
+        "    }\n"
+        "    return diff == 0;\n"
+        "}");
+    builder->newline();
 }
 
 void UBPFProgram::emitTypes(EBPF::CodeBuilder *builder) {

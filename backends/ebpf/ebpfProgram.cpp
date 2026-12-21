@@ -234,6 +234,17 @@ void EBPFProgram::emitCommonPreamble(CodeBuilder *builder) {
         "*(u8*)((base) + (offset)) = (v); "
         "} while (0)");
     builder->appendLine("#define PTR_DIFF_BYTES(b, o) (ssize_t)((u8*)(b) - (u8*)(o))");
+    builder->appendLine(
+        "static inline __attribute__((always_inline)) int "
+        "ebpf_mem_eq(const void *a, const void *b, unsigned int n) {\n"
+        "    const unsigned char *p = (const unsigned char *)a;\n"
+        "    const unsigned char *q = (const unsigned char *)b;\n"
+        "    unsigned char diff = 0;\n"
+        "    for (unsigned int i = 0; i < n; i++) {\n"
+        "        diff |= p[i] ^ q[i];\n"
+        "    }\n"
+        "    return diff == 0;\n"
+        "}");
 }
 
 void EBPFProgram::emitPreamble(CodeBuilder *builder) {
