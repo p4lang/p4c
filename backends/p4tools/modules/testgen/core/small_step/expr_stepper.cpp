@@ -501,6 +501,20 @@ bool ExprStepper::preorder(const IR::StructExpression *structExpression) {
 bool ExprStepper::preorder(const IR::AbstractSlice *slice) {
     logStep(slice);
 
+    // A slice at a run-time offset reads the value shifted right by that offset.
+    if (const auto *plusSlice = slice->to<IR::PlusSlice>()) {
+        const auto *width = plusSlice->e2->checkedTo<IR::Constant>();
+        if (!plusSlice->e1->is<IR::Constant>() && width->value > 0 &&
+            plusSlice->e0->type->is<IR::Type_Bits>()) {
+            const auto *shift =
+                new IR::Shr(plusSlice->srcInfo, plusSlice->e0->type, plusSlice->e0, plusSlice->e1);
+            state.replaceTopBody(Continuation::Return(
+                new IR::Slice(plusSlice->srcInfo, shift, width->asInt() - 1, 0)));
+            result->emplace_back(state);
+            return false;
+        }
+    }
+
     if (!SymbolicEnv::isSymbolicValue(slice->e0)) {
         return stepToSubexpr(slice->e0, result, state, [slice](const Continuation::Parameter *v) {
             auto *result = slice->clone();
