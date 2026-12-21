@@ -609,7 +609,8 @@ void EBPFDigestPNA::emitPushElement(EBPF::CodeBuilder *builder, const IR::Expres
     emitInitializer(builder);
     builder->newline();
     builder->emitIndent();
-    builder->append("__builtin_memcpy(ext_params.in_params, &");
+    builder->append("__builtin_memcpy(ext_params.in_params, ");
+    emitAddressOfIfNeeded(builder, elem, codegen);
     codegen->visit(elem);
     builder->append(", sizeof(");
     this->valueType->declare(builder, cstring::empty, false);
