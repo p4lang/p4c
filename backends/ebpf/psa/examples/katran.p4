@@ -5,8 +5,8 @@
  */
 
 /*
- * This P4 program is a port of the forwarding path of Katran, an L4 load balancer written in C for XDP
- * (https://github.com/facebookincubator/katran). It includes the following functionality:
+ * This P4 program is a port of the forwarding path of Katran, an L4 load balancer written in C for
+ * XDP (https://github.com/facebookincubator/katran). It includes the following functionality:
  * - selection of a server by the flow of the packet
  * - IPv4-in-IPv4 and IPv6-in-IPv6 encapsulation
  * - forwarding of packets that are already encapsulated
@@ -22,7 +22,6 @@ header ethernet_t {
     bit<48> src_addr;
     bit<16> ether_type;
 }
-const bit<16> ETH_HEADER_LEN = 14;
 
 header ipv6_t {
     bit<4>  version;
@@ -57,7 +56,6 @@ header icmp_t {
     bit<8>  code;
     bit<16> hdr_checksum;
 }
-const bit<16> ICMP_MIN_HEAD_LEN = 8;
 
 header tcp_t {
     bit<16> src_port;
@@ -79,7 +77,6 @@ header udp_t {
     bit<16> length;
     bit<16> checksum;
 }
-const bit<16> UDP_HEADER_LEN = 8;
 
 const bit<8> PROTO_IPIP = 4;
 const bit<8> PROTO_IPV6 = 41;
@@ -375,28 +372,26 @@ control deparser_egress(packet_out packet,
     }
 }
 
-control ingress(inout headers_t hdr, inout local_metadata_t local_metadata, in psa_ingress_input_metadata_t standard_metadata,
+control ingress(inout headers_t hdr,
+                inout local_metadata_t local_metadata,
+                in psa_ingress_input_metadata_t standard_metadata,
                 inout psa_ingress_output_metadata_t ostd) {
+    apply {
+        // Forward packets that match table_fwd, such as packets that are already encapsulated.
+        table_ingress.apply(hdr, local_metadata, standard_metadata, ostd);
 
-        apply {
-
-        //For an incoming packet toward a VIP - katran is checking if it saw packet from the same
-        //session before, and if it has - it sends the packet to the same real
-        //(actual server/l7 lb which then processes/terminates the TCP session).
-        table_ingress.apply(hdr,local_metadata, standard_metadata,ostd);
-
-        //Outer packet destination not matched
-        if(!local_metadata.noHit){
-        //If it's a new session - from 5 tuples in the packet, calculate a hash value.
-             table_forward_encap.apply(hdr,local_metadata, standard_metadata,ostd);
-          }
-        //TODO calculate new checksum
+        // All other packets: select a server by the flow and encapsulate the packet.
+        if (!local_metadata.noHit) {
+            table_forward_encap.apply(hdr, local_metadata, standard_metadata, ostd);
         }
+    }
 }
 
-control egress(inout headers_t hdr, inout local_metadata_t local_metadata, in psa_egress_input_metadata_t istd,
+control egress(inout headers_t hdr,
+               inout local_metadata_t local_metadata,
+               in psa_egress_input_metadata_t istd,
                inout psa_egress_output_metadata_t ostd) {
-        apply {}
+    apply { }
 }
 
 IngressPipeline(parser_ingress(),
