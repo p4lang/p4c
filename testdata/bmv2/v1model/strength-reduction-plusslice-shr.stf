@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# data=0x12345678, idx=4, sh=8, value=0xAB, offset=0xFF (255 + 1 must not wrap to 0)
+packet 0 123456784100000000000000ABFFFF
+expect 0 12345678410023454567048dABFF00
+
+# data=0x12345678, idx=10, sh=10 (idx+sh=20 would overflow bit<4> if not widened), value=0xAB, offset=0x00
+packet 0 12345678a140000000000000AB00FF
+expect 0 12345678a14001238d150123AB0005
+
+# data=0x12345678, idx=0, sh=120 (sh+10=130 would overflow bit<7> if not widened), value=0xAB, offset=0xFF
+packet 0 123456780f00000000000000ABFFFF
+expect 0 123456780f00000056780000ABFF00

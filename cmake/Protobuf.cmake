@@ -4,105 +4,64 @@
 
 macro(p4c_obtain_protobuf)
   set(P4C_PROTOBUF_VERSION 25.3)
-  option(
-    P4C_USE_PREINSTALLED_PROTOBUF
-    "Look for a preinstalled version of Protobuf in the system instead of installing a prebuilt binary using FetchContent."
-    OFF
+  if(DEFINED ENABLE_PROTOBUF_STATIC)
+    message(DEPRECATION "ENABLE_PROTOBUF_STATIC no longer selects the library type. "
+      "Use Protobuf_DIR to select a static or shared installation. Source builds are static.")
+  endif()
+  if(APPLE)
+    # Homebrew uses different installation prefixes on Intel and Apple Silicon.
+    set(P4C_PROTOBUF_PATHS PATHS /usr/local/opt/protobuf /opt/homebrew/opt/protobuf)
+  endif()
+  string(JOIN " " P4C_PROTOBUF_FIND_ARGUMENTS CONFIG ${P4C_PROTOBUF_PATHS})
+  p4c_find_package(
+    NAME Protobuf
+    LEGACY_OPTION P4C_USE_PREINSTALLED_PROTOBUF
+    URL https://github.com/protocolbuffers/protobuf/releases/download/v${P4C_PROTOBUF_VERSION}/protobuf-${P4C_PROTOBUF_VERSION}.tar.gz
+    URL_HASH SHA256=d19643d265b978383352b3143f04c0641eea75a75235c111cc01a1350173180e
+    FIND_PACKAGE_ARGUMENTS "${P4C_PROTOBUF_FIND_ARGUMENTS}"
+    EXCLUDE_FROM_ALL YES
+    SYSTEM YES
+    OPTIONS
+      # Protobuf's sources cannot be combined into unity translation units.
+      "CMAKE_UNITY_BUILD OFF"
+      "CMAKE_POSITION_INDEPENDENT_CODE ON"
+      "protobuf_BUILD_TESTS OFF"
+      "protobuf_BUILD_PROTOC_BINARIES ON"
+      # Build a static library to avoid loading a different installed Protobuf at runtime.
+      "protobuf_BUILD_SHARED_LIBS OFF"
+      "protobuf_INSTALL OFF"
+      # Reuse the Abseil targets that P4C has already selected.
+      "protobuf_ABSL_PROVIDER package"
+      "utf8_range_ENABLE_INSTALL OFF"
   )
 
-  # If P4C_USE_PREINSTALLED_PROTOBUF is ON just try to find a preinstalled version of Protobuf.
-  if(P4C_USE_PREINSTALLED_PROTOBUF)
-    if(ENABLE_PROTOBUF_STATIC)
-      set(SAVED_CMAKE_FIND_LIBRARY_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .a)
-    endif()
-    # For MacOS, we may need to look for Protobuf in additional folders.
-    if(APPLE)
-      set(P4C_PROTOBUF_PATHS PATHS /usr/local/opt/protobuf /opt/homebrew/opt/protobuf)
-    endif()
-    # We do not set a minimum version here because Protobuf does not accept mismatched major versions.
-    # We recommend the current P4C_PROTOBUF_VERSION.
-    find_package(Protobuf ${P4C_PROTOBUF_VERSION} CONFIG ${P4C_PROTOBUF_PATHS})
-    if(NOT Protobuf_FOUND)
-      find_package(Protobuf REQUIRED CONFIG ${P4C_PROTOBUF_PATHS})
-      message(
-        WARNING
-          "Major Protobuf version does not match with the expected ${P4C_PROTOBUF_VERSION} version."
-          " You may experience compatibility problems."
-      )
-    endif()
-
-    # Protobuf sets the protoc binary to a generator expression "$<TARGET_FILE:protoc>", but we many
-    # not be able to use this generator expression in some text-based test scripts. The reason is
-    # that protoc is only evaluated at build time, not during generation of the test scripts. TODO:
-    # Maybe we can improve these scripts somehow?
-    find_program(Protobuf_PROTOC_EXECUTABLE protoc)
-
-    if(ENABLE_PROTOBUF_STATIC)
-      set(CMAKE_FIND_LIBRARY_SUFFIXES ${SAVED_CMAKE_FIND_LIBRARY_SUFFIXES})
-    endif()
-
-    set(_proto_ver "unknown")
-    if(Protobuf_VERSION)
-      set(_proto_ver "${Protobuf_VERSION}")
-    endif()
-    p4c_record_dependency(NAME protobuf VERSION "${_proto_ver}" REVISION "unknown")
-  else()
-    message(STATUS "Fetching Protobuf version ${P4C_PROTOBUF_VERSION} for P4C...")
-
-    # Unity builds do not work for Protobuf...
-    set(CMAKE_UNITY_BUILD_PREV ${CMAKE_UNITY_BUILD})
-    set(CMAKE_UNITY_BUILD OFF)
-    # Print out download state while setting up Protobuf.
-    set(FETCHCONTENT_QUIET_PREV ${FETCHCONTENT_QUIET})
-    set(FETCHCONTENT_QUIET OFF)
-    # Build Protobuf with position-independent code.
-    set(CMAKE_POSITION_INDEPENDENT_CODE_PREV ${CMAKE_POSITION_INDEPENDENT_CODE})
-    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
-    set(protobuf_BUILD_TESTS OFF CACHE BOOL "Build tests.")
-    set(protobuf_BUILD_PROTOC_BINARIES ON CACHE BOOL "Build libprotoc and protoc compiler.")
-    # Only ever build the static library. It is not safe to link with a local dynamic version.
-    set(protobuf_BUILD_SHARED_LIBS OFF CACHE BOOL "Build Shared Libraries")
-    # Exclude Protobuf from the main make install step. We only want to use it locally.
-    set(protobuf_INSTALL OFF CACHE BOOL "Install Protobuf")
-    set(protobuf_ABSL_PROVIDER "package" CACHE STRING "Use system-provided abseil")
-    set(protobuf_BUILD_EXPORT OFF)
-    set(utf8_range_ENABLE_INSTALL OFF)
-
-    fetchcontent_declare(
-      protobuf
-      URL https://github.com/protocolbuffers/protobuf/releases/download/v${P4C_PROTOBUF_VERSION}/protobuf-${P4C_PROTOBUF_VERSION}.tar.gz
-      URL_HASH SHA256=d19643d265b978383352b3143f04c0641eea75a75235c111cc01a1350173180e
-      USES_TERMINAL_DOWNLOAD TRUE
-      GIT_PROGRESS TRUE
-      DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    )
-    fetchcontent_makeavailable(protobuf)
-
-    # Protobuf and protoc source code may trigger warnings which we ignore.
-    set_target_properties(libprotobuf-lite PROPERTIES COMPILE_FLAGS "-Wno-error -w")
-    set_target_properties(libprotobuf PROPERTIES COMPILE_FLAGS "-Wno-error -w")
-    set_target_properties(libprotoc PROPERTIES COMPILE_FLAGS "-Wno-error -w")
-
-    # Set some Protobuf variables manually until we are able to call FindPackage directly. This
-    # should be possible with CMake 3.24. Protobuf sets the protoc binary to a generator expression
-    # "$<TARGET_FILE:protoc>", but we many not be able to use this generator expression in some
-    # text-based test scripts. The reason is that protoc is only evaluated at build time, not during
-    # generation of the test scripts. TODO: Maybe we can improve these scripts somehow?
-    set(Protobuf_PROTOC_EXECUTABLE ${protobuf_BINARY_DIR}/protoc)
-    include(${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
-    # Protobuf does not seem to set Protobuf_INCLUDE_DIRS correctly when used as a module, but we
-    # need this variable for generating code.
-    list(APPEND Protobuf_INCLUDE_DIRS "${protobuf_SOURCE_DIR}/src/")
-
-    # Reset temporary variable modifications.
-    set(CMAKE_UNITY_BUILD ${CMAKE_UNITY_BUILD_PREV})
-    set(FETCHCONTENT_QUIET ${FETCHCONTENT_QUIET_PREV})
-    set(CMAKE_POSITION_INDEPENDENT_CODE ${CMAKE_POSITION_INDEPENDENT_CODE_PREV})
-
-    p4c_record_dependency(NAME protobuf VERSION "${P4C_PROTOBUF_VERSION}" REVISION "unknown")
+  # SYSTEM covers headers used by P4C, not Protobuf's own compilation.
+  # Adjust warnings only for targets added here, preserving a parent's settings.
+  if(Protobuf_ADDED)
+    foreach(target libprotobuf-lite libprotobuf libprotoc)
+      target_compile_options(${target} PRIVATE "-Wno-error" "-w")
+    endforeach()
   endif()
 
+  if(Protobuf_SOURCE_DIR)
+    get_directory_property(protobuf_version DIRECTORY "${Protobuf_SOURCE_DIR}" DEFINITION protobuf_VERSION)
+    # Test scripts are written at configure time, before generator expressions
+    # such as $<TARGET_FILE:protoc> can be evaluated. Give them a concrete path.
+    set(Protobuf_PROTOC_EXECUTABLE ${Protobuf_BINARY_DIR}/protoc)
+    include(${Protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake)
+    set(Protobuf_INCLUDE_DIRS ${Protobuf_SOURCE_DIR}/src)
+  else()
+    # Reload helpers from the installation CPM selected. A versioned lookup
+    # could select a different installation after its targets already exist.
+    find_package(Protobuf REQUIRED CONFIG ${P4C_PROTOBUF_PATHS})
+    string(REGEX MATCH "^[0-9]+" expected_major "${P4C_PROTOBUF_VERSION}")
+    if(NOT Protobuf_VERSION_MAJOR EQUAL expected_major OR Protobuf_VERSION VERSION_LESS P4C_PROTOBUF_VERSION)
+      message(WARNING "Found Protobuf ${Protobuf_VERSION}; P4C normally uses ${P4C_PROTOBUF_VERSION}. "
+        "You may experience compatibility problems.")
+    endif()
+    find_program(Protobuf_PROTOC_EXECUTABLE protoc)
+    set(protobuf_version "${Protobuf_VERSION}")
+  endif()
+  p4c_record_dependency(NAME protobuf VERSION "${protobuf_version}" SOURCE_DIR "${Protobuf_SOURCE_DIR}")
   message(STATUS "Done with setting up Protobuf for P4C.")
-endmacro(p4c_obtain_protobuf)
+endmacro()

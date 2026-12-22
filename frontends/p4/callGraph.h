@@ -32,13 +32,14 @@ template <class T>
 class CallGraph {
  protected:
     cstring name;
-    // Use an ordered map to make this deterministic
-    ordered_map<T, std::vector<T> *> out_edges;  // map caller to list of callees
-    ordered_map<T, std::vector<T> *> in_edges;
+    // Visit nodes in the order in which they were added to the graph.
+    using EdgeMap = ordered_map<T, std::vector<T>>;
+    EdgeMap out_edges;
+    EdgeMap in_edges;
 
  public:
     ordered_set<T> nodes;  // all nodes; do not modify this directly
-    using const_iterator = typename ordered_map<T, std::vector<T> *>::const_iterator;
+    using const_iterator = typename EdgeMap::const_iterator;
 
     explicit CallGraph(std::string_view name) : name(name) {}
 
@@ -51,11 +52,11 @@ class CallGraph {
     /// Return the number of nodes
     [[nodiscard]] size_t size() const { return nodes.size(); }
 
-    /// Return the number of outgoing edges
-    [[nodiscard]] const ordered_map<T, std::vector<T> *> &getOutEdges() const { return out_edges; }
+    /// Return the list of callees for each node.
+    [[nodiscard]] const EdgeMap &getOutEdges() const { return out_edges; }
 
-    /// Return the number of incoming edges
-    [[nodiscard]] const ordered_map<T, std::vector<T> *> &getInEdges() const { return in_edges; }
+    /// Return the list of callers for each node.
+    [[nodiscard]] const EdgeMap &getInEdges() const { return in_edges; }
 
     /// Return the set of nodes.
     [[nodiscard]] const ordered_set<T> &getNodes() const { return nodes; }
@@ -66,16 +67,16 @@ class CallGraph {
     void add(T caller) {
         if (nodes.find(caller) != nodes.end()) return;
         LOG1(name << ": " << cgMakeString(caller));
-        out_edges[caller] = new std::vector<T>();
-        in_edges[caller] = new std::vector<T>();
+        out_edges.emplace(caller);
+        in_edges.emplace(caller);
         nodes.emplace(caller);
     }
     void calls(T caller, T callee) {
         LOG1(name << ": " << cgMakeString(callee) << " is called by " << cgMakeString(caller));
         add(caller);
         add(callee);
-        out_edges[caller]->push_back(callee);
-        in_edges[callee]->push_back(caller);
+        out_edges.at(caller).push_back(callee);
+        in_edges.at(callee).push_back(caller);
     }
     void remove(T node) {
         auto n = nodes.find(node);
@@ -84,22 +85,18 @@ class CallGraph {
         auto in = in_edges.find(node);
         if (in != in_edges.end()) {
             // remove all edges pointing to this node
-            for (auto n : *in->second) {
-                auto out = out_edges[n];
-                CHECK_NULL(out);
-                auto oe = std::find(out->begin(), out->end(), node);
-                out->erase(oe);
+            for (auto n : in->second) {
+                auto &out = out_edges.at(n);
+                out.erase(std::find(out.begin(), out.end(), node));
             }
             in_edges.erase(in);
         }
         auto it = out_edges.find(node);
         if (it != out_edges.end()) {
             // Remove all edges that point from this node
-            for (auto n : *it->second) {
-                auto in = in_edges[n];
-                CHECK_NULL(in);
-                auto ie = std::find(in->begin(), in->end(), node);
-                in->erase(ie);
+            for (auto n : it->second) {
+                auto &in = in_edges.at(n);
+                in.erase(std::find(in.begin(), in.end(), node));
             }
             out_edges.erase(it);
         }
@@ -108,22 +105,21 @@ class CallGraph {
     // Graph querying
 
     bool isCallee(T callee) const {
-        auto callees = ::P4::get(in_edges, callee);
-        return callees != nullptr && !callees->empty();
+        auto *callers = getCallers(callee);
+        return callers && !callers->empty();
     }
     bool isCaller(T caller) const {
-        auto edges = ::P4::get(out_edges, caller);
-        if (edges == nullptr) return false;
-        return !edges->empty();
+        auto *callees = getCallees(caller);
+        return callees && !callees->empty();
     }
     // Iterators over the out_edges
     const_iterator begin() const { return out_edges.cbegin(); }
     const_iterator end() const { return out_edges.cend(); }
-    std::vector<T> *getCallees(T caller) { return out_edges[caller]; }
-    std::vector<T> *getCallers(T callee) { return in_edges[callee]; }
+    const std::vector<T> *getCallees(T caller) const { return ::P4::getref(out_edges, caller); }
+    const std::vector<T> *getCallers(T callee) const { return ::P4::getref(in_edges, callee); }
     // Callees are appended to 'toAppend'
-    void getCallees(T caller, std::set<T> &toAppend) {
-        if (isCaller(caller)) toAppend.insert(out_edges[caller]->begin(), out_edges[caller]->end());
+    void getCallees(T caller, std::set<T> &toAppend) const {
+        if (auto *edges = getCallees(caller)) toAppend.insert(edges->begin(), edges->end());
     }
     // out will contain all nodes reachable from start
     void reachable(T start, std::set<T> &out) const {
@@ -136,7 +132,7 @@ class CallGraph {
             out.emplace(node);
             auto edges = out_edges.find(node);
             if (edges == out_edges.end()) continue;
-            for (auto c : *(edges->second)) work.emplace(c);
+            for (auto c : edges->second) work.emplace(c);
         }
     }
     // remove all nodes not in 'to'
@@ -167,10 +163,8 @@ class CallGraph {
         while (changes) {
             changes = false;
             for (auto node : nodes) {
-                auto vec = in_edges[node];
-                if (vec == nullptr) continue;
                 auto size = dominators[node].size();
-                for (auto c : *vec) insersectWith(dominators[node], dominators[c]);
+                for (auto c : in_edges.at(node)) insersectWith(dominators[node], dominators[c]);
                 dominators[node].emplace(node);
                 if (dominators[node].size() != size) changes = true;
             }
@@ -215,9 +209,8 @@ class CallGraph {
         std::map<T, Loop *> entryToLoop;
 
         for (auto e : nodes) {
-            auto next = out_edges[e];
             auto dome = dom[e];
-            for (auto n : *next) {
+            for (auto n : out_edges.at(e)) {
                 if (dome.find(n) != dome.end()) {
                     // n is a loop head
                     auto loop = get(entryToLoop, n);
@@ -236,7 +229,7 @@ class CallGraph {
                         work.erase(crt);
                         loop->body.emplace(crt);
                         if (crt == n) continue;
-                        for (auto i : *in_edges[crt])
+                        for (auto i : in_edges.at(crt))
                             if (loop->body.find(i) == loop->body.end()) work.emplace(i);
                     }
                 }
@@ -296,8 +289,7 @@ class CallGraph {
         helper.setLowLink(node, helper.crtIndex);
         helper.crtIndex++;
         helper.push(node);
-        auto oe = out_edges[node];
-        if (oe != nullptr) {
+        if (auto *oe = getCallees(node)) {
             for (auto next : *oe) {
                 LOG1(cgMakeString(node) << " => " << cgMakeString(next));
                 if (helper.unknown(next)) {

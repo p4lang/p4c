@@ -189,6 +189,7 @@ class P4CContextWithOptions final : public P4CContext {
     template <typename OptionsDerivedType>
     P4CContextWithOptions &operator=(P4CContextWithOptions<OptionsDerivedType> &context) {
         optionsInstance = context.options();
+        return *this;
     }
 
     /// @return the compiler options for this compilation context.

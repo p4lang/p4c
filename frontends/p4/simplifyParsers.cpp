@@ -109,15 +109,13 @@ class CollapseChains : public Transform {
 
         // Find edges s1 -> s2 such that s1 has no other outgoing edges and s2
         // has no other incoming edges.
-        for (auto oe : *transitions) {
-            auto node = oe.first;
+        for (const auto &[node, outedges] : *transitions) {
             // Avoid merging in case of state annotation
             if (node->hasAnnotations()) {
                 if (!node->hasOnlyAnnotation(IR::Annotation::nameAnnotation)) continue;
             }
-            auto outedges = oe.second;
-            if (outedges->size() != 1) continue;
-            auto next = *outedges->begin();
+            if (outedges.size() != 1) continue;
+            auto next = outedges.front();
             if (next->name == IR::ParserState::accept || next->name == IR::ParserState::reject ||
                 next->name == IR::ParserState::start)
                 continue;

@@ -34,7 +34,7 @@ void ParserAnalyzer::dfsCumulativeTypes(const IR::ParserState *state, const Pars
     types[state] = cumulative;
     cumulativeTypes.insert(cumulative);
 
-    if (auto *callees = const_cast<ParserCallGraph &>(pcg).getCallees(state)) {
+    if (auto *callees = pcg.getCallees(state)) {
         for (auto *next : *callees) dfsCumulativeTypes(next, pcg, cumulative, types, currentPath);
     }
 

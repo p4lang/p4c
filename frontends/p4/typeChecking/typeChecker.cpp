@@ -556,10 +556,7 @@ bool TypeInferenceBase::canCastBetween(const IR::Type *dest, const IR::Type *src
 
     if (auto *f = src->to<IR::Type_Bits>()) {
         if (auto *t = dest->to<IR::Type_Bits>()) {
-            if (f->size == t->size)
-                return true;
-            else if (f->isSigned == t->isSigned)
-                return true;
+            return f->canCastTo(t);
         } else if (dest->is<IR::Type_Boolean>()) {
             return f->size == 1 && !f->isSigned;
         } else if (auto de = dest->to<IR::Type_SerEnum>()) {
