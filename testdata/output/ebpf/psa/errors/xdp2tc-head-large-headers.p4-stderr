@@ -1,0 +1,3 @@
+xdp2tc-head-large-headers.p4(16): [--Werror=unsupported] error: struct headers: --xdp2tc=head can pass at most 216 bytes of metadata from XDP to TC, but these headers need 224; cloned packets, multicast packets and packets sent to the kernel stack will be dropped, consider --xdp2tc=cpumap
+struct headers {
+       ^^^^^^^

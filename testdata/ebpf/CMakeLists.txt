@@ -150,6 +150,12 @@ if (SUPPORTS_KERNEL)
   endif()
 endif()
 
+# The runner compares the compiler output only if the compiler fails, so turn the
+# warning into an error.
+set(input "testdata/ebpf/psa/errors/xdp2tc-head-large-headers.p4")
+p4c_add_test_with_args("ebpf-errors" "${EBPF_DRIVER_TEST}" FALSE "${input}" "${input}"
+  "--arch=psa --xdp --xdp2tc=head --Werror=unsupported" "")
+
 # The BCC runner does not build or run the program yet, and the error tests stop
 # at the compiler, so both need only the common prerequisites.
 p4c_add_tests("ebpf-bcc" ${EBPF_DRIVER_BCC} "${EBPF_TEST_SUITES}" "${XFAIL_TESTS_BCC}")
