@@ -120,8 +120,10 @@ class Target(EBPFTarget):
         # Is this a XDP or TC (ebpf_filter) program?
         result = testutils.exec_process(f"objdump -hj xdp {self.template}.o")
         if result.returncode == testutils.SUCCESS:
-            # NB: XDP programs attach to the Rx end (but TC below attaches to Tx).
-            cmd = f"ip link set br_{port_name} xdpgeneric obj {self.template}.o sec xdp"
+            # NB: XDP programs attach to the Rx end of the bridge-side veth (but TC below
+            # attaches to Tx). Without ports, attach to the bridge itself.
+            dev = port_name if port_name == bridge.br_name else f"br_{port_name}"
+            cmd = f"ip link set {dev} xdpgeneric obj {self.template}.o sec xdp"
         else:
             # Add the qdisc. MUST be clsact layer.
             bridge.ns_exec(f"tc qdisc add dev {port_name} clsact")
