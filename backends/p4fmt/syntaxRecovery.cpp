@@ -80,6 +80,15 @@ std::vector<bool> ppNumbers(const FormatTokens &source,
     return glued;
 }
 
+bool hasLineBreak(std::string_view text) {
+    return text.find_first_of("\r\n") != std::string_view::npos;
+}
+
+/// cpp ends a quote at the line end, so it sees no macro names in the rest of this token's line.
+bool leavesQuoteOpen(std::string_view text) {
+    return text == "'" || (text.front() == '"' && hasLineBreak(text));
+}
+
 /// Everything but whitespace, in order: tokens, comments and directive lines.
 std::vector<std::string_view> content(const FormatTokens &source) {
     std::vector<std::string_view> result;
@@ -137,6 +146,7 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
     size_t proposalEnd = 0;
     bool hasComment = false;
     size_t argumentEnd = 0;
+    bool openQuote = false;
     for (size_t index = 0; index < source.tokens.size(); ++index) {
         const auto &token = source.tokens[index];
         // A directive line is copied with the gap around it, like a comment.
@@ -157,15 +167,19 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
             return std::nullopt;
         }
 
-        if (hasComment || token.begin < argumentEnd || glued[index]) {
-            result += source.source.substr(sourceEnd, token.begin - sourceEnd);
+        const auto gap = source.source.substr(sourceEnd, token.begin - sourceEnd);
+        const auto printed = formatted.substr(proposalEnd, replacement.begin - proposalEnd);
+        // The line ends here in both, so the printer may indent the next one.
+        if (hasLineBreak(gap) && hasLineBreak(printed)) openQuote = false;
+        if (hasComment || token.begin < argumentEnd || glued[index] || openQuote) {
+            result += gap;
         } else if (printerDirective) {
             return std::nullopt;  // The printer added a directive the source does not have here.
         } else {
-            result +=
-                cleanWhitespace(formatted.substr(proposalEnd, replacement.begin - proposalEnd));
+            result += cleanWhitespace(printed);
         }
         result += source.spelling(token);
+        openQuote = leavesQuoteOpen(source.spelling(token)) || (openQuote && !hasLineBreak(gap));
         if (token.begin >= argumentEnd) {
             const bool afterArguments = argumentEnd != 0 && sourceEnd == argumentEnd;
             if (auto end = macroArgumentEnd(source, index, afterArguments)) argumentEnd = *end;
