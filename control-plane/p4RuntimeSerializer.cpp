@@ -43,6 +43,7 @@
 // and tableNeedsPriority implementations.
 #include "backends/bmv2/common/v1model.h"
 #include "frontends/p4/methodInstance.h"
+#include "frontends/p4/parameterSubstitution.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/p4/typeMap.h"
 #include "ir/ir.h"
@@ -242,6 +243,24 @@ class FieldIdAllocator {
     std::set<p4rt_id_t> assignedIds;
     std::map<T, p4rt_id_t> idMapping;
 };
+
+/// Pairs each parameter of @p action, in declaration order, with its P4Runtime id and the
+/// argument bound to it, which may be a named argument.
+static std::vector<std::pair<p4rt_id_t, const IR::Argument *>> bindActionArguments(
+    const IR::P4Action *action, const IR::Vector<IR::Argument> *arguments) {
+    ParameterSubstitution substitution;
+    substitution.populate(action->parameters, arguments);
+    const auto &params = action->parameters->parameters;
+    std::vector<const IR::Parameter *> actionParams(params.begin(), params.end());
+    FieldIdAllocator<const IR::Parameter *> idAllocator(actionParams.begin(), actionParams.end());
+
+    std::vector<std::pair<p4rt_id_t, const IR::Argument *>> bound;
+    for (auto param : actionParams) {
+        if (auto argument = substitution.lookup(param))
+            bound.emplace_back(idAllocator.getId(param), argument);
+    }
+    return bound;
+}
 
 /// @return @table's default action, if it has one, or std::nullopt otherwise.
 static std::optional<DefaultAction> getDefaultAction(const IR::P4Table *table, ReferenceMap *refMap,
@@ -674,23 +693,14 @@ class P4RuntimeAnalyzer {
         }
 
         table->mutable_initial_default_action()->set_action_id(id);
-        int parameterIndex = 0;
-        int parameterId = 1;
-        for (const IR::Argument *argument : *defaultAction->arguments) {
+        for (const auto &[paramId, argument] :
+             bindActionArguments(defaultAction->action, defaultAction->arguments)) {
             auto value = stringRepr(*typeMap, argument->expression);
             if (!value.has_value()) {
                 continue;
             }
             auto *protoParam = table->mutable_initial_default_action()->mutable_arguments()->Add();
-            const IR::Parameter *parameter =
-                defaultAction->action->parameters->parameters.at(parameterIndex++);
-            if (const IR::Annotation *idAnnotation = parameter->getAnnotation("id"_cs)) {
-                protoParam->set_param_id(
-                    idAnnotation->getExpr(0)->checkedTo<IR::Constant>()->asInt());
-            } else {
-                protoParam->set_param_id(parameterId);
-            }
-            parameterId++;
+            protoParam->set_param_id(paramId);
             protoParam->set_value(*value);
         }
 
@@ -1142,10 +1152,9 @@ class P4RuntimeEntriesConverter {
 
         auto protoAction = protoEntry->mutable_action()->mutable_action();
         protoAction->set_action_id(actionId);
-        int parameterId = 1;
-        for (auto arg : *actionCall->arguments) {
+        for (const auto &[paramId, arg] : bindActionArguments(actionDecl, actionCall->arguments)) {
             auto protoParam = protoAction->add_params();
-            protoParam->set_param_id(parameterId++);
+            protoParam->set_param_id(paramId);
             auto value = stringRepr(*typeMap, arg->expression);
             if (!value.has_value()) {
                 continue;
