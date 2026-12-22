@@ -43,7 +43,7 @@ p4c_add_tests("p4tc" ${P4TC_COMPILER_DRIVER} "${compiler_inputs}" "")
 
 # Generated code checks
 foreach(mode counter emission parser deparser deparser-bits reject-error narrow-cache vlan
-             comparison advance bitfields arithmetic)
+             comparison advance bitfields unaligned-wide zero-width arithmetic)
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
 add_codegen_test(register-init register_init.py)
