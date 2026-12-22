@@ -144,9 +144,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4e9970c7e195028d7244a90af203d685" id="r_a4e9970c7e195028d7244a90af203d685"><td class="memItemLeft" align="right" valign="top"><a id="a4e9970c7e195028d7244a90af203d685" name="a4e9970c7e195028d7244a90af203d685"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>TypeConstraints</b> (const <a class="el" href="class_p4_1_1_type_variable_substitution.html">TypeVariableSubstitution</a> *definedVariables, const <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap)</td></tr>
 <tr class="separator:a4e9970c7e195028d7244a90af203d685"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af97f1cb01e39b2ae49cb8c9cf51f10e7" id="r_af97f1cb01e39b2ae49cb8c9cf51f10e7"><td class="memItemLeft" align="right" valign="top"><a id="af97f1cb01e39b2ae49cb8c9cf51f10e7" name="af97f1cb01e39b2ae49cb8c9cf51f10e7"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>add</b> (const <a class="el" href="class_p4_1_1_type_constraint.html">TypeConstraint</a> *constraint)</td></tr>
-<tr class="separator:af97f1cb01e39b2ae49cb8c9cf51f10e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af428b8c43d080d4fa85835180169ea85" id="r_af428b8c43d080d4fa85835180169ea85"><td class="memItemLeft" align="right" valign="top"><a id="af428b8c43d080d4fa85835180169ea85" name="af428b8c43d080d4fa85835180169ea85"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>add</b> (std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt; constraint)</td></tr>
+<tr class="separator:af428b8c43d080d4fa85835180169ea85"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a06bfb5bdf4fc355714a6070586c5b69c" id="r_a06bfb5bdf4fc355714a6070586c5b69c"><td class="memItemLeft" align="right" valign="top"><a id="a06bfb5bdf4fc355714a6070586c5b69c" name="a06bfb5bdf4fc355714a6070586c5b69c"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>addEqualityConstraint</b> (const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *source, const IR::Type *left, const IR::Type *right)</td></tr>
 <tr class="separator:a06bfb5bdf4fc355714a6070586c5b69c"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -163,9 +163,12 @@ const <a class="el" href="class_p4_1_1_type_variable_substitution.html">TypeVari
 <tr class="separator:ab62f5829e013987f120f6e5a9a4e60b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adf275ac5ed02bf832ba4f11860a9baab" id="r_adf275ac5ed02bf832ba4f11860a9baab"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf275ac5ed02bf832ba4f11860a9baab">isUnifiableTypeVariable</a> (const IR::Type *type)</td></tr>
 <tr class="separator:adf275ac5ed02bf832ba4f11860a9baab"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a922e195583ee9b74e7e9db439e162383" id="r_a922e195583ee9b74e7e9db439e162383"><td class="memItemLeft" align="right" valign="top"><a id="a922e195583ee9b74e7e9db439e162383" name="a922e195583ee9b74e7e9db439e162383"></a>
-<a class="el" href="class_p4_1_1_type_variable_substitution.html">TypeVariableSubstitution</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>solve</b> ()</td></tr>
-<tr class="separator:a922e195583ee9b74e7e9db439e162383"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4cb775fd5f25f5e903019673464d5857" id="r_a4cb775fd5f25f5e903019673464d5857"><td class="memItemLeft" align="right" valign="top"><a id="a4cb775fd5f25f5e903019673464d5857" name="a4cb775fd5f25f5e903019673464d5857"></a>
+const <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>retain</b> (std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt; constraint)</td></tr>
+<tr class="separator:a4cb775fd5f25f5e903019673464d5857"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1135b62aff255094c622f757081bc709" id="r_a1135b62aff255094c622f757081bc709"><td class="memItemLeft" align="right" valign="top"><a id="a1135b62aff255094c622f757081bc709" name="a1135b62aff255094c622f757081bc709"></a>
+std::unique_ptr&lt; <a class="el" href="class_p4_1_1_type_variable_substitution.html">TypeVariableSubstitution</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>solve</b> ()</td></tr>
+<tr class="separator:a1135b62aff255094c622f757081bc709"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6d644214653fbcd89ab4405ee39c6f49" id="r_a6d644214653fbcd89ab4405ee39c6f49"><td class="memItemLeft" align="right" valign="top"><a id="a6d644214653fbcd89ab4405ee39c6f49" name="a6d644214653fbcd89ab4405ee39c6f49"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>solve</b> (const <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> *constraint)</td></tr>
 <tr class="separator:a6d644214653fbcd89ab4405ee39c6f49"><td class="memSeparator" colspan="2">&#160;</td></tr>

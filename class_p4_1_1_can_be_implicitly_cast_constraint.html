@@ -151,8 +151,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a099ec41f5690a02ba55a3b522ba31cdf" id="r_a099ec41f5690a02ba55a3b522ba31cdf"><td class="memItemLeft" align="right" valign="top"><a id="a099ec41f5690a02ba55a3b522ba31cdf" name="a099ec41f5690a02ba55a3b522ba31cdf"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>CanBeImplicitlyCastConstraint</b> (const IR::Type *left, const IR::Type *right, const <a class="el" href="class_p4_1_1_type_constraint.html">TypeConstraint</a> *<a class="el" href="class_p4_1_1_type_constraint.html#ad8c58d1c90ae8899160e039aa4eae327">derivedFrom</a>)</td></tr>
 <tr class="separator:a099ec41f5690a02ba55a3b522ba31cdf"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aef51206d8d27ee2d524828c37d316cb9" id="r_aef51206d8d27ee2d524828c37d316cb9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef51206d8d27ee2d524828c37d316cb9">create</a> (const IR::Type *left, const IR::Type *right) const override</td></tr>
-<tr class="separator:aef51206d8d27ee2d524828c37d316cb9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5d7ee6ea3cd4f8a45e195d72945865f9" id="r_a5d7ee6ea3cd4f8a45e195d72945865f9"><td class="memItemLeft" align="right" valign="top">std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d7ee6ea3cd4f8a45e195d72945865f9">create</a> (const IR::Type *left, const IR::Type *right) const override</td></tr>
+<tr class="separator:a5d7ee6ea3cd4f8a45e195d72945865f9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab45ebfeb15917de8d97bdb093fe7deb5" id="r_ab45ebfeb15917de8d97bdb093fe7deb5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab45ebfeb15917de8d97bdb093fe7deb5">dbprint</a> (std::ostream &amp;out) const override</td></tr>
 <tr class="separator:ab45ebfeb15917de8d97bdb093fe7deb5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a31248c321753934aee04887232232d4e" id="r_a31248c321753934aee04887232232d4e"><td class="memItemLeft" align="right" valign="top"><a id="a31248c321753934aee04887232232d4e" name="a31248c321753934aee04887232232d4e"></a>
@@ -268,8 +268,8 @@ const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *&#160;</
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The right type can be implicitly cast to the left type. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
-<a id="aef51206d8d27ee2d524828c37d316cb9" name="aef51206d8d27ee2d524828c37d316cb9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aef51206d8d27ee2d524828c37d316cb9">&#9670;&#160;</a></span>create()</h2>
+<a id="a5d7ee6ea3cd4f8a45e195d72945865f9" name="a5d7ee6ea3cd4f8a45e195d72945865f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5d7ee6ea3cd4f8a45e195d72945865f9">&#9670;&#160;</a></span>create()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -278,7 +278,7 @@ const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *&#160;</
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> * P4::CanBeImplicitlyCastConstraint::create </td>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt; P4::CanBeImplicitlyCastConstraint::create </td>
           <td>(</td>
           <td class="paramtype">const IR::Type *</td>          <td class="paramname"><span class="paramname"><em>left</em></span>, </td>
         </tr>

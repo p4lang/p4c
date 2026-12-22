@@ -151,8 +151,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a68c7f0e3dfb61754e66ed3accbeace61" id="r_a68c7f0e3dfb61754e66ed3accbeace61"><td class="memItemLeft" align="right" valign="top"><a id="a68c7f0e3dfb61754e66ed3accbeace61" name="a68c7f0e3dfb61754e66ed3accbeace61"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>EqualityConstraint</b> (const IR::Type *left, const IR::Type *right, const <a class="el" href="class_p4_1_1_type_constraint.html">TypeConstraint</a> *<a class="el" href="class_p4_1_1_type_constraint.html#ad8c58d1c90ae8899160e039aa4eae327">derivedFrom</a>)</td></tr>
 <tr class="separator:a68c7f0e3dfb61754e66ed3accbeace61"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0381a51412f0a5d51120d8cc4414c4fa" id="r_a0381a51412f0a5d51120d8cc4414c4fa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0381a51412f0a5d51120d8cc4414c4fa">create</a> (const IR::Type *left, const IR::Type *right) const override</td></tr>
-<tr class="separator:a0381a51412f0a5d51120d8cc4414c4fa"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a16c0971bea469577ddf801757f09aa63" id="r_a16c0971bea469577ddf801757f09aa63"><td class="memItemLeft" align="right" valign="top">std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a16c0971bea469577ddf801757f09aa63">create</a> (const IR::Type *left, const IR::Type *right) const override</td></tr>
+<tr class="separator:a16c0971bea469577ddf801757f09aa63"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a43c0ecae374f3e1835e5f2f7202c7f10" id="r_a43c0ecae374f3e1835e5f2f7202c7f10"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43c0ecae374f3e1835e5f2f7202c7f10">dbprint</a> (std::ostream &amp;out) const override</td></tr>
 <tr class="separator:a43c0ecae374f3e1835e5f2f7202c7f10"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af39b5fe8775cb6b23f98d91726adb170" id="r_af39b5fe8775cb6b23f98d91726adb170"><td class="memItemLeft" align="right" valign="top"><a id="af39b5fe8775cb6b23f98d91726adb170" name="af39b5fe8775cb6b23f98d91726adb170"></a>
@@ -268,8 +268,8 @@ const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *&#160;</
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Requires two types to be equal. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
-<a id="a0381a51412f0a5d51120d8cc4414c4fa" name="a0381a51412f0a5d51120d8cc4414c4fa"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0381a51412f0a5d51120d8cc4414c4fa">&#9670;&#160;</a></span>create()</h2>
+<a id="a16c0971bea469577ddf801757f09aa63" name="a16c0971bea469577ddf801757f09aa63"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16c0971bea469577ddf801757f09aa63">&#9670;&#160;</a></span>create()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -278,7 +278,7 @@ const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *&#160;</
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> * P4::EqualityConstraint::create </td>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="class_p4_1_1_binary_constraint.html">BinaryConstraint</a> &gt; P4::EqualityConstraint::create </td>
           <td>(</td>
           <td class="paramtype">const IR::Type *</td>          <td class="paramname"><span class="paramname"><em>left</em></span>, </td>
         </tr>
