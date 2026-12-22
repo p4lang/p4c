@@ -42,7 +42,9 @@ class DoSimplifyDefUse : public Transform {
 /// The Cloner pass below may insert @hidden annotations
 /// on empty control blocks and on blocks that only hold an exit; remove them
 class RemoveHidden : public Transform {
-    const IR::Node *postorder(IR::BlockStatement *stat) override {
+    // Preorder, so a user-written @hidden block is checked before the
+    // block the Cloner added inside it is unwrapped, and is kept as written.
+    const IR::Node *preorder(IR::BlockStatement *stat) override {
         if (!stat->hasOnlyAnnotation(IR::Annotation::hiddenAnnotation)) return stat;
         if (stat->components.empty()) {
             // Lose the annotation.
