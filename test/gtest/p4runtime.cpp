@@ -8,6 +8,8 @@
 #include <google/protobuf/util/message_differencer.h>
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -1024,7 +1026,7 @@ TEST_F(P4Runtime, PSADigests) {
 }
 
 TEST_F(P4Runtime, StaticTableEntries) {
-    auto test = createP4RuntimeTestCase(P4_SOURCE(P4Headers::V1MODEL, R"(
+    const auto source = P4_SOURCE(P4Headers::V1MODEL, R"(
         header Header { bit<8> hfA; bit<16> hfB; }
         struct Headers { Header h; }
         struct Metadata { bool b; }
@@ -1070,25 +1072,65 @@ TEST_F(P4Runtime, StaticTableEntries) {
         }
         V1Switch(parse(), verifyChecksum(), ingress(), egress(),
                  computeChecksum(), deparse()) main;
-    )"));
+    )");
 
-    ASSERT_TRUE(test);
+    auto frontend = FrontendTestCase::create(source);
+    ASSERT_TRUE(frontend);
+    auto test = generateP4Runtime(frontend->program);
     // we expect one warning for 0x1111 &&& 0xF (the match will be re-written
     // as 0x0001 &&& 0xF to conform to the P4Runtime spec)
     EXPECT_EQ(1U, ::P4::diagnosticCount());
 
-    const auto &entries = test->entries;
+    const auto infoPath =
+        std::filesystem::path(::testing::TempDir()) / "p4c-static-table-entries-p4info.bin";
+    const auto entriesPath =
+        std::filesystem::path(::testing::TempDir()) / "p4c-static-table-entries-request.bin";
+    CompilerOptions options;
+    options.p4RuntimeFile = infoPath.string();
+    options.p4RuntimeFormat = P4RuntimeFormat::BINARY;
+    {
+        AutoCompileContext context(std::make_unique<GTestContext>(GTestContext::get()));
+        serializeP4RuntimeIfRequired(frontend->program, options);
+        EXPECT_EQ(1U, ::P4::diagnosticCount());
+    }
+    p4configv1::P4Info infoOnly;
+    {
+        std::ifstream input(infoPath, std::ios::binary);
+        EXPECT_TRUE(infoOnly.ParseFromIstream(&input));
+    }
+
+    options.p4RuntimeEntriesFile = entriesPath.string();
+    {
+        AutoCompileContext context(std::make_unique<GTestContext>(GTestContext::get()));
+        serializeP4RuntimeIfRequired(frontend->program, options);
+        EXPECT_EQ(1U, ::P4::diagnosticCount());
+    }
+    p4configv1::P4Info combinedInfo;
+    p4v1::WriteRequest combinedEntries;
+    {
+        std::ifstream infoInput(infoPath, std::ios::binary);
+        std::ifstream entriesInput(entriesPath, std::ios::binary);
+        EXPECT_TRUE(combinedInfo.ParseFromIstream(&infoInput));
+        EXPECT_TRUE(combinedEntries.ParseFromIstream(&entriesInput));
+    }
+    std::filesystem::remove(infoPath);
+    std::filesystem::remove(entriesPath);
+    EXPECT_TRUE(MessageDifferencer::Equals(infoOnly, combinedInfo));
+    EXPECT_TRUE(MessageDifferencer::Equals(*test.p4Info, combinedInfo));
+    EXPECT_TRUE(MessageDifferencer::Equals(*test.entries, combinedEntries));
+
+    const auto &entries = test.entries;
     const auto &updates = entries->updates();
     ASSERT_EQ(6, updates.size());
 
     {
-        const auto *table = findP4RuntimeTable(*test->p4Info, "ingress.t_exact_ternary"_cs);
+        const auto *table = findP4RuntimeTable(*test.p4Info, "ingress.t_exact_ternary"_cs);
         ASSERT_TRUE(table != nullptr);
         EXPECT_TRUE(table->is_const_table());
         unsigned int hfAId = 1;
         unsigned int hfBId = 2;
         unsigned int xId = 1;
-        const auto *action = findP4RuntimeAction(*test->p4Info, "ingress.a_with_control_params"_cs);
+        const auto *action = findP4RuntimeAction(*test.p4Info, "ingress.a_with_control_params"_cs);
         ASSERT_TRUE(action != nullptr);
 
         int priority = 1000;
@@ -1135,10 +1177,10 @@ TEST_F(P4Runtime, StaticTableEntries) {
     }
 
     {
-        const auto *table = findP4RuntimeTable(*test->p4Info, "ingress.t_exact_valid"_cs);
+        const auto *table = findP4RuntimeTable(*test.p4Info, "ingress.t_exact_valid"_cs);
         ASSERT_TRUE(table != nullptr);
         EXPECT_TRUE(table->is_const_table());
-        const auto *action = findP4RuntimeAction(*test->p4Info, "ingress.a_with_bool_param"_cs);
+        const auto *action = findP4RuntimeAction(*test.p4Info, "ingress.a_with_bool_param"_cs);
         ASSERT_TRUE(action != nullptr);
 
         auto checkEntry = [&](const p4v1::Update &update, const std::string &exact_v,
