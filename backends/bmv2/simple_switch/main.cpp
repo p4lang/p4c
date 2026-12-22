@@ -17,6 +17,7 @@
 #include "frontends/common/applyOptionsPragmas.h"
 #include "frontends/common/parseInput.h"
 #include "frontends/p4/frontend.h"
+#include "frontends/p4/strengthReduction.h"
 #include "ir/ir.h"
 #include "ir/json_generator.h"
 #include "ir/json_loader.h"
@@ -29,6 +30,19 @@
 #include "lib/nullstream.h"
 
 using namespace P4;
+
+namespace {
+
+class Bmv2FrontEndPolicy : public P4::FrontEndPolicy {
+ public:
+    P4::StrengthReductionPolicy *getStrengthReductionPolicy() const override {
+        auto *policy = new P4::StrengthReductionPolicy();
+        policy->enablePlusSliceToShiftTransform = true;
+        return policy;
+    }
+};
+
+}  // namespace
 
 int main(int argc, char *const argv[]) {
     setup_gc_logging();
@@ -62,7 +76,8 @@ int main(int argc, char *const argv[]) {
             P4::P4COptionPragmaParser optionsPragmaParser(true);
             program->apply(P4::ApplyOptionsPragmas(optionsPragmaParser));
 
-            P4::FrontEnd frontend;
+            Bmv2FrontEndPolicy fePolicy;
+            P4::FrontEnd frontend(&fePolicy);
             frontend.addDebugHook(hook);
             program = frontend.run(options, program);
         } catch (const std::exception &bug) {
