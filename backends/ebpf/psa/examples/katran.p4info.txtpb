@@ -1,0 +1,192 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 38776444
+    name: "ingress.table_ingress.table_fwd"
+    alias: "table_fwd"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.v_ipv6.dst_addr"
+    bitwidth: 128
+    match_type: TERNARY
+  }
+  match_fields {
+    id: 2
+    name: "hdr.v_ipv4.dst_addr"
+    bitwidth: 32
+    match_type: TERNARY
+  }
+  match_fields {
+    id: 3
+    name: "hdr.v_ipv4.$valid$"
+    bitwidth: 1
+    match_type: EXACT
+  }
+  match_fields {
+    id: 4
+    name: "hdr.v_ipv6.$valid$"
+    bitwidth: 1
+    match_type: EXACT
+  }
+  match_fields {
+    id: 5
+    name: "local_metadata.isIPoIP"
+    bitwidth: 1
+    match_type: EXACT
+  }
+  action_refs {
+    id: 31596618
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 10
+}
+tables {
+  preamble {
+    id: 44692825
+    name: "ingress.table_forward_encap.table_fwd_encap_v4"
+    alias: "table_fwd_encap_v4"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.v_ipv4.$valid$"
+    bitwidth: 1
+    match_type: EXACT
+  }
+  action_refs {
+    id: 24648427
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 294688070
+  size: 10
+}
+tables {
+  preamble {
+    id: 34900048
+    name: "ingress.table_forward_encap.table_fwd_encap_v6"
+    alias: "table_fwd_encap_v6"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.v_ipv6.$valid$"
+    bitwidth: 1
+    match_type: EXACT
+  }
+  action_refs {
+    id: 23094854
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 299823587
+  size: 10
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 31596618
+    name: "ingress.table_ingress.forwarding"
+    alias: "forwarding"
+  }
+  params {
+    id: 1
+    name: "port"
+    bitwidth: 32
+    type_name {
+      name: "PortId_t"
+    }
+  }
+}
+actions {
+  preamble {
+    id: 23094854
+    name: "ingress.table_forward_encap.forwarding_encap_v6"
+    alias: "forwarding_encap_v6"
+  }
+  params {
+    id: 1
+    name: "ipv6_dst"
+    bitwidth: 128
+  }
+  params {
+    id: 2
+    name: "ipv6_src"
+    bitwidth: 128
+  }
+}
+actions {
+  preamble {
+    id: 24648427
+    name: "ingress.table_forward_encap.forwarding_encap_v4"
+    alias: "forwarding_encap_v4"
+  }
+  params {
+    id: 1
+    name: "ipv4_dst"
+    bitwidth: 32
+  }
+  params {
+    id: 2
+    name: "ipv4_src"
+    bitwidth: 32
+  }
+}
+action_profiles {
+  preamble {
+    id: 294688070
+    name: "ingress.table_forward_encap.as1"
+    alias: "as1"
+  }
+  table_ids: 44692825
+  with_selector: true
+  size: 128
+}
+action_profiles {
+  preamble {
+    id: 299823587
+    name: "ingress.table_forward_encap.as2"
+    alias: "as2"
+  }
+  table_ids: 34900048
+  with_selector: true
+  size: 128
+}
+type_info {
+  new_types {
+    key: "PortId_t"
+    value {
+      translated_type {
+        uri: "p4.org/psa/v1/PortId_t"
+        sdn_bitwidth: 32
+      }
+    }
+  }
+}
