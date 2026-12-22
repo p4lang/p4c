@@ -6,6 +6,8 @@
 #include <ostream>
 
 #include "absl/container/flat_hash_map.h"
+#include "frontends/common/parser_options.h"
+#include "ir/configuration.h"
 #include "ir/id.h"
 #include "ir/indexed_vector.h"
 #include "ir/ir.h"
@@ -37,9 +39,19 @@ const IR::Expression *IR::Slice::make(const IR::Expression *e, unsigned lo, unsi
         e = sl->e0;
     }
     if (auto sl = e->to<IR::PlusSlice>()) {
-        auto *e2 = sl->e2;
-        if (lo > 0) e2 = new IR::Add(e2, new IR::Constant(lo));
-        return new IR::PlusSlice(sl->e1, e2, hi - lo + 1);
+        const IR::Expression *offset = sl->e1;
+        if (lo > 0) {
+            auto *tb = offset->type->to<IR::Type_Bits>();
+            if (tb == nullptr || tb->isSigned) return new IR::Slice(e, hi, lo);
+            int loWidth = static_cast<int>(boost::multiprecision::msb(big_int(lo))) + 1;
+            int maxWidth = std::max(tb->size, loWidth);
+            if (maxWidth >= P4CContext::getConfig().maximumWidthSupported())
+                return new IR::Slice(e, hi, lo);
+            auto *sumType = IR::Type::Bits::get(maxWidth + 1);
+            if (offset->type != sumType) offset = new IR::Cast(offset->srcInfo, sumType, offset);
+            offset = new IR::Add(sumType, offset, new IR::Constant(sumType, lo));
+        }
+        return new IR::PlusSlice(sl->e0, offset, hi - lo + 1);
     }
     return new IR::Slice(e, hi, lo);
 }
