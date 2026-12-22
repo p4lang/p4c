@@ -64,6 +64,14 @@ def xdp2tc_head_not_supported(cls):
     return cls
 
 
+def xdp2tc_cpumap_only(cls):
+    # With XDP, p4c replaces the "meta" mode with "head".
+    if cls.is_xdp_test(cls) and cls.xdp2tc_mode(cls) != "cpumap":
+        cls.skip = True
+        cls.skip_reason = "supported by XDP only for xdp2tc=cpumap"
+    return cls
+
+
 class P4EbpfTest(BaseTest):
     """
     Generates BPF bytecode from a P4 program and runs a PTF test.
