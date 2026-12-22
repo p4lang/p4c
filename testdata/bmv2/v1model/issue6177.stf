@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+# SPDX-License-Identifier: Apache-2.0
+
+packet 0 1181 00
+expect 3 1181 00 $
+
+packet 0 1181 11
+expect 1 1181 11 $

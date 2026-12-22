@@ -66,6 +66,8 @@ class Bmv2V1ModelTableStepper : public TableStepper {
                                                  TableMatchMap *matches,
                                                  const IR::Expression *hitCondition) override;
 
+    void orderTableConstEntries(IR::Vector<IR::Entry> &entries, const IR::Key *key) const override;
+
     void checkTargetProperties(
         const std::vector<const IR::ActionListElement *> &tableActionList) override;
 
