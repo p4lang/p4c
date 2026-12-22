@@ -71,9 +71,8 @@ else()
 endif()
 
 # check for the libbpf library
-find_library(LIBBPF NAMES bpf HINTS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf/")
-if (LIBBPF)
-  message(STATUS "Found libbpf library at ${LIBBPF}")
+if (EBPF_LIBBPF)
+  message(STATUS "Found libbpf library at ${EBPF_LIBBPF}")
 else()
   message(WARNING "Missing the libbpf dependency, disabling kernel tests."
   " You can install libbpf by running './build_libbpf' in the "
