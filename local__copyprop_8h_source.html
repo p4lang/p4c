@@ -196,91 +196,92 @@ $(function(){initNavTree('local__copyprop_8h_source.html',''); initResizable(tru
 <div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keywordtype">bool</span> name_overlap(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a>, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a>);</div>
 <div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="keywordtype">void</span> forOverlapAvail(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a>, std::function&lt;<span class="keywordtype">void</span>(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a>, VarInfo *)&gt;);</div>
 <div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordtype">void</span> dropValuesUsing(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a>);</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordtype">bool</span> hasSideEffects(<span class="keyword">const</span> IR::Expression *e, <span class="keyword">const</span> Visitor::Context *ctxt) {</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        <span class="keywordflow">return</span> bool(<a class="code hl_class" href="class_p4_1_1has_side_effects.html">::P4::hasSideEffects</a>(typeMap, e, ctxt));</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    }</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keywordtype">bool</span> isHeaderUnionIsValid(<span class="keyword">const</span> IR::Expression *e);</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span> </div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keyword">class </span>LoopPrepass : <span class="keyword">public</span> <a class="code hl_class" href="class_p4_1_1_inspector.html">Inspector</a> {</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        DoLocalCopyPropagation &amp;self;</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        <span class="keywordtype">void</span> postorder(<span class="keyword">const</span> IR::BaseAssignmentStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        <span class="keywordtype">void</span> postorder(<span class="keyword">const</span> IR::MethodCallExpression *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>        <span class="keywordtype">void</span> apply_table(TableInfo *tbl);</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>        <span class="keywordtype">void</span> apply_function(FuncInfo *tbl);</div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span> </div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>     <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        <span class="keyword">explicit</span> LoopPrepass(DoLocalCopyPropagation &amp;s) : self(s) {}</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    };</div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span> </div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keywordtype">void</span> visit_local_decl(<span class="keyword">const</span> IR::Declaration_Variable *);</div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *postorder(IR::Declaration_Variable *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    IR::Expression *preorder(IR::Expression *m) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    <span class="keyword">const</span> IR::Expression *copyprop_name(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> name, <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;srcInfo);</div>
-<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    <span class="keyword">const</span> IR::Expression *postorder(IR::PathExpression *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="keyword">const</span> IR::Expression *preorder(IR::Member *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    <span class="keyword">const</span> IR::Expression *preorder(IR::ArrayIndex *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    IR::Statement *preorder(IR::Statement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *preorder(IR::BaseAssignmentStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    IR::AssignmentStatement *postorder(IR::AssignmentStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    IR::IfStatement *postorder(IR::IfStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    IR::ForStatement *preorder(IR::ForStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    IR::ForInStatement *preorder(IR::ForInStatement *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    IR::MethodCallExpression *postorder(IR::MethodCallExpression *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    IR::P4Action *preorder(IR::P4Action *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    IR::P4Action *postorder(IR::P4Action *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    IR::Function *preorder(IR::Function *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    IR::Function *postorder(IR::Function *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>    IR::P4Control *preorder(IR::P4Control *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>    <span class="keywordtype">void</span> apply_table(TableInfo *tbl);</div>
-<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <span class="keywordtype">void</span> apply_function(FuncInfo *tbl);</div>
-<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    IR::P4Table *preorder(IR::P4Table *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    IR::P4Table *postorder(IR::P4Table *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keyword">const</span> IR::P4Parser *postorder(IR::P4Parser *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>    IR::ParserState *preorder(IR::ParserState *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    IR::ParserState *postorder(IR::ParserState *) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    <span class="keywordtype">void</span> end_apply(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *node) <span class="keyword">override</span>;</div>
-<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    <span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation_1_1_elim_dead.html">ElimDead</a>;</div>
-<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>    <span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys.html">RewriteTableKeys</a>;</div>
-<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span> </div>
-<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>    DoLocalCopyPropagation(<span class="keyword">const</span> DoLocalCopyPropagation &amp;) = <span class="keywordflow">default</span>;</div>
-<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span> </div>
-<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    DoLocalCopyPropagation(<a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, LocalCopyPropPolicyCallbackFn policy, <span class="keywordtype">bool</span> eut)</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>        : typeMap(typeMap),</div>
-<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>          tables(std::make_shared&lt;std::map&lt;cstring, TableInfo&gt;&gt;()),</div>
-<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>          actions(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
-<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>          methods(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>          states(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
-<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>          policy(policy),</div>
-<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>          elimUnusedTables(eut) {}</div>
-<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>};</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordtype">void</span> dropValuesUsing(<span class="keyword">const</span> std::set&lt;cstring&gt; &amp;writes);</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordtype">bool</span> hasSideEffects(<span class="keyword">const</span> IR::Expression *e, <span class="keyword">const</span> Visitor::Context *ctxt) {</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>        <span class="keywordflow">return</span> bool(<a class="code hl_class" href="class_p4_1_1has_side_effects.html">::P4::hasSideEffects</a>(typeMap, e, ctxt));</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    }</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="keywordtype">bool</span> isHeaderUnionIsValid(<span class="keyword">const</span> IR::Expression *e);</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span> </div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    <span class="keyword">class </span>LoopPrepass : <span class="keyword">public</span> <a class="code hl_class" href="class_p4_1_1_inspector.html">Inspector</a> {</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        DoLocalCopyPropagation &amp;self;</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        <span class="keywordtype">void</span> postorder(<span class="keyword">const</span> IR::BaseAssignmentStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>        <span class="keywordtype">void</span> postorder(<span class="keyword">const</span> IR::MethodCallExpression *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>        <span class="keywordtype">void</span> apply_table(TableInfo *tbl);</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>        <span class="keywordtype">void</span> apply_function(FuncInfo *tbl);</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>     <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>        <span class="keyword">explicit</span> LoopPrepass(DoLocalCopyPropagation &amp;s) : self(s) {}</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    };</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keywordtype">void</span> visit_local_decl(<span class="keyword">const</span> IR::Declaration_Variable *);</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *postorder(IR::Declaration_Variable *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    IR::Expression *preorder(IR::Expression *m) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    <span class="keyword">const</span> IR::Expression *copyprop_name(<a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> name, <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &amp;srcInfo);</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="keyword">const</span> IR::Expression *postorder(IR::PathExpression *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    <span class="keyword">const</span> IR::Expression *preorder(IR::Member *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="keyword">const</span> IR::Expression *preorder(IR::ArrayIndex *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    IR::Statement *preorder(IR::Statement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *preorder(IR::BaseAssignmentStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    IR::AssignmentStatement *postorder(IR::AssignmentStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    IR::IfStatement *postorder(IR::IfStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    IR::ForStatement *preorder(IR::ForStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    IR::ForInStatement *preorder(IR::ForInStatement *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    IR::MethodCallExpression *postorder(IR::MethodCallExpression *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    IR::P4Action *preorder(IR::P4Action *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    IR::P4Action *postorder(IR::P4Action *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    IR::Function *preorder(IR::Function *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>    IR::Function *postorder(IR::Function *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>    IR::P4Control *preorder(IR::P4Control *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <span class="keywordtype">void</span> apply_table(TableInfo *tbl);</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    <span class="keywordtype">void</span> apply_function(FuncInfo *tbl);</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    IR::P4Table *preorder(IR::P4Table *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    IR::P4Table *postorder(IR::P4Table *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>    <span class="keyword">const</span> IR::P4Parser *postorder(IR::P4Parser *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    IR::ParserState *preorder(IR::ParserState *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    IR::ParserState *postorder(IR::ParserState *) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    <span class="keywordtype">void</span> end_apply(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *node) <span class="keyword">override</span>;</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>    <span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation_1_1_elim_dead.html">ElimDead</a>;</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>    <span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys.html">RewriteTableKeys</a>;</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span> </div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>    DoLocalCopyPropagation(<span class="keyword">const</span> DoLocalCopyPropagation &amp;) = <span class="keywordflow">default</span>;</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span> </div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    DoLocalCopyPropagation(<a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, LocalCopyPropPolicyCallbackFn policy, <span class="keywordtype">bool</span> eut)</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>        : typeMap(typeMap),</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>          tables(std::make_shared&lt;std::map&lt;cstring, TableInfo&gt;&gt;()),</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>          actions(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>          methods(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>          states(std::make_shared&lt;std::map&lt;cstring, FuncInfo&gt;&gt;()),</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>          policy(policy),</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>          elimUnusedTables(eut) {}</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>};</div>
 </div>
-<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span> </div>
-<div class="foldopen" id="foldopen00156" data-start="{" data-end="};">
-<div class="line"><a id="l00156" name="l00156"></a><span class="lineno"><a class="line" href="class_p4_1_1_local_copy_propagation.html">  156</a></span><span class="keyword">class </span>LocalCopyPropagation : <span class="keyword">public</span> PassManager {</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    LocalCopyPropagation(</div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>        <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, <a class="code hl_class" href="class_p4_1_1_type_checking.html">TypeChecking</a> *typeChecking = <span class="keyword">nullptr</span>,</div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>        LocalCopyPropPolicyCallbackFn policy = [](<span class="keyword">const</span> Context *, <span class="keyword">const</span> IR::Expression *,</div>
-<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>                                                  <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_declaration_lookup.html">DeclarationLookup</a> *) -&gt; <span class="keywordtype">bool</span> {</div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>        },</div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>        <span class="keywordtype">bool</span> elimUnusedTables = <span class="keyword">false</span>) {</div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>        <span class="keywordflow">if</span> (!typeChecking) typeChecking = <span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_type_checking.html">TypeChecking</a>(<span class="keyword">nullptr</span>, typeMap, <span class="keyword">true</span>);</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>        passes.push_back(typeChecking);</div>
-<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>        passes.push_back(<span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation.html">DoLocalCopyPropagation</a>(typeMap, policy, elimUnusedTables));</div>
-<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>    }</div>
-<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>    LocalCopyPropagation(<a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, LocalCopyPropPolicyCallbackFn policy)</div>
-<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>        : LocalCopyPropagation(typeMap, <span class="keyword">nullptr</span>, policy) {}</div>
-<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>};</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span> </div>
+<div class="foldopen" id="foldopen00157" data-start="{" data-end="};">
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno"><a class="line" href="class_p4_1_1_local_copy_propagation.html">  157</a></span><span class="keyword">class </span>LocalCopyPropagation : <span class="keyword">public</span> PassManager {</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>    LocalCopyPropagation(</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>        <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, <a class="code hl_class" href="class_p4_1_1_type_checking.html">TypeChecking</a> *typeChecking = <span class="keyword">nullptr</span>,</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>        LocalCopyPropPolicyCallbackFn policy = [](<span class="keyword">const</span> Context *, <span class="keyword">const</span> IR::Expression *,</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>                                                  <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_declaration_lookup.html">DeclarationLookup</a> *) -&gt; <span class="keywordtype">bool</span> {</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>        },</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>        <span class="keywordtype">bool</span> elimUnusedTables = <span class="keyword">false</span>) {</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>        <span class="keywordflow">if</span> (!typeChecking) typeChecking = <span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_type_checking.html">TypeChecking</a>(<span class="keyword">nullptr</span>, typeMap, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>        passes.push_back(typeChecking);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>        passes.push_back(<span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_do_local_copy_propagation.html">DoLocalCopyPropagation</a>(typeMap, policy, elimUnusedTables));</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>    }</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>    LocalCopyPropagation(<a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap, LocalCopyPropPolicyCallbackFn policy)</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>        : LocalCopyPropagation(typeMap, <span class="keyword">nullptr</span>, policy) {}</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>};</div>
 </div>
-<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span> </div>
-<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>}  <span class="comment">// namespace P4</span></div>
-<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span> </div>
-<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span><span class="preprocessor">#endif </span><span class="comment">/* MIDEND_LOCAL_COPYPROP_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span> </div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>}  <span class="comment">// namespace P4</span></div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span> </div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span><span class="preprocessor">#endif </span><span class="comment">/* MIDEND_LOCAL_COPYPROP_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_declaration_lookup_html"><div class="ttname"><a href="class_p4_1_1_declaration_lookup.html">P4::DeclarationLookup</a></div><div class="ttdef"><b>Definition</b> referenceMap.h:48</div></div>
-<div class="ttc" id="aclass_p4_1_1_do_local_copy_propagation_1_1_elim_dead_html"><div class="ttname"><a href="class_p4_1_1_do_local_copy_propagation_1_1_elim_dead.html">P4::DoLocalCopyPropagation::ElimDead</a></div><div class="ttdef"><b>Definition</b> local_copyprop.cpp:60</div></div>
-<div class="ttc" id="aclass_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys_html"><div class="ttname"><a href="class_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys.html">P4::DoLocalCopyPropagation::RewriteTableKeys</a></div><div class="ttdef"><b>Definition</b> local_copyprop.cpp:146</div></div>
+<div class="ttc" id="aclass_p4_1_1_do_local_copy_propagation_1_1_elim_dead_html"><div class="ttname"><a href="class_p4_1_1_do_local_copy_propagation_1_1_elim_dead.html">P4::DoLocalCopyPropagation::ElimDead</a></div><div class="ttdef"><b>Definition</b> local_copyprop.cpp:61</div></div>
+<div class="ttc" id="aclass_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys_html"><div class="ttname"><a href="class_p4_1_1_do_local_copy_propagation_1_1_rewrite_table_keys.html">P4::DoLocalCopyPropagation::RewriteTableKeys</a></div><div class="ttdef"><b>Definition</b> local_copyprop.cpp:147</div></div>
 <div class="ttc" id="aclass_p4_1_1_do_local_copy_propagation_html"><div class="ttname"><a href="class_p4_1_1_do_local_copy_propagation.html">P4::DoLocalCopyPropagation</a></div><div class="ttdef"><b>Definition</b> local_copyprop.h:49</div></div>
 <div class="ttc" id="aclass_p4_1_1_i_r_1_1_node_html"><div class="ttname"><a href="class_p4_1_1_i_r_1_1_node.html">P4::IR::Node</a></div><div class="ttdef"><b>Definition</b> node.h:44</div></div>
 <div class="ttc" id="aclass_p4_1_1_inspector_html"><div class="ttname"><a href="class_p4_1_1_inspector.html">P4::Inspector</a></div><div class="ttdef"><b>Definition</b> visitor.h:409</div></div>
