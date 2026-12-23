@@ -270,6 +270,16 @@ sudo dpkg -i /path/to/package.deb
     p4c -b bmv2-ss-p4org program.p4 -o program.bmv2.json
     ```
 
+CMake builds and installs the Python driver without pip. To work on the
+driver separately, use a virtual environment and run
+`python -m pip install ./tools/driver` from the repository root. This
+installs the `p4c` entry point and backend configurations. Compiling a
+program also requires backend binaries in the same `bin` directory and
+headers under `share/p4c` in that prefix.
+
+Run the Python driver tests from `tools/driver` with
+`python -m unittest discover -s test_scripts -p '*_test.py'`.
+
 If you plan to contribute to P4C, you'll find more useful information
 [here](#development-tools).
 
