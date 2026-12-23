@@ -77,6 +77,24 @@ TestBackEnd::TestInfo Bmv2TestBackend::produceTestInfo(
     const std::vector<std::reference_wrapper<const TraceEvent>> *programTraces) {
     auto testInfo = TestBackEnd::produceTestInfo(executionState, finalModel, outputPacketExpr,
                                                  outputPortExpr, programTraces);
+    // Shorten the output packet and its mask if the program called truncate.
+    if (executionState->hasProperty("truncate_length"_cs)) {
+        const auto *lengthExpr =
+            executionState->getProperty<const IR::Expression *>("truncate_length"_cs);
+        const auto *length = finalModel->evaluate(lengthExpr, true);
+        // The length is in bytes and may not fit into an int once converted to bits.
+        big_int keepBits = IR::getBigIntFromLiteral(length) * 8;
+        int packetBits = testInfo.outputPacket->type->width_bits();
+        if (keepBits < packetBits) {
+            int keep = static_cast<int>(keepBits);
+            int dropBits = packetBits - keep;
+            const auto *newType = IR::Type_Bits::get(keep);
+            testInfo.outputPacket =
+                IR::Constant::get(newType, testInfo.outputPacket->value >> dropBits);
+            testInfo.packetTaintMask =
+                IR::Constant::get(newType, testInfo.packetTaintMask->value >> dropBits);
+        }
+    }
     return testInfo;
 }
 
