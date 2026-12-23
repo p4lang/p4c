@@ -1,0 +1,66 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 35500240
+    name: "cIngress.metered"
+    alias: "metered"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 25158390
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 367346873
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27646489
+    name: "send_to_port"
+    alias: "send_to_port"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 25158390
+    name: "cIngress.color_it"
+    alias: "color_it"
+  }
+}
+direct_meters {
+  preamble {
+    id: 367346873
+    name: "cIngress.dmeter"
+    alias: "dmeter"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 35500240
+}
+type_info {
+}

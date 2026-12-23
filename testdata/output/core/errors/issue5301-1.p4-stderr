@@ -1,0 +1,9 @@
+issue5301-1.p4(14): [--Werror=type-error] error: (int<31>)32w2: Cannot cast from 'bit<32>' to 'int<31>'
+        i = (int<31>)32w2;
+            ^^^^^^^^^^^^^
+issue5301-1.p4(15): [--Werror=type-error] error: (bit<6>)8s5: Cannot cast from 'int<8>' to 'bit<6>'
+        b = (bit<6>)(I8)5;
+            ^^^^^^^^^^^^^
+issue5301-1.p4(16): [--Werror=type-error] error: (bit<6>)8s3: Cannot cast from 'int<8>' to 'bit<6>'
+        b = (bit<6>)(8s1 + 8s2);
+            ^^^^^^^^^^^^^^^^^^^

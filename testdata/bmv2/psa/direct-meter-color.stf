@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The output EtherType shows the color: 1 GREEN, 2 YELLOW, 3 RED.
+add metered hdr.ethernet.dst:0x000000000001 color_it()
+add metered hdr.ethernet.dst:0x000000000002 color_it()
+
+# The meter of the second entry (handle 1) has a committed burst of one
+# packet and a peak burst of two packets, refilled every 100 seconds.
+meter_set_rates cIngress.dmeter 1 0.00000001:1 0.00000001:2
+
+# The meter of the first entry has no rates: GREEN.
+packet 0 000000000001 000000000000 0000
+expect 1 000000000001 000000000000 0001
+
+# The second entry: GREEN, YELLOW, then RED.
+packet 0 000000000002 000000000000 0000
+expect 1 000000000002 000000000000 0001
+packet 0 000000000002 000000000000 0000
+expect 1 000000000002 000000000000 0002
+packet 0 000000000002 000000000000 0000
+expect 1 000000000002 000000000000 0003

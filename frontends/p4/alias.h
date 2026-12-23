@@ -17,8 +17,16 @@
  * part of the *same statement*.
  */
 
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <set>
+#include <utility>
+#include <vector>
+
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "ir/ir.h"
+#include "lib/map.h"
 
 namespace P4 {
 
@@ -34,22 +42,26 @@ struct LocationPath : public IHasDbPrint {
 
     explicit LocationPath(const IR::IDeclaration *root) : root(root) { CHECK_NULL(root); }
 
-    const LocationPath *append(cstring suffix) const {
-        auto result = new LocationPath(root);
-        result->path = path;
-        result->path.push_back(suffix);
+    bool operator<(const LocationPath &other) const {
+        if (root != other.root) return std::less{}(root, other.root);
+        return path < other.path;
+    }
+
+    LocationPath append(cstring suffix) const {
+        auto result = *this;
+        result.path.push_back(suffix);
         return result;
     }
 
     /// True if this path is a prefix of other or the other way around
-    bool isPrefix(const LocationPath *other) const {
+    bool isPrefix(const LocationPath &other) const {
         // Due to the structure of the P4 language, two distinct
         // declarations can never alias.
-        if (root != other->root) return false;
-        size_t len = std::min(path.size(), other->path.size());
+        if (root != other.root) return false;
+        size_t len = std::min(path.size(), other.path.size());
         for (size_t i = 0; i < len; i++) {
-            if (path.at(i) == "*" || other->path.at(i) == "*") continue;
-            if (path.at(i) != other->path.at(i)) return false;
+            if (path.at(i) == "*" || other.path.at(i) == "*") continue;
+            if (path.at(i) != other.path.at(i)) return false;
         }
         return true;
     }
@@ -60,200 +72,149 @@ struct LocationPath : public IHasDbPrint {
     }
 };
 
-/// We represent a set of location set as a set of LocationPath
-/// objects.
 class SetOfLocations : public IHasDbPrint {
+    std::set<LocationPath> paths;
+
  public:
-    std::set<const LocationPath *> paths;
-
     SetOfLocations() = default;
-    explicit SetOfLocations(const LocationPath *path) { add(path); }
-    explicit SetOfLocations(const SetOfLocations *set) : paths(set->paths) {}
+    explicit SetOfLocations(const IR::IDeclaration *root) { paths.emplace(root); }
 
-    void add(const LocationPath *path) { paths.emplace(path); }
-    bool overlaps(const SetOfLocations *other) const {
+    bool overlaps(const SetOfLocations &other) const {
         // Normally one of these sets has only one element, because
         // one of the two is a left-value, so this should be fast.
-        for (auto s : paths) {
-            for (auto so : other->paths) {
-                if (s->isPrefix(so)) return true;
+        for (const auto &s : paths) {
+            for (const auto &so : other.paths) {
+                if (s.isPrefix(so)) return true;
             }
         }
         return false;
     }
 
-    const SetOfLocations *join(const SetOfLocations *other) const {
-        auto result = new SetOfLocations(this);
-        for (auto p : other->paths) result->add(p);
-        return result;
-    }
+    void join(const SetOfLocations &other) { paths.insert(other.paths.begin(), other.paths.end()); }
 
     /// Append suffix to each location in the set
-    const SetOfLocations *append(cstring suffix) const {
-        auto result = new SetOfLocations();
-        for (auto p : paths) {
-            auto append = p->append(suffix);
-            result->add(append);
-        }
+    SetOfLocations append(cstring suffix) const {
+        SetOfLocations result;
+        for (const auto &p : paths) result.paths.insert(p.append(suffix));
         return result;
     }
 
     void dbprint(std::ostream &out) const override {
-        for (auto p : paths) out << p << std::endl;
+        for (const auto &p : paths) out << p << std::endl;
     }
 };
 
 /// Computes the SetOfLocations read and written by an expression.
 class ReadsWrites : public Inspector, public ResolutionContext {
-    std::map<const IR::Expression *, const SetOfLocations *> rw;
+    std::map<const IR::Expression *, SetOfLocations> rw;
+
+    const SetOfLocations &locations(const IR::Expression *expression) const {
+        const auto *result = ::P4::getref(rw, expression);
+        CHECK_NULL(result);
+        return *result;
+    }
 
  public:
     ReadsWrites() { setName("ReadsWrites"); }
 
     void postorder(const IR::Operation_Binary *expression) override {
-        auto left = ::P4::get(rw, expression->left);
-        auto right = ::P4::get(rw, expression->right);
-        CHECK_NULL(left);
-        CHECK_NULL(right);
-        rw.emplace(expression, left->join(right));
+        auto result = locations(expression->left);
+        result.join(locations(expression->right));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::PathExpression *expression) override {
-        auto decl = getDeclaration(expression->path);
-        auto path = new LocationPath(decl);
-        auto locs = new SetOfLocations(path);
-        rw.emplace(expression, locs);
+        rw.try_emplace(expression, getDeclaration(expression->path));
     }
 
     void postorder(const IR::Operation_Unary *expression) override {
-        auto e = ::P4::get(rw, expression->expr);
-        CHECK_NULL(e);
-        rw.emplace(expression, e);
+        rw.emplace(expression, locations(expression->expr));
     }
 
     void postorder(const IR::Member *expression) override {
-        auto e = ::P4::get(rw, expression->expr);
-        CHECK_NULL(e);
-        auto result = e->append(expression->member);
-        rw.emplace(expression, result);
+        rw.emplace(expression, locations(expression->expr).append(expression->member));
     }
 
     void postorder(const IR::ArrayIndex *expression) override {
-        auto e = ::P4::get(rw, expression->left);
-        CHECK_NULL(e);
-        const SetOfLocations *result;
+        const auto &base = locations(expression->left);
         if (expression->right->is<IR::Constant>()) {
             int index = expression->right->to<IR::Constant>()->asInt();
-            result = e->append(Util::toString(index));
+            rw.emplace(expression, base.append(Util::toString(index)));
         } else {
-            auto index = ::P4::get(rw, expression->right);
-            result = e->append("*"_cs)->join(index);
+            auto result = base.append("*"_cs);
+            result.join(locations(expression->right));
+            rw.emplace(expression, std::move(result));
         }
-        rw.emplace(expression, result);
     }
 
-    void postorder(const IR::Literal *expression) override {
-        rw.emplace(expression, new SetOfLocations());
-    }
+    void postorder(const IR::Literal *expression) override { rw.try_emplace(expression); }
 
-    void postorder(const IR::InvalidHeader *expression) override {
-        rw.emplace(expression, new SetOfLocations());
-    }
+    void postorder(const IR::InvalidHeader *expression) override { rw.try_emplace(expression); }
 
     void postorder(const IR::InvalidHeaderUnion *expression) override {
-        rw.emplace(expression, new SetOfLocations());
+        rw.try_emplace(expression);
     }
 
     void postorder(const IR::ArrayExpression *expression) override {
-        const SetOfLocations *result = new SetOfLocations();
-        for (auto e : expression->components) {
-            auto s = ::P4::get(rw, e);
-            CHECK_NULL(s);
-            result = result->join(s);
-        }
-        rw.emplace(expression, result);
+        SetOfLocations result;
+        for (auto e : expression->components) result.join(locations(e));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::TypeNameExpression *expression) override {
-        rw.emplace(expression, new SetOfLocations());
+        rw.try_emplace(expression);
     }
 
     void postorder(const IR::Operation_Ternary *expression) override {
-        auto e0 = ::P4::get(rw, expression->e0);
-        auto e1 = ::P4::get(rw, expression->e1);
-        auto e2 = ::P4::get(rw, expression->e2);
-        CHECK_NULL(e0);
-        CHECK_NULL(e1);
-        CHECK_NULL(e2);
-        rw.emplace(expression, e0->join(e1)->join(e2));
+        auto result = locations(expression->e0);
+        result.join(locations(expression->e1));
+        result.join(locations(expression->e2));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::AbstractSlice *expression) override {
-        auto e = ::P4::get(rw, expression->e0);
-        CHECK_NULL(e);
-        rw.emplace(expression, e);
+        rw.emplace(expression, locations(expression->e0));
     }
 
     void postorder(const IR::MethodCallExpression *expression) override {
-        auto e = ::P4::get(rw, expression->method);
-        for (auto a : *expression->arguments) {
-            auto s = ::P4::get(rw, a->expression);
-            CHECK_NULL(s);
-            e = e->join(s);
-        }
-        rw.emplace(expression, e);
+        auto result = locations(expression->method);
+        for (auto a : *expression->arguments) result.join(locations(a->expression));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::ConstructorCallExpression *expression) override {
-        const SetOfLocations *result = new SetOfLocations();
-        for (auto e : *expression->arguments) {
-            auto s = ::P4::get(rw, e->expression);
-            CHECK_NULL(s);
-            result = result->join(s);
-        }
-        rw.emplace(expression, result);
+        SetOfLocations result;
+        for (auto a : *expression->arguments) result.join(locations(a->expression));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::StructExpression *expression) override {
-        const SetOfLocations *result = new SetOfLocations();
-        for (auto e : expression->components) {
-            auto s = ::P4::get(rw, e->expression);
-            CHECK_NULL(s);
-            result = result->join(s);
-        }
-        rw.emplace(expression, result);
+        SetOfLocations result;
+        for (auto e : expression->components) result.join(locations(e->expression));
+        rw.emplace(expression, std::move(result));
     }
 
     void postorder(const IR::ListExpression *expression) override {
-        const SetOfLocations *result = new SetOfLocations();
-        for (auto e : expression->components) {
-            auto s = ::P4::get(rw, e);
-            CHECK_NULL(s);
-            result = result->join(s);
-        }
-        rw.emplace(expression, result);
+        SetOfLocations result;
+        for (auto e : expression->components) result.join(locations(e));
+        rw.emplace(expression, std::move(result));
     }
 
-    void postorder(const IR::DefaultExpression *expression) override {
-        rw.emplace(expression, new SetOfLocations());
-    }
+    void postorder(const IR::DefaultExpression *expression) override { rw.try_emplace(expression); }
 
-    const SetOfLocations *get(const IR::Expression *expression, const Visitor::Context *ctxt) {
+    const SetOfLocations &get(const IR::Expression *expression, const Visitor::Context *ctxt) {
         expression->apply(*this, ctxt);
-        auto result = ::P4::get(rw, expression);
-        CHECK_NULL(result);
+        const auto &result = locations(expression);
         LOG3("SetOfLocations(" << expression << ")=" << result);
         return result;
     }
 
     bool mayAlias(const IR::Expression *left, const IR::Expression *right,
                   const Visitor::Context *ctxt) {
-        auto llocs = get(left, ctxt);
-        auto rlocs = get(right, ctxt);
-        CHECK_NULL(llocs);
-        CHECK_NULL(rlocs);
+        const auto &llocs = get(left, ctxt);
+        const auto &rlocs = get(right, ctxt);
         LOG3("Checking overlap between " << llocs << " and " << rlocs);
-        return llocs->overlaps(rlocs);
+        return llocs.overlaps(rlocs);
     }
 };
 
