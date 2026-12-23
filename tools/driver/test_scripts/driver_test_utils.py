@@ -13,7 +13,7 @@ class DriverTestCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.tmpdir = Path(tmp.name)
+        self.tmpdir = Path(tmp.name).resolve()
         self.addCleanup(os.chdir, os.getcwd())
         environment = patch.dict(os.environ)
         environment.start()
