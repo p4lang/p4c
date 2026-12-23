@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Aditya Gupta
+#
 # SPDX-License-Identifier: Apache-2.0
 """Regression test for p4lang/p4c#6211."""
 
