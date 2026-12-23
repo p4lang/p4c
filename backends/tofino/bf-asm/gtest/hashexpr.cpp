@@ -88,7 +88,7 @@ stage 0 ingress:
     default_action: MyAction
 )HASH_CFG";
 
-    asm_parse_string(hash_str);
+    ASSERT_EQ(asm_parse_string(hash_str), 0);
 
     Stage *stage = Stage::stage(INGRESS, 0);
     Table *table = stage->tables[0];
@@ -110,6 +110,8 @@ stage 0 ingress:
               << std::endl
               << std::endl;
     Section::process_all();
+    EXPECT_EQ(error_count, 0);
+    static_cast<AsmStage *>(Section::test_get("stage"))->reset();
 
     // Reset the target type for future tests
     options.target = NO_TARGET;

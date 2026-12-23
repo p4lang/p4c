@@ -46,10 +46,11 @@ class Deparser : public Section {
         Phv::Ref val;
         int tag = -1;
         ordered_set<Phv::Ref> pov;
-        std::reference_wrapper<int> lineno = val.lineno;
+        int lineno = val.lineno;
         Val() = default;
         Val(const Val &) = default;
         Val(Val &&) = default;
+        Val &operator=(const Val &) = default;
         Val &operator=(Val &&) = default;
         virtual ~Val() {}
         Val(gress_t gr, const value_t &v) : val(gr, DEPARSER_STAGE, v) {}
@@ -58,12 +59,6 @@ class Deparser : public Section {
         }
         Val(gress_t gr, int tag, const value_t &p) : tag(tag) {
             pov.emplace(gr, DEPARSER_STAGE, p);
-        }
-        Val &operator=(const Val &a) {
-            val = a.val;
-            tag = a.tag;
-            pov = a.pov;
-            return *this;
         }
         explicit operator bool() const { return is_phv() || is_clot(); }
         Phv::Slice operator*() const { return *val; }
