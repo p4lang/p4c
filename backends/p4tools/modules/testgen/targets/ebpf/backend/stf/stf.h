@@ -50,6 +50,9 @@ class STF : public TestFramework {
     /// Converts all the control plane objects into Inja format.
     static inja::json getControlPlane(const TestSpec *testSpec);
 
+    /// Converts the required conntrack map entries into Inja format.
+    static inja::json getConntrackEntries(const TestSpec *testSpec);
+
     /// Converts the input packet and port into Inja format.
     static inja::json getSend(const TestSpec *testSpec);
 

@@ -36,12 +36,30 @@ class eBPFCommand(object):
         self.extra = extra
 
 
+def _generate_conntrack_entry(cmd, index):
+    """Generates C code that writes one entry to the map of extern-conntrack.c.
+    The structs mirror connection_id_struct and connInfo in that file."""
+    key = dict(cmd.match)
+    value = dict(cmd.action[1])
+    return f"""struct {{ u32 saddr; u32 daddr; u16 source; u16 dest; }} ct_key{index} = {{
+\t\t{key["saddr"]}, {key["daddr"]}, {key["source"]}, {key["dest"]}}};
+\tstruct {{ u32 state; u32 server; }} ct_value{index} = {{{value["state"]}, {value["server"]}}};
+\ttableFileDescriptor = BPF_OBJ_GET(MAP_PATH "/{cmd.table}");
+\tif (tableFileDescriptor < 0) {{ fprintf(stderr, "map {cmd.table} not loaded\\n"); exit(1); }}
+\tok = BPF_USER_MAP_UPDATE_ELEM(tableFileDescriptor, &ct_key{index}, &ct_value{index}, BPF_ANY);
+\tif (ok != 0) {{ perror("Could not write in {cmd.table}"); exit(1); }}
+\t"""
+
+
 def _generate_control_actions(cmds):
     """Generates the actual control plane commands.
     This function inserts C code for all the "add" commands that have
     been parsed."""
     generated = ""
     for index, cmd in enumerate(cmds):
+        if cmd.action[0] == "conntrack":
+            generated += _generate_conntrack_entry(cmd, index)
+            continue
         table_name = cmd.table.replace(".", "_")
         key_name = "key_%s%d" % (table_name, index)
         value_name = "value_%s%d" % (table_name, index)

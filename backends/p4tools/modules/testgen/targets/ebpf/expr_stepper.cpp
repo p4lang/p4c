@@ -10,6 +10,7 @@
 #include <boost/multiprecision/cpp_int.hpp>
 
 #include "backends/p4tools/common/lib/taint.h"
+#include "backends/p4tools/common/lib/trace_event_types.h"
 #include "backends/p4tools/common/lib/variables.h"
 #include "ir/irutils.h"
 #include "ir/solver.h"
@@ -22,6 +23,7 @@
 #include "backends/p4tools/modules/testgen/lib/exceptions.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
 #include "backends/p4tools/modules/testgen/targets/ebpf/table_stepper.h"
+#include "backends/p4tools/modules/testgen/targets/ebpf/test_spec.h"
 
 namespace P4::P4Tools::P4Testgen::EBPF {
 
@@ -163,22 +165,83 @@ const EBPFExprStepper::ExternMethodImpls<EBPFExprStepper> EBPFExprStepper::EBPF_
              const auto *tcpRef = headers->getField("tcp"_cs);
              CHECK_NULL(tcpRef);
              const auto *tcpHeader = tcpRef->expression->checkedTo<IR::HeaderExpression>();
-             const auto *syn = tcpHeader->getField("syn"_cs);
-             CHECK_NULL(syn);
-             const auto *ack = tcpHeader->getField("ack"_cs);
-             CHECK_NULL(ack);
-             const auto *synExpr = syn->expression;
-             const auto *ackExpr = ack->expression;
+             const auto *ipv4Ref = headers->getField("ipv4"_cs);
+             CHECK_NULL(ipv4Ref);
+             const auto *ipv4Header = ipv4Ref->expression->checkedTo<IR::HeaderExpression>();
+             const auto getExpr = [](const IR::HeaderExpression *header, cstring name) {
+                 const auto *field = header->getField(name);
+                 CHECK_NULL(field);
+                 return field->expression;
+             };
+             const auto *syn = getExpr(tcpHeader, "syn"_cs);
+             const auto *ack = getExpr(tcpHeader, "ack"_cs);
+             const auto *srcPort = getExpr(tcpHeader, "srcPort"_cs);
+             const auto *dstPort = getExpr(tcpHeader, "dstPort"_cs);
+             const auto *srcAddr = getExpr(ipv4Header, "srcAddr"_cs);
+             const auto *dstAddr = getExpr(ipv4Header, "dstAddr"_cs);
 
-             // Implement the simple conntrack case since we do not support multiple packets here
-             // yet.
-             // TODO: We need custom test objects to implement richer, stateful testing here.
-             auto &nextState = stepper.state.clone();
-             const auto *cond =
-                 new IR::LAnd(new IR::Equ(synExpr, IR::Constant::get(synExpr->type, 1)),
-                              new IR::Equ(ackExpr, IR::Constant::get(ackExpr->type, 0)));
-             nextState.replaceTopBody(Continuation::Return(cond));
-             stepper.result->emplace_back(nextState);
+             const auto flagsAre = [&](int synValue, int ackValue) {
+                 return new IR::LAnd(new IR::Equ(syn, IR::Constant::get(syn->type, synValue)),
+                                     new IR::Equ(ack, IR::Constant::get(ack->type, ackValue)));
+             };
+             const auto *isSyn = flagsAre(1, 0);
+             const auto *isSynAck = flagsAre(1, 1);
+             const auto *isAck = flagsAre(0, 1);
+             const auto negate = [](const IR::Expression *cond) {
+                 return new IR::LNot(IR::Type::Boolean::get(), cond);
+             };
+             // The extern identifies the server by its address. If both addresses are the same, the
+             // sender always counts as the server.
+             const auto *addrsDiffer = new IR::Neq(srcAddr, dstAddr);
+             const auto fromClient = [&](const IR::Expression *cond) {
+                 return new IR::LAnd(addrsDiffer, cond);
+             };
+
+             // We do not support multiple packets yet. Instead, we choose the map entry which
+             // exists before the packet arrives and let the test back end install it. State changes
+             // caused by the packet itself are not modelled, because no later packet observes them.
+             // Without a condition, the result is the same for every packet.
+             const auto addCase = [&](cstring description, const ConntrackEntry *entry,
+                                      const IR::Expression *cond, bool isAllowed) {
+                 auto &nextState = stepper.state.clone();
+                 nextState.add(*new TraceEvents::Generic("Conntrack map: " + description));
+                 if (entry != nullptr) {
+                     nextState.addTestObject("conntrack"_cs, "tcp_reg"_cs, entry);
+                 }
+                 nextState.replaceTopBody(Continuation::Return(IR::BoolLiteral::get(isAllowed)));
+                 if (cond != nullptr) {
+                     stepper.result->emplace_back(cond, stepper.state, nextState);
+                 } else {
+                     stepper.result->emplace_back(nextState);
+                 }
+             };
+             const auto makeEntry = [&](ConntrackEntry::State state, const IR::Expression *server) {
+                 return new ConntrackEntry(state, server, srcAddr, dstAddr, srcPort, dstPort);
+             };
+
+             // There is no entry. Only a SYN can open a connection.
+             addCase("no entry"_cs, nullptr, isSyn, true);
+             addCase("no entry"_cs, nullptr, negate(isSyn), false);
+
+             // The server sends the packet.
+             const auto *synSent = makeEntry(ConntrackEntry::SYNSENT, srcAddr);
+             addCase("SYNSENT, sender is server"_cs, synSent, isSynAck, true);
+             addCase("SYNSENT, sender is server"_cs, synSent, negate(isSynAck), false);
+             addCase("SYNACKED, sender is server"_cs, makeEntry(ConntrackEntry::SYNACKED, srcAddr),
+                     nullptr, false);
+             addCase("ESTABLISHED, sender is server"_cs,
+                     makeEntry(ConntrackEntry::ESTABLISHED, srcAddr), nullptr, true);
+
+             // The client sends the packet.
+             addCase("SYNSENT, sender is client"_cs, makeEntry(ConntrackEntry::SYNSENT, dstAddr),
+                     addrsDiffer, false);
+             const auto *synAcked = makeEntry(ConntrackEntry::SYNACKED, dstAddr);
+             addCase("SYNACKED, sender is client"_cs, synAcked, fromClient(isAck), true);
+             addCase("SYNACKED, sender is client"_cs, synAcked, fromClient(negate(isAck)), false);
+             const auto *established = makeEntry(ConntrackEntry::ESTABLISHED, dstAddr);
+             addCase("ESTABLISHED, sender is client"_cs, established, fromClient(isSyn), false);
+             addCase("ESTABLISHED, sender is client"_cs, established, fromClient(negate(isSyn)),
+                     true);
          }},
     });
 

@@ -32,6 +32,7 @@
 #include "backends/p4tools/modules/testgen/lib/exceptions.h"
 #include "backends/p4tools/modules/testgen/lib/test_framework.h"
 #include "backends/p4tools/modules/testgen/lib/test_object.h"
+#include "backends/p4tools/modules/testgen/targets/ebpf/test_spec.h"
 
 namespace P4::P4Tools::P4Testgen::EBPF {
 
@@ -155,6 +156,31 @@ inja::json STF::getControlPlaneForTable(const TableMatchMap &matches,
     return rulesJson;
 }
 
+inja::json STF::getConntrackEntries(const TestSpec *testSpec) {
+    inja::json entriesJson = inja::json::array();
+    for (const auto &[mapName, testObject] : testSpec->getTestObjectCategory("conntrack"_cs)) {
+        const auto *entry = testObject->checkedTo<ConntrackEntry>();
+        // The extern stores the smaller address and the smaller port first.
+        const auto *lowAddr = entry->getSrcAddr()->checkedTo<IR::Constant>();
+        const auto *highAddr = entry->getDstAddr()->checkedTo<IR::Constant>();
+        if (highAddr->value < lowAddr->value) std::swap(lowAddr, highAddr);
+        const auto *lowPort = entry->getSrcPort()->checkedTo<IR::Constant>();
+        const auto *highPort = entry->getDstPort()->checkedTo<IR::Constant>();
+        if (highPort->value < lowPort->value) std::swap(lowPort, highPort);
+
+        inja::json entryJson;
+        entryJson["map_name"] = mapName.c_str();
+        entryJson["saddr"] = formatHexExpr(lowAddr);
+        entryJson["daddr"] = formatHexExpr(highAddr);
+        entryJson["source"] = formatHexExpr(lowPort);
+        entryJson["dest"] = formatHexExpr(highPort);
+        entryJson["state"] = static_cast<int>(entry->getState());
+        entryJson["server"] = formatHexExpr(entry->getServer());
+        entriesJson.push_back(entryJson);
+    }
+    return entriesJson;
+}
+
 inja::json STF::getSend(const TestSpec *testSpec) {
     const auto *iPacket = testSpec->getIngressPacket();
     const auto *payload = iPacket->getEvaluatedPayload();
@@ -217,6 +243,9 @@ add "{{table.table_name}}" {% if rule.rules.needs_priority %}{{rule.priority}} {
 ## endfor
 ## endfor
 ## endif
+## for entry in conntrack
+add "{{entry.map_name}}" "saddr":{{entry.saddr}} "daddr":{{entry.daddr}} "source":{{entry.source}} "dest":{{entry.dest}} "conntrack"("state":{{entry.state}},"server":{{entry.server}})
+## endfor
 
 packet {{send.ig_port}} {{send.pkt}}
 ## if verify
@@ -240,6 +269,7 @@ void STF::emitTestcase(const TestSpec *testSpec, cstring selectedBranches, size_
     dataJson["test_id"] = testId;
     dataJson["trace"] = getTrace(testSpec);
     dataJson["control_plane"] = getControlPlane(testSpec);
+    dataJson["conntrack"] = getConntrackEntries(testSpec);
     dataJson["send"] = getSend(testSpec);
     dataJson["verify"] = getVerify(testSpec);
     dataJson["timestamp"] = Utils::getTimeStamp();
