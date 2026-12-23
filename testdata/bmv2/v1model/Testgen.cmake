@@ -29,6 +29,17 @@ set(EXTRA_OPTS "--strict --print-traces --seed 1000 --max-tests 10 --track-cover
 # ASSERT_ASSUME TESTS
 include(${CMAKE_CURRENT_LIST_DIR}/AssumeAssertTests.cmake)
 
+# Two select cases that lead to the same state must be distinguishable in the trace.
+p4tools_add_test_with_args(
+  P4TEST "${CMAKE_CURRENT_LIST_DIR}/signed-parser-select-single.p4"
+  TAG "testgen-p4c-bmv2-trace" ALIAS "signed-parser-select-single.p4" DRIVER ${P4TESTGEN_DRIVER}
+  TARGET "bmv2" ARCH "v1model" TEST_ARGS "-I${P4C_BINARY_DIR}/p4include --test-backend STF ${EXTRA_OPTS} "
+)
+set_tests_properties(
+  "testgen-p4c-bmv2-trace/signed-parser-select-single.p4"
+  PROPERTIES PASS_REGULAR_EXPRESSION "SelectCase.: -1 -> hit.*SelectCase.: 2 &&& -2. -> hit|SelectCase.: 2 &&& -2. -> hit.*SelectCase.: -1 -> hit"
+)
+
 # Protobuf
 if(P4TOOLS_TESTGEN_BMV2_TEST_PROTOBUF)
   p4tools_add_tests(
