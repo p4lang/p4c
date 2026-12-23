@@ -20,6 +20,18 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 ## Argument for the CLANG compiler
 CLANG ?= clang
 override INCLUDES+= -I$(ROOT_DIR)/include -I$(ROOT_DIR)/../../ebpf/runtime/
+
+# linux/types.h includes <asm/types.h>, which Debian and Ubuntu keep in a
+# per-architecture include directory that the bpf target does not search. Ask
+# the compiler for its triple, reduce it to the directory name and add it when
+# the host has one, so a template compiles without the caller passing an include.
+P4TC_MULTIARCH := $(shell $(CLANG) -print-target-triple 2>/dev/null | sed -e 's/-pc-/-/' -e 's/-unknown-/-/')
+ifneq ($(P4TC_MULTIARCH),)
+ifneq ($(wildcard /usr/include/$(P4TC_MULTIARCH)),)
+override INCLUDES += -I/usr/include/$(P4TC_MULTIARCH)
+endif
+endif
+
 override LIBS+=
 P4C ?= p4c-pna-p4tc
 # Optimization flags to save space

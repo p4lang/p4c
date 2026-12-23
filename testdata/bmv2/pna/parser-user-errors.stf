@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# kind 1 passes both checks and goes out on port 1
+packet 0 01 00000000
+expect 1 01 00000000 $
+# kind 2 fails the first check with KindTwo, sent to port 2
+packet 0 02 00000000
+expect 2 02 00000000 $
+# kind 3 fails the second check with KindThree, sent to port 3
+packet 0 03 00000000
+expect 3 03 00000000 $

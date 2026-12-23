@@ -53,6 +53,7 @@ set(P4TC_BACKEND_HEADERS
    pnaProgramStructure.h
    tcAnnotations.h
    tcExterns.h
+   tcFormat.h
    handleBitAlignment.h
    version.h
    ../ebpf/codeGen.h
@@ -93,6 +94,12 @@ set (IR_DEF_FILES ${IR_DEF_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/tc.def PARENT_SCOP
 add_executable(p4c-pna-p4tc ${P4TC_BACKEND_SOURCES})
 target_link_libraries (p4c-pna-p4tc ${P4C_LIBRARIES} ${P4C_LIB_DEPS} backends-common)
 add_dependencies(p4c-pna-p4tc genIR)
+
+if (ENABLE_GTESTS)
+  set (GTEST_SOURCES ${GTEST_SOURCES}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/gtest/tc_format_test.cpp
+    PARENT_SCOPE)
+endif ()
 
 # install
 install (TARGETS p4c-pna-p4tc

@@ -1,6 +1,0 @@
-issue4596.p4(19): [--Werror=unsupported] error: tb1 and tb2: multiple table applications in one expression
-    table tb1 {
-          ^^^
-issue4596.p4(24)
-    table tb2 {
-          ^^^

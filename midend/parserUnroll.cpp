@@ -362,23 +362,21 @@ class ParserSymbolicInterpreter {
     const IR::P4Parser *parser;
     ReferenceMap *refMap;
     TypeMap *typeMap;
-    SymbolicValueFactory *factory;
-    ParserInfo *synthesizedParser;  // output produced
+    SymbolicValueFactory factory;
     bool unroll;
     StatesVisitedMap visitedStates;
     bool &wasError;
 
-    ValueMap *initializeVariables() {
+    bool initializeVariables(ValueMap &result) {
         wasError = false;
-        ValueMap *result = new ValueMap();
-        ExpressionEvaluator ev(refMap, typeMap, result);
+        ExpressionEvaluator ev(refMap, typeMap, &result);
 
         for (auto p : parser->getApplyParameters()->parameters) {
             auto type = typeMap->getType(p);
             bool initialized =
                 p->direction == IR::Direction::In || p->direction == IR::Direction::InOut;
-            auto value = factory->create(type, !initialized);
-            result->set(p, value);
+            auto value = factory.create(type, !initialized);
+            result.set(p, value);
         }
         for (auto d : parser->parserLocals) {
             auto type = typeMap->getType(d);
@@ -395,26 +393,24 @@ class ParserSymbolicInterpreter {
                 continue;
             }
 
-            if (value == nullptr) value = factory->create(type, true);
+            if (value == nullptr) value = factory.create(type, true);
             if (value && value->is<SymbolicError>()) {
                 ::P4::warning(ErrorType::WARN_EXPRESSION, "%1%: %2%", d,
                               value->to<SymbolicError>()->message());
-                return nullptr;
+                return false;
             }
-            if (value != nullptr) result->set(d, value);
+            if (value != nullptr) result.set(d, value);
         }
-        return result;
+        return true;
     }
 
     ParserStateInfo *newStateInfo(const ParserStateInfo *predecessor, cstring stateName,
-                                  ValueMap *values, size_t index) {
+                                  const ValueMap &values, size_t index) {
         if (stateName == IR::ParserState::accept || stateName == IR::ParserState::reject)
             return nullptr;
         auto state = structure->get(stateName);
-        auto pi =
-            new ParserStateInfo(stateName, parser, state, predecessor, values->clone(), index);
-        synthesizedParser->add(pi);
-        return pi;
+        CHECK_NULL(state);
+        return structure->result.add(parser, state, predecessor, values, index);
     }
 
     static void stateChain(const ParserStateInfo *state, std::stringstream &stream) {
@@ -528,15 +524,15 @@ class ParserSymbolicInterpreter {
         return newSord;
     }
 
-    using EvaluationSelectResult =
-        std::pair<std::vector<ParserStateInfo *> *, const IR::Expression *>;
+    using Successors = std::vector<ParserStateInfo *>;
+    using EvaluationSelectResult = std::pair<Successors, const IR::Expression *>;
 
     EvaluationSelectResult evaluateSelect(ParserStateInfo *state, ValueMap *valueMap) {
         const IR::Expression *newSelect = nullptr;
         auto select = state->state->selectExpression;
-        if (select == nullptr) return EvaluationSelectResult(nullptr, nullptr);
+        if (select == nullptr) return {};
 
-        auto result = new std::vector<ParserStateInfo *>();
+        Successors result;
         if (select->is<IR::PathExpression>()) {
             auto path = select->to<IR::PathExpression>()->path;
             auto next = refMap->getDeclaration(path);
@@ -546,15 +542,15 @@ class ParserSymbolicInterpreter {
                                          visitedStates);
             const IR::Expression *node = select->apply(rewriter);
             if (rewriter.isOutOfBound()) {
-                return EvaluationSelectResult(nullptr, nullptr);
+                return {};
             }
             CHECK_NULL(node);
             newSelect = node->to<IR::Expression>();
             CHECK_NULL(newSelect);
-            auto nextInfo = newStateInfo(state, next->getName(), state->after, rewriter.getIndex());
+            auto nextInfo = newStateInfo(state, next->getName(), *valueMap, rewriter.getIndex());
             if (nextInfo != nullptr) {
                 nextInfo->scenarioStates = state->scenarioStates;
-                result->push_back(nextInfo);
+                result.push_back(nextInfo);
             }
         } else if (select->is<IR::SelectExpression>()) {
             // TODO: really try to match cases; today we are conservative
@@ -572,7 +568,7 @@ class ParserSymbolicInterpreter {
                                          visitedStates);
             const IR::Node *node = se->select->apply(rewriter);
             if (rewriter.isOutOfBound()) {
-                return EvaluationSelectResult(nullptr, nullptr);
+                return {};
             }
             const IR::ListExpression *newListSelect = node->to<IR::ListExpression>();
             auto etalonStateIndexes = state->statesIndexes;
@@ -587,7 +583,7 @@ class ParserSymbolicInterpreter {
                                              visitedStates);
                 const IR::Node *node = c->apply(rewriter);
                 if (rewriter.isOutOfBound()) {
-                    return EvaluationSelectResult(nullptr, nullptr);
+                    return {};
                 }
                 CHECK_NULL(node);
                 auto newC = node->to<IR::SelectCase>();
@@ -595,18 +591,18 @@ class ParserSymbolicInterpreter {
                 newSelectCases.push_back(newC);
 
                 auto nextInfo =
-                    newStateInfo(state, next->getName(), state->after, rewriter.getIndex());
+                    newStateInfo(state, next->getName(), *valueMap, rewriter.getIndex());
                 if (nextInfo != nullptr) {
                     nextInfo->scenarioStates = state->scenarioStates;
                     nextInfo->statesIndexes = currentStateIndexes;
-                    result->push_back(nextInfo);
+                    result.push_back(nextInfo);
                 }
             }
             newSelect = new IR::SelectExpression(newListSelect, newSelectCases);
         } else {
             BUG("%1%: unexpected expression", select);
         }
-        return EvaluationSelectResult(result, newSelect);
+        return {std::move(result), newSelect};
     }
 
     static bool headerValidityChanged(const SymbolicValue *first, const SymbolicValue *second) {
@@ -674,9 +670,9 @@ class ParserSymbolicInterpreter {
                 auto filter = [](const IR::IDeclaration *, const SymbolicValue *value) {
                     return value->is<SymbolicPacketIn>();
                 };
-                auto packets = state->before->filter(filter);
-                auto prevPackets = crt->before->filter(filter);
-                if (packets->equals(prevPackets)) {
+                std::unique_ptr<ValueMap> packets(state->before->filter(filter));
+                std::unique_ptr<ValueMap> prevPackets(crt->before->filter(filter));
+                if (packets->equals(prevPackets.get())) {
                     for (auto p : state->before->map) {
                         if (p.second->is<SymbolicPacketIn>()) {
                             auto pkt = p.second->to<SymbolicPacketIn>();
@@ -696,7 +692,7 @@ class ParserSymbolicInterpreter {
                 }
 
                 // If no header validity has changed we can't really unroll
-                if (!headerValidityChange(crt->before, state->before)) {
+                if (!headerValidityChange(crt->before.get(), state->before.get())) {
                     if (equStackVariableMap(crt->statesIndexes, state->statesIndexes)) {
                         ::P4::warning(ErrorType::WARN_INVALID,
                                       "Parser cycle can't be unrolled, because ParserUnroll can't "
@@ -720,40 +716,40 @@ class ParserSymbolicInterpreter {
         return IR::ID(state->state->name + std::to_string(state->currentIndex));
     }
 
+    // A transition to accept or reject succeeds with an empty list of successors.
     using EvaluationStateResult =
-        std::tuple<std::vector<ParserStateInfo *> *, bool, IR::IndexedVector<IR::StatOrDecl>>;
+        std::tuple<std::optional<Successors>, bool, IR::IndexedVector<IR::StatOrDecl>>;
 
     /// Generates new state with the help of symbolic execution.
-    /// If corresponded state was generated previously then it returns @a nullptr and false.
+    /// Return std::nullopt and false if the state was already generated.
     /// @param newStates is a set of parsers' names which were genereted.
     EvaluationStateResult evaluateState(ParserStateInfo *state,
                                         std::unordered_set<cstring> &newStates) {
         LOG1("Analyzing " << dbp(state->state));
-        auto valueMap = state->before->clone();
         IR::IndexedVector<IR::StatOrDecl> components;
         IR::ID newName;
         if (unroll) {
             newName = getNewName(state);
             if (newStates.count(newName)) {
-                return EvaluationStateResult(nullptr, false, components);
+                return EvaluationStateResult(std::nullopt, false, components);
             }
             newStates.insert(newName);
         }
+        std::unique_ptr<ValueMap> valueMap(state->before->clone());
         for (auto s : state->state->components) {
-            auto *newComponent = executeStatement(state, s, valueMap);
+            auto *newComponent = executeStatement(state, s, valueMap.get());
             if (!newComponent) {
-                return EvaluationStateResult(nullptr, true, components);
+                return EvaluationStateResult(std::nullopt, true, components);
             }
             if (unroll) {
                 components.push_back(newComponent);
             }
         }
-        state->after = valueMap;
-        auto result = evaluateSelect(state, valueMap);
+        auto result = evaluateSelect(state, valueMap.get());
+        if (result.second == nullptr) {
+            return EvaluationStateResult(std::nullopt, true, components);
+        }
         if (unroll) {
-            if (result.second == nullptr) {
-                return EvaluationStateResult(nullptr, true, components);
-            }
             if (state->name == newName) {
                 state->newState =
                     new IR::ParserState(state->state->srcInfo, newName, state->state->annotations,
@@ -763,7 +759,7 @@ class ParserSymbolicInterpreter {
                     new IR::ParserState(state->state->srcInfo, newName, components, result.second);
             }
         }
-        return EvaluationStateResult(result.first, true, components);
+        return EvaluationStateResult(std::move(result.first), true, components);
     }
 
  public:
@@ -774,13 +770,12 @@ class ParserSymbolicInterpreter {
         : structure(structure),
           refMap(refMap),
           typeMap(typeMap),
-          synthesizedParser(nullptr),
+          factory(typeMap),
           unroll(unroll),
           wasError(wasError) {
         CHECK_NULL(structure);
         CHECK_NULL(refMap);
         CHECK_NULL(typeMap);
-        factory = new SymbolicValueFactory(typeMap);
         parser = structure->parser;
         hasOutOfboundState = false;
     }
@@ -802,12 +797,9 @@ class ParserSymbolicInterpreter {
     }
 
     /// running symbolic execution
-    ParserInfo *run() {
-        synthesizedParser = new ParserInfo();
-        auto initMap = initializeVariables();
-        if (initMap == nullptr)
-            // error during initializer evaluation
-            return synthesizedParser;
+    void run() {
+        ValueMap initMap;
+        if (!initializeVariables(initMap)) return;
         auto startInfo = newStateInfo(nullptr, structure->start->name.name, initMap, 0);
         structure->callsIndexes.emplace(structure->start->name.name, 0);
         startInfo->scenarioStates.insert(structure->start->name.name);
@@ -849,7 +841,7 @@ class ParserSymbolicInterpreter {
             IR::ID newName = getNewName(stateInfo);
             bool notAdded = newStates.count(newName) == 0;
             auto nextStates = evaluateState(stateInfo, newStates);
-            if (get<0>(nextStates) == nullptr) {
+            if (!get<0>(nextStates)) {
                 if (get<1>(nextStates) && stateInfo->predecessor &&
                     newName.name != stateInfo->predecessor->newState->name) {
                     // generate call OutOfBound
@@ -865,8 +857,6 @@ class ParserSymbolicInterpreter {
             }
             toRun.insert(toRun.end(), get<0>(nextStates)->begin(), get<0>(nextStates)->end());
         }
-
-        return synthesizedParser;
     }
 };
 
@@ -874,14 +864,14 @@ class ParserSymbolicInterpreter {
 
 bool ParserStructure::analyze(ReferenceMap *refMap, TypeMap *typeMap, bool unroll, bool &wasError) {
     ParserStructureImpl::ParserSymbolicInterpreter psi(this, refMap, typeMap, unroll, wasError);
-    result = psi.run();
+    psi.run();
     return psi.hasOutOfboundState;
 }
 
 /// check reachability for usage of header stack
 bool ParserStructure::reachableHSUsage(IR::ID id, const ParserStateInfo *state) const {
     if (!state->scenarioHS.size()) return false;
-    CHECK_NULL(callGraph);
+    BUG_CHECK(callGraph, "Missing call graph for %1%", parser);
     const IR::IDeclaration *declaration = parser->states.getDeclaration(id.name);
     BUG_CHECK(declaration && declaration->is<IR::ParserState>(), "Invalid declaration %1%", id);
     std::set<const IR::ParserState *> reachableStates;

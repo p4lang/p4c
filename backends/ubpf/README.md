@@ -60,6 +60,8 @@ the eBPF backend (`backends/ebpf/runtime/pcap_util.h`) and links with
 ```
 sudo apt-get install libpcap-dev
 ```
+The tests also need the `ptf` and `ply` Python packages, which `uv sync`
+installs, as described in the top-level README.
 
 ## Compiling P4 to uBPF
 

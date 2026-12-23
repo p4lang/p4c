@@ -124,8 +124,10 @@ void PortableCodeGenerator::createTypes(ConversionContext *ctxt,
         }
         ctxt->json->add_union_type(st->name, fields);
     }
+    for (const auto &[decl, code] : structure->errorCodesMap) {
+        ctxt->json->add_error(decl->toString(), code);
+    }
     /* TODO */
-    // add errors to json
     // add enums to json
 }
 
@@ -300,6 +302,10 @@ cstring PortableCodeGenerator::convertHashAlgorithm(cstring algo) {
     }
     if (algo == "IDENTITY") {
         return "identity"_cs;
+    }
+    // BMv2's csum16 is the Internet checksum (RFC 1071)
+    if (algo == "ONES_COMPLEMENT16") {
+        return "csum16"_cs;
     }
     // Target default chosen to be crc16
     if (algo == "TARGET_DEFAULT") {
