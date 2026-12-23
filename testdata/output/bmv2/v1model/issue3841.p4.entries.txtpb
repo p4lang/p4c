@@ -1,0 +1,24 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 34728461
+      match {
+        field_id: 1
+        lpm {
+          value: " \000\000\000\000\000\000\000\000\000\000\000\000\000\000\000"
+          prefix_len: 3
+        }
+      }
+      action {
+        action {
+          action_id: 19518537
+        }
+      }
+      is_const: true
+    }
+  }
+}

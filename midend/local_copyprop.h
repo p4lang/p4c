@@ -94,6 +94,7 @@ class DoLocalCopyPropagation : public ControlFlowVisitor,
     bool name_overlap(cstring, cstring);
     void forOverlapAvail(cstring, std::function<void(cstring, VarInfo *)>);
     void dropValuesUsing(cstring);
+    void dropValuesUsing(const std::set<cstring> &writes);
     bool hasSideEffects(const IR::Expression *e, const Visitor::Context *ctxt) {
         return bool(::P4::hasSideEffects(typeMap, e, ctxt));
     }

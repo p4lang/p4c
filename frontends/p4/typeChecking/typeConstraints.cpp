@@ -16,27 +16,25 @@ int TypeConstraint::crtid = 0;
 
 void TypeConstraints::addEqualityConstraint(const IR::Node *source, const IR::Type *left,
                                             const IR::Type *right) {
-    auto c = new EqualityConstraint(left, right, source);
-    add(c);
+    add(std::make_unique<EqualityConstraint>(left, right, source));
 }
 
 void TypeConstraints::addImplicitCastConstraint(const IR::Node *source, const IR::Type *left,
                                                 const IR::Type *right) {
-    auto c = new CanBeImplicitlyCastConstraint(left, right, source);
-    add(c);
+    add(std::make_unique<CanBeImplicitlyCastConstraint>(left, right, source));
 }
 
-TypeVariableSubstitution *TypeConstraints::solve() {
+std::unique_ptr<TypeVariableSubstitution> TypeConstraints::solve() {
     LOG3("Solving constraints:\n" << *this);
-    currentSubstitution = new TypeVariableSubstitution();
+    currentSubstitution = std::make_unique<TypeVariableSubstitution>();
     while (!constraints.empty()) {
         auto last = constraints.back();
         constraints.pop_back();
-        bool success = solve(last->to<P4::BinaryConstraint>());
+        bool success = solve(last);
         if (!success) return nullptr;
     }
-    LOG3("Constraint solution:\n" << currentSubstitution);
-    return currentSubstitution;
+    LOG3("Constraint solution:\n" << currentSubstitution.get());
+    return std::move(currentSubstitution);
 }
 
 bool TypeConstraints::isUnifiableTypeVariable(const IR::Type *type) {
@@ -90,7 +88,7 @@ bool TypeConstraints::solve(const BinaryConstraint *constraint) {
         }
     }
 
-    return unification->unify(constraint);
+    return unification.unify(constraint);
     // this may add more constraints
 }
 

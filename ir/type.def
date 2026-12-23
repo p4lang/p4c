@@ -198,6 +198,10 @@ class Type_Bits : Type_Base {
     static Type_Bits get(const Util::SourceInfo &si, int sz, bool isSigned = false);
     static Type_Bits get(int sz, bool isSigned = false);
     inline cstring baseName() const { return isSigned ? "int"_cs : "bit"_cs; }
+    /// A cast can change the width or the signedness, but not both. Both widths must be known.
+    inline bool canCastTo(Type_Bits dest) const {
+        return size == dest->size || isSigned == dest->isSigned;
+    }
     int width_bits() const override { return size; }
     int min_width_bits() const override { BUG("min_width_bits() on fixed-width type: %1%", this); }
     int max_width_bits() const override { BUG("max_width_bits() on fixed-width type: %1%", this); }

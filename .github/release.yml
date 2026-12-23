@@ -27,6 +27,7 @@ changelog:
       labels:
         - bmv2
         - bmv2-psa
+        - bmv2-pna
     - title: Changes to the eBPF Back Ends
       labels:
         - ebpf
