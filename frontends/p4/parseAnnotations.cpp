@@ -120,6 +120,24 @@ bool ParseAnnotations::parseP4rtTranslationAnnotation(IR::Annotation *annotation
     return parsed != nullptr;
 }
 
+bool ParseAnnotations::preorder(IR::Node *node) {
+    // Parser and control declarations expose annotations owned by their type child.
+    if (node->is<IR::P4Parser>() || node->is<IR::P4Control>()) return true;
+
+    auto *annotated = node->to<IR::IAnnotated>();
+    if (!annotated) return true;
+
+    // Parse local @noWarn bodies before any local or descendant warnings.
+    auto &annotations = annotated->getAnnotations();
+    for (auto &annotation : annotations) {
+        if (handlers.count(annotation->name.name)) visit(annotation);
+    }
+    for (auto &annotation : annotations) {
+        if (!handlers.count(annotation->name.name)) visit(annotation);
+    }
+    return true;
+}
+
 void ParseAnnotations::postorder(IR::Annotation *annotation) {
     if (!annotation->needsParsing()) {
         if (errorRequireParse && annotation->structured && handlers.count(annotation->name.name))
@@ -131,8 +149,8 @@ void ParseAnnotations::postorder(IR::Annotation *annotation) {
     auto handler = handlers.find(name);
     if (handler == handlers.end()) {
         // Unknown annotation. Leave as is, but warn if desired.
-        if (warnUnknown && warned.insert(name).second) {
-            warn(ErrorType::WARN_UNKNOWN, "Unknown annotation: %1%", annotation->name);
+        if (warnUnknown && warning_enabled(ErrorType::WARN_UNKNOWN) && warned.insert(name).second) {
+            ::P4::warning(ErrorType::WARN_UNKNOWN, "Unknown annotation: %1%", annotation->name);
         }
         return;
     }
