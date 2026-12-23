@@ -1625,6 +1625,14 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
     msgStr = absl::StrFormat("Parser: extracting field %v", fieldName);
     builder->target->emitTraceMessage(builder, msgStr.c_str());
 
+    if (widthToExtract == 0) {
+        builder->emitIndent();
+        visit(expr);
+        builder->appendFormat(".%v = 0", fieldName);
+        builder->endOfStatement(true);
+        return 0;
+    }
+
     // An outlined helper addresses the packet through a cursor that is bounded
     // at the region's entry, so it loads a field at a constant offset from the
     // header base instead of through the parser's running offset.
@@ -1639,6 +1647,7 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
         unsigned lastBitIndex = widthToExtract + alignment - 1;
         unsigned lastWordIndex = lastBitIndex / 8;
         unsigned wordsToRead = lastWordIndex + 1;
+        BUG_CHECK(wordsToRead <= 9, "Unexpected scalar extraction size: %1% bytes", wordsToRead);
         unsigned loadSize;
 
         const char *helper = nullptr;
@@ -1652,12 +1661,13 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
             helper = "load_word";
             loadSize = 32;
         } else {
-            if (wordsToRead > 64) BUG("Unexpected width %d", widthToExtract);
             helper = "load_dword";
             loadSize = 64;
         }
 
-        unsigned shift = loadSize - alignment - widthToExtract;
+        // Number of field bits in the ninth byte, which load_dword does not read.
+        unsigned tailBits = wordsToRead > 8 ? alignment + widthToExtract - loadSize : 0;
+        unsigned shift = loadSize + tailBits - alignment - widthToExtract;
         builder->emitIndent();
         if (noEndiannessConversion) {
             builder->append("__builtin_memcpy(&");
@@ -1684,12 +1694,18 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
                 }
                 builder->append("))");
             } else {
+                // Only fields of 58 to 64 bits can span nine bytes, and all of those are primitive.
                 visit(expr);
                 builder->appendFormat(".%v = (", fieldName);
                 type->emit(builder);
-                builder->appendFormat(")((%s(", helper);
+                builder->appendFormat(")(%s(%s(", tailBits != 0 ? "(" : "", helper);
                 emitLoadAddress(hdrOffsetBits);
                 builder->append(")");
+                if (tailBits != 0) {
+                    builder->appendFormat(" << %u) | (load_byte(", tailBits);
+                    emitLoadAddress(hdrOffsetBits);
+                    builder->appendFormat(" + 8) >> %u)", 8 - tailBits);
+                }
                 if (shift != 0) builder->appendFormat(" >> %d", shift);
                 builder->append(")");
                 if (widthToExtract != loadSize) {
@@ -4225,6 +4241,7 @@ void DeparserHdrEmitTranslatorPNA::emitField(EBPF::CodeBuilder *builder, cstring
         return;
     }
     unsigned widthToEmit = et->widthInBits();
+    if (widthToEmit == 0) return;  // A zero-width field takes no packet bits.
     unsigned emitSize = 0;
     cstring swap = ""_cs, msgStr;
     auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
