@@ -50,7 +50,7 @@ jobs:
         with:
           ccache-key: "fedora-gcc-unity"
           custom-build-command: |
-            ./bootstrap.sh -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=ON -DENABLE_P4TC_TESTS=OFF --build-generator "Ninja"
+            uv run ./bootstrap.sh -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=ON -DENABLE_P4TC_TESTS=OFF --build-generator "Ninja"
             cmake --build build -- -j $(nproc)
 
       - name: Run p4c tests (Fedora Linux)
