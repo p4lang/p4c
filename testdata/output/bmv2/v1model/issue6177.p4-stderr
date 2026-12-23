@@ -1,0 +1,18 @@
+issue6177.p4(43): [--Wwarn=deprecated] warning: The @priority annotation on Entry is not part of the P4 specification, nor of the P4Runtime specification, and will be ignored
+            0x0001 &&& 0x000F : forward(1) @priority(3);
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+issue6177.p4(45): [--Wwarn=deprecated] warning: The @priority annotation on Entry is not part of the P4 specification, nor of the P4Runtime specification, and will be ignored
+            0x1001 &&& 0xF00F : forward(3) @priority(1);
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+issue6177.p4(44): [--Wwarn=keys] warning: Ternary entry covered by previous entry
+            0x1181 : forward(2);
+            ^^^^^^
+issue6177.p4(43)
+            0x0001 &&& 0x000F : forward(1) @priority(3);
+            ^^^^^^^^^^^^^^^^^
+issue6177.p4(45): [--Wwarn=keys] warning: Ternary entry covered by previous entry
+            0x1001 &&& 0xF00F : forward(3) @priority(1);
+            ^^^^^^^^^^^^^^^^^
+issue6177.p4(43)
+            0x0001 &&& 0x000F : forward(1) @priority(3);
+            ^^^^^^^^^^^^^^^^^

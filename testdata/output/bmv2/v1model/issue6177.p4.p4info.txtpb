@@ -1,0 +1,78 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 44370079
+    name: "ingress.t_ternary"
+    alias: "t_ternary"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.t"
+    bitwidth: 16
+    match_type: TERNARY
+  }
+  action_refs {
+    id: 26512162
+  }
+  initial_default_action {
+    action_id: 26512162
+    arguments {
+      param_id: 1
+      value: "\000\000"
+    }
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+tables {
+  preamble {
+    id: 38616063
+    name: "ingress.t_mixed"
+    alias: "t_mixed"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.t"
+    bitwidth: 16
+    match_type: LPM
+  }
+  match_fields {
+    id: 2
+    name: "h.h.l"
+    bitwidth: 8
+    match_type: TERNARY
+  }
+  action_refs {
+    id: 26512162
+  }
+  initial_default_action {
+    action_id: 26512162
+    arguments {
+      param_id: 1
+      value: "\000\000"
+    }
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 26512162
+    name: "ingress.forward"
+    alias: "forward"
+  }
+  params {
+    id: 1
+    name: "port"
+    bitwidth: 9
+  }
+}
+type_info {
+}
