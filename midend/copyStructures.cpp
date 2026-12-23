@@ -136,8 +136,17 @@ const IR::Node *DoCopyStructures::postorder(IR::AssignmentStatement *statement) 
         for (int i = 0; i < arraySize->asInt(); ++i) {
             const auto *left =
                 new IR::ArrayIndex(array->elementType, statement->left, new IR::Constant(i));
-            const auto *right =
+            const IR::Expression *right =
                 new IR::ArrayIndex(array->elementType, statement->right, new IR::Constant(i));
+            // Read a referenced element directly instead of indexing into the array expression.
+            // Header literals keep the index, since expanding them here would drop their validity.
+            if (const auto *arrayExpr = statement->right->to<IR::ArrayExpression>()) {
+                const auto *element = arrayExpr->components.at(i);
+                if (element->is<IR::PathExpression>() || element->is<IR::Member>() ||
+                    element->is<IR::ArrayIndex>()) {
+                    right = element;
+                }
+            }
             retval.push_back(new IR::AssignmentStatement(srcInfo, left, right));
         }
     } else if (auto *tup = ltype->to<IR::Type_Tuple>()) {
