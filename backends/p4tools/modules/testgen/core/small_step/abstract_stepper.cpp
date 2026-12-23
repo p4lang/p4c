@@ -293,13 +293,16 @@ void generateStackAssigmentStatement(ExecutionState &nextState,
     const auto *rightArrIndex = HSIndexToMember::produceStackIndex(elemType, stackRef, rightIndex);
 
     // Check right header validity.
-    const auto *value =
-        nextState.getSymbolicEnv().get(ToolsVariables::getHeaderValidity(rightArrIndex));
-    if (!value->checkedTo<IR::BoolLiteral>()->value) {
-        replacements.emplace_back(generateStacksetValid(stackRef, leftIndex, false));
-        return;
+    const auto &rightValidity = ToolsVariables::getHeaderValidity(rightArrIndex);
+    const auto *value = nextState.getSymbolicEnv().get(rightValidity)->to<IR::BoolLiteral>();
+    if (value == nullptr) {
+        // The validity is not known, for example because it is tainted. Move it with the header.
+        replacements.emplace_back(new IR::AssignmentStatement(
+            ToolsVariables::getHeaderValidity(leftArIndex), rightValidity));
+    } else {
+        replacements.emplace_back(generateStacksetValid(stackRef, leftIndex, value->value));
+        if (!value->value) return;
     }
-    replacements.emplace_back(generateStacksetValid(stackRef, leftIndex, true));
 
     // Unfold fields.
     auto leftVector = nextState.getFlatFields(leftArIndex);
