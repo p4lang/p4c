@@ -106,6 +106,11 @@ class TableStepper {
     /// this to insert table entries using the STF/PTF framework.
     const IR::Expression *computeHit(TableMatchMap *matches);
 
+    /// Orders constant entries according to the target's table semantics. The default
+    /// implementation preserves source order except for LPM entries, which are ordered by prefix
+    /// length.
+    virtual void orderTableConstEntries(IR::Vector<IR::Entry> &entries, const IR::Key *key) const;
+
     /// Collects properties that may be set per table. Target back end may have different semantics
     /// for table execution that need to be collect before evaluation the table.
     virtual void checkTargetProperties(

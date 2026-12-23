@@ -154,6 +154,21 @@ const IR::Expression *TableStepper::computeHit(TableMatchMap *matches) {
     return hitCondition;
 }
 
+void TableStepper::orderTableConstEntries(IR::Vector<IR::Entry> &entries,
+                                          const IR::Key *key) const {
+    // Sort entries if one of the keys contains an LPM match.
+    for (size_t idx = 0; idx < key->keyElements.size(); ++idx) {
+        const auto *keyElement = key->keyElements.at(idx);
+        if (keyElement->matchType->path->toString() == P4Constants::MATCH_KIND_LPM) {
+            std::sort(entries.begin(), entries.end(), [idx](auto &&left, auto &&right) {
+                return TableUtils::compareLPMEntries(std::forward<decltype(left)>(left),
+                                                     std::forward<decltype(right)>(right), idx);
+            });
+            return;
+        }
+    }
+}
+
 const IR::StringLiteral *TableStepper::getTableActionString(
     const IR::MethodCallExpression *actionCall) {
     return IR::StringLiteral::get(actionCall->method->toString());
@@ -173,17 +188,7 @@ const IR::Expression *TableStepper::evalTableConstEntries() {
 
     auto entryVector = entries->entries;
 
-    // Sort entries if one of the key contains an LPM match.
-    for (size_t idx = 0; idx < key->keyElements.size(); ++idx) {
-        const auto *keyElement = key->keyElements.at(idx);
-        if (keyElement->matchType->path->toString() == P4Constants::MATCH_KIND_LPM) {
-            std::sort(entryVector.begin(), entryVector.end(), [idx](auto &&PH1, auto &&PH2) {
-                return TableUtils::compareLPMEntries(std::forward<decltype(PH1)>(PH1),
-                                                     std::forward<decltype(PH2)>(PH2), idx);
-            });
-            break;
-        }
-    }
+    orderTableConstEntries(entryVector, key);
 
     for (const auto *entry : entryVector) {
         const auto *action = entry->getAction();
