@@ -12,8 +12,16 @@ p4tools_add_xfail_reason(
     "testgen-p4c-pna-ptf"
     "Unknown or unimplemented extern method: recirculate"
     pna-example-pass.p4
+    pna-example-pass-2.p4
     pna-example-pass-3.p4
     pna-example-recirculate.p4
+)
+
+# Testgen: no model for changing the expiration time of a table entry.
+p4tools_add_xfail_reason(
+    "testgen-p4c-pna-ptf"
+    "Unknown or unimplemented extern method: set_entry_expire_time"
+    pna-example-tcp-connection-tracking.p4
 )
 
 # Testgen: no model for packet mirroring.
@@ -88,15 +96,6 @@ p4tools_add_xfail_reason(
     "testgen-p4c-pna-ptf"
     "buffer overflow detected"
     pna-dpdk_128bit_odd_size.p4
-)
-
-# Testgen: SelectByDirection in shared_expr_stepper.cpp queues the same state
-# for both directions instead of using hostToNetState for the second branch.
-# Both opposing conditions are added to one state, leaving no feasible path.
-p4tools_add_xfail_reason(
-    "testgen-p4c-pna-ptf"
-    "No PTF tests generated"
-    issue2900.p4
 )
 
 # Testgen assumes it can prefill add-on-miss tables through the control plane.

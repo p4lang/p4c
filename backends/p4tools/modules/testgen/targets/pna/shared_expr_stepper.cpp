@@ -149,7 +149,7 @@ const ExprStepper::ExternMethodImpls<SharedPnaExprStepper>
              // Return the HOST_TO_NET value.
              auto &hostToNetState = stepper.state.clone();
              hostToNetState.replaceTopBody(Continuation::Return(h2nValue));
-             stepper.result->emplace_back(new IR::LNot(cond), stepper.state, netToHostState);
+             stepper.result->emplace_back(new IR::LNot(cond), stepper.state, hostToNetState);
          }},
         /* ======================================================================================
          *  add_entry
