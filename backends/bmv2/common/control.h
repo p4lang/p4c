@@ -13,6 +13,7 @@
 #include "extern.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/coreLibrary.h"
+#include "frontends/p4/enumInstance.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/p4/typeMap.h"
 #include "helpers.h"
@@ -223,17 +224,22 @@ class ControlConverter : public Inspector {
         }
 
         bool sup_to = false;
-        auto timeout = table->properties->getProperty("support_timeout");
-        if (timeout != nullptr) {
-            if (timeout->value->is<IR::ExpressionValue>()) {
-                auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
-                if (!expr->is<IR::BoolLiteral>()) {
-                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
+        if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA) {
+            // support_timeout is a v1model property; PSA and PNA have their own.
+            sup_to = idleTimeoutNotifiesControl(table);
+        } else {
+            auto timeout = table->properties->getProperty("support_timeout");
+            if (timeout != nullptr) {
+                if (timeout->value->is<IR::ExpressionValue>()) {
+                    auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
+                    if (!expr->is<IR::BoolLiteral>()) {
+                        ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
+                    } else {
+                        sup_to = expr->to<IR::BoolLiteral>()->value;
+                    }
                 } else {
-                    sup_to = expr->to<IR::BoolLiteral>()->value;
+                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
                 }
-            } else {
-                ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
             }
         }
         result->emplace("support_timeout", sup_to);
@@ -425,6 +431,29 @@ class ControlConverter : public Inspector {
         }
         convertTableEntries(table, result);
         return result;
+    }
+    /// @return true if the PSA or PNA idle timeout property of the table
+    /// (psa_idle_timeout, pna_idle_timeout) is NOTIFY_CONTROL. BMv2 can tell the
+    /// control plane about idle entries but cannot delete them, so PNA's
+    /// AUTO_DELETE is an error.
+    bool idleTimeoutNotifiesControl(const IR::P4Table *table) {
+        cstring propertyName = Standard::TablePropertyTraits<arch>::idleTimeout();
+        auto timeout = table->properties->getProperty(propertyName);
+        if (timeout == nullptr) return false;
+        std::unique_ptr<P4::EnumInstance> ei;
+        if (auto ev = timeout->value->to<IR::ExpressionValue>())
+            ei = P4::EnumInstance::resolve(ev->expression, ctxt->typeMap);
+        if (ei == nullptr) {
+            ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a constant", timeout);
+            return false;
+        }
+        if (ei->name == "NOTIFY_CONTROL") return true;
+        if (ei->name != "NO_TIMEOUT")
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: %2% is not supported on this target, which can only notify the "
+                        "control plane of idle entries; use NOTIFY_CONTROL or NO_TIMEOUT",
+                        timeout, ei->name.name);
+        return false;
     }
     void convertTableEntries(const IR::P4Table *table, Util::JsonObject *jsonTable) {
         auto entriesList = table->getEntries();
