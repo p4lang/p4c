@@ -29,7 +29,6 @@ class CFG final : public IHasDbPrint {
 
         EdgeSet() = default;
         explicit EdgeSet(CFG::Edge *edge) { edges.emplace(edge); }
-        explicit EdgeSet(const EdgeSet *other) { mergeWith(other); }
 
         void mergeWith(const EdgeSet *other) {
             edges.insert(other->edges.begin(), other->edges.end());
