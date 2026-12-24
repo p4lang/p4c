@@ -1040,7 +1040,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
                      hashReturn = concolicVar;
                  }
              } else {
-                 TESTGEN_UNIMPLEMENTED("Hash return of type %2% not supported", returnType);
+                 TESTGEN_UNIMPLEMENTED("Hash return of type %1% not supported", returnType);
              }
              nextState.replaceTopBody(Continuation::Return{hashReturn});
 
