@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// psa_empty_group_action = NoAction() on a table with an ActionSelector. When
-// the table runs no action, action_run is NoAction.
+// psa_empty_group_action = NoAction() on a table with an ActionSelector and
+// another default action. When the packet hits an empty group, action_run is
+// NoAction.
 
 #include <core.p4>
 #include <bmv2/psa.p4>
@@ -48,14 +49,19 @@ control cIngress(inout headers_t hdr,
         send_to_port(ostd, port);
     }
 
+    action other() {
+        send_to_port(ostd, (PortId_t) 9);
+    }
+
     table forwarding {
         key = {
             hdr.ethernet.dst: exact;
             hdr.ethernet.src: selector;
         }
-        actions = { set_port; NoAction; }
+        actions = { set_port; other; NoAction; }
         psa_implementation = as;
         psa_empty_group_action = NoAction();
+        default_action = other();
     }
 
     apply {

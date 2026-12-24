@@ -44,6 +44,11 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
         ostd.multicast_group = 32w0;
         ostd.egress_port = port;
     }
+    @name("cIngress.other") action other() {
+        ostd.drop = false;
+        ostd.multicast_group = 32w0;
+        ostd.egress_port = 32w9;
+    }
     @name("cIngress.forwarding") table forwarding_0 {
         key = {
             hdr.ethernet.dst: exact @name("hdr.ethernet.dst");
@@ -51,11 +56,12 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
         }
         actions = {
             set_port();
+            other();
             NoAction_1();
         }
         psa_implementation = as_0;
         psa_empty_group_action = NoAction_1();
-        default_action = NoAction_1();
+        default_action = other();
     }
     @hidden table tbl_send_to_port {
         actions = {
@@ -101,32 +107,32 @@ control cEgress(inout headers_t hdr, inout metadata_t user_meta, in psa_egress_i
 }
 
 control IngressDeparserImpl(packet_out buffer, out empty_metadata_t clone_i2e_meta, out empty_metadata_t resubmit_meta, out empty_metadata_t normal_meta, inout headers_t hdr, in metadata_t meta, in psa_ingress_output_metadata_t istd) {
-    @hidden action emptygroupaction98() {
+    @hidden action emptygroupaction104() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_emptygroupaction98 {
+    @hidden table tbl_emptygroupaction104 {
         actions = {
-            emptygroupaction98();
+            emptygroupaction104();
         }
-        const default_action = emptygroupaction98();
+        const default_action = emptygroupaction104();
     }
     apply {
-        tbl_emptygroupaction98.apply();
+        tbl_emptygroupaction104.apply();
     }
 }
 
 control EgressDeparserImpl(packet_out buffer, out empty_metadata_t clone_e2e_meta, out empty_metadata_t recirculate_meta, inout headers_t hdr, in metadata_t meta, in psa_egress_output_metadata_t istd, in psa_egress_deparser_input_metadata_t edstd) {
-    @hidden action emptygroupaction110() {
+    @hidden action emptygroupaction116() {
         buffer.emit<ethernet_t>(hdr.ethernet);
     }
-    @hidden table tbl_emptygroupaction110 {
+    @hidden table tbl_emptygroupaction116 {
         actions = {
-            emptygroupaction110();
+            emptygroupaction116();
         }
-        const default_action = emptygroupaction110();
+        const default_action = emptygroupaction116();
     }
     apply {
-        tbl_emptygroupaction110.apply();
+        tbl_emptygroupaction116.apply();
     }
 }
 

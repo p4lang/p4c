@@ -2,7 +2,23 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# The table misses, and its default action is NoAction: the packet takes the
-# NoAction branch to port 4.
+# Member 0 runs set_port(7). Groups 0 and 1 both have member 0.
+act_prof_create_member cIngress.as cIngress.set_port 7
+act_prof_create_group cIngress.as
+act_prof_create_group cIngress.as
+act_prof_add_member_to_group cIngress.as 0 0
+act_prof_add_member_to_group cIngress.as 0 1
+table_indirect_add_with_group cIngress.forwarding hdr.ethernet.dst:0x000000000001 0
+table_indirect_set_default_with_group cIngress.forwarding 1
+# BMv2 rejects an entry for an empty group, so group 0 is emptied afterwards.
+act_prof_remove_member_from_group cIngress.as 0 0
+
+# The entry points to the empty group 0: no action runs, and the packet takes
+# the NoAction branch to port 4.
 packet 0 000000000001 000000000000 0800
 expect 4 000000000001 000000000000 0800
+
+# A miss takes the default group 1: set_port runs, and the packet takes the
+# default branch to port 5.
+packet 0 000000000002 000000000000 0800
+expect 5 000000000002 000000000000 0800

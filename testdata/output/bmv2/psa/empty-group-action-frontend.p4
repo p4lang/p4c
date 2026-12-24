@@ -27,37 +27,39 @@ parser IngressParserImpl(packet_in pkt, out headers_t hdr, inout metadata_t user
 control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress_input_metadata_t istd, inout psa_ingress_output_metadata_t ostd) {
     @name("cIngress.meta") psa_ingress_output_metadata_t meta_0;
     @name("cIngress.egress_port") PortId_t egress_port_0;
-    @name("cIngress.meta") psa_ingress_output_metadata_t meta_5;
-    @name("cIngress.egress_port") PortId_t egress_port_5;
     @name("cIngress.meta") psa_ingress_output_metadata_t meta_6;
     @name("cIngress.egress_port") PortId_t egress_port_6;
     @name("cIngress.meta") psa_ingress_output_metadata_t meta_7;
     @name("cIngress.egress_port") PortId_t egress_port_7;
+    @name("cIngress.meta") psa_ingress_output_metadata_t meta_8;
+    @name("cIngress.egress_port") PortId_t egress_port_8;
+    @name("cIngress.meta") psa_ingress_output_metadata_t meta_9;
+    @name("cIngress.egress_port") PortId_t egress_port_9;
     @noWarn("unused") @name(".NoAction") action NoAction_1() {
     }
     @noWarn("unused") @name(".send_to_port") action send_to_port_1() {
-        meta_5 = ostd;
-        egress_port_5 = (PortId_t)32w1;
-        meta_5.drop = false;
-        meta_5.multicast_group = (MulticastGroup_t)32w0;
-        meta_5.egress_port = egress_port_5;
-        ostd = meta_5;
-    }
-    @noWarn("unused") @name(".send_to_port") action send_to_port_2() {
-        meta_6 = ostd;
-        egress_port_6 = (PortId_t)32w4;
-        meta_6.drop = false;
-        meta_6.multicast_group = (MulticastGroup_t)32w0;
-        meta_6.egress_port = egress_port_6;
-        ostd = meta_6;
-    }
-    @noWarn("unused") @name(".send_to_port") action send_to_port_3() {
         meta_7 = ostd;
-        egress_port_7 = (PortId_t)32w5;
+        egress_port_7 = (PortId_t)32w1;
         meta_7.drop = false;
         meta_7.multicast_group = (MulticastGroup_t)32w0;
         meta_7.egress_port = egress_port_7;
         ostd = meta_7;
+    }
+    @noWarn("unused") @name(".send_to_port") action send_to_port_2() {
+        meta_8 = ostd;
+        egress_port_8 = (PortId_t)32w4;
+        meta_8.drop = false;
+        meta_8.multicast_group = (MulticastGroup_t)32w0;
+        meta_8.egress_port = egress_port_8;
+        ostd = meta_8;
+    }
+    @noWarn("unused") @name(".send_to_port") action send_to_port_3() {
+        meta_9 = ostd;
+        egress_port_9 = (PortId_t)32w5;
+        meta_9.drop = false;
+        meta_9.multicast_group = (MulticastGroup_t)32w0;
+        meta_9.egress_port = egress_port_9;
+        ostd = meta_9;
     }
     @name("cIngress.as") ActionSelector(PSA_HashAlgorithm_t.CRC16, 32w128, 32w16) as_0;
     @name("cIngress.set_port") action set_port(@name("port") PortId_t port) {
@@ -68,6 +70,14 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
         meta_0.egress_port = egress_port_0;
         ostd = meta_0;
     }
+    @name("cIngress.other") action other() {
+        meta_6 = ostd;
+        egress_port_6 = (PortId_t)32w9;
+        meta_6.drop = false;
+        meta_6.multicast_group = (MulticastGroup_t)32w0;
+        meta_6.egress_port = egress_port_6;
+        ostd = meta_6;
+    }
     @name("cIngress.forwarding") table forwarding_0 {
         key = {
             hdr.ethernet.dst: exact @name("hdr.ethernet.dst");
@@ -75,11 +85,12 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
         }
         actions = {
             set_port();
+            other();
             NoAction_1();
         }
         psa_implementation = as_0;
         psa_empty_group_action = NoAction_1();
-        default_action = NoAction_1();
+        default_action = other();
     }
     apply {
         send_to_port_1();

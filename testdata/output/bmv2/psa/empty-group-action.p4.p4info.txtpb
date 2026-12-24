@@ -20,10 +20,13 @@ tables {
     id: 18091295
   }
   action_refs {
+    id: 25369974
+  }
+  action_refs {
     id: 21257015
   }
   initial_default_action {
-    action_id: 21257015
+    action_id: 25369974
   }
   implementation_id: 296403826
   size: 1024
@@ -57,6 +60,13 @@ actions {
     type_name {
       name: "PortId_t"
     }
+  }
+}
+actions {
+  preamble {
+    id: 25369974
+    name: "cIngress.other"
+    alias: "other"
   }
 }
 action_profiles {
