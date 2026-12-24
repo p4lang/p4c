@@ -20,6 +20,7 @@
 
 #include <cmath>
 
+#include "backends/tofino/bf-p4c/bf-p4c-options.h"
 #include "backends/tofino/bf-p4c/common/asm_output.h"  // for generic formatting routines
 #include "backends/tofino/bf-p4c/common/ir_utils.h"
 #include "backends/tofino/bf-p4c/common/slice.h"
@@ -1310,7 +1311,10 @@ bool CreateSaluInstruction::preorder(const IR::Operation::Relation *rel, cstring
                             error(ErrorType::ERR_UNSUPPORTED,
                                   "%sCan't do %d-bit comparison in a %d-bit SALU", rel->srcInfo,
                                   t->size, salu->source_width());
-                        } else if (t->size == salu->source_width()) {
+                        } else if (t->size == salu->source_width() && !BackendOptions().isv1()) {
+                            // In P4-16, .uus compares the sum or difference after it wraps
+                            // to the operands' width. A P4-14 stateful ALU uses .s because
+                            // it compares the signed result before it wraps.
                             type_suffix = ".uus";
                         }
                     }
