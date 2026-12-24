@@ -395,7 +395,7 @@ template&lt;<a class="el" href="namespace_p4_1_1_control_plane_a_p_i_1_1_standar
   </tr>
 </table>
 </div><div class="memdoc">
-<dl class="section return"><dt>Returns</dt><dd>true if @table's 'psa_idle_timeout' property exists and is true. This indicates that @table supports entry ageing. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>true if @table's idle timeout property ('psa_idle_timeout' for PSA, 'pna_idle_timeout' for PNA) is NOTIFY_CONTROL. This indicates that @table supports entry ageing. P4Info has no value for PNA's AUTO_DELETE, with which the target deletes idle entries itself, so it gives false. </dd></dl>
 
 </div>
 </div>

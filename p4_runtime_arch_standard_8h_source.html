@@ -1218,76 +1218,80 @@ $(function(){initNavTree('p4_runtime_arch_standard_8h_source.html',''); initResi
 <div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>    }</div>
 </div>
 <div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span></div>
-<div class="foldopen" id="foldopen01052" data-start="{" data-end="}">
-<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c"> 1052</a></span>    <span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c">getSupportsTimeout</a>(<span class="keyword">const</span> IR::P4Table *table) {</div>
-<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>        <span class="keyword">auto</span> timeout = table-&gt;properties-&gt;getProperty(<span class="stringliteral">&quot;psa_idle_timeout&quot;</span>);</div>
-<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span> </div>
-<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>        <span class="keywordflow">if</span> (timeout == <span class="keyword">nullptr</span>) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span> </div>
-<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>        <span class="keywordflow">if</span> (<span class="keyword">auto</span> exprValue = timeout-&gt;value-&gt;to&lt;IR::ExpressionValue&gt;()) {</div>
-<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>            <span class="keywordflow">if</span> (<span class="keyword">auto</span> expr = exprValue-&gt;expression) {</div>
-<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>                <span class="keywordflow">if</span> (<span class="keyword">auto</span> member = expr-&gt;to&lt;IR::Member&gt;()) {</div>
-<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>                    <span class="keywordflow">if</span> (member-&gt;member == <span class="stringliteral">&quot;NOTIFY_CONTROL&quot;</span>) {</div>
-<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>                        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>                    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (member-&gt;member == <span class="stringliteral">&quot;NO_TIMEOUT&quot;</span>) {</div>
-<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>                        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>                    }</div>
-<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>                } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (expr-&gt;is&lt;IR::PathExpression&gt;()) {</div>
-<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>                    <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED,</div>
-<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>                                <span class="stringliteral">&quot;Unresolved value %1% for psa_idle_timeout &quot;</span></div>
-<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>                                <span class="stringliteral">&quot;property on table %2%. Must be a constant and one of &quot;</span></div>
-<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>                                <span class="stringliteral">&quot;{ NOTIFY_CONTROL, NO_TIMEOUT }&quot;</span>,</div>
-<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>                                timeout, table);</div>
-<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>                    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>                }</div>
-<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>            }</div>
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>        }</div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span> </div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>        <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED,</div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>                    <span class="stringliteral">&quot;Unexpected value %1% for psa_idle_timeout &quot;</span></div>
-<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>                    <span class="stringliteral">&quot;property on table %2%. Supported values are &quot;</span></div>
-<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                    <span class="stringliteral">&quot;{ NOTIFY_CONTROL, NO_TIMEOUT }&quot;</span>,</div>
-<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>                    timeout, table);</div>
-<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>    }</div>
+<div class="foldopen" id="foldopen01054" data-start="{" data-end="}">
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c"> 1054</a></span>    <span class="keyword">static</span> <span class="keywordtype">bool</span> <a class="code hl_function" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c">getSupportsTimeout</a>(<span class="keyword">const</span> IR::P4Table *table) {</div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>        <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> propertyName =</div>
+<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>            arch == Arch::PNA ? <span class="stringliteral">&quot;pna_idle_timeout&quot;</span>_cs : <span class="stringliteral">&quot;psa_idle_timeout&quot;</span>_cs;</div>
+<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>        <span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> supportedValues = arch == Arch::PNA</div>
+<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>                                            ? <span class="stringliteral">&quot;{ NOTIFY_CONTROL, NO_TIMEOUT, AUTO_DELETE }&quot;</span>_cs</div>
+<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>                                            : <span class="stringliteral">&quot;{ NOTIFY_CONTROL, NO_TIMEOUT }&quot;</span>_cs;</div>
+<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>        <span class="keyword">auto</span> timeout = table-&gt;properties-&gt;getProperty(propertyName);</div>
+<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span> </div>
+<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>        <span class="keywordflow">if</span> (timeout == <span class="keyword">nullptr</span>) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span> </div>
+<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>        <span class="keywordflow">if</span> (<span class="keyword">auto</span> exprValue = timeout-&gt;value-&gt;to&lt;IR::ExpressionValue&gt;()) {</div>
+<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>            <span class="keywordflow">if</span> (<span class="keyword">auto</span> expr = exprValue-&gt;expression) {</div>
+<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>                <span class="keywordflow">if</span> (<span class="keyword">auto</span> member = expr-&gt;to&lt;IR::Member&gt;()) {</div>
+<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>                    <span class="keywordflow">if</span> (member-&gt;member == <span class="stringliteral">&quot;NOTIFY_CONTROL&quot;</span>) {</div>
+<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>                        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>                    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (member-&gt;member == <span class="stringliteral">&quot;NO_TIMEOUT&quot;</span> ||</div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>                               (arch == Arch::PNA &amp;&amp; member-&gt;member == <span class="stringliteral">&quot;AUTO_DELETE&quot;</span>)) {</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>                        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>                    }</div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>                } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (expr-&gt;is&lt;IR::PathExpression&gt;()) {</div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>                    <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED,</div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>                                <span class="stringliteral">&quot;Unresolved value %1% for %3% &quot;</span></div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>                                <span class="stringliteral">&quot;property on table %2%. Must be a constant and one of %4%&quot;</span>,</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>                                timeout, table, propertyName, supportedValues);</div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>                    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                }</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>            }</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>        }</div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span> </div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>        <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED,</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>                    <span class="stringliteral">&quot;Unexpected value %1% for %3% &quot;</span></div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>                    <span class="stringliteral">&quot;property on table %2%. Supported values are %4%&quot;</span>,</div>
+<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>                    timeout, table, propertyName, supportedValues);</div>
+<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>    }</div>
 </div>
-<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>};</div>
+<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>};</div>
 </div>
-<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span></div>
-<div class="foldopen" id="foldopen01089" data-start="{" data-end="};">
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_u_b_p_f.html"> 1089</a></span><span class="keyword">class </span>P4RuntimeArchHandlerUBPF final : <span class="keyword">public</span> P4RuntimeArchHandlerCommon&lt;Arch::PSA&gt; {</div>
-<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>    P4RuntimeArchHandlerUBPF(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
-<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>                             <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
-<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span>        : P4RuntimeArchHandlerCommon&lt;Arch::PSA&gt;(refMap, typeMap, evaluatedProgram) {}</div>
-<div class="line"><a id="l01094" name="l01094"></a><span class="lineno"> 1094</span>};</div>
+<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span></div>
+<div class="foldopen" id="foldopen01095" data-start="{" data-end="};">
+<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_u_b_p_f.html"> 1095</a></span><span class="keyword">class </span>P4RuntimeArchHandlerUBPF final : <span class="keyword">public</span> P4RuntimeArchHandlerCommon&lt;Arch::PSA&gt; {</div>
+<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"> 1096</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span>    P4RuntimeArchHandlerUBPF(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
+<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>                             <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
+<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>        : P4RuntimeArchHandlerCommon&lt;Arch::PSA&gt;(refMap, typeMap, evaluatedProgram) {}</div>
+<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>};</div>
 </div>
-<div class="line"><a id="l01095" name="l01095"></a><span class="lineno"> 1095</span> </div>
-<div class="foldopen" id="foldopen01096" data-start="{" data-end="};">
-<div class="line"><a id="l01096" name="l01096"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a.html"> 1096</a></span><span class="keyword">class </span>P4RuntimeArchHandlerPSA final : <span class="keyword">public</span> P4RuntimeArchHandlerPSAPNA&lt;Arch::PSA&gt; {</div>
-<div class="line"><a id="l01097" name="l01097"></a><span class="lineno"> 1097</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l01098" name="l01098"></a><span class="lineno"> 1098</span>    P4RuntimeArchHandlerPSA(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
-<div class="line"><a id="l01099" name="l01099"></a><span class="lineno"> 1099</span>                            <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"> 1100</span>        : P4RuntimeArchHandlerPSAPNA(refMap, typeMap, evaluatedProgram) {}</div>
-<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>};</div>
+<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span> </div>
+<div class="foldopen" id="foldopen01102" data-start="{" data-end="};">
+<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a.html"> 1102</a></span><span class="keyword">class </span>P4RuntimeArchHandlerPSA final : <span class="keyword">public</span> P4RuntimeArchHandlerPSAPNA&lt;Arch::PSA&gt; {</div>
+<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>    P4RuntimeArchHandlerPSA(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
+<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>                            <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
+<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>        : P4RuntimeArchHandlerPSAPNA(refMap, typeMap, evaluatedProgram) {}</div>
+<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>};</div>
 </div>
-<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span> </div>
-<div class="foldopen" id="foldopen01103" data-start="{" data-end="};">
-<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_n_a.html"> 1103</a></span><span class="keyword">class </span>P4RuntimeArchHandlerPNA final : <span class="keyword">public</span> P4RuntimeArchHandlerPSAPNA&lt;Arch::PNA&gt; {</div>
-<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>    P4RuntimeArchHandlerPNA(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
-<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>                            <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
-<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>        : P4RuntimeArchHandlerPSAPNA(refMap, typeMap, evaluatedProgram) {}</div>
-<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>};</div>
+<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span> </div>
+<div class="foldopen" id="foldopen01109" data-start="{" data-end="};">
+<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"><a class="line" href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_n_a.html"> 1109</a></span><span class="keyword">class </span>P4RuntimeArchHandlerPNA final : <span class="keyword">public</span> P4RuntimeArchHandlerPSAPNA&lt;Arch::PNA&gt; {</div>
+<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>    P4RuntimeArchHandlerPNA(<a class="code hl_class" href="class_p4_1_1_reference_map.html">ReferenceMap</a> *refMap, <a class="code hl_class" href="class_p4_1_1_type_map.html">TypeMap</a> *typeMap,</div>
+<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>                            <span class="keyword">const</span> IR::ToplevelBlock *evaluatedProgram)</div>
+<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>        : P4RuntimeArchHandlerPSAPNA(refMap, typeMap, evaluatedProgram) {}</div>
+<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>};</div>
 </div>
-<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span> </div>
-<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>}  <span class="comment">// namespace Standard</span></div>
-<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span> </div>
-<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>}  <span class="comment">// namespace ControlPlaneAPI</span></div>
-<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span> <span class="comment">/* end group control_plane */</span></div>
-<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>}  <span class="comment">// namespace P4</span></div>
-<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span> </div>
-<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span><span class="preprocessor">#endif </span><span class="comment">/* CONTROL_PLANE_P4RUNTIMEARCHSTANDARD_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span> </div>
+<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>}  <span class="comment">// namespace Standard</span></div>
+<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span> </div>
+<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>}  <span class="comment">// namespace ControlPlaneAPI</span></div>
+<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span> <span class="comment">/* end group control_plane */</span></div>
+<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span>}  <span class="comment">// namespace P4</span></div>
+<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span> </div>
+<div class="line"><a id="l01123" name="l01123"></a><span class="lineno"> 1123</span><span class="preprocessor">#endif </span><span class="comment">/* CONTROL_PLANE_P4RUNTIMEARCHSTANDARD_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_iface_html"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_arch_handler_iface.html">P4::ControlPlaneAPI::P4RuntimeArchHandlerIface</a></div><div class="ttdef"><b>Definition</b> p4RuntimeArchHandler.h:130</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_symbol_table_iface_html"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_symbol_table_iface.html">P4::ControlPlaneAPI::P4RuntimeSymbolTableIface</a></div><div class="ttdef"><b>Definition</b> p4RuntimeArchHandler.h:100</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_symbol_table_iface_html_a66debc15e2ff480d2d56d5edbd140baa"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_p4_runtime_symbol_table_iface.html#a66debc15e2ff480d2d56d5edbd140baa">P4::ControlPlaneAPI::P4RuntimeSymbolTableIface::getId</a></div><div class="ttdeci">virtual p4rt_id_t getId(P4RuntimeSymbolType type, const IR::IDeclaration *declaration) const =0</div></div>
@@ -1310,7 +1314,7 @@ $(function(){initNavTree('p4_runtime_arch_standard_8h_source.html',''); initResi
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common_html_abd9d3118d77910da23f7612a0404afe8"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common.html#abd9d3118d77910da23f7612a0404afe8">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerCommon::postCollect</a></div><div class="ttdeci">void postCollect(const P4RuntimeSymbolTableIface &amp;symbols) override</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:622</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common_html_aca723669a60855e03d77288ec351087f"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common.html#aca723669a60855e03d77288ec351087f">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerCommon::collectAssignmentStatement</a></div><div class="ttdeci">void collectAssignmentStatement(P4RuntimeSymbolTableIface *, const IR::BaseAssignmentStatement *) override</div><div class="ttdoc">Collects architecture-specific used in assignment statements.</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:579</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common_html_aee5329f95a75eea475203fc2c8c3ddab"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_common.html#aee5329f95a75eea475203fc2c8c3ddab">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerCommon::setMeterCommon</a></div><div class="ttdeci">void setMeterCommon(const P4RuntimeSymbolTableIface &amp;symbols, Kind *meter, p4rt_id_t id, const Helpers::Counterlike&lt; ArchMeterExtern &gt; &amp;meterInstance)</div><div class="ttdoc">Set common fields between Meter and DirectMeter.</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:875</div></div>
-<div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a_html_a40da44bf75e33e6de2ec6a1d8421449c"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerPSAPNA::getSupportsTimeout</a></div><div class="ttdeci">static bool getSupportsTimeout(const IR::P4Table *table)</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:1052</div></div>
+<div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a_html_a40da44bf75e33e6de2ec6a1d8421449c"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a40da44bf75e33e6de2ec6a1d8421449c">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerPSAPNA::getSupportsTimeout</a></div><div class="ttdeci">static bool getSupportsTimeout(const IR::P4Table *table)</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:1054</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a_html_a85080dfe5d16e57e419e0d5817a35552"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#a85080dfe5d16e57e419e0d5817a35552">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerPSAPNA::collectExternInstance</a></div><div class="ttdeci">void collectExternInstance(P4RuntimeSymbolTableIface *symbols, const IR::ExternBlock *externBlock) override</div><div class="ttdoc">Collects architecture-specific @externBlock instance in @symbols table.</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:997</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a_html_ade541826ba3313671b7298c6f699ffe7"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_p4_runtime_arch_handler_p_s_a_p_n_a.html#ade541826ba3313671b7298c6f699ffe7">P4::ControlPlaneAPI::Standard::P4RuntimeArchHandlerPSAPNA::getDigest</a></div><div class="ttdeci">std::optional&lt; Digest &gt; getDigest(const IR::Declaration_Instance *decl, p4configv1::P4TypeInfo *p4RtTypeInfo)</div><div class="ttdef"><b>Definition</b> p4RuntimeArchStandard.h:1035</div></div>
 <div class="ttc" id="aclass_p4_1_1_control_plane_a_p_i_1_1_type_spec_converter_html_ae6cd6c3c9e131c4f663e1e0b6cdc1cd8"><div class="ttname"><a href="class_p4_1_1_control_plane_a_p_i_1_1_type_spec_converter.html#ae6cd6c3c9e131c4f663e1e0b6cdc1cd8">P4::ControlPlaneAPI::TypeSpecConverter::convert</a></div><div class="ttdeci">static std::shared_ptr&lt; const ::p4::config::v1::P4DataTypeSpec &gt; convert(const P4::ReferenceMap *refMap, P4::TypeMap *typeMap, const IR::Type *type, ::p4::config::v1::P4TypeInfo *typeInfo)</div><div class="ttdef"><b>Definition</b> typeSpecConverter.cpp:382</div></div>
