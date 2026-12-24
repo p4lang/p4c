@@ -33,13 +33,13 @@ namespace P4 {
  */
 class ReplacementMap {
     /// Maps a tuple, or a type that contains one, to its replacement.
-    ordered_map<const IR::Type *, const IR::Type *> replacement;
+    ordered_map<IR::Ptr<IR::Type>, IR::Ptr<IR::Type>> replacement;
     /// Struct declarations to insert, in creation order.
-    std::vector<const IR::Type_Struct *> declarations;
-    std::set<const IR::Type_Struct *> inserted;
+    std::vector<IR::Ptr<IR::Type_Struct>> declarations;
+    std::set<IR::Ptr<IR::Type_Struct>> inserted;
     ordered_set<cstring> genericShapes;
     /// The generic struct of each generic shape, created on first use.
-    ordered_map<cstring, const IR::Type_Struct *> genericStructs;
+    ordered_map<cstring, IR::Ptr<IR::Type_Struct>> genericStructs;
 
     const IR::Type *convertType(const IR::Type *type);
     /// @returns the replacement of @p tuple.
@@ -71,7 +71,7 @@ class ReplacementMap {
     /// @returns true if the program has a generic shape.
     bool hasGenericShapes() const { return !genericShapes.empty(); }
     const IR::Type *getReplacement(const IR::Type_BaseList *tt);
-    IR::IndexedVector<IR::Node> *getNewReplacements();
+    IR::MutablePtr<IR::IndexedVector<IR::Node>> getNewReplacements();
 };
 
 /**

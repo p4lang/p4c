@@ -358,7 +358,7 @@ void TCIngressPipelinePNA::emitCPUMAPInitializers(EBPF::CodeBuilder *builder) {
 // on assignment). Only types the tc target represents as an integer scalar
 // can be cached; byte alignment mirrors EBPFScalarTypePNA.
 static bool cacheableLocalType(const P4::TypeMap *typeMap, const IR::Type *type) {
-    auto *canonical = typeMap->getTypeType(type, true);
+    auto canonical = typeMap->getTypeType(type, true);
     if (canonical == nullptr) return false;
     if (canonical->is<IR::Type_Boolean>()) return true;
     auto *bits = canonical->to<IR::Type_Bits>();
@@ -434,7 +434,7 @@ static bool checkOutlineLocals(EBPFPnaParser *parser) {
     std::set<cstring> locals;
     std::set<cstring> instanceNames;
     std::map<cstring, const IR::Declaration_Instance *> instances;
-    for (auto *local : parser->parserBlock->container->parserLocals) {
+    for (const auto &local : parser->parserBlock->container->parserLocals) {
         if (local->is<IR::Declaration_Variable>()) {
             locals.insert(local->getName().name);
         } else if (local->is<IR::Declaration_Instance>()) {
@@ -512,10 +512,10 @@ static const IR::MethodCallExpression *entryVerifyOf(EBPFPnaParser *parser, cstr
     auto *refMap = parser->program->refMap;
     for (auto *state : parser->states) {
         if (state->state->name.name != stateName) continue;
-        for (auto *component : state->state->components) {
+        for (const auto &component : state->state->components) {
             auto *statement = component->to<IR::MethodCallStatement>();
             if (statement == nullptr) continue;
-            auto *call = statement->methodCall;
+            const auto &call = statement->methodCall;
             if (auto *method = call->method->to<IR::Member>()) {
                 auto *path = method->expr->to<IR::PathExpression>();
                 if (path != nullptr && refMap->getDeclaration(path->path, true) == parser->packet)
@@ -609,7 +609,7 @@ void TCIngressPipelinePNA::emitParserOutline(EBPF::CodeBuilder *builder) {
     }
 
     std::map<cstring, const IR::Declaration *> instanceDecls;
-    for (auto *local : parser->parserBlock->container->parserLocals) {
+    for (const auto &local : parser->parserBlock->container->parserLocals) {
         if (local->is<IR::Declaration_Instance>())
             instanceDecls.emplace(local->getName().name, local);
     }
@@ -1309,7 +1309,7 @@ bool EBPFPnaParser::isNoMatchState(cstring name) const {
         if (components.size() != 1) return false;
         auto *statement = components.at(0)->to<IR::MethodCallStatement>();
         if (statement == nullptr) return false;
-        auto *call = statement->methodCall;
+        const auto &call = statement->methodCall;
         auto *method = call->method->to<IR::PathExpression>();
         if (method == nullptr || method->path->name.name != IR::ParserState::verify) return false;
         if (call->arguments->size() != 2) return false;
@@ -1606,7 +1606,7 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
     }
 
     bool noEndiannessConversion = false;
-    if (const auto *anno = field->getAnnotation(ParseTCAnnotations::tcType)) {
+    if (const IR::Annotation *anno = field->getAnnotation(ParseTCAnnotations::tcType)) {
         cstring value = anno->getExpr(0)->checkedTo<IR::StringLiteral>()->value;
         if (value == "macaddr" || value == "ipv4" || value == "ipv6") {
             noEndiannessConversion = true;
@@ -1845,7 +1845,7 @@ bool PnaStateTranslationVisitor::preorder(const IR::PathExpression *path) {
         // leaves the helper instead of branching inside it. Only a name that
         // resolves to a parser state is a transition; the same spelling can be
         // a header parameter or a field of one.
-        auto *declaration = refMap->getDeclaration(path->path);
+        auto declaration = refMap->getDeclaration(path->path);
         if (declaration != nullptr && declaration->is<IR::ParserState>()) {
             cstring target = path->path->name.name;
             if (target == outlineRegion->endState) {
@@ -4212,7 +4212,7 @@ void DeparserHdrEmitTranslatorPNA::processMethod(const P4::ExternMethod *method)
                     return;
                 }
                 bool noEndiannessConversion = false;
-                if (const auto *anno = f->getAnnotation(ParseTCAnnotations::tcType)) {
+                if (const IR::Annotation *anno = f->getAnnotation(ParseTCAnnotations::tcType)) {
                     cstring value = anno->getExpr(0)->checkedTo<IR::StringLiteral>()->value;
                     noEndiannessConversion = value == "macaddr" || value == "ipv4" ||
                                              value == "ipv6" || value == "be16" ||

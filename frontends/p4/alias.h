@@ -37,7 +37,7 @@ using namespace literals;
 /// a path can be x.a, or just x.  An array index is represented as a
 /// number (encoded as a string) or as "*", denoting an unknown index.
 struct LocationPath : public IHasDbPrint {
-    const IR::IDeclaration *root;
+    IR::Ptr<IR::IDeclaration> root;
     std::vector<cstring> path;
 
     explicit LocationPath(const IR::IDeclaration *root) : root(root) { CHECK_NULL(root); }
@@ -106,7 +106,7 @@ class SetOfLocations : public IHasDbPrint {
 
 /// Computes the SetOfLocations read and written by an expression.
 class ReadsWrites : public Inspector, public ResolutionContext {
-    std::map<const IR::Expression *, SetOfLocations> rw;
+    std::map<IR::Ptr<IR::Expression>, SetOfLocations> rw;
 
     const SetOfLocations &locations(const IR::Expression *expression) const {
         const auto *result = ::P4::getref(rw, expression);

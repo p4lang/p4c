@@ -50,7 +50,7 @@ int main(int argc, char *const argv[]) {
         return 1;
     }
 
-    const IR::P4Program *program = chkprogram;
+    IR::Ptr<IR::P4Program> program = chkprogram;
     if (program == nullptr || ::P4::errorCount() > 0) {
         return 1;
     }
@@ -71,7 +71,7 @@ int main(int argc, char *const argv[]) {
 
     P4::serializeP4RuntimeIfRequired(program, options);
 
-    IR::ToplevelBlock *toplevel = nullptr;
+    IR::MutablePtr<IR::ToplevelBlock> toplevel = nullptr;
     TC::MidEnd midEnd;
     midEnd.addDebugHook(hook);
     try {

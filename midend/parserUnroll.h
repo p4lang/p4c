@@ -49,11 +49,11 @@ class StackVariable {
     bool operator==(const StackVariable &other) const;
 
  private:
-    const IR::Expression *variable;
+    IR::Ptr<IR::Expression> variable;
 
  public:
     /// Implicitly converts IR::Expression* to a StackVariable.
-    StackVariable(const IR::Expression *expr);  // NOLINT(runtime/explicit)
+    StackVariable(IR::Ptr<IR::Expression> expr);  // NOLINT(runtime/explicit)
 };
 
 /// Class with hash function for @a StackVariable.
@@ -63,18 +63,18 @@ class StackVariableHash {
 };
 
 typedef std::unordered_map<StackVariable, size_t, StackVariableHash> StackVariableMap;
-typedef std::unordered_map<StackVariable, const IR::Expression *, StackVariableHash>
+typedef std::unordered_map<StackVariable, IR::Ptr<IR::Expression>, StackVariableHash>
     StackVariableIndexMap;
 
 /// Information produced for a parser state by the symbolic evaluator
 struct ParserStateInfo {
     friend class ParserStateRewriter;
     cstring name;  // new state name
-    const IR::P4Parser *parser;
-    const IR::ParserState *state;        // original state this is produced from
+    IR::Ptr<IR::P4Parser> parser;
+    IR::Ptr<IR::ParserState> state;      // original state this is produced from
     const ParserStateInfo *predecessor;  // how we got here in the symbolic evaluation
-    std::unique_ptr<ValueMap> before;
-    IR::ParserState *newState;  // pointer to a new state
+    std::shared_ptr<ValueMap> before;
+    IR::MutablePtr<IR::ParserState> newState;  // pointer to a new state
     size_t currentIndex;
     StackVariableMap statesIndexes;  // global map in state indexes
     // set of parsers' states names with are in current path.
@@ -125,10 +125,10 @@ class ParserStructure {
     friend class ParserStateRewriter;
     friend class ParserSymbolicInterpreter;
     friend class AnalyzeParser;
-    std::map<cstring, const IR::ParserState *> stateMap;
+    std::map<cstring, IR::Ptr<IR::ParserState>> stateMap;
 
  public:
-    const IR::P4Parser *parser;
+    IR::Ptr<IR::P4Parser> parser;
     const IR::ParserState *start;
     ParserInfo result;
     std::optional<StateCallGraph> callGraph;

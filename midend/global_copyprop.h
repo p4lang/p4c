@@ -11,8 +11,8 @@
 
 namespace P4 {
 
-using GlobalCopyPropValues = std::map<cstring, const IR::Expression *>;
-using GlobalCopyPropActions = std::map<const IR::Node *, GlobalCopyPropValues>;
+using GlobalCopyPropValues = std::map<cstring, IR::Ptr<IR::Expression>>;
+using GlobalCopyPropActions = std::map<IR::Ptr<IR::Node>, GlobalCopyPropValues>;
 
 /**
 Global copy propagation, currently only operationg on control blocks where it optimizes the bodies
