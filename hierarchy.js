@@ -1171,7 +1171,6 @@ var hierarchy =
         ] ],
         [ "P4::LocalizeActions", "class_p4_1_1_localize_actions.html", null ],
         [ "P4::MoveInitializers", "class_p4_1_1_move_initializers.html", null ],
-        [ "P4::P4Fmt::P4Formatter", "class_p4_1_1_p4_fmt_1_1_p4_formatter.html", null ],
         [ "P4::P4Tools::P4ProgramDCGCreator", "class_p4_1_1_p4_tools_1_1_p4_program_d_c_g_creator.html", null ],
         [ "P4::ReadsWrites", "class_p4_1_1_reads_writes.html", null ],
         [ "P4::RemoveComplexExpressions", "class_p4_1_1_remove_complex_expressions.html", [
@@ -1715,7 +1714,10 @@ var hierarchy =
         [ "P4::P4Tools::CompilerConfiguration", "class_p4_1_1_p4_tools_1_1_compiler_configuration.html", null ]
       ] ]
     ] ],
-    [ "P4::P4Fmt::Attach::Comments", "class_p4_1_1_p4_fmt_1_1_attach.html#struct_p4_1_1_p4_fmt_1_1_attach_1_1_comments", null ],
+    [ "P4::P4Fmt::Directive", "struct_p4_1_1_p4_fmt_1_1_directive.html", null ],
+    [ "P4::P4Fmt::FormatTokens", "class_p4_1_1_p4_fmt_1_1_format_tokens.html", null ],
+    [ "P4::P4Fmt::FormatTokens::Token", "class_p4_1_1_p4_fmt_1_1_format_tokens.html#struct_p4_1_1_p4_fmt_1_1_format_tokens_1_1_token", null ],
+    [ "P4::P4Fmt::SyntaxRecovery", "class_p4_1_1_p4_fmt_1_1_syntax_recovery.html", null ],
     [ "P4::P4ParserDriver::ParseResult", "class_p4_1_1_p4_parser_driver.html#struct_p4_1_1_p4_parser_driver_1_1_parse_result", null ],
     [ "P4::P4RuntimeAPI", "struct_p4_1_1_p4_runtime_a_p_i.html", null ],
     [ "P4::P4RuntimeSerializer", "class_p4_1_1_p4_runtime_serializer.html", null ],
@@ -3107,8 +3109,6 @@ var hierarchy =
         [ "P4::MidEndLast", "class_p4_1_1_mid_end_last.html", null ],
         [ "P4::MinimalNameGenerator", "class_p4_1_1_minimal_name_generator.html", null ],
         [ "P4::NestingDepthMetricPass", "class_p4_1_1_nesting_depth_metric_pass.html", null ],
-        [ "P4::P4Fmt::Attach", "class_p4_1_1_p4_fmt_1_1_attach.html", null ],
-        [ "P4::P4Fmt::P4Formatter", "class_p4_1_1_p4_fmt_1_1_p4_formatter.html", null ],
         [ "P4::P4Tools::P4ProgramDCGCreator", "class_p4_1_1_p4_tools_1_1_p4_program_d_c_g_creator.html", null ],
         [ "P4::P4Tools::P4Testgen::AbstractStepper", "class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_abstract_stepper.html", [
           [ "P4::P4Tools::P4Testgen::CmdStepper", "class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_cmd_stepper.html", [

@@ -353,7 +353,8 @@ var searchData=
   ['symboltype_350',['SymbolType',['../class_b_f_n_1_1_symbol_type.html',1,'BFN::SymbolType'],['../class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_symbol_type.html',1,'P4::ControlPlaneAPI::Standard::SymbolType']]],
   ['symboltypedpdk_351',['SymbolTypeDPDK',['../class_p4_1_1_control_plane_a_p_i_1_1_standard_1_1_symbol_type_d_p_d_k.html',1,'P4::ControlPlaneAPI::Standard']]],
   ['symrenamemap_352',['SymRenameMap',['../class_p4_1_1_sym_rename_map.html',1,'P4']]],
-  ['synth2portsetup_353',['Synth2PortSetup',['../class_synth2_port_setup.html',1,'']]],
-  ['synthesizeactions_354',['SynthesizeActions',['../class_p4_1_1_synthesize_actions.html',1,'P4']]],
-  ['synthesizepovencoder_355',['SynthesizePovEncoder',['../group___deparser_copy_opt.html#class_synthesize_pov_encoder',1,'']]]
+  ['syntaxrecovery_353',['SyntaxRecovery',['../class_p4_1_1_p4_fmt_1_1_syntax_recovery.html',1,'P4::P4Fmt']]],
+  ['synth2portsetup_354',['Synth2PortSetup',['../class_synth2_port_setup.html',1,'']]],
+  ['synthesizeactions_355',['SynthesizeActions',['../class_p4_1_1_synthesize_actions.html',1,'P4']]],
+  ['synthesizepovencoder_356',['SynthesizePovEncoder',['../group___deparser_copy_opt.html#class_synthesize_pov_encoder',1,'']]]
 ];

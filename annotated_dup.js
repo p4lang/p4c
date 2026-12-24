@@ -923,9 +923,10 @@ var annotated_dup =
         [ "InlineActions", "class_p4_1_1_p4__14_1_1_inline_actions.html", null ]
       ] ],
       [ "P4Fmt", null, [
-        [ "Attach", "class_p4_1_1_p4_fmt_1_1_attach.html", "class_p4_1_1_p4_fmt_1_1_attach" ],
+        [ "Directive", "struct_p4_1_1_p4_fmt_1_1_directive.html", null ],
+        [ "FormatTokens", "class_p4_1_1_p4_fmt_1_1_format_tokens.html", "class_p4_1_1_p4_fmt_1_1_format_tokens" ],
         [ "P4fmtOptions", "class_p4_1_1_p4_fmt_1_1_p4fmt_options.html", null ],
-        [ "P4Formatter", "class_p4_1_1_p4_fmt_1_1_p4_formatter.html", "class_p4_1_1_p4_fmt_1_1_p4_formatter" ]
+        [ "SyntaxRecovery", "class_p4_1_1_p4_fmt_1_1_syntax_recovery.html", null ]
       ] ],
       [ "P4Test", null, [
         [ "MidEnd", "class_p4_1_1_p4_test_1_1_mid_end.html", null ],

@@ -1,5 +1,6 @@
 var NAVTREEINDEX22 =
 {
+"class_p4_1_1_pass_manager.html":[13,0,12,385],
 "class_p4_1_1_pass_manager_1_1_visitor_ref.html":[12,0,14,372,0],
 "class_p4_1_1_pass_manager_1_1_visitor_ref.html":[13,0,12,385,0],
 "class_p4_1_1_pass_repeat_until.html":[12,0,14,374],
@@ -248,6 +249,5 @@ var NAVTREEINDEX22 =
 "class_p4_1_1_simplify_comparisons.html":[13,0,12,460],
 "class_p4_1_1_simplify_control_flow.html":[12,0,14,449],
 "class_p4_1_1_simplify_control_flow.html":[13,0,12,462],
-"class_p4_1_1_simplify_def_use.html":[12,0,14,450],
-"class_p4_1_1_simplify_def_use.html":[13,0,12,463]
+"class_p4_1_1_simplify_def_use.html":[12,0,14,450]
 };

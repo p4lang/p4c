@@ -140,6 +140,12 @@ $(function(){initNavTree('p4fmt.html',''); initResizable(true); });
         <a href="#usage-1">Usage</a>
       </li>
       <li class="level2">
+        <a href="#rejecting-fallback">Rejecting fallback</a>
+      </li>
+      <li class="level2">
+        <a href="#source-preservation">Source preservation</a>
+      </li>
+      <li class="level2">
         <a href="#reference-checker-for-p4fmt">Reference Checker for P4Fmt</a>
       </li>
     </ul>
@@ -167,7 +173,15 @@ Usage</h2>
 </ul>
 <p>Sample Usage: </p><pre class="fragment">./build/p4fmtsample.p4
 ./build/p4fmt sample.p4 -o out.p4
-</pre><h2><a class="anchor" id="reference-checker-for-p4fmt"></a>
+</pre><h2><a class="anchor" id="rejecting-fallback"></a>
+Rejecting fallback</h2>
+<pre class="fragment">./build/p4fmt --fail-on-fallback input.p4
+</pre><p>By default, unsupported input is returned unchanged. With <code>--fail-on-fallback</code>, p4fmt instead exits unsuccessfully and reports the filename and reason, including incomplete tokens or an unsuccessful source-preservation check. No output is emitted and an existing <code>-o</code> file is left untouched. <code>checkfmt</code> accepts the same option.</p>
+<p>Already-formatted files, empty files, and supported comment-only files still succeed. This option detects fallback, not whether the output changed.</p>
+<h2><a class="anchor" id="source-preservation"></a>
+Source preservation</h2>
+<p>p4fmt reads original source without running the C preprocessor. It parses it with the compiler parser and prints it with the <code>P4::ToP4</code> IR printer. The result keeps every token, comment and directive line of the input. If that is not possible, the whole input is preserved, or p4fmt fails with <code>--fail-on-fallback</code>.</p>
+<h2><a class="anchor" id="reference-checker-for-p4fmt"></a>
 Reference Checker for P4Fmt</h2>
 <p>Sample Usage: <code>./build/checkfmt --file &lt;p4 source file&gt; --reference-file &lt;p4 reference file&gt;</code> </p>
 </div></div><!-- contents -->
