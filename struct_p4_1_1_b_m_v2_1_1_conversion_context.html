@@ -143,6 +143,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a659fd108402e801dc064b3359c8f4fbf" id="r_a659fd108402e801dc064b3359c8f4fbf"><td class="memItemLeft" align="right" valign="top"><a id="a659fd108402e801dc064b3359c8f4fbf" name="a659fd108402e801dc064b3359c8f4fbf"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>addToFieldList</b> (const IR::Expression *expr, <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *fl)</td></tr>
 <tr class="separator:a659fd108402e801dc064b3359c8f4fbf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acd8a31bae8a8f17944076f22e1d42fec" id="r_acd8a31bae8a8f17944076f22e1d42fec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acd8a31bae8a8f17944076f22e1d42fec">addToSelectorInput</a> (const IR::Expression *expr, <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *input)</td></tr>
+<tr class="separator:acd8a31bae8a8f17944076f22e1d42fec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a586840266ec88c6f1dd80c7586237e65" id="r_a586840266ec88c6f1dd80c7586237e65"><td class="memItemLeft" align="right" valign="top"><a id="a586840266ec88c6f1dd80c7586237e65" name="a586840266ec88c6f1dd80c7586237e65"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>createCalculation</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> algo, const IR::Expression *fields, <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *calculations, bool usePayload, const <a class="el" href="class_p4_1_1_i_r_1_1_node.html">IR::Node</a> *node)</td></tr>
 <tr class="separator:a586840266ec88c6f1dd80c7586237e65"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -195,6 +197,29 @@ const IR::ToplevelBlock *&#160;</td><td class="memItemRight" valign="bottom"><b>
 <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>typeMap</b></td></tr>
 <tr class="separator:af92f3bcffbeb1eeed3625eae3b04459e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
+<h2 class="groupheader">Member Function Documentation</h2>
+<a id="acd8a31bae8a8f17944076f22e1d42fec" name="acd8a31bae8a8f17944076f22e1d42fec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acd8a31bae8a8f17944076f22e1d42fec">&#9670;&#160;</a></span>addToSelectorInput()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::BMV2::ConversionContext::addToSelectorInput </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Expression *</td>          <td class="paramname"><span class="paramname"><em>expr</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *</td>          <td class="paramname"><span class="paramname"><em>input</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Converts <code class="param">expr</code> and appends it to <code class="param">input</code>, the input of an action selector. BMv2 only accepts fields there, so anything else is an error. </p>
+
+</div>
+</div>
 </div><!-- contents -->
 </div><!-- doc-content -->
 <!--

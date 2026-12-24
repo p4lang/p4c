@@ -827,178 +827,187 @@ $(function(){initNavTree('control_8h_source.html',''); initResizable(true); });
 <div class="line"><a id="l00697" name="l00697"></a><span class="lineno">  697</span>                                <span class="stringliteral">&quot;%1%: hash must be a constant on this target&quot;</span>, hash);</div>
 <div class="line"><a id="l00698" name="l00698"></a><span class="lineno">  698</span>                } <span class="keywordflow">else</span> {</div>
 <div class="line"><a id="l00699" name="l00699"></a><span class="lineno">  699</span>                    <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> algo = ei-&gt;name;</div>
-<div class="line"><a id="l00700" name="l00700"></a><span class="lineno">  700</span>                    selector-&gt;emplace(<span class="stringliteral">&quot;algo&quot;</span>, algo);</div>
-<div class="line"><a id="l00701" name="l00701"></a><span class="lineno">  701</span>                }</div>
-<div class="line"><a id="l00702" name="l00702"></a><span class="lineno">  702</span>                <span class="keyword">auto</span> input = mkArrayField(selector, <span class="stringliteral">&quot;input&quot;</span>_cs);</div>
-<div class="line"><a id="l00703" name="l00703"></a><span class="lineno">  703</span>                <span class="keywordflow">for</span> (<span class="keyword">auto</span> ke : key-&gt;keyElements) {</div>
-<div class="line"><a id="l00704" name="l00704"></a><span class="lineno">  704</span>                    <span class="keyword">auto</span> mt = ctxt-&gt;refMap-&gt;getDeclaration(ke-&gt;matchType-&gt;path, <span class="keyword">true</span>)</div>
-<div class="line"><a id="l00705" name="l00705"></a><span class="lineno">  705</span>                                  -&gt;to&lt;IR::Declaration_ID&gt;();</div>
-<div class="line"><a id="l00706" name="l00706"></a><span class="lineno">  706</span>                    BUG_CHECK(mt != <span class="keyword">nullptr</span>, <span class="stringliteral">&quot;%1%: could not find declaration&quot;</span>, ke-&gt;matchType);</div>
-<div class="line"><a id="l00707" name="l00707"></a><span class="lineno">  707</span>                    <span class="keywordflow">if</span> (mt-&gt;name.name != <a class="code hl_variable" href="class_p4_1_1_b_m_v2_1_1_match_implementation.html#aea326664de7573a9f413497df813ebf4">BMV2::MatchImplementation::selectorMatchTypeName</a>) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00708" name="l00708"></a><span class="lineno">  708</span> </div>
-<div class="line"><a id="l00709" name="l00709"></a><span class="lineno">  709</span>                    <span class="keyword">auto</span> expr = ke-&gt;expression;</div>
-<div class="line"><a id="l00710" name="l00710"></a><span class="lineno">  710</span>                    <span class="keyword">auto</span> jk = ctxt-&gt;conv-&gt;convert(expr);</div>
-<div class="line"><a id="l00711" name="l00711"></a><span class="lineno">  711</span>                    input-&gt;append(jk);</div>
-<div class="line"><a id="l00712" name="l00712"></a><span class="lineno">  712</span>                }</div>
-<div class="line"><a id="l00713" name="l00713"></a><span class="lineno">  713</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (implementationType-&gt;name ==</div>
-<div class="line"><a id="l00714" name="l00714"></a><span class="lineno">  714</span>                       <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html">Standard::ActionProfileTraits&lt;arch&gt;::typeName</a>()) {</div>
-<div class="line"><a id="l00715" name="l00715"></a><span class="lineno">  715</span>                isSimpleTable = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00716" name="l00716"></a><span class="lineno">  716</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect&quot;</span>);</div>
-<div class="line"><a id="l00717" name="l00717"></a><span class="lineno">  717</span>                add_size(0);</div>
-<div class="line"><a id="l00718" name="l00718"></a><span class="lineno">  718</span>            } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00719" name="l00719"></a><span class="lineno">  719</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: expected value for property&quot;</span>, propv);</div>
-<div class="line"><a id="l00720" name="l00720"></a><span class="lineno">  720</span>            }</div>
-<div class="line"><a id="l00721" name="l00721"></a><span class="lineno">  721</span>        } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (propv-&gt;expression-&gt;is&lt;IR::PathExpression&gt;()) {</div>
-<div class="line"><a id="l00722" name="l00722"></a><span class="lineno">  722</span>            <span class="keyword">auto</span> pathe = propv-&gt;expression-&gt;to&lt;IR::PathExpression&gt;();</div>
-<div class="line"><a id="l00723" name="l00723"></a><span class="lineno">  723</span>            <span class="keyword">auto</span> decl = ctxt-&gt;refMap-&gt;getDeclaration(pathe-&gt;path, <span class="keyword">true</span>);</div>
-<div class="line"><a id="l00724" name="l00724"></a><span class="lineno">  724</span>            <span class="keywordflow">if</span> (!decl-&gt;is&lt;IR::Declaration_Instance&gt;()) {</div>
-<div class="line"><a id="l00725" name="l00725"></a><span class="lineno">  725</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_EXPECTED, <span class="stringliteral">&quot;%1%: expected a reference to an instance&quot;</span>,</div>
-<div class="line"><a id="l00726" name="l00726"></a><span class="lineno">  726</span>                            pathe);</div>
-<div class="line"><a id="l00727" name="l00727"></a><span class="lineno">  727</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00728" name="l00728"></a><span class="lineno">  728</span>            }</div>
-<div class="line"><a id="l00729" name="l00729"></a><span class="lineno">  729</span>            apname = decl-&gt;controlPlaneName();</div>
-<div class="line"><a id="l00730" name="l00730"></a><span class="lineno">  730</span>            <span class="keyword">auto</span> dcltype = ctxt-&gt;typeMap-&gt;getType(pathe, <span class="keyword">true</span>);</div>
-<div class="line"><a id="l00731" name="l00731"></a><span class="lineno">  731</span>            <span class="keywordflow">if</span> (!dcltype-&gt;is&lt;IR::Type_Extern&gt;()) {</div>
-<div class="line"><a id="l00732" name="l00732"></a><span class="lineno">  732</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected type for implementation&quot;</span>,</div>
-<div class="line"><a id="l00733" name="l00733"></a><span class="lineno">  733</span>                            dcltype);</div>
-<div class="line"><a id="l00734" name="l00734"></a><span class="lineno">  734</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00735" name="l00735"></a><span class="lineno">  735</span>            }</div>
-<div class="line"><a id="l00736" name="l00736"></a><span class="lineno">  736</span>            <span class="keyword">auto</span> type_extern_name = dcltype-&gt;to&lt;IR::Type_Extern&gt;()-&gt;name;</div>
-<div class="line"><a id="l00737" name="l00737"></a><span class="lineno">  737</span>            <span class="keyword">auto</span> actionProfileName = <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html">Standard::ActionProfileTraits&lt;arch&gt;::typeName</a>();</div>
-<div class="line"><a id="l00738" name="l00738"></a><span class="lineno">  738</span>            <span class="keyword">auto</span> actionSelectorName = <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits.html">Standard::ActionSelectorTraits&lt;arch&gt;::typeName</a>();</div>
-<div class="line"><a id="l00739" name="l00739"></a><span class="lineno">  739</span>            <span class="keywordflow">if</span> (type_extern_name == actionProfileName) {</div>
-<div class="line"><a id="l00740" name="l00740"></a><span class="lineno">  740</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect&quot;</span>);</div>
-<div class="line"><a id="l00741" name="l00741"></a><span class="lineno">  741</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (type_extern_name == actionSelectorName) {</div>
-<div class="line"><a id="l00742" name="l00742"></a><span class="lineno">  742</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect_ws&quot;</span>);</div>
-<div class="line"><a id="l00743" name="l00743"></a><span class="lineno">  743</span>            } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00744" name="l00744"></a><span class="lineno">  744</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected type for implementation&quot;</span>,</div>
-<div class="line"><a id="l00745" name="l00745"></a><span class="lineno">  745</span>                            dcltype);</div>
-<div class="line"><a id="l00746" name="l00746"></a><span class="lineno">  746</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00747" name="l00747"></a><span class="lineno">  747</span>            }</div>
-<div class="line"><a id="l00748" name="l00748"></a><span class="lineno">  748</span>            isSimpleTable = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00749" name="l00749"></a><span class="lineno">  749</span>            <span class="keywordflow">if</span> (ctxt-&gt;toplevel-&gt;hasValue(decl-&gt;getNode())) {</div>
-<div class="line"><a id="l00750" name="l00750"></a><span class="lineno">  750</span>                <span class="keyword">auto</span> eb = ctxt-&gt;toplevel-&gt;getValue(decl-&gt;getNode());</div>
-<div class="line"><a id="l00751" name="l00751"></a><span class="lineno">  751</span>                BUG_CHECK(eb-&gt;is&lt;IR::ExternBlock&gt;(), <span class="stringliteral">&quot;Not an extern block?&quot;</span>);</div>
-<div class="line"><a id="l00752" name="l00752"></a><span class="lineno">  752</span>                ExternConverter::cvtExternInstance(ctxt, decl-&gt;to&lt;IR::Declaration&gt;(),</div>
-<div class="line"><a id="l00753" name="l00753"></a><span class="lineno">  753</span>                                                   eb-&gt;to&lt;IR::ExternBlock&gt;(), emitExterns);</div>
-<div class="line"><a id="l00754" name="l00754"></a><span class="lineno">  754</span>            }</div>
-<div class="line"><a id="l00755" name="l00755"></a><span class="lineno">  755</span>        } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00756" name="l00756"></a><span class="lineno">  756</span>            <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected value for property&quot;</span>, propv);</div>
-<div class="line"><a id="l00757" name="l00757"></a><span class="lineno">  757</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00758" name="l00758"></a><span class="lineno">  758</span>        }</div>
-<div class="line"><a id="l00759" name="l00759"></a><span class="lineno">  759</span>        table-&gt;emplace(<span class="stringliteral">&quot;action_profile&quot;</span>, apname);</div>
-<div class="line"><a id="l00760" name="l00760"></a><span class="lineno">  760</span>        <span class="keywordflow">return</span> isSimpleTable;</div>
-<div class="line"><a id="l00761" name="l00761"></a><span class="lineno">  761</span>    }</div>
+<div class="line"><a id="l00700" name="l00700"></a><span class="lineno">  700</span>                    <span class="comment">// The PSA and PNA enum members are not BMv2 algorithm names.</span></div>
+<div class="line"><a id="l00701" name="l00701"></a><span class="lineno">  701</span>                    <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA)</div>
+<div class="line"><a id="l00702" name="l00702"></a><span class="lineno">  702</span>                        algo = <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits.html">Standard::ActionSelectorTraits&lt;arch&gt;::convertHashAlgorithm</a>(algo);</div>
+<div class="line"><a id="l00703" name="l00703"></a><span class="lineno">  703</span>                    <span class="keywordflow">if</span> (algo.isNullOrEmpty())</div>
+<div class="line"><a id="l00704" name="l00704"></a><span class="lineno">  704</span>                        <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNSUPPORTED,</div>
+<div class="line"><a id="l00705" name="l00705"></a><span class="lineno">  705</span>                                    <span class="stringliteral">&quot;%1%: unsupported hash algorithm for action selector&quot;</span>, hash);</div>
+<div class="line"><a id="l00706" name="l00706"></a><span class="lineno">  706</span>                    <span class="keywordflow">else</span></div>
+<div class="line"><a id="l00707" name="l00707"></a><span class="lineno">  707</span>                        selector-&gt;emplace(<span class="stringliteral">&quot;algo&quot;</span>, algo);</div>
+<div class="line"><a id="l00708" name="l00708"></a><span class="lineno">  708</span>                }</div>
+<div class="line"><a id="l00709" name="l00709"></a><span class="lineno">  709</span>                <span class="keyword">auto</span> input = mkArrayField(selector, <span class="stringliteral">&quot;input&quot;</span>_cs);</div>
+<div class="line"><a id="l00710" name="l00710"></a><span class="lineno">  710</span>                <span class="comment">// A table without a key gives the selector an empty input.</span></div>
+<div class="line"><a id="l00711" name="l00711"></a><span class="lineno">  711</span>                <span class="keywordflow">if</span> (key != <span class="keyword">nullptr</span>) {</div>
+<div class="line"><a id="l00712" name="l00712"></a><span class="lineno">  712</span>                    <span class="keywordflow">for</span> (<span class="keyword">auto</span> ke : key-&gt;keyElements) {</div>
+<div class="line"><a id="l00713" name="l00713"></a><span class="lineno">  713</span>                        <span class="keyword">auto</span> mt = ctxt-&gt;refMap-&gt;getDeclaration(ke-&gt;matchType-&gt;path, <span class="keyword">true</span>)</div>
+<div class="line"><a id="l00714" name="l00714"></a><span class="lineno">  714</span>                                      -&gt;to&lt;IR::Declaration_ID&gt;();</div>
+<div class="line"><a id="l00715" name="l00715"></a><span class="lineno">  715</span>                        BUG_CHECK(mt != <span class="keyword">nullptr</span>, <span class="stringliteral">&quot;%1%: could not find declaration&quot;</span>, ke-&gt;matchType);</div>
+<div class="line"><a id="l00716" name="l00716"></a><span class="lineno">  716</span>                        <span class="keywordflow">if</span> (mt-&gt;name.name != <a class="code hl_variable" href="class_p4_1_1_b_m_v2_1_1_match_implementation.html#aea326664de7573a9f413497df813ebf4">BMV2::MatchImplementation::selectorMatchTypeName</a>)</div>
+<div class="line"><a id="l00717" name="l00717"></a><span class="lineno">  717</span>                            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00718" name="l00718"></a><span class="lineno">  718</span> </div>
+<div class="line"><a id="l00719" name="l00719"></a><span class="lineno">  719</span>                        ctxt-&gt;addToSelectorInput(ke-&gt;expression, input);</div>
+<div class="line"><a id="l00720" name="l00720"></a><span class="lineno">  720</span>                    }</div>
+<div class="line"><a id="l00721" name="l00721"></a><span class="lineno">  721</span>                }</div>
+<div class="line"><a id="l00722" name="l00722"></a><span class="lineno">  722</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (implementationType-&gt;name ==</div>
+<div class="line"><a id="l00723" name="l00723"></a><span class="lineno">  723</span>                       <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html">Standard::ActionProfileTraits&lt;arch&gt;::typeName</a>()) {</div>
+<div class="line"><a id="l00724" name="l00724"></a><span class="lineno">  724</span>                isSimpleTable = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00725" name="l00725"></a><span class="lineno">  725</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect&quot;</span>);</div>
+<div class="line"><a id="l00726" name="l00726"></a><span class="lineno">  726</span>                add_size(0);</div>
+<div class="line"><a id="l00727" name="l00727"></a><span class="lineno">  727</span>            } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00728" name="l00728"></a><span class="lineno">  728</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: expected value for property&quot;</span>, propv);</div>
+<div class="line"><a id="l00729" name="l00729"></a><span class="lineno">  729</span>            }</div>
+<div class="line"><a id="l00730" name="l00730"></a><span class="lineno">  730</span>        } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (propv-&gt;expression-&gt;is&lt;IR::PathExpression&gt;()) {</div>
+<div class="line"><a id="l00731" name="l00731"></a><span class="lineno">  731</span>            <span class="keyword">auto</span> pathe = propv-&gt;expression-&gt;to&lt;IR::PathExpression&gt;();</div>
+<div class="line"><a id="l00732" name="l00732"></a><span class="lineno">  732</span>            <span class="keyword">auto</span> decl = ctxt-&gt;refMap-&gt;getDeclaration(pathe-&gt;path, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00733" name="l00733"></a><span class="lineno">  733</span>            <span class="keywordflow">if</span> (!decl-&gt;is&lt;IR::Declaration_Instance&gt;()) {</div>
+<div class="line"><a id="l00734" name="l00734"></a><span class="lineno">  734</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_EXPECTED, <span class="stringliteral">&quot;%1%: expected a reference to an instance&quot;</span>,</div>
+<div class="line"><a id="l00735" name="l00735"></a><span class="lineno">  735</span>                            pathe);</div>
+<div class="line"><a id="l00736" name="l00736"></a><span class="lineno">  736</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00737" name="l00737"></a><span class="lineno">  737</span>            }</div>
+<div class="line"><a id="l00738" name="l00738"></a><span class="lineno">  738</span>            apname = decl-&gt;controlPlaneName();</div>
+<div class="line"><a id="l00739" name="l00739"></a><span class="lineno">  739</span>            <span class="keyword">auto</span> dcltype = ctxt-&gt;typeMap-&gt;getType(pathe, <span class="keyword">true</span>);</div>
+<div class="line"><a id="l00740" name="l00740"></a><span class="lineno">  740</span>            <span class="keywordflow">if</span> (!dcltype-&gt;is&lt;IR::Type_Extern&gt;()) {</div>
+<div class="line"><a id="l00741" name="l00741"></a><span class="lineno">  741</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected type for implementation&quot;</span>,</div>
+<div class="line"><a id="l00742" name="l00742"></a><span class="lineno">  742</span>                            dcltype);</div>
+<div class="line"><a id="l00743" name="l00743"></a><span class="lineno">  743</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00744" name="l00744"></a><span class="lineno">  744</span>            }</div>
+<div class="line"><a id="l00745" name="l00745"></a><span class="lineno">  745</span>            <span class="keyword">auto</span> type_extern_name = dcltype-&gt;to&lt;IR::Type_Extern&gt;()-&gt;name;</div>
+<div class="line"><a id="l00746" name="l00746"></a><span class="lineno">  746</span>            <span class="keyword">auto</span> actionProfileName = <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html">Standard::ActionProfileTraits&lt;arch&gt;::typeName</a>();</div>
+<div class="line"><a id="l00747" name="l00747"></a><span class="lineno">  747</span>            <span class="keyword">auto</span> actionSelectorName = <a class="code hl_struct" href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits.html">Standard::ActionSelectorTraits&lt;arch&gt;::typeName</a>();</div>
+<div class="line"><a id="l00748" name="l00748"></a><span class="lineno">  748</span>            <span class="keywordflow">if</span> (type_extern_name == actionProfileName) {</div>
+<div class="line"><a id="l00749" name="l00749"></a><span class="lineno">  749</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect&quot;</span>);</div>
+<div class="line"><a id="l00750" name="l00750"></a><span class="lineno">  750</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (type_extern_name == actionSelectorName) {</div>
+<div class="line"><a id="l00751" name="l00751"></a><span class="lineno">  751</span>                table-&gt;emplace(<span class="stringliteral">&quot;type&quot;</span>, <span class="stringliteral">&quot;indirect_ws&quot;</span>);</div>
+<div class="line"><a id="l00752" name="l00752"></a><span class="lineno">  752</span>            } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00753" name="l00753"></a><span class="lineno">  753</span>                <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected type for implementation&quot;</span>,</div>
+<div class="line"><a id="l00754" name="l00754"></a><span class="lineno">  754</span>                            dcltype);</div>
+<div class="line"><a id="l00755" name="l00755"></a><span class="lineno">  755</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00756" name="l00756"></a><span class="lineno">  756</span>            }</div>
+<div class="line"><a id="l00757" name="l00757"></a><span class="lineno">  757</span>            isSimpleTable = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00758" name="l00758"></a><span class="lineno">  758</span>            <span class="keywordflow">if</span> (ctxt-&gt;toplevel-&gt;hasValue(decl-&gt;getNode())) {</div>
+<div class="line"><a id="l00759" name="l00759"></a><span class="lineno">  759</span>                <span class="keyword">auto</span> eb = ctxt-&gt;toplevel-&gt;getValue(decl-&gt;getNode());</div>
+<div class="line"><a id="l00760" name="l00760"></a><span class="lineno">  760</span>                BUG_CHECK(eb-&gt;is&lt;IR::ExternBlock&gt;(), <span class="stringliteral">&quot;Not an extern block?&quot;</span>);</div>
+<div class="line"><a id="l00761" name="l00761"></a><span class="lineno">  761</span>                ExternConverter::cvtExternInstance(ctxt, decl-&gt;to&lt;IR::Declaration&gt;(),</div>
+<div class="line"><a id="l00762" name="l00762"></a><span class="lineno">  762</span>                                                   eb-&gt;to&lt;IR::ExternBlock&gt;(), emitExterns);</div>
+<div class="line"><a id="l00763" name="l00763"></a><span class="lineno">  763</span>            }</div>
+<div class="line"><a id="l00764" name="l00764"></a><span class="lineno">  764</span>        } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00765" name="l00765"></a><span class="lineno">  765</span>            <a class="code hl_function" href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">::P4::error</a>(ErrorType::ERR_UNEXPECTED, <span class="stringliteral">&quot;%1%: unexpected value for property&quot;</span>, propv);</div>
+<div class="line"><a id="l00766" name="l00766"></a><span class="lineno">  766</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00767" name="l00767"></a><span class="lineno">  767</span>        }</div>
+<div class="line"><a id="l00768" name="l00768"></a><span class="lineno">  768</span>        table-&gt;emplace(<span class="stringliteral">&quot;action_profile&quot;</span>, apname);</div>
+<div class="line"><a id="l00769" name="l00769"></a><span class="lineno">  769</span>        <span class="keywordflow">return</span> isSimpleTable;</div>
+<div class="line"><a id="l00770" name="l00770"></a><span class="lineno">  770</span>    }</div>
 </div>
-<div class="line"><a id="l00762" name="l00762"></a><span class="lineno">  762</span> </div>
-<div class="line"><a id="l00763" name="l00763"></a><span class="lineno">  763</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *convertIf(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_if_node.html">CFG::IfNode</a> *node, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_struct" href="structprefix.html">prefix</a>) {</div>
-<div class="line"><a id="l00764" name="l00764"></a><span class="lineno">  764</span>        (void)<a class="code hl_struct" href="structprefix.html">prefix</a>;</div>
-<div class="line"><a id="l00765" name="l00765"></a><span class="lineno">  765</span>        <span class="keyword">auto</span> result = <span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a>();</div>
-<div class="line"><a id="l00766" name="l00766"></a><span class="lineno">  766</span>        result-&gt;emplace(<span class="stringliteral">&quot;name&quot;</span>, node-&gt;name);</div>
-<div class="line"><a id="l00767" name="l00767"></a><span class="lineno">  767</span>        result-&gt;emplace(<span class="stringliteral">&quot;id&quot;</span>, nextId(<span class="stringliteral">&quot;conditionals&quot;</span>_cs));</div>
-<div class="line"><a id="l00768" name="l00768"></a><span class="lineno">  768</span>        result-&gt;emplace_non_null(<span class="stringliteral">&quot;source_info&quot;</span>_cs, node-&gt;statement-&gt;condition-&gt;sourceInfoJsonObj());</div>
-<div class="line"><a id="l00769" name="l00769"></a><span class="lineno">  769</span>        <span class="keyword">auto</span> j = ctxt-&gt;<a class="code hl_variable" href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a076556db182c17ad8d006615d67bbe05">conv</a>-&gt;<a class="code hl_function" href="class_p4_1_1_b_m_v2_1_1_expression_converter.html#af34a34ef76a1e46fc76906d2573e5333">convert</a>(node-&gt;statement-&gt;condition, <span class="keyword">true</span>, <span class="keyword">false</span>);</div>
-<div class="line"><a id="l00770" name="l00770"></a><span class="lineno">  770</span>        CHECK_NULL(j);</div>
-<div class="line"><a id="l00771" name="l00771"></a><span class="lineno">  771</span>        result-&gt;emplace(<span class="stringliteral">&quot;expression&quot;</span>_cs, j);</div>
-<div class="line"><a id="l00772" name="l00772"></a><span class="lineno">  772</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> e : node-&gt;successors.edges) {</div>
-<div class="line"><a id="l00773" name="l00773"></a><span class="lineno">  773</span>            <a class="code hl_class" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *dest = nodeName(e-&gt;endpoint);</div>
-<div class="line"><a id="l00774" name="l00774"></a><span class="lineno">  774</span>            <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> label = Util::toString(e-&gt;getBool());</div>
-<div class="line"><a id="l00775" name="l00775"></a><span class="lineno">  775</span>            label += <span class="stringliteral">&quot;_next&quot;</span>;</div>
-<div class="line"><a id="l00776" name="l00776"></a><span class="lineno">  776</span>            result-&gt;emplace(label, dest);</div>
-<div class="line"><a id="l00777" name="l00777"></a><span class="lineno">  777</span>        }</div>
-<div class="line"><a id="l00778" name="l00778"></a><span class="lineno">  778</span>        <span class="keywordflow">return</span> result;</div>
-<div class="line"><a id="l00779" name="l00779"></a><span class="lineno">  779</span>    }</div>
-<div class="line"><a id="l00780" name="l00780"></a><span class="lineno">  780</span> </div>
-<div class="line"><a id="l00781" name="l00781"></a><span class="lineno">  781</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00782" name="l00782"></a><span class="lineno">  782</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> emitExterns;</div>
-<div class="line"><a id="l00783" name="l00783"></a><span class="lineno">  783</span>    <span class="keywordtype">bool</span> preorder(<span class="keyword">const</span> IR::P4Control *cont)<span class="keyword"> override </span>{</div>
-<div class="line"><a id="l00784" name="l00784"></a><span class="lineno">  784</span>        <span class="keyword">auto</span> result = <span class="keyword">new</span> Util::JsonObject();</div>
-<div class="line"><a id="l00785" name="l00785"></a><span class="lineno">  785</span> </div>
-<div class="line"><a id="l00786" name="l00786"></a><span class="lineno">  786</span>        result-&gt;emplace(<span class="stringliteral">&quot;name&quot;</span>, name);</div>
-<div class="line"><a id="l00787" name="l00787"></a><span class="lineno">  787</span>        result-&gt;emplace(<span class="stringliteral">&quot;id&quot;</span>, nextId(<span class="stringliteral">&quot;control&quot;</span>_cs));</div>
-<div class="line"><a id="l00788" name="l00788"></a><span class="lineno">  788</span>        result-&gt;emplace_non_null(<span class="stringliteral">&quot;source_info&quot;</span>_cs, cont-&gt;sourceInfoJsonObj());</div>
+<div class="line"><a id="l00771" name="l00771"></a><span class="lineno">  771</span> </div>
+<div class="line"><a id="l00772" name="l00772"></a><span class="lineno">  772</span>    <a class="code hl_class" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *convertIf(<span class="keyword">const</span> <a class="code hl_class" href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_if_node.html">CFG::IfNode</a> *node, <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> <a class="code hl_struct" href="structprefix.html">prefix</a>) {</div>
+<div class="line"><a id="l00773" name="l00773"></a><span class="lineno">  773</span>        (void)<a class="code hl_struct" href="structprefix.html">prefix</a>;</div>
+<div class="line"><a id="l00774" name="l00774"></a><span class="lineno">  774</span>        <span class="keyword">auto</span> result = <span class="keyword">new</span> <a class="code hl_class" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a>();</div>
+<div class="line"><a id="l00775" name="l00775"></a><span class="lineno">  775</span>        result-&gt;emplace(<span class="stringliteral">&quot;name&quot;</span>, node-&gt;name);</div>
+<div class="line"><a id="l00776" name="l00776"></a><span class="lineno">  776</span>        result-&gt;emplace(<span class="stringliteral">&quot;id&quot;</span>, nextId(<span class="stringliteral">&quot;conditionals&quot;</span>_cs));</div>
+<div class="line"><a id="l00777" name="l00777"></a><span class="lineno">  777</span>        result-&gt;emplace_non_null(<span class="stringliteral">&quot;source_info&quot;</span>_cs, node-&gt;statement-&gt;condition-&gt;sourceInfoJsonObj());</div>
+<div class="line"><a id="l00778" name="l00778"></a><span class="lineno">  778</span>        <span class="keyword">auto</span> j = ctxt-&gt;<a class="code hl_variable" href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a076556db182c17ad8d006615d67bbe05">conv</a>-&gt;<a class="code hl_function" href="class_p4_1_1_b_m_v2_1_1_expression_converter.html#af34a34ef76a1e46fc76906d2573e5333">convert</a>(node-&gt;statement-&gt;condition, <span class="keyword">true</span>, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00779" name="l00779"></a><span class="lineno">  779</span>        CHECK_NULL(j);</div>
+<div class="line"><a id="l00780" name="l00780"></a><span class="lineno">  780</span>        result-&gt;emplace(<span class="stringliteral">&quot;expression&quot;</span>_cs, j);</div>
+<div class="line"><a id="l00781" name="l00781"></a><span class="lineno">  781</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> e : node-&gt;successors.edges) {</div>
+<div class="line"><a id="l00782" name="l00782"></a><span class="lineno">  782</span>            <a class="code hl_class" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *dest = nodeName(e-&gt;endpoint);</div>
+<div class="line"><a id="l00783" name="l00783"></a><span class="lineno">  783</span>            <a class="code hl_class" href="class_p4_1_1cstring.html">cstring</a> label = Util::toString(e-&gt;getBool());</div>
+<div class="line"><a id="l00784" name="l00784"></a><span class="lineno">  784</span>            label += <span class="stringliteral">&quot;_next&quot;</span>;</div>
+<div class="line"><a id="l00785" name="l00785"></a><span class="lineno">  785</span>            result-&gt;emplace(label, dest);</div>
+<div class="line"><a id="l00786" name="l00786"></a><span class="lineno">  786</span>        }</div>
+<div class="line"><a id="l00787" name="l00787"></a><span class="lineno">  787</span>        <span class="keywordflow">return</span> result;</div>
+<div class="line"><a id="l00788" name="l00788"></a><span class="lineno">  788</span>    }</div>
 <div class="line"><a id="l00789" name="l00789"></a><span class="lineno">  789</span> </div>
-<div class="line"><a id="l00790" name="l00790"></a><span class="lineno">  790</span>        <span class="keyword">auto</span> cfg = <span class="keyword">new</span> CFG();</div>
-<div class="line"><a id="l00791" name="l00791"></a><span class="lineno">  791</span>        cfg-&gt;build(cont, ctxt-&gt;<a class="code hl_variable" href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2bec3a80df7cd532d2304ef7ac5eba44">refMap</a>, ctxt-&gt;typeMap);</div>
-<div class="line"><a id="l00792" name="l00792"></a><span class="lineno">  792</span>        <span class="keywordtype">bool</span> success = cfg-&gt;checkImplementable();</div>
-<div class="line"><a id="l00793" name="l00793"></a><span class="lineno">  793</span>        <span class="keywordflow">if</span> (!success) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00790" name="l00790"></a><span class="lineno">  790</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00791" name="l00791"></a><span class="lineno">  791</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> emitExterns;</div>
+<div class="line"><a id="l00792" name="l00792"></a><span class="lineno">  792</span>    <span class="keywordtype">bool</span> preorder(<span class="keyword">const</span> IR::P4Control *cont)<span class="keyword"> override </span>{</div>
+<div class="line"><a id="l00793" name="l00793"></a><span class="lineno">  793</span>        <span class="keyword">auto</span> result = <span class="keyword">new</span> Util::JsonObject();</div>
 <div class="line"><a id="l00794" name="l00794"></a><span class="lineno">  794</span> </div>
-<div class="line"><a id="l00795" name="l00795"></a><span class="lineno">  795</span>        <span class="keywordflow">if</span> (cfg-&gt;entryPoint-&gt;successors.size() == 0) {</div>
-<div class="line"><a id="l00796" name="l00796"></a><span class="lineno">  796</span>            result-&gt;emplace(<span class="stringliteral">&quot;init_table&quot;</span>, Util::JsonValue::null);</div>
-<div class="line"><a id="l00797" name="l00797"></a><span class="lineno">  797</span>        } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00798" name="l00798"></a><span class="lineno">  798</span>            BUG_CHECK(cfg-&gt;entryPoint-&gt;successors.size() == 1, <span class="stringliteral">&quot;Expected 1 start node for %1%&quot;</span>,</div>
-<div class="line"><a id="l00799" name="l00799"></a><span class="lineno">  799</span>                      cont);</div>
-<div class="line"><a id="l00800" name="l00800"></a><span class="lineno">  800</span>            <span class="keyword">auto</span> start = (*(cfg-&gt;entryPoint-&gt;successors.edges.begin()))-&gt;endpoint;</div>
-<div class="line"><a id="l00801" name="l00801"></a><span class="lineno">  801</span>            result-&gt;emplace(<span class="stringliteral">&quot;init_table&quot;</span>, nodeName(start));</div>
-<div class="line"><a id="l00802" name="l00802"></a><span class="lineno">  802</span>        }</div>
+<div class="line"><a id="l00795" name="l00795"></a><span class="lineno">  795</span>        result-&gt;emplace(<span class="stringliteral">&quot;name&quot;</span>, name);</div>
+<div class="line"><a id="l00796" name="l00796"></a><span class="lineno">  796</span>        result-&gt;emplace(<span class="stringliteral">&quot;id&quot;</span>, nextId(<span class="stringliteral">&quot;control&quot;</span>_cs));</div>
+<div class="line"><a id="l00797" name="l00797"></a><span class="lineno">  797</span>        result-&gt;emplace_non_null(<span class="stringliteral">&quot;source_info&quot;</span>_cs, cont-&gt;sourceInfoJsonObj());</div>
+<div class="line"><a id="l00798" name="l00798"></a><span class="lineno">  798</span> </div>
+<div class="line"><a id="l00799" name="l00799"></a><span class="lineno">  799</span>        <span class="keyword">auto</span> cfg = <span class="keyword">new</span> CFG();</div>
+<div class="line"><a id="l00800" name="l00800"></a><span class="lineno">  800</span>        cfg-&gt;build(cont, ctxt-&gt;<a class="code hl_variable" href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2bec3a80df7cd532d2304ef7ac5eba44">refMap</a>, ctxt-&gt;typeMap);</div>
+<div class="line"><a id="l00801" name="l00801"></a><span class="lineno">  801</span>        <span class="keywordtype">bool</span> success = cfg-&gt;checkImplementable();</div>
+<div class="line"><a id="l00802" name="l00802"></a><span class="lineno">  802</span>        <span class="keywordflow">if</span> (!success) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
 <div class="line"><a id="l00803" name="l00803"></a><span class="lineno">  803</span> </div>
-<div class="line"><a id="l00804" name="l00804"></a><span class="lineno">  804</span>        <span class="keyword">auto</span> tables = mkArrayField(result, <span class="stringliteral">&quot;tables&quot;</span>_cs);</div>
-<div class="line"><a id="l00805" name="l00805"></a><span class="lineno">  805</span>        <span class="keyword">auto</span> action_profiles = mkArrayField(result, <span class="stringliteral">&quot;action_profiles&quot;</span>_cs);</div>
-<div class="line"><a id="l00806" name="l00806"></a><span class="lineno">  806</span>        <span class="keyword">auto</span> conditionals = mkArrayField(result, <span class="stringliteral">&quot;conditionals&quot;</span>_cs);</div>
-<div class="line"><a id="l00807" name="l00807"></a><span class="lineno">  807</span>        ctxt-&gt;action_profiles = action_profiles;</div>
-<div class="line"><a id="l00808" name="l00808"></a><span class="lineno">  808</span> </div>
-<div class="line"><a id="l00809" name="l00809"></a><span class="lineno">  809</span>        <span class="keyword">auto</span> selector_check = <span class="keyword">new</span> BMV2::SharedActionSelectorCheck&lt;arch&gt;(ctxt);</div>
-<div class="line"><a id="l00810" name="l00810"></a><span class="lineno">  810</span>        cont-&gt;apply(*selector_check);</div>
-<div class="line"><a id="l00811" name="l00811"></a><span class="lineno">  811</span> </div>
-<div class="line"><a id="l00812" name="l00812"></a><span class="lineno">  812</span>        std::set&lt;const IR::P4Table *&gt; done;</div>
-<div class="line"><a id="l00813" name="l00813"></a><span class="lineno">  813</span> </div>
-<div class="line"><a id="l00814" name="l00814"></a><span class="lineno">  814</span>        <span class="comment">// Tables are created prior to the other local declarations</span></div>
-<div class="line"><a id="l00815" name="l00815"></a><span class="lineno">  815</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> node : cfg-&gt;allNodes) {</div>
-<div class="line"><a id="l00816" name="l00816"></a><span class="lineno">  816</span>            <span class="keyword">auto</span> tn = node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a15a2e4484076dcafa2964ede26024a61">to</a>&lt;CFG::TableNode&gt;();</div>
-<div class="line"><a id="l00817" name="l00817"></a><span class="lineno">  817</span>            <span class="keywordflow">if</span> (tn != <span class="keyword">nullptr</span>) {</div>
-<div class="line"><a id="l00818" name="l00818"></a><span class="lineno">  818</span>                <span class="keywordflow">if</span> (done.find(tn-&gt;table) != done.end())</div>
-<div class="line"><a id="l00819" name="l00819"></a><span class="lineno">  819</span>                    <span class="comment">// The same table may appear in multiple nodes in the CFG.</span></div>
-<div class="line"><a id="l00820" name="l00820"></a><span class="lineno">  820</span>                    <span class="comment">// We emit it only once.  Other checks should ensure that</span></div>
-<div class="line"><a id="l00821" name="l00821"></a><span class="lineno">  821</span>                    <span class="comment">// the CFG is implementable.</span></div>
-<div class="line"><a id="l00822" name="l00822"></a><span class="lineno">  822</span>                    <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00823" name="l00823"></a><span class="lineno">  823</span>                done.emplace(tn-&gt;table);</div>
-<div class="line"><a id="l00824" name="l00824"></a><span class="lineno">  824</span>                <span class="keyword">auto</span> j = convertTable(tn, action_profiles, selector_check);</div>
-<div class="line"><a id="l00825" name="l00825"></a><span class="lineno">  825</span>                <span class="keywordflow">if</span> (<a class="code hl_function" href="namespace_p4.html#afbe06846156e654f97b8a43a27862a4a">::P4::errorCount</a>() &gt; 0) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00826" name="l00826"></a><span class="lineno">  826</span>                tables-&gt;append(j);</div>
-<div class="line"><a id="l00827" name="l00827"></a><span class="lineno">  827</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a203be294e917ab99212b79aecc23936d">is</a>&lt;CFG::IfNode&gt;()) {</div>
-<div class="line"><a id="l00828" name="l00828"></a><span class="lineno">  828</span>                <span class="keyword">auto</span> j = convertIf(node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a15a2e4484076dcafa2964ede26024a61">to</a>&lt;CFG::IfNode&gt;(), cont-&gt;name);</div>
-<div class="line"><a id="l00829" name="l00829"></a><span class="lineno">  829</span>                <span class="keywordflow">if</span> (<a class="code hl_function" href="namespace_p4.html#afbe06846156e654f97b8a43a27862a4a">::P4::errorCount</a>() &gt; 0) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00830" name="l00830"></a><span class="lineno">  830</span>                conditionals-&gt;append(j);</div>
-<div class="line"><a id="l00831" name="l00831"></a><span class="lineno">  831</span>            }</div>
-<div class="line"><a id="l00832" name="l00832"></a><span class="lineno">  832</span>        }</div>
-<div class="line"><a id="l00833" name="l00833"></a><span class="lineno">  833</span> </div>
-<div class="line"><a id="l00834" name="l00834"></a><span class="lineno">  834</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> c : cont-&gt;controlLocals) {</div>
-<div class="line"><a id="l00835" name="l00835"></a><span class="lineno">  835</span>            <span class="keywordflow">if</span> (c-&gt;is&lt;IR::Declaration_Constant&gt;() || c-&gt;is&lt;IR::Declaration_Variable&gt;() ||</div>
-<div class="line"><a id="l00836" name="l00836"></a><span class="lineno">  836</span>                c-&gt;is&lt;IR::P4Action&gt;() || c-&gt;is&lt;IR::P4Table&gt;())</div>
-<div class="line"><a id="l00837" name="l00837"></a><span class="lineno">  837</span>                <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00838" name="l00838"></a><span class="lineno">  838</span>            <span class="keywordflow">if</span> (c-&gt;is&lt;IR::Declaration_Instance&gt;()) {</div>
-<div class="line"><a id="l00839" name="l00839"></a><span class="lineno">  839</span>                <span class="keyword">auto</span> bl = ctxt-&gt;structure-&gt;resourceMap.at(c);</div>
-<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>                CHECK_NULL(bl);</div>
-<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span>                <span class="keywordflow">if</span> (bl-&gt;is&lt;IR::ControlBlock&gt;() || bl-&gt;is&lt;IR::ParserBlock&gt;())</div>
-<div class="line"><a id="l00842" name="l00842"></a><span class="lineno">  842</span>                    <span class="comment">// Since this block has not been inlined, it is probably unused</span></div>
-<div class="line"><a id="l00843" name="l00843"></a><span class="lineno">  843</span>                    <span class="comment">// So we don&#39;t do anything.</span></div>
-<div class="line"><a id="l00844" name="l00844"></a><span class="lineno">  844</span>                    <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00845" name="l00845"></a><span class="lineno">  845</span>                <span class="keywordflow">if</span> (bl-&gt;is&lt;IR::ExternBlock&gt;()) {</div>
-<div class="line"><a id="l00846" name="l00846"></a><span class="lineno">  846</span>                    <span class="keyword">auto</span> eb = bl-&gt;to&lt;IR::ExternBlock&gt;();</div>
-<div class="line"><a id="l00847" name="l00847"></a><span class="lineno">  847</span>                    ExternConverter::cvtExternInstance(ctxt, c, eb, emitExterns);</div>
-<div class="line"><a id="l00848" name="l00848"></a><span class="lineno">  848</span>                    <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00849" name="l00849"></a><span class="lineno">  849</span>                }</div>
-<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span>            }</div>
-<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>            P4C_UNIMPLEMENTED(<span class="stringliteral">&quot;%1%: not yet handled&quot;</span>, c);</div>
-<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>        }</div>
-<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span> </div>
-<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>        ctxt-&gt;json-&gt;pipelines-&gt;append(result);</div>
-<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00856" name="l00856"></a><span class="lineno">  856</span>    }</div>
-<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span> </div>
-<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>    <span class="keyword">explicit</span> ControlConverter(ConversionContext *ctxt, cstring name, <span class="keyword">const</span> <span class="keywordtype">bool</span> &amp;emitExterns_)</div>
-<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>        : ctxt(ctxt),</div>
-<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>          name(name),</div>
-<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>          corelib(P4::P4CoreLibrary::instance()),</div>
-<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span>          emitExterns(emitExterns_) {</div>
-<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>        setName(<span class="stringliteral">&quot;ControlConverter&quot;</span>);</div>
-<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>    }</div>
-<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>};</div>
-</div>
+<div class="line"><a id="l00804" name="l00804"></a><span class="lineno">  804</span>        <span class="keywordflow">if</span> (cfg-&gt;entryPoint-&gt;successors.size() == 0) {</div>
+<div class="line"><a id="l00805" name="l00805"></a><span class="lineno">  805</span>            result-&gt;emplace(<span class="stringliteral">&quot;init_table&quot;</span>, Util::JsonValue::null);</div>
+<div class="line"><a id="l00806" name="l00806"></a><span class="lineno">  806</span>        } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00807" name="l00807"></a><span class="lineno">  807</span>            BUG_CHECK(cfg-&gt;entryPoint-&gt;successors.size() == 1, <span class="stringliteral">&quot;Expected 1 start node for %1%&quot;</span>,</div>
+<div class="line"><a id="l00808" name="l00808"></a><span class="lineno">  808</span>                      cont);</div>
+<div class="line"><a id="l00809" name="l00809"></a><span class="lineno">  809</span>            <span class="keyword">auto</span> start = (*(cfg-&gt;entryPoint-&gt;successors.edges.begin()))-&gt;endpoint;</div>
+<div class="line"><a id="l00810" name="l00810"></a><span class="lineno">  810</span>            result-&gt;emplace(<span class="stringliteral">&quot;init_table&quot;</span>, nodeName(start));</div>
+<div class="line"><a id="l00811" name="l00811"></a><span class="lineno">  811</span>        }</div>
+<div class="line"><a id="l00812" name="l00812"></a><span class="lineno">  812</span> </div>
+<div class="line"><a id="l00813" name="l00813"></a><span class="lineno">  813</span>        <span class="keyword">auto</span> tables = mkArrayField(result, <span class="stringliteral">&quot;tables&quot;</span>_cs);</div>
+<div class="line"><a id="l00814" name="l00814"></a><span class="lineno">  814</span>        <span class="keyword">auto</span> action_profiles = mkArrayField(result, <span class="stringliteral">&quot;action_profiles&quot;</span>_cs);</div>
+<div class="line"><a id="l00815" name="l00815"></a><span class="lineno">  815</span>        <span class="keyword">auto</span> conditionals = mkArrayField(result, <span class="stringliteral">&quot;conditionals&quot;</span>_cs);</div>
+<div class="line"><a id="l00816" name="l00816"></a><span class="lineno">  816</span>        ctxt-&gt;action_profiles = action_profiles;</div>
+<div class="line"><a id="l00817" name="l00817"></a><span class="lineno">  817</span> </div>
+<div class="line"><a id="l00818" name="l00818"></a><span class="lineno">  818</span>        <span class="keyword">auto</span> selector_check = <span class="keyword">new</span> BMV2::SharedActionSelectorCheck&lt;arch&gt;(ctxt);</div>
+<div class="line"><a id="l00819" name="l00819"></a><span class="lineno">  819</span>        cont-&gt;apply(*selector_check);</div>
+<div class="line"><a id="l00820" name="l00820"></a><span class="lineno">  820</span> </div>
+<div class="line"><a id="l00821" name="l00821"></a><span class="lineno">  821</span>        std::set&lt;const IR::P4Table *&gt; done;</div>
+<div class="line"><a id="l00822" name="l00822"></a><span class="lineno">  822</span> </div>
+<div class="line"><a id="l00823" name="l00823"></a><span class="lineno">  823</span>        <span class="comment">// Tables are created prior to the other local declarations</span></div>
+<div class="line"><a id="l00824" name="l00824"></a><span class="lineno">  824</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> node : cfg-&gt;allNodes) {</div>
+<div class="line"><a id="l00825" name="l00825"></a><span class="lineno">  825</span>            <span class="keyword">auto</span> tn = node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a15a2e4484076dcafa2964ede26024a61">to</a>&lt;CFG::TableNode&gt;();</div>
+<div class="line"><a id="l00826" name="l00826"></a><span class="lineno">  826</span>            <span class="keywordflow">if</span> (tn != <span class="keyword">nullptr</span>) {</div>
+<div class="line"><a id="l00827" name="l00827"></a><span class="lineno">  827</span>                <span class="keywordflow">if</span> (done.find(tn-&gt;table) != done.end())</div>
+<div class="line"><a id="l00828" name="l00828"></a><span class="lineno">  828</span>                    <span class="comment">// The same table may appear in multiple nodes in the CFG.</span></div>
+<div class="line"><a id="l00829" name="l00829"></a><span class="lineno">  829</span>                    <span class="comment">// We emit it only once.  Other checks should ensure that</span></div>
+<div class="line"><a id="l00830" name="l00830"></a><span class="lineno">  830</span>                    <span class="comment">// the CFG is implementable.</span></div>
+<div class="line"><a id="l00831" name="l00831"></a><span class="lineno">  831</span>                    <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00832" name="l00832"></a><span class="lineno">  832</span>                done.emplace(tn-&gt;table);</div>
+<div class="line"><a id="l00833" name="l00833"></a><span class="lineno">  833</span>                <span class="keyword">auto</span> j = convertTable(tn, action_profiles, selector_check);</div>
+<div class="line"><a id="l00834" name="l00834"></a><span class="lineno">  834</span>                <span class="keywordflow">if</span> (<a class="code hl_function" href="namespace_p4.html#afbe06846156e654f97b8a43a27862a4a">::P4::errorCount</a>() &gt; 0) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00835" name="l00835"></a><span class="lineno">  835</span>                tables-&gt;append(j);</div>
+<div class="line"><a id="l00836" name="l00836"></a><span class="lineno">  836</span>            } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a203be294e917ab99212b79aecc23936d">is</a>&lt;CFG::IfNode&gt;()) {</div>
+<div class="line"><a id="l00837" name="l00837"></a><span class="lineno">  837</span>                <span class="keyword">auto</span> j = convertIf(node-&gt;<a class="code hl_function" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a15a2e4484076dcafa2964ede26024a61">to</a>&lt;CFG::IfNode&gt;(), cont-&gt;name);</div>
+<div class="line"><a id="l00838" name="l00838"></a><span class="lineno">  838</span>                <span class="keywordflow">if</span> (<a class="code hl_function" href="namespace_p4.html#afbe06846156e654f97b8a43a27862a4a">::P4::errorCount</a>() &gt; 0) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00839" name="l00839"></a><span class="lineno">  839</span>                conditionals-&gt;append(j);</div>
+<div class="line"><a id="l00840" name="l00840"></a><span class="lineno">  840</span>            }</div>
+<div class="line"><a id="l00841" name="l00841"></a><span class="lineno">  841</span>        }</div>
+<div class="line"><a id="l00842" name="l00842"></a><span class="lineno">  842</span> </div>
+<div class="line"><a id="l00843" name="l00843"></a><span class="lineno">  843</span>        <span class="keywordflow">for</span> (<span class="keyword">auto</span> c : cont-&gt;controlLocals) {</div>
+<div class="line"><a id="l00844" name="l00844"></a><span class="lineno">  844</span>            <span class="keywordflow">if</span> (c-&gt;is&lt;IR::Declaration_Constant&gt;() || c-&gt;is&lt;IR::Declaration_Variable&gt;() ||</div>
+<div class="line"><a id="l00845" name="l00845"></a><span class="lineno">  845</span>                c-&gt;is&lt;IR::P4Action&gt;() || c-&gt;is&lt;IR::P4Table&gt;())</div>
+<div class="line"><a id="l00846" name="l00846"></a><span class="lineno">  846</span>                <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00847" name="l00847"></a><span class="lineno">  847</span>            <span class="keywordflow">if</span> (c-&gt;is&lt;IR::Declaration_Instance&gt;()) {</div>
+<div class="line"><a id="l00848" name="l00848"></a><span class="lineno">  848</span>                <span class="keyword">auto</span> bl = ctxt-&gt;structure-&gt;resourceMap.at(c);</div>
+<div class="line"><a id="l00849" name="l00849"></a><span class="lineno">  849</span>                CHECK_NULL(bl);</div>
+<div class="line"><a id="l00850" name="l00850"></a><span class="lineno">  850</span>                <span class="keywordflow">if</span> (bl-&gt;is&lt;IR::ControlBlock&gt;() || bl-&gt;is&lt;IR::ParserBlock&gt;())</div>
+<div class="line"><a id="l00851" name="l00851"></a><span class="lineno">  851</span>                    <span class="comment">// Since this block has not been inlined, it is probably unused</span></div>
+<div class="line"><a id="l00852" name="l00852"></a><span class="lineno">  852</span>                    <span class="comment">// So we don&#39;t do anything.</span></div>
+<div class="line"><a id="l00853" name="l00853"></a><span class="lineno">  853</span>                    <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00854" name="l00854"></a><span class="lineno">  854</span>                <span class="keywordflow">if</span> (bl-&gt;is&lt;IR::ExternBlock&gt;()) {</div>
+<div class="line"><a id="l00855" name="l00855"></a><span class="lineno">  855</span>                    <span class="keyword">auto</span> eb = bl-&gt;to&lt;IR::ExternBlock&gt;();</div>
+<div class="line"><a id="l00856" name="l00856"></a><span class="lineno">  856</span>                    ExternConverter::cvtExternInstance(ctxt, c, eb, emitExterns);</div>
+<div class="line"><a id="l00857" name="l00857"></a><span class="lineno">  857</span>                    <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00858" name="l00858"></a><span class="lineno">  858</span>                }</div>
+<div class="line"><a id="l00859" name="l00859"></a><span class="lineno">  859</span>            }</div>
+<div class="line"><a id="l00860" name="l00860"></a><span class="lineno">  860</span>            P4C_UNIMPLEMENTED(<span class="stringliteral">&quot;%1%: not yet handled&quot;</span>, c);</div>
+<div class="line"><a id="l00861" name="l00861"></a><span class="lineno">  861</span>        }</div>
+<div class="line"><a id="l00862" name="l00862"></a><span class="lineno">  862</span> </div>
+<div class="line"><a id="l00863" name="l00863"></a><span class="lineno">  863</span>        ctxt-&gt;json-&gt;pipelines-&gt;append(result);</div>
+<div class="line"><a id="l00864" name="l00864"></a><span class="lineno">  864</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00865" name="l00865"></a><span class="lineno">  865</span>    }</div>
 <div class="line"><a id="l00866" name="l00866"></a><span class="lineno">  866</span> </div>
-<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>}  <span class="comment">// namespace P4::BMV2</span></div>
-<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span> </div>
-<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_BMV2_COMMON_CONTROL_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00867" name="l00867"></a><span class="lineno">  867</span>    <span class="keyword">explicit</span> ControlConverter(ConversionContext *ctxt, cstring name, <span class="keyword">const</span> <span class="keywordtype">bool</span> &amp;emitExterns_)</div>
+<div class="line"><a id="l00868" name="l00868"></a><span class="lineno">  868</span>        : ctxt(ctxt),</div>
+<div class="line"><a id="l00869" name="l00869"></a><span class="lineno">  869</span>          name(name),</div>
+<div class="line"><a id="l00870" name="l00870"></a><span class="lineno">  870</span>          corelib(P4::P4CoreLibrary::instance()),</div>
+<div class="line"><a id="l00871" name="l00871"></a><span class="lineno">  871</span>          emitExterns(emitExterns_) {</div>
+<div class="line"><a id="l00872" name="l00872"></a><span class="lineno">  872</span>        setName(<span class="stringliteral">&quot;ControlConverter&quot;</span>);</div>
+<div class="line"><a id="l00873" name="l00873"></a><span class="lineno">  873</span>    }</div>
+<div class="line"><a id="l00874" name="l00874"></a><span class="lineno">  874</span>};</div>
+</div>
+<div class="line"><a id="l00875" name="l00875"></a><span class="lineno">  875</span> </div>
+<div class="line"><a id="l00876" name="l00876"></a><span class="lineno">  876</span>}  <span class="comment">// namespace P4::BMV2</span></div>
+<div class="line"><a id="l00877" name="l00877"></a><span class="lineno">  877</span> </div>
+<div class="line"><a id="l00878" name="l00878"></a><span class="lineno">  878</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_BMV2_COMMON_CONTROL_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_action_call_html"><div class="ttname"><a href="class_p4_1_1_action_call.html">P4::ActionCall</a></div><div class="ttdef"><b>Definition</b> methodInstance.h:203</div></div>
 <div class="ttc" id="aclass_p4_1_1_b_m_v2_1_1_c_f_g_1_1_if_node_html"><div class="ttname"><a href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_if_node.html">P4::BMV2::CFG::IfNode</a></div><div class="ttdef"><b>Definition</b> controlFlowGraph.h:88</div></div>
 <div class="ttc" id="aclass_p4_1_1_b_m_v2_1_1_c_f_g_1_1_node_html"><div class="ttname"><a href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_node.html">P4::BMV2::CFG::Node</a></div><div class="ttdef"><b>Definition</b> controlFlowGraph.h:51</div></div>
@@ -1022,12 +1031,12 @@ $(function(){initNavTree('control_8h_source.html',''); initResizable(true); });
 <div class="ttc" id="anamespace_p4_html_a14c553cb868e3303d6b29979570e1003"><div class="ttname"><a href="namespace_p4.html#a14c553cb868e3303d6b29979570e1003">P4::warning</a></div><div class="ttdeci">void warning(const char *format, Args &amp;&amp;...args)</div><div class="ttdoc">Report a warning with the given message.</div><div class="ttdef"><b>Definition</b> lib/error.h:118</div></div>
 <div class="ttc" id="anamespace_p4_html_a9fe6085b1cee8f21f098c9db89644b58"><div class="ttname"><a href="namespace_p4.html#a9fe6085b1cee8f21f098c9db89644b58">P4::error</a></div><div class="ttdeci">void error(const char *format, Args &amp;&amp;...args)</div><div class="ttdoc">Report an error with the given message.</div><div class="ttdef"><b>Definition</b> lib/error.h:48</div></div>
 <div class="ttc" id="anamespace_p4_html_afbe06846156e654f97b8a43a27862a4a"><div class="ttname"><a href="namespace_p4.html#afbe06846156e654f97b8a43a27862a4a">P4::errorCount</a></div><div class="ttdeci">unsigned errorCount()</div><div class="ttdef"><b>Definition</b> lib/error.h:25</div></div>
-<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html">P4::BMV2::ConversionContext</a></div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:302</div></div>
-<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html_a076556db182c17ad8d006615d67bbe05"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a076556db182c17ad8d006615d67bbe05">P4::BMV2::ConversionContext::conv</a></div><div class="ttdeci">ExpressionConverter * conv</div><div class="ttdoc">Expression converter is used in many places.</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:312</div></div>
-<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html_a2bec3a80df7cd532d2304ef7ac5eba44"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2bec3a80df7cd532d2304ef7ac5eba44">P4::BMV2::ConversionContext::refMap</a></div><div class="ttdeci">P4::ReferenceMap * refMap</div><div class="ttdoc">context</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:304</div></div>
+<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html">P4::BMV2::ConversionContext</a></div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:312</div></div>
+<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html_a076556db182c17ad8d006615d67bbe05"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a076556db182c17ad8d006615d67bbe05">P4::BMV2::ConversionContext::conv</a></div><div class="ttdeci">ExpressionConverter * conv</div><div class="ttdoc">Expression converter is used in many places.</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:322</div></div>
+<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_conversion_context_html_a2bec3a80df7cd532d2304ef7ac5eba44"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_conversion_context.html#a2bec3a80df7cd532d2304ef7ac5eba44">P4::BMV2::ConversionContext::refMap</a></div><div class="ttdeci">P4::ReferenceMap * refMap</div><div class="ttdoc">context</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:314</div></div>
 <div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html">P4::BMV2::Standard::ActionProfileTraits</a></div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:78</div></div>
-<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits.html">P4::BMV2::Standard::ActionSelectorTraits</a></div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:107</div></div>
-<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits.html">P4::BMV2::Standard::TablePropertyTraits</a></div><div class="ttdoc">Names of the PSA and PNA table properties that have no v1model counterpart.</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:163</div></div>
+<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits.html">P4::BMV2::Standard::ActionSelectorTraits</a></div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:109</div></div>
+<div class="ttc" id="astruct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits_html"><div class="ttname"><a href="struct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits.html">P4::BMV2::Standard::TablePropertyTraits</a></div><div class="ttdoc">Names of the PSA and PNA table properties that have no v1model counterpart.</div><div class="ttdef"><b>Definition</b> bmv2/common/helpers.h:173</div></div>
 <div class="ttc" id="astruct_p4_1_1_r_t_t_i_1_1_base_html_a15a2e4484076dcafa2964ede26024a61"><div class="ttname"><a href="struct_p4_1_1_r_t_t_i_1_1_base.html#a15a2e4484076dcafa2964ede26024a61">P4::RTTI::Base::to</a></div><div class="ttdeci">T * to() noexcept</div><div class="ttdef"><b>Definition</b> rtti.h:226</div></div>
 <div class="ttc" id="astruct_p4_1_1_r_t_t_i_1_1_base_html_a203be294e917ab99212b79aecc23936d"><div class="ttname"><a href="struct_p4_1_1_r_t_t_i_1_1_base.html#a203be294e917ab99212b79aecc23936d">P4::RTTI::Base::is</a></div><div class="ttdeci">bool is() const noexcept</div><div class="ttdef"><b>Definition</b> rtti.h:216</div></div>
 <div class="ttc" id="astructprefix_html"><div class="ttname"><a href="structprefix.html">prefix</a></div><div class="ttdef"><b>Definition</b> register_reference.h:28</div></div>

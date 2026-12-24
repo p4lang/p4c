@@ -939,10 +939,10 @@ var hierarchy =
     ] ],
     [ "P4::BMV2::Standard::ActionProfileTraits< arch >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits.html", null ],
     [ "P4::BMV2::Standard::ActionProfileTraits< Arch::PSA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_3_01_arch_1_1_p_s_a_01_4.html", [
-      [ "P4::BMV2::Standard::ActionProfileTraits< Arch::PNA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_3_01_arch_1_1_p_n_a_01_4.html", null ],
-      [ "P4::BMV2::Standard::ActionSelectorTraits< Arch::PSA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits_3_01_arch_1_1_p_s_a_01_4.html", [
+      [ "P4::BMV2::Standard::ActionProfileTraits< Arch::PNA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_3_01_arch_1_1_p_n_a_01_4.html", [
         [ "P4::BMV2::Standard::ActionSelectorTraits< Arch::PNA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits_3_01_arch_1_1_p_n_a_01_4.html", null ]
-      ] ]
+      ] ],
+      [ "P4::BMV2::Standard::ActionSelectorTraits< Arch::PSA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_selector_traits_3_01_arch_1_1_p_s_a_01_4.html", null ]
     ] ],
     [ "P4::BMV2::Standard::ActionProfileTraits< Arch::V1MODEL >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_3_01_arch_1_1_v1_m_o_d_e_l_01_4.html", [
       [ "P4::BMV2::Standard::ActionProfileTraits< Arch::V1MODEL2020 >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_action_profile_traits_3_01_arch_1_1_v1_m_o_d_e_l2020_01_4.html", [
