@@ -958,8 +958,10 @@ const IR::Declaration_Instance *P4V1::StatefulAluConverter::convertExternInstanc
                 understood = true;
             }
         }
-        ERROR_CHECK(understood, "%s: reduction_or_group provided on %s is not understood, because",
-                    "it is not a PathExpression", ext->srcInfo, name);
+        ERROR_CHECK(understood,
+                    "%s: reduction_or_group provided on %s is not understood, because "
+                    "it is not a PathExpression",
+                    ext->srcInfo, name);
     }
 
     if (auto ap = getSelectorProfile(structure, ext)) {
