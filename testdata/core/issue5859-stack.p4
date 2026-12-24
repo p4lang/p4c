@@ -28,6 +28,7 @@ parser ParserImpl(packet_in pkt, out headers_t hdr) {
         transition select(hdr.r.x) {
             0: read_last;
             1: set_next;
+            2: slice_next;
             default: select_last;
         }
     }
@@ -42,6 +43,14 @@ parser ParserImpl(packet_in pkt, out headers_t hdr) {
         hdr.r.x = 2;
         hdr.s.next.setValid();
         hdr.r.x = 4;
+        transition accept;
+    }
+
+    // Both slices cover the same bits, but of different fields.
+    state slice_next {
+        hdr.r.x[3:0] = 1;
+        hdr.s.next.x[3:0] = 2;
+        hdr.r.x = 3;
         transition accept;
     }
 

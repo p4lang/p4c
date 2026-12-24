@@ -1,3 +1,6 @@
-issue5859-stack.p4(43): [--Wwarn=uninitialized] warning: hdr.s.next: reading uninitialized value
+issue5859-stack.p4(44): [--Wwarn=uninitialized] warning: hdr.s.next: reading uninitialized value
         hdr.s.next.setValid();
+        ^^^^^^^^^^
+issue5859-stack.p4(52): [--Wwarn=uninitialized] warning: hdr.s.next: reading uninitialized value
+        hdr.s.next.x[3:0] = 2;
         ^^^^^^^^^^
