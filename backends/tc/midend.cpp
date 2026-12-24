@@ -15,6 +15,7 @@ IR::ToplevelBlock *MidEnd::run(TCOptions &options, const IR::P4Program *program,
     PassManager midEnd = {};
     midEnd.addPasses({
         new P4::ConvertEnums(&typeMap, new P4::EnumOn32Bits()),
+        new P4::OrderArguments(&typeMap),
         new P4::ClearTypeMap(&typeMap),
         new P4::RemoveMiss(&typeMap),
         new P4::EliminateInvalidHeaders(&typeMap),
