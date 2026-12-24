@@ -509,7 +509,7 @@ class P4RuntimeAnalyzer {
     static P4RuntimeAPI analyze(const IR::P4Program *program,
                                 const IR::ToplevelBlock *evaluatedProgram, ReferenceMap *refMap,
                                 TypeMap *typeMap, P4RuntimeArchHandlerIface *archHandler,
-                                cstring arch);
+                                cstring arch, bool retainEntries);
 
     void addAction(const IR::P4Action *actionDeclaration) {
         if (isHidden(actionDeclaration)) return;
@@ -1057,7 +1057,7 @@ class P4RuntimeEntriesConverter {
 
     /// Appends the 'const entries' for the table to the WriteRequest message.
     void addTableEntries(const IR::TableBlock *tableBlock, ReferenceMap *refMap, TypeMap *typeMap,
-                         P4RuntimeArchHandlerIface *archHandler) {
+                         P4RuntimeArchHandlerIface *archHandler, bool retainEntries) {
         CHECK_NULL(tableBlock);
         auto table = tableBlock->container;
 
@@ -1070,12 +1070,19 @@ class P4RuntimeEntriesConverter {
 
         int entryPriority = entriesList->entries.size();
         auto needsPriority = tableNeedsPriority(table, refMap);
+        // Conversion also validates the entry and emits diagnostics. Reuse storage
+        // for one entry when there is no write request to serialize.
+        p4v1::TableEntry scratchEntry;
         for (auto e : entriesList->entries) {
-            auto protoUpdate = entries->add_updates();
-            protoUpdate->set_type(p4v1::Update::INSERT);
-            auto protoEntity = protoUpdate->mutable_entity();
-            auto protoEntry = protoEntity->mutable_table_entry();
-            protoEntry->set_table_id(tableId);
+            auto *protoEntry = &scratchEntry;
+            if (retainEntries) {
+                auto *update = entries->add_updates();
+                update->set_type(p4v1::Update::INSERT);
+                protoEntry = update->mutable_entity()->mutable_table_entry();
+                protoEntry->set_table_id(tableId);
+            } else {
+                scratchEntry.Clear();
+            }
             addMatchKey(protoEntry, table, e->getKeys(), refMap, typeMap);
             addAction(protoEntry, e->getAction(), refMap, typeMap);
             protoEntry->set_is_const(isConst || e->isConst);
@@ -1393,7 +1400,7 @@ class P4RuntimeEntriesConverter {
                                                      const IR::ToplevelBlock *evaluatedProgram,
                                                      ReferenceMap *refMap, TypeMap *typeMap,
                                                      P4RuntimeArchHandlerIface *archHandler,
-                                                     cstring arch) {
+                                                     cstring arch, bool retainEntries) {
     using namespace ControlPlaneAPI;
 
     CHECK_NULL(archHandler);
@@ -1442,7 +1449,7 @@ class P4RuntimeEntriesConverter {
     Helpers::forAllEvaluatedBlocks(evaluatedProgram, [&](const IR::Block *block) {
         if (block->is<IR::TableBlock>())
             entriesConverter.addTableEntries(block->to<IR::TableBlock>(), refMap, typeMap,
-                                             archHandler);
+                                             archHandler, retainEntries);
         else if (block->is<IR::ExternBlock>()) {
             // add entries for arch specific extern types
             archHandler->addExternEntries(entriesConverter.getEntries().get(), *symbols,
@@ -1458,6 +1465,11 @@ class P4RuntimeEntriesConverter {
 }  // namespace ControlPlaneAPI
 
 P4RuntimeAPI P4RuntimeSerializer::generateP4Runtime(const IR::P4Program *program, cstring arch) {
+    return generateP4Runtime(program, arch, true);
+}
+
+P4RuntimeAPI P4RuntimeSerializer::generateP4Runtime(const IR::P4Program *program, cstring arch,
+                                                    bool entriesRequested) {
     using namespace ControlPlaneAPI;
 
     auto archHandlerBuilderIt = archHandlerBuilders.find(arch);
@@ -1492,10 +1504,11 @@ P4RuntimeAPI P4RuntimeSerializer::generateP4Runtime(const IR::P4Program *program
     }
 
     std::unique_ptr<P4RuntimeArchHandlerIface> archHandler(
-        (*archHandlerBuilderIt->second)(&refMap, &typeMap, evaluatedProgram));
+        (*archHandlerBuilderIt->second.builder)(&refMap, &typeMap, evaluatedProgram));
 
-    return P4RuntimeAnalyzer::analyze(p4RuntimeProgram, evaluatedProgram, &refMap, &typeMap,
-                                      archHandler.get(), arch);
+    return P4RuntimeAnalyzer::analyze(
+        p4RuntimeProgram, evaluatedProgram, &refMap, &typeMap, archHandler.get(), arch,
+        entriesRequested || archHandlerBuilderIt->second.externsNeedTableEntries);
 }
 
 void P4RuntimeAPI::serializeP4InfoTo(std::ostream *destination, P4RuntimeFormat format) const {
@@ -1589,7 +1602,9 @@ void P4RuntimeSerializer::serializeP4RuntimeIfRequired(const IR::P4Program *prog
     auto arch = P4RuntimeSerializer::resolveArch(options);
     if (Log::verbose())
         std::cout << "Generating P4Runtime output for architecture " << arch << std::endl;
-    auto p4Runtime = get()->generateP4Runtime(program, arch);
+    bool entriesRequested = !options.p4RuntimeEntriesFile.isNullOrEmpty() ||
+                            !options.p4RuntimeEntriesFiles.isNullOrEmpty();
+    auto p4Runtime = generateP4Runtime(program, arch, entriesRequested);
     serializeP4RuntimeIfRequired(p4Runtime, options);
 }
 
@@ -1641,10 +1656,16 @@ void P4RuntimeSerializer::serializeP4RuntimeIfRequired(const P4RuntimeAPI &p4Run
 }
 
 P4RuntimeSerializer::P4RuntimeSerializer() {
-    registerArch("v1model"_cs, new ControlPlaneAPI::Standard::V1ModelArchHandlerBuilder());
-    registerArch("psa"_cs, new ControlPlaneAPI::Standard::PSAArchHandlerBuilder());
-    registerArch("pna"_cs, new ControlPlaneAPI::Standard::PNAArchHandlerBuilder());
-    registerArch("ubpf"_cs, new ControlPlaneAPI::Standard::UBPFArchHandlerBuilder());
+    // The built-in standard handlers do not read table entries in addExternEntries.
+    using namespace ControlPlaneAPI::Standard;
+    archHandlerBuilders.emplace(
+        "v1model"_cs, ArchRegistration{std::make_shared<V1ModelArchHandlerBuilder>(), false});
+    archHandlerBuilders.emplace("psa"_cs,
+                                ArchRegistration{std::make_shared<PSAArchHandlerBuilder>(), false});
+    archHandlerBuilders.emplace("pna"_cs,
+                                ArchRegistration{std::make_shared<PNAArchHandlerBuilder>(), false});
+    archHandlerBuilders.emplace(
+        "ubpf"_cs, ArchRegistration{std::make_shared<UBPFArchHandlerBuilder>(), false});
 }
 
 P4RuntimeSerializer *P4RuntimeSerializer::get() {
@@ -1664,7 +1685,11 @@ cstring P4RuntimeSerializer::resolveArch(const CompilerOptions &options) {
 
 void P4RuntimeSerializer::registerArch(
     const cstring archName, const ControlPlaneAPI::P4RuntimeArchHandlerBuilderIface *builder) {
-    archHandlerBuilders[archName].reset(builder);
+    archHandlerBuilders.insert_or_assign(
+        archName,
+        ArchRegistration{
+            std::shared_ptr<const ControlPlaneAPI::P4RuntimeArchHandlerBuilderIface>(builder),
+            true});
 }
 
 P4RuntimeAPI generateP4Runtime(const IR::P4Program *program, cstring arch) {
