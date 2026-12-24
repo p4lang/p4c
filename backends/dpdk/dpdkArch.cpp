@@ -444,7 +444,7 @@ const IR::Node *AlignHdrMetaField::preorder(IR::Type_StructLike *st) {
             else if (auto type = (*field).type->to<IR::Type_Varbits>()) {
                 width = type->width_bits();
             } else {
-                BUG("header fields should be of type bit<> or varbit<>"
+                BUG("header fields should be of type bit<> or varbit<> "
                     "found this %1%",
                     field->toString());
             }
