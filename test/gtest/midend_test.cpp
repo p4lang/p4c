@@ -366,8 +366,8 @@ TEST_F(P4CMidend, EliminateTuplesGenericExternMethod) {
 
     // The extern methods use specialized generic structs.
     auto pair = program->getDeclsByName("Pair"_cs)->single()->checkedTo<IR::Type_Extern>();
-    auto get = pair->lookupMethod(
-        "get"_cs, new IR::Vector<IR::Argument>({new IR::Argument(new IR::Constant(1))}));
+    IR::Vector<IR::Argument> arguments{new IR::Argument(new IR::Constant(1))};
+    auto get = pair->lookupMethod("get"_cs, &arguments);
     ASSERT_NE(get, nullptr);
     EXPECT_TRUE(get->type->returnType->is<IR::Type_Specialized>());
 
@@ -416,7 +416,7 @@ TEST_F(P4CMidend, EliminateTuplesConcreteTupleShapes) {
     // Only the shape of tuple<T, T> is generic.
     size_t genericStructs = 0;
     size_t threeFieldStructs = 0;
-    for (const auto *object : program->objects) {
+    for (const auto &object : program->objects) {
         const auto *st = object->to<IR::Type_Struct>();
         if (st == nullptr || !st->name.name.startsWith("tuple")) continue;
         if (!st->typeParameters->empty()) genericStructs++;

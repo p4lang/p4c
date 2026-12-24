@@ -42,9 +42,9 @@ const IR::TaintExpression *getTaintExpression(const IR::Type *type) {
     // Taint expressions are interned. Keys in the intern map is the signedness and width of the
     // type.
     using key_t = std::tuple<int, bool>;
-    static std::map<key_t, const IR::TaintExpression *> TAINTS;
+    static std::map<key_t, IR::Ptr<IR::TaintExpression>> TAINTS;
 
-    auto *&result = TAINTS[{tb->width_bits(), tb->isSigned}];
+    auto &result = TAINTS[{tb->width_bits(), tb->isSigned}];
     if (result == nullptr) {
         result = new IR::TaintExpression(type);
     }

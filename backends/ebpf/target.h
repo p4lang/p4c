@@ -195,7 +195,7 @@ class P4TCTarget : public KernelSamplesTarget {
  public:
     explicit P4TCTarget(bool emitTrace) : KernelSamplesTarget(emitTrace, "P4TC"_cs) {}
     static cstring getByteOrderFromAnnotation(const IR::IAnnotated *node) {
-        if (const auto *anno = node->getAnnotation("tc_type"_cs)) {
+        if (const IR::Annotation *anno = node->getAnnotation("tc_type"_cs)) {
             cstring value = anno->getExpr().at(0)->checkedTo<IR::StringLiteral>()->value;
             if (value == "macaddr" || value == "ipv4" || value == "ipv6" || value == "be16" ||
                 value == "be32" || value == "be64") {

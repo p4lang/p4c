@@ -51,22 +51,22 @@ abstract Type {
     virtual bool variable() const { return false; }
     /// When possible returns the corresponding type that can be inserted
     /// in a P4 program; may return a Type_Name
-    virtual const Type* getP4Type() const = 0;
+    virtual Type getP4Type() const = 0;
 }
 
 /// Implemented by all types that may be generic:
 /// Control, Extern, Method, Package, and Parser
 interface IMayBeGenericType {
     /// Allows the retrieval of type parameters
-    virtual const TypeParameters* getTypeParameters() const = 0;
+    virtual const TypeParameters *getTypeParameters() const = 0;
 }
 
 /// Implemented by objects with an 'apply' method: Parser, Control, Table
 interface IApply {
     static const cstring applyMethodName;
     /// @returns the type signature of the apply method
-    virtual const Type_Method* getApplyMethodType() const = 0;
-    virtual const ParameterList* getApplyParameters() const = 0;
+    virtual Type_Method getApplyMethodType() const = 0;
+    virtual ParameterList getApplyParameters() const = 0;
 }
 
 /// base class for namespaces
@@ -103,7 +103,7 @@ interface IFunctional {
     virtual ParameterList getParameters() const = 0;
     /// Returns true if the parameters can be matched with the
     /// supplied arguments.
-    bool callMatches(Vector<Argument> arguments) const;
+    bool callMatches(const Vector<Argument> *arguments) const;
 }
 
 /// Implemented by things that look like type variables
@@ -126,7 +126,7 @@ interface IContainer : IMayBeGenericType, IDeclaration, IFunctional {
 /// This represents a primitive type
 /// (called base type in the spec)
 abstract Type_Base : Type {
-    const Type* getP4Type() const override { return this; }
+    Type getP4Type() const override { return this; }
     virtual bool variable() const override { return false; }
 }
 
@@ -167,7 +167,7 @@ abstract Type_Declaration : Type, IDeclaration {
     static long nextId;
  public:
     toString { return externalName(); }
-    const Type* getP4Type() const override { return new Type_Name(name); }
+    Type getP4Type() const override { return new Type_Name(name); }
 }
 
 /// base class for expressions
@@ -224,7 +224,7 @@ class NamedExpression : Declaration {
 class AnnotationToken {
     int token_type;  // P4Parser::token_type in disguise.
     cstring text;
-    optional NullOK UnparsedConstant* constInfo = nullptr;
+    optional NullOK std::shared_ptr<UnparsedConstant> constInfo = nullptr;
     dbprint { out << text; }
 }
 
@@ -249,7 +249,7 @@ class Annotation {
 
     // The remaining constructors are for compiler-generated annotations.
     inline Annotation(Util::SourceInfo si, ID n,
-                      std::initializer_list<const Expression *> a, bool structured = false)
+                      std::initializer_list<Expression> a, bool structured = false)
         : Node(si), name(n), body(a), structured(structured) {}
     inline Annotation(Util::SourceInfo si, ID n,
                       const Expression *a, bool structured = false)
@@ -265,7 +265,7 @@ class Annotation {
         : name(n), body(), structured(structured) {
         body.emplace<ExpressionAnnotation>(a);
     }
-    inline Annotation(ID n, std::initializer_list<const Expression *> a, bool structured = false)
+    inline Annotation(ID n, std::initializer_list<Expression> a, bool structured = false)
         : name(n), body(a), structured(structured) {}
     inline Annotation(ID n, const IR::Vector<Expression> &a, bool structured = false)
         : name(n), body(a), structured(structured) {}
@@ -433,10 +433,10 @@ interface IAnnotated {
         annotations.push_back(annot);
     }
     inline void addAnnotation(cstring name, Expression expr, bool structured = false) {
-        addAnnotation(new Annotation(name, { expr }, structured));
+        addAnnotation(new Annotation(name, expr, structured));
     }
     /// An empty list creates an annotation with no arguments.
-    inline void addAnnotation(cstring name, std::initializer_list<const Expression *> exprs,
+    inline void addAnnotation(cstring name, std::initializer_list<Expression> exprs,
                               bool structured = false) {
         addAnnotation(new Annotation(name, exprs, structured));
     }
@@ -446,7 +446,7 @@ interface IAnnotated {
     inline void addAnnotationIfNew(cstring name, Expression expr, bool structured = false) {
         Annotations::addIfNew(getAnnotations(), name, expr, structured);
     }
-    inline void addAnnotationIfNew(cstring name, std::initializer_list<const Expression *> exprs,
+    inline void addAnnotationIfNew(cstring name, std::initializer_list<Expression> exprs,
                                    bool structured = false) {
         Annotations::addIfNew(getAnnotations(), name, exprs, structured);
     }
@@ -460,7 +460,7 @@ interface IAnnotated {
     inline void addOrReplaceAnnotation(cstring name, Expression expr, bool structured = false) {
         Annotations::addOrReplace(getAnnotations(), name, expr, structured);
     }
-    inline void addOrReplaceAnnotation(cstring name, std::initializer_list<const Expression *> exprs,
+    inline void addOrReplaceAnnotation(cstring name, std::initializer_list<Expression> exprs,
                                       bool structured = false) {
         Annotations::addOrReplace(getAnnotations(), name, exprs, structured);
     }

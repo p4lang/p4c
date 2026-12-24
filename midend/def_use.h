@@ -97,6 +97,7 @@ class ComputeDefUse : public Inspector,
     // DANGER -- pointers to elements of this set must be stable.
     // absl::flat_hash_set moves elements on rehash, invalidating those pointers.
     std::shared_ptr<std::unordered_set<loc_t>> cached_locs;
+    IR::Ptr<IR::Node> analyzedProgram;
     const loc_t *getLoc(const Visitor::Context *ctxt);
     const loc_t *getLoc() { return getLoc(getChildContext()); }
     const loc_t *getLoc(const IR::Node *, const Visitor::Context *);
@@ -149,6 +150,7 @@ class ComputeDefUse : public Inspector,
     profile_t init_apply(const IR::Node *root) override {
         auto rv = Inspector::init_apply(root);
         LOG3("## Midend ComputeDefUse");
+        analyzedProgram = root;
         uid_ctr = 0;
         state = SKIPPING;
         clear();

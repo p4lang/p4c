@@ -20,7 +20,7 @@ namespace {
 using DeclSet = std::set<const IR::IDeclaration *>;
 
 bool isFieldOf(const IR::Member *m) {
-    auto *type = m->expr->type;
+    const auto &type = m->expr->type;
     if (!type->is<IR::Type_Struct>() && !type->is<IR::Type_HeaderUnion>()) return false;
     // A built-in method such as u.isValid() on a header union is also an IR::Member.
     return type->to<IR::Type_StructLike>()->getField(m->member.name) != nullptr;
@@ -50,10 +50,10 @@ class UnshareParserSelects : public Transform {
 /// non-constant indexes, stack operations, and methods on structs or unions.
 /// Also all locals of parsers with loops, as ComputeDefUse does not follow parser back edges.
 class FindUnsafeLocals : public Inspector, public ResolutionContext {
-    DeclSet &unsafe;
-
  public:
-    explicit FindUnsafeLocals(DeclSet &unsafe) : unsafe(unsafe) {
+    DeclSet unsafe;
+
+    FindUnsafeLocals() {
         visitDagOnce = false;
         setName("FindUnsafeLocals");
     }
@@ -64,7 +64,7 @@ class FindUnsafeLocals : public Inspector, public ResolutionContext {
     }
 
     void postorder(const IR::PathExpression *pe) override {
-        auto *decl = getDeclaration(pe->path);
+        auto decl = getDeclaration(pe->path);
         if (!decl || !decl->is<IR::Declaration_Variable>()) return;
         const IR::Expression *e = pe;
         const Context *ctxt = getContext();
@@ -140,7 +140,7 @@ class DoElimDeadSetInvalid : public Transform, public ResolutionContext {
     }
 
     const IR::Node *postorder(IR::MethodCallStatement *mcs) override {
-        auto *call = getOriginal<IR::MethodCallStatement>()->methodCall;
+        const auto &call = getOriginal<IR::MethodCallStatement>()->methodCall;
         auto *method = call->method->to<IR::Member>();
         if (!method || method->member != IR::Type_Header::setInvalid ||
             !method->expr->type->is<IR::Type_Header>())
@@ -159,12 +159,12 @@ class DoElimDeadSetInvalid : public Transform, public ResolutionContext {
 }  // namespace
 
 ElimDeadSetInvalid::ElimDeadSetInvalid() {
-    auto *unsafe = new DeclSet;
+    auto *locals = new FindUnsafeLocals;
     auto *defuse = new ComputeDefUse;
     passes.push_back(new UnshareParserSelects);
     passes.push_back(defuse);
-    passes.push_back(new FindUnsafeLocals(*unsafe));
-    passes.push_back(new DoElimDeadSetInvalid(defuse, *unsafe));
+    passes.push_back(locals);
+    passes.push_back(new DoElimDeadSetInvalid(defuse, locals->unsafe));
     setName("ElimDeadSetInvalid");
 }
 
