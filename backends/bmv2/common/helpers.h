@@ -93,13 +93,15 @@ struct ActionProfileTraits<Arch::V1MODEL2020> : public ActionProfileTraits<Arch:
 template <>
 struct ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action profile"_cs; }
-    static const cstring propertyName() { return "implementation"_cs; }
+    static const cstring propertyName() { return "psa_implementation"_cs; }
     static const cstring typeName() { return "ActionProfile"_cs; }
     static const cstring sizeParamName() { return "size"_cs; }
 };
 
 template <>
-struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {};
+struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {
+    static const cstring propertyName() { return "pna_implementation"_cs; }
+};
 
 /// Traits for the action selector extern, must be specialized for v1model and
 /// PSA. Inherits from ActionProfileTraits because of their similarities.
@@ -119,10 +121,18 @@ template <>
 struct ActionSelectorTraits<Arch::PSA> : public ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action selector"_cs; }
     static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Returns the BMv2 name of a PSA_HashAlgorithm_t member, or an empty
+    /// string if BMv2 has no such algorithm. Defined in portable_common.
+    static cstring convertHashAlgorithm(cstring algo);
 };
 
 template <>
-struct ActionSelectorTraits<Arch::PNA> : public ActionSelectorTraits<Arch::PSA> {};
+struct ActionSelectorTraits<Arch::PNA> : public ActionProfileTraits<Arch::PNA> {
+    static const cstring name() { return "action selector"_cs; }
+    static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Same as for PSA, for a PNA_HashAlgorithm_t member.
+    static cstring convertHashAlgorithm(cstring algo);
+};
 
 /// Traits for the register extern, must be specialized for v1model and PSA.
 template <Arch arch>
@@ -336,6 +346,9 @@ struct ConversionContext {
           json(json) {}
 
     void addToFieldList(const IR::Expression *expr, Util::JsonArray *fl);
+    /// Converts @p expr and appends it to @p input, the input of an action selector.
+    /// BMv2 only accepts fields there, so anything else is an error.
+    void addToSelectorInput(const IR::Expression *expr, Util::JsonArray *input);
     int createFieldList(const IR::Expression *expr, cstring listName, bool learn = false);
     cstring createCalculation(cstring algo, const IR::Expression *fields,
                               Util::JsonArray *calculations, bool usePayload, const IR::Node *node);

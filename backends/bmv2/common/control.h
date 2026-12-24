@@ -697,18 +697,27 @@ class ControlConverter : public Inspector {
                                 "%1%: hash must be a constant on this target", hash);
                 } else {
                     cstring algo = ei->name;
-                    selector->emplace("algo", algo);
+                    // The PSA and PNA enum members are not BMv2 algorithm names.
+                    if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA)
+                        algo = Standard::ActionSelectorTraits<arch>::convertHashAlgorithm(algo);
+                    if (algo.isNullOrEmpty())
+                        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                                    "%1%: unsupported hash algorithm for action selector", hash);
+                    else
+                        selector->emplace("algo", algo);
                 }
                 auto input = mkArrayField(selector, "input"_cs);
-                for (auto ke : key->keyElements) {
-                    auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
-                                  ->to<IR::Declaration_ID>();
-                    BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
-                    if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName) continue;
+                // A table without a key gives the selector an empty input.
+                if (key != nullptr) {
+                    for (auto ke : key->keyElements) {
+                        auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
+                                      ->to<IR::Declaration_ID>();
+                        BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
+                        if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName)
+                            continue;
 
-                    auto expr = ke->expression;
-                    auto jk = ctxt->conv->convert(expr);
-                    input->append(jk);
+                        ctxt->addToSelectorInput(ke->expression, input);
+                    }
                 }
             } else if (implementationType->name ==
                        Standard::ActionProfileTraits<arch>::typeName()) {
