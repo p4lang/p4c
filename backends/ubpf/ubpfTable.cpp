@@ -193,7 +193,7 @@ void UBPFTable::setTableKind() {
         auto matchType = mtdecl->getNode()->to<IR::Declaration_ID>();
         if (matchType->name.name == P4::P4CoreLibrary::instance().lpmMatch.name) {
             if (tableKind == EBPF::TableLPMTrie) {
-                ::P4::error(ErrorType::ERR_UNSUPPORTED, "only one LPM field allowed",
+                ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: only one LPM field allowed",
                             it->matchType);
                 return;
             }
@@ -213,7 +213,7 @@ void UBPFTable::setTableSize(const IR::TableBlock *table) {
 
     auto pConstant = sz->to<IR::Constant>();
     if (pConstant->asInt() <= 0) {
-        ::P4::error(ErrorType::ERR_INVALID, "negative size", pConstant);
+        ::P4::error(ErrorType::ERR_INVALID, "%1%: negative size", pConstant);
         return;
     }
 
