@@ -767,10 +767,7 @@ void ExternConverter_action_profile::convertExternInstance(ConversionContext *ct
             return;
         }
         auto j_input = mkArrayField(selector, "input"_cs);
-        for (auto expr : *input) {
-            auto jk = ctxt->conv->convert(expr);
-            j_input->append(jk);
-        }
+        for (auto expr : *input) ctxt->addToSelectorInput(expr, j_input);
         action_profile->emplace("selector"_cs, selector);
     }
 
@@ -826,10 +823,7 @@ void ExternConverter_action_selector::convertExternInstance(ConversionContext *c
             return;
         }
         auto j_input = mkArrayField(selector, "input"_cs);
-        for (auto expr : *input) {
-            auto jk = ctxt->conv->convert(expr);
-            j_input->append(jk);
-        }
+        for (auto expr : *input) ctxt->addToSelectorInput(expr, j_input);
         action_profile->emplace("selector"_cs, selector);
     }
 
@@ -1164,7 +1158,7 @@ void SimpleSwitchBackend::convert(const IR::ToplevelBlock *tlb) {
         // Because --fromJSON flag is used, input sources are empty
         // and ParseAnnotations should be skipped
         // FIXME -- should this refmap clear be in RenameUserMetadata::init_apply instead?
-        // the only test that requires it is gauntlet_action_mux-bmv2.p4
+        // the only test that requires it is gauntlet_action_mux.p4
         [this] { refMap->clear(); },
         new RenameUserMetadata(refMap, userMetaType, userMetaName),
         new P4::ClearTypeMap(typeMap),  // because the user metadata type has changed

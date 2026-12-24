@@ -38,6 +38,9 @@ std::string makeP4Source(const char *file, unsigned line, P4Headers headers,
             headers_string =
                 P4CTestEnvironment::get()->coreP4() + P4CTestEnvironment::get()->psaP4();
             break;
+        case P4Headers::PNA:
+            headers_string = P4CTestEnvironment::get()->pnaP4();
+            break;
     }
     return makeP4Source(file, line, headers_string.c_str(), rawSource);
 }
@@ -93,6 +96,8 @@ std::string P4CTestEnvironment::readHeader(const char *filename, bool preprocess
         cmd << "cpp";
 #endif
         cmd << " -C -undef -nostdinc -Ip4include";
+        // pna.p4 includes <core.p4>; find it even if the working directory has no p4include.
+        cmd << " -I" << P4::p4includePath.string();
         if (macro) cmd << " -D" << macro << "=" << macro_val;
         cmd << " " << filename;
         FILE *in = popen(cmd.str().c_str(), "r");
@@ -136,9 +141,11 @@ P4CTestEnvironment::P4CTestEnvironment() {
     auto corePath = includeDir / "core.p4";
     auto v1modelPath = includeDir / "v1model.p4";
     auto psaPath = includeDir / "bmv2/psa.p4";
+    auto pnaPath = includeDir / "bmv2/pna.p4";
     _coreP4 = readHeader(corePath.c_str());
     _v1Model = readHeader(v1modelPath.c_str(), true, "V1MODEL_VERSION", 20200408);
     _psaP4 = readHeader(psaPath.c_str(), true);
+    _pnaP4 = readHeader(pnaPath.c_str(), true);
 }
 
 std::filesystem::path P4CTestEnvironment::getProjectRoot() {

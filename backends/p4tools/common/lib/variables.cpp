@@ -15,11 +15,9 @@ namespace P4::P4Tools::ToolsVariables {
 /// The prefix used for state variables.
 static const IR::PathExpression VAR_PREFIX = IR::PathExpression("p4tools*var");
 
-const IR::StateVariable &getStateVariable(const IR::Type *type, cstring name) {
+IR::StateVariable getStateVariable(const IR::Type *type, cstring name) {
     // TODO: Is caching worth it here?
-    // TODO: Do we really need to "allocate" a state variable? They are immediately consumed  by the
-    // symbolic environment.
-    return *new IR::StateVariable(new IR::Member(type, &VAR_PREFIX, name));
+    return IR::StateVariable(new IR::Member(type, &VAR_PREFIX, name));
 }
 
 const IR::SymbolicVariable *getSymbolicVariable(const IR::Type *type, cstring name) {

@@ -5,6 +5,7 @@
 
 #include "local_copyprop.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 #include "expr_uses.h"
@@ -284,6 +285,29 @@ void DoLocalCopyPropagation::dropValuesUsing(cstring name) {
     }
 }
 
+void DoLocalCopyPropagation::dropValuesUsing(const std::set<cstring> &writes) {
+    if (writes.empty()) return;
+    if (writes.size() == 1) {
+        dropValuesUsing(*writes.begin());
+        return;
+    }
+
+    LOG6("dropValuesUsing(" << writes << ") over " << available.size() << " available entries");
+    // Invalidating a value only clears it. Test all writes while the entry is in hand.
+    for (auto &[name, info] : available) {
+        if (!info.val) continue;
+        LOG7("  checking " << name << " = " << info.val);
+        auto write = std::find_if(
+            writes.begin(), writes.end(), [this, name = name, value = info.val](cstring written) {
+                return name_overlap(name, written) || exprUses(value, written);
+            });
+        if (write != writes.end()) {
+            LOG4("   dropping " << name << " due to write to " << *write);
+            info.val = nullptr;
+        }
+    }
+}
+
 void DoLocalCopyPropagation::visit_local_decl(const IR::Declaration_Variable *var) {
     LOG4("Visiting " << var);
     auto [it, inserted] = available.emplace(var->name, VarInfo());
@@ -516,7 +540,7 @@ bool isAsync(const IR::Vector<IR::Method> methods, cstring callee, cstring calle
 
 IR::MethodCallExpression *DoLocalCopyPropagation::postorder(IR::MethodCallExpression *mc) {
     if (!working) return mc;
-    auto *mi = MethodInstance::resolve(mc, this, typeMap, true);
+    auto mi = MethodInstance::resolve(mc, this, typeMap, true);
     if (auto mem = mc->method->to<IR::Member>()) {
         if (auto obj = expr_name(mem->expr)) {
             auto tbl = tables->find(obj);
@@ -612,7 +636,7 @@ IR::MethodCallExpression *DoLocalCopyPropagation::postorder(IR::MethodCallExpres
 
 // FIXME -- this duplicates much of what is in the above method -- factor things better
 void DoLocalCopyPropagation::LoopPrepass::postorder(const IR::MethodCallExpression *mc) {
-    auto *mi = MethodInstance::resolve(mc, &self, self.typeMap, true);
+    auto mi = MethodInstance::resolve(mc, &self, self.typeMap, true);
     if (auto mem = mc->method->to<IR::Member>()) {
         if (auto obj = expr_name(mem->expr)) {
             auto tbl = self.tables->find(obj);
@@ -792,7 +816,7 @@ IR::P4Control *DoLocalCopyPropagation::preorder(IR::P4Control *ctrl) {
 void DoLocalCopyPropagation::apply_function(DoLocalCopyPropagation::FuncInfo *act) {
     LOG7("apply_function reads=" << act->reads << " writes=" << act->writes);
     ++act->apply_count;
-    for (auto write : act->writes) dropValuesUsing(write);
+    dropValuesUsing(act->writes);
     for (auto read : act->reads)
         forOverlapAvail(read, [](cstring, VarInfo *var) { var->live = true; });
     if (inferForFunc) {
@@ -803,7 +827,7 @@ void DoLocalCopyPropagation::apply_function(DoLocalCopyPropagation::FuncInfo *ac
 
 void DoLocalCopyPropagation::LoopPrepass::apply_function(DoLocalCopyPropagation::FuncInfo *act) {
     LOG7("loop prepass apply_function writes=" << act->writes);
-    for (auto write : act->writes) self.dropValuesUsing(write);
+    self.dropValuesUsing(act->writes);
 }
 
 void DoLocalCopyPropagation::apply_table(DoLocalCopyPropagation::TableInfo *tbl) {

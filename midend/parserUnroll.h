@@ -8,7 +8,12 @@
 #ifndef MIDEND_PARSERUNROLL_H_
 #define MIDEND_PARSERUNROLL_H_
 
+#include <deque>
+#include <map>
+#include <memory>
+#include <optional>
 #include <unordered_map>
+#include <vector>
 
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/callGraph.h"
@@ -68,8 +73,7 @@ struct ParserStateInfo {
     const IR::P4Parser *parser;
     const IR::ParserState *state;        // original state this is produced from
     const ParserStateInfo *predecessor;  // how we got here in the symbolic evaluation
-    ValueMap *before;
-    ValueMap *after;
+    std::unique_ptr<ValueMap> before;
     IR::ParserState *newState;  // pointer to a new state
     size_t currentIndex;
     StackVariableMap statesIndexes;  // global map in state indexes
@@ -79,18 +83,16 @@ struct ParserStateInfo {
     StackVariableIndexMap substitutedIndexes;      // values of the evaluated indexes
     IR::IndexedVector<IR::Declaration> newLocals;  // scratch headers for out-of-range extracts
     ParserStateInfo(cstring name, const IR::P4Parser *parser, const IR::ParserState *state,
-                    const ParserStateInfo *predecessor, ValueMap *before, size_t index)
+                    const ParserStateInfo *predecessor, const ValueMap &values, size_t index)
         : name(name),
           parser(parser),
           state(state),
           predecessor(predecessor),
-          before(before),
-          after(nullptr),
+          before(values.clone()),
           newState(nullptr),
           currentIndex(index) {
         CHECK_NULL(parser);
         CHECK_NULL(state);
-        CHECK_NULL(before);
         if (predecessor) {
             statesIndexes = predecessor->statesIndexes;
             scenarioHS = predecessor->scenarioHS;
@@ -102,29 +104,19 @@ struct ParserStateInfo {
 /// Information produced for a parser by the symbolic evaluator
 class ParserInfo {
     friend class RewriteAllParsers;
-    // for each original state a vector of states produced by unrolling
-    std::vector<ParserStateInfo *> *ordered_states = new std::vector<ParserStateInfo *>();
-    std::map<cstring, std::vector<ParserStateInfo *> *> states;
+    // Appending a state must preserve the predecessor pointers and the worklist.
+    std::map<cstring, std::deque<ParserStateInfo>> states;
+    std::vector<const ParserStateInfo *> ordered_states;
 
  public:
-    std::vector<ParserStateInfo *> *get(ParserStateInfo *si) {
-        cstring origState = si->state->name.name;
-        std::vector<ParserStateInfo *> *vec;
-        auto it = states.find(origState);
-        if (it == states.end()) {
-            vec = new std::vector<ParserStateInfo *>;
-            states.emplace(origState, vec);
-            ordered_states->push_back(si);
-        } else {
-            vec = it->second;
-        }
-        return vec;
+    ParserStateInfo *add(const IR::P4Parser *parser, const IR::ParserState *state,
+                         const ParserStateInfo *predecessor, const ValueMap &values, size_t index) {
+        auto &instances = states[state->name.name];
+        auto &info =
+            instances.emplace_back(state->name.name, parser, state, predecessor, values, index);
+        if (instances.size() == 1) ordered_states.push_back(&info);
+        return &info;
     }
-    void add(ParserStateInfo *si) {
-        auto vec = get(si);
-        vec->push_back(si);
-    }
-    std::map<cstring, std::vector<ParserStateInfo *> *> &getStates() { return states; }
 };
 
 typedef CallGraph<const IR::ParserState *> StateCallGraph;
@@ -139,13 +131,13 @@ class ParserStructure {
  public:
     const IR::P4Parser *parser;
     const IR::ParserState *start;
-    const ParserInfo *result;
-    StateCallGraph *callGraph;
+    ParserInfo result;
+    std::optional<StateCallGraph> callGraph;
     std::map<cstring, std::set<cstring>> statesWithHeaderStacks;
     std::map<cstring, size_t> callsIndexes;  // map for curent calls of state insite current one
     void setParser(const IR::P4Parser *parser) {
         CHECK_NULL(parser);
-        callGraph = new StateCallGraph(parser->name.name);
+        callGraph.emplace(parser->name.name);
         this->parser = parser;
         start = nullptr;
     }
@@ -237,20 +229,17 @@ class RewriteAllParsers : public Transform {
 
     // start generation of a code
     const IR::Node *postorder(IR::P4Parser *parser) override {
-        // making rewriting
-        auto rewriter = new ParserRewriter(refMap, typeMap, config.unroll);
-        rewriter->setCalledBy(this);
-        parser->apply(*rewriter);
-        if (rewriter->wasError) {
+        ParserRewriter rewriter(refMap, typeMap, config.unroll);
+        rewriter.setCalledBy(this);
+        parser->apply(rewriter);
+        if (rewriter.wasError) {
             return parser;
         }
         /// make a new parser
-        BUG_CHECK(rewriter->current.result,
-                  "No result was found after unrolling of the parser loop");
+        const auto &result = rewriter.current.result;
         IR::P4Parser *newParser = parser->clone();
-        IR::IndexedVector<IR::ParserState> states = newParser->states;
         newParser->states.clear();
-        if (rewriter->hasOutOfboundState) {
+        if (rewriter.hasOutOfboundState) {
             // generating state with verify(false, error.StackOutOfBounds)
             IR::Vector<IR::Argument> *arguments = new IR::Vector<IR::Argument>();
             arguments->push_back(new IR::Argument(IR::BoolLiteral::get(false)));
@@ -278,29 +267,24 @@ class RewriteAllParsers : public Transform {
         }
 
         if (config.order_states) {
-            if (rewriter->current.result->ordered_states) {
-                for (auto &i : *rewriter->current.result->ordered_states) {
-                    if (rewriter->hasOutOfboundState && i->name == "stateOutOfBound") {
-                        continue;
-                    }
-                    newParser->states.push_back(i->state);
-                }
+            for (const auto *info : result.ordered_states) {
+                if (rewriter.hasOutOfboundState && info->name == outOfBoundsStateName) continue;
+                newParser->states.push_back(info->state);
             }
         } else {
-            for (auto &i : rewriter->current.result->states) {
-                for (auto &j : *i.second)
-                    if (j->newState) {
-                        if (rewriter->hasOutOfboundState &&
-                            j->newState->name.name == "stateOutOfBound") {
-                            continue;
+            for (const auto &[name, instances] : result.states) {
+                for (const auto &info : instances) {
+                    if (!info.newState) continue;
+                    if (rewriter.hasOutOfboundState &&
+                        info.newState->name.name == outOfBoundsStateName)
+                        continue;
+                    if (config.unroll) {
+                        for (const auto *decl : info.newLocals) {
+                            newParser->parserLocals.push_back(decl);
                         }
-                        if (config.unroll) {
-                            for (const auto *decl : j->newLocals) {
-                                newParser->parserLocals.push_back(decl);
-                            }
-                        }
-                        newParser->states.push_back(j->newState);
                     }
+                    newParser->states.push_back(info.newState);
+                }
             }
         }
         // adding accept/reject

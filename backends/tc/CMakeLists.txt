@@ -53,6 +53,7 @@ set(P4TC_BACKEND_HEADERS
    pnaProgramStructure.h
    tcAnnotations.h
    tcExterns.h
+   tcFormat.h
    handleBitAlignment.h
    version.h
    ../ebpf/codeGen.h
@@ -94,6 +95,12 @@ add_executable(p4c-pna-p4tc ${P4TC_BACKEND_SOURCES})
 target_link_libraries (p4c-pna-p4tc ${P4C_LIBRARIES} ${P4C_LIB_DEPS} backends-common)
 add_dependencies(p4c-pna-p4tc genIR)
 
+if (ENABLE_GTESTS)
+  set (GTEST_SOURCES ${GTEST_SOURCES}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/gtest/tc_format_test.cpp
+    PARENT_SCOPE)
+endif ()
+
 # install
 install (TARGETS p4c-pna-p4tc
         RUNTIME DESTINATION ${P4C_RUNTIME_OUTPUT_DIRECTORY})
@@ -103,10 +110,3 @@ add_custom_target(linkp4tc
         )
 
 add_dependencies(p4c_driver linkp4tc)
-
-add_custom_target(tc_includes ALL
-  COMMAND ${CMAKE_COMMAND} -E make_directory ${P4C_BINARY_DIR}/p4include/tc
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${P4C_SOURCE_DIR}/p4include/tc/pna.p4 ${P4C_BINARY_DIR}/p4include/tc)
-
-#### Tests ####
-include(${CMAKE_CURRENT_SOURCE_DIR}/TCTests.cmake)

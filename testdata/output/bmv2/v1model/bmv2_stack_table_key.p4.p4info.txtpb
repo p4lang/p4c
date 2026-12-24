@@ -1,0 +1,36 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 47854234
+    name: "ingress.vlan_stg"
+    alias: "vlan_stg"
+  }
+  match_fields {
+    id: 1
+    name: "h.vlan_tag[0].vid"
+    bitwidth: 12
+    match_type: EXACT
+  }
+  action_refs {
+    id: 26108522
+  }
+  const_default_action_id: 26108522
+  initial_default_action {
+    action_id: 26108522
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 26108522
+    name: "ingress.MyAction1"
+    alias: "MyAction1"
+  }
+}
+type_info {
+}

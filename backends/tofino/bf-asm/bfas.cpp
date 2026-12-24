@@ -425,7 +425,7 @@ int run(int ac, char **av) {
                         Log::increaseVerbosity();
                         break;
                     case 'W':
-                        if (strcmp(arg, "error"))
+                        if (!strcmp(arg, "error"))
                             options.werror = true;
                         else
                             std::cout << "Unknown warning option -W" << arg << std::endl;

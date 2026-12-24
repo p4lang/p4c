@@ -39,6 +39,11 @@ In addition to other P4C dependencies, this backend requires the Boost graph
 headers. On a Debian system, they can be installed with `sudo apt-get install
 libboost-graph-dev`.
 
+The standalone Boost.Multiprecision that P4C fetches by default requires
+Boost.Graph 1.83 or later. On systems with older Boost headers, such as
+Ubuntu 22.04, pass `-DCPM_DOWNLOAD_multiprecision=OFF` to use the matching
+installed Multiprecision headers, or disable this backend with `-DENABLE_P4C_GRAPHS=OFF`.
+
 ## Usage
 
 ```
@@ -88,23 +93,23 @@ Objects which represent program blocks are ordered in `nodes`, in the order in w
 ## Example
 
 Here is the graph generated for the ingress control block of the
-[flowlet_switching-bmv2.p4](../../testdata/p4_16_samples/flowlet_switching-bmv2.p4)
+[flowlet_switching.p4](../../testdata/bmv2/v1model/flowlet_switching.p4)
 test program:
 
-![Flowlet switching ingress graph](resources/flowlet_switching-bmv2.ingress.png)
+![Flowlet switching ingress graph](resources/flowlet_switching.ingress.png)
 
 Here is the graph generated for the egress control block of the
-[flowlet_switching-bmv2.p4](../../testdata/p4_16_samples/flowlet_switching-bmv2.p4)
+[flowlet_switching.p4](../../testdata/bmv2/v1model/flowlet_switching.p4)
 test program:
 
-![Flowlet switching egress graph](resources/flowlet_switching-bmv2.egress.png)
+![Flowlet switching egress graph](resources/flowlet_switching.egress.png)
 
 Here is the graph generated for the parser block of the
-[flowlet_switching-bmv2.p4](../../testdata/p4_16_samples/flowlet_switching-bmv2.p4)
+[flowlet_switching.p4](../../testdata/bmv2/v1model/flowlet_switching.p4)
 test program:
 
-![Flowlet switching ingress graph](resources/flowlet_switching-bmv2.parser.png)
+![Flowlet switching ingress graph](resources/flowlet_switching.parser.png)
 
-Examples of generated fullGraph for [flowlet_switching-bmv2.p4](../../testdata/p4_16_samples/flowlet_switching-bmv2.p4) program
+Examples of generated fullGraph for [flowlet_switching.p4](../../testdata/bmv2/v1model/flowlet_switching.p4) program
 and [firewall.p4](https://github.com/p4lang/tutorials/blob/master/exercises/firewall/solution/firewall.p4) program
 can be found in [resources](resources/), also with json fullGraph.

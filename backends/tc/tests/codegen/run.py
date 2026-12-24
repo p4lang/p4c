@@ -35,6 +35,50 @@ def execute(command, directory, tag, data=None, success=True):
     return result
 
 
+def multiarch_includes():
+    """-I for the host's multiarch headers, asked of the compiler that uses them."""
+    try:
+        triple = subprocess.run(
+            ["clang-19", "-print-target-triple"], capture_output=True, text=True
+        ).stdout.strip()
+    except OSError:
+        return []
+    arch = triple.replace("-pc-", "-").replace("-unknown-", "-")
+    path = Path("/usr/include") / arch
+    return ["-I" + str(path)] if arch and path.is_dir() else []
+
+
+def compile_units(directory, stem):
+    """Compile a run's generated C units for the BPF target.
+
+    The generated C is the oracle for an emission bug: a program can compile to
+    C that does not build, so the compiler's exit status alone proves nothing.
+    """
+    includes = [
+        "-I" + str(directory),
+        "-I" + str(ROOT / "backends/tc/runtime/include"),
+        "-I" + str(ROOT / "backends/ebpf/runtime"),
+        *multiarch_includes(),
+    ]
+    for unit in ("parser", "control_blocks"):
+        execute(
+            [
+                "clang-19",
+                "-O2",
+                "--target=bpfel",
+                "-mcpu=v3",
+                "-D__KERNEL__",
+                *includes,
+                "-c",
+                directory / f"{stem}_{unit}.c",
+                "-o",
+                directory / f"{unit}.bpf.o",
+            ],
+            directory,
+            "bpf-" + unit,
+        )
+
+
 def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
     directory.mkdir(parents=True)
     fixtures = {
@@ -45,11 +89,13 @@ def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
         "comparison": "tc-codegen-comparison.p4",
         "advance": "tc-codegen-advance.p4",
         "bitfields": "tc-codegen-bitfields.p4",
+        "unaligned-wide": "tc-codegen-unaligned-wide.p4",
+        "zero-width": "tc-codegen-zero-width.p4",
         "arithmetic": "tc-codegen-arithmetic.p4",
         "deparser-bits": "tc-codegen-deparser-bits.p4",
         "register-init": "tc-register-init.p4",
     }
-    source = ROOT / "testdata/p4_16_samples" / fixtures.get(mode, "tc-codegen-emission.p4")
+    source = ROOT / "testdata/tc" / fixtures.get(mode, "tc-codegen-emission.p4")
     shutil.copyfile(source, directory / "case.p4")
     execute(
         [compiler, "-I", ROOT / "p4include", *flags, directory / "case.p4", "-o", directory],
@@ -62,9 +108,8 @@ def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
         "-I" + str(directory),
         "-I" + str(ROOT / "backends/tc/runtime/include"),
         "-I" + str(ROOT / "backends/ebpf/runtime"),
+        *multiarch_includes(),
     ]
-    if Path("/usr/include/x86_64-linux-gnu").exists():
-        includes.append("-I/usr/include/x86_64-linux-gnu")
     for unit in ["parser", "control_blocks"]:
         execute(
             [
@@ -229,6 +274,25 @@ def cases(kind, variant="default"):
         patterns = [bytes(length), b"\xff" * length, b"\x5a" * length, bytes(range(1, length + 1))]
         patterns += [(1 << bit).to_bytes(length, "big") for bit in range(length * 8)]
         return [(prefix + pattern, prefix + pattern, []) for pattern in patterns], None
+    if kind == "unaligned-wide":
+        # (offset, width) of the wide field in each nine-byte row of wide_t.
+        fields = [(1, 64), (7, 64), (7, 58), (4, 62)]
+        prefix = ethernet + b"\x88\xb5"
+        length = 9 * len(fields)
+        patterns = [bytes(length), b"\xff" * length, bytes(range(1, length + 1))]
+        patterns += [(1 << bit).to_bytes(length, "big") for bit in range(length * 8)]
+        for pattern in patterns:
+            copies = b""
+            for row, (offset, width) in enumerate(fields):
+                value = int.from_bytes(pattern[9 * row : 9 * row + 9], "big")
+                value = (value >> (72 - offset - width)) & ((1 << width) - 1)
+                copies += value.to_bytes(8, "big")
+            rows.append((prefix + pattern + bytes(len(copies)), prefix + pattern + copies, []))
+        return rows, None
+    if kind == "zero-width":
+        values = [0, 0xFFFF, 0x5AA5] + [1 << bit for bit in range(16)]
+        frames = [ethernet + b"\x88\xb5" + value.to_bytes(2, "big") for value in values]
+        return [(frame, frame, []) for frame in frames], [(3, 0, 128)] * len(frames)
     if kind == "deparser-bits":
         # The deparser stores an unsigned and a signed four-bit field into one
         # byte. -1 in the signed field sets all eight bits, so only a masked
@@ -409,6 +473,8 @@ def main():
             "comparison",
             "advance",
             "bitfields",
+            "unaligned-wide",
+            "zero-width",
             "arithmetic",
         ],
         required=True,
@@ -468,6 +534,11 @@ def main():
             "--tc-outline-parser-range=skip:finish",
             "--tc-outline-parser-offset-max=1522",
         ]
+    if args.mode == "unaligned-wide":
+        variants["outlined"] = [
+            "--tc-outline-parser-range=parse_wide:accept",
+            "--tc-outline-parser-offset-max=1522",
+        ]
     if args.mode == "deparser":
         variants["outlined"] = ["--tc-outline-deparser", "--tc-outline-deparser-max=1522"]
     if args.mode == "deparser-bits":
@@ -489,7 +560,7 @@ def main():
             record["variants"][name]["rejection_specs"] = specs
     if args.mode == "arithmetic":
         oracle = {frame: wire for frame, wire, _ in cases("arithmetic", "32-control")[0]}
-        stf = (ROOT / "testdata/p4_16_samples/tc-codegen-arithmetic.stf").read_text()
+        stf = (ROOT / "testdata/tc/tc-codegen-arithmetic.stf").read_text()
         packets = [
             line.split() for line in stf.splitlines() if line.startswith(("packet ", "expect "))
         ]
@@ -509,7 +580,7 @@ def main():
     if args.mode == "deparser-bits":
         code = (output / "outlined/case_control_blocks.c").read_text()
         assert (
-            "__p4tc_deparser_emit_nibbles_t(skb, &pkt_hdrs->nibbles" in code
+            "p4tc_deparser_emit_nibbles_t(skb, &pkt_hdrs->nibbles" in code
         ), "the outlined deparser did not name the header argument"
         assert "&hdr->nibbles" not in code, "the outlined deparser kept a hard-coded name"
     if args.mode == "parser":
@@ -573,10 +644,19 @@ def main():
                 "crosses the boundary",
             ),
             (
-                "parser-instance",
+                "instance-crosses",
                 ["--tc-outline-parser-range=parse_checksum:parse_last"],
-                "outline-checksum",
-                "is an extern instance",
+                "outline-checksum-cross",
+                "extern instance whose state would not cross the boundary",
+            ),
+            (
+                "instance-two-regions",
+                [
+                    "--tc-outline-parser-range=start:parse_flags",
+                    "--tc-outline-parser-range=parse_flags:finish",
+                ],
+                "outline-checksum-two",
+                "extern instance whose state would not cross the boundary",
             ),
         ]:
             directory = output / ("negative-" + name)
@@ -587,7 +667,7 @@ def main():
                     "-I",
                     ROOT / "p4include",
                     *flags,
-                    ROOT / f"testdata/p4_16_samples/tc-codegen-{program}.p4",
+                    ROOT / f"testdata/tc/tc-codegen-{program}.p4",
                     "-o",
                     directory,
                 ],
@@ -611,7 +691,7 @@ def main():
                     ROOT / "p4include",
                     *two_ranges,
                     "--tc-outline-parser-local=left:" + local + ":5",
-                    ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                    ROOT / "testdata/tc/tc-codegen-emission.p4",
                     "-o",
                     directory,
                 ],
@@ -635,7 +715,7 @@ def main():
                     "-I",
                     ROOT / "p4include",
                     flag,
-                    ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                    ROOT / "testdata/tc/tc-codegen-emission.p4",
                     "-o",
                     directory,
                 ],
@@ -653,7 +733,7 @@ def main():
                 args.compiler.resolve(),
                 "-I",
                 ROOT / "p4include",
-                ROOT / "testdata/p4_16_samples/tc-codegen-vlan-deparser.p4",
+                ROOT / "testdata/tc/tc-codegen-vlan-deparser.p4",
                 "-o",
                 directory,
             ],
@@ -687,7 +767,7 @@ def main():
                     "--tc-outline-parser-range=parse_flags:finish",
                     "--tc-outline-parser-offset-max=1522",
                     flag,
-                    ROOT / "testdata/p4_16_samples/tc-codegen-narrow-cache.p4",
+                    ROOT / "testdata/tc/tc-codegen-narrow-cache.p4",
                     "-o",
                     directory,
                 ],
@@ -702,6 +782,141 @@ def main():
             )
             record.setdefault("negative", []).append(name)
     if args.mode == "parser":
+        # A parser-local extern instance whose whole lifetime fits in one
+        # region is outlined with the region: the helper registers its own
+        # copy while its states are emitted, and the parser body keeps a
+        # second copy for everything outside the region.
+        directory = output / "outline-checksum"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=parse_checksum:parse_last",
+                ROOT / "testdata/tc/tc-codegen-outline-checksum.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-checksum_parser.c").read_text()
+        helper, _, body = code.partition("run_parser")
+        instance_of = r"struct p4tc_ext_csum_params (\w+)"
+        helper_instances = set(re.findall(instance_of, helper))
+        body_instances = set(re.findall(instance_of, body))
+        assert len(helper_instances) == 1, helper_instances
+        # Every use of the instance is in the helper, so the caller owns no copy.
+        assert body_instances == set(), body_instances
+        helper_name = next(iter(helper_instances))
+        for method in ("clear", "get"):
+            assert f"bpf_p4tc_ext_csum_16bit_complement_{method}(&{helper_name}" in helper, (
+                method,
+                helper_name,
+            )
+        # Every checksum call the helper makes goes to its own copy.
+        called = set(re.findall(r"bpf_p4tc_ext_csum_16bit_complement_\w+\(&(\w+)", helper))
+        assert called == {helper_name}, (called, helper_name)
+        includes = [
+            "-I" + str(directory),
+            "-I" + str(ROOT / "backends/tc/runtime/include"),
+            "-I" + str(ROOT / "backends/ebpf/runtime"),
+            *multiarch_includes(),
+        ]
+        for unit in ["parser", "control_blocks"]:
+            execute(
+                [
+                    "clang-19",
+                    "-O2",
+                    "--target=bpfel",
+                    "-mcpu=v3",
+                    "-D__KERNEL__",
+                    *includes,
+                    "-c",
+                    directory / f"tc-codegen-outline-checksum_{unit}.c",
+                    "-o",
+                    directory / f"{unit}.bpf.o",
+                ],
+                directory,
+                "bpf-" + unit,
+            )
+        # A checksum add whose fields do not total a multiple of 16 bits cannot
+        # be added as a u16 word. The extern requires a multiple of 16 bits and
+        # the emission used to leave the accumulated word unterminated and drop
+        # the add, which clang then rejected.
+        directory = output / "checksum-bits"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                ROOT / "testdata/tc/tc-codegen-checksum-bits.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-checksum-bits_parser.c").read_text()
+        # A three-bit and a thirteen-bit field fill one word between them, and
+        # so do two eight-bit fields; the wide field is added a word at a time.
+        for expression in (
+            "= (hdr->ipv4.flags << 13) | hdr->ipv4.fragment_offset;",
+            "= (hdr->pair.high << 8) | hdr->pair.low;",
+            "= htons(((u16 *)(hdr->wide.value))[7]);",
+        ):
+            assert expression in code, (expression, code)
+        # One add per word: three two-field/single-field words and eight for the
+        # 128-bit field.
+        assert code.count("bpf_p4tc_ext_csum_16bit_complement_add(") == 11, code
+        includes = [
+            "-I" + str(directory),
+            "-I" + str(ROOT / "backends/tc/runtime/include"),
+            "-I" + str(ROOT / "backends/ebpf/runtime"),
+            *multiarch_includes(),
+        ]
+        for unit in ["parser", "control_blocks"]:
+            execute(
+                [
+                    "clang-19",
+                    "-O2",
+                    "--target=bpfel",
+                    "-mcpu=v3",
+                    "-D__KERNEL__",
+                    *includes,
+                    "-c",
+                    directory / f"tc-codegen-checksum-bits_{unit}.c",
+                    "-o",
+                    directory / f"{unit}.bpf.o",
+                ],
+                directory,
+                "bpf-" + unit,
+            )
+        # A list that stops mid-word is refused, at the field it starts with.
+        directory = output / "checksum-short"
+        directory.mkdir()
+        result = execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                ROOT / "testdata/tc/tc-codegen-outline-checksum-cross.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+            success=False,
+        )
+        assert result.returncode != 0, result.returncode
+        assert b"must be a multiple of 16 bits" in result.stderr, result.stderr
+        assert re.search(
+            rb"tc-codegen-outline-checksum-cross\.p4\(\d+\):.*must be a multiple of 16 bits",
+            result.stderr,
+        ), result.stderr
+        record.setdefault("negative", []).append("checksum-short")
         bounds = {"invalid": [], "valid": []}
         malformed = [
             "-1",
@@ -747,7 +962,7 @@ def main():
                         "--tc-outline-parser-range=start:parse_flags",
                         "--tc-outline-parser-range=parse_flags:finish",
                         name + "=" + template.format(v=value),
-                        ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                        ROOT / "testdata/tc/tc-codegen-emission.p4",
                         "-o",
                         directory,
                     ],
@@ -776,6 +991,10 @@ def main():
                 ["--tc-outline-parser-local=left:cached_left:8191"],
                 ["0", "1", "8191", "0008191", "4294967295"],
                 "if (p4tc_cache_cached_left > {v})",
+                # The option's rejection happens at the helper entry, before
+                # the region runs, and reports PacketTooShort.
+                "meta->left = p4tc_cache_cached_left; return 0x80000000u | ((unsigned)"
+                "PacketTooShort << 16);",
             ),
             (
                 "--tc-outline-parser-local",
@@ -785,7 +1004,9 @@ def main():
                 "p4tc_cache_cached_left = meta->left;",
             ),
         ]
-        for name, template, extra, values, expected in valid:
+        for case in valid:
+            name, template, extra, values, expected = case[:5]
+            also = case[5] if len(case) > 5 else None
             for number, value in enumerate(values):
                 directory = output / f"valid-{name.strip('-')}-{number}"
                 directory.mkdir()
@@ -798,7 +1019,7 @@ def main():
                         "--tc-outline-parser-range=parse_flags:finish",
                         *extra,
                         name + "=" + template.format(v=value),
-                        ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                        ROOT / "testdata/tc/tc-codegen-emission.p4",
                         "-o",
                         directory,
                     ],
@@ -807,8 +1028,208 @@ def main():
                 )
                 code = (directory / "tc-codegen-emission_parser.c").read_text()
                 assert expected.replace("{v}", str(int(value))) in code, (name, value)
+                if also is not None:
+                    assert also in code, (name, value)
                 bounds["valid"].append([name, value])
         record["parser_bounds"] = bounds
+        # The helper names its arguments after the program, so an outlined
+        # parser whose header and metadata parameters are renamed must not
+        # acquire the fixture's names.
+        directory = output / "outline-renamed"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:parse_flags",
+                "--tc-outline-parser-range=parse_flags:finish",
+                "--tc-outline-parser-bound=left:8191",
+                "--tc-outline-parser-local=left:cached_left:8191",
+                "--tc-outline-parser-offset-max=1522",
+                ROOT / "testdata/tc/tc-codegen-outline-renamed.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-renamed_parser.c").read_text()
+        helper, _, body = code.partition("run_parser")
+        assert "struct headers_t *pkts, struct metadata_t *md" in helper, helper
+        assert "hdr->" not in code and "meta->" not in code, code
+        assert "u32 p4tc_cache_cached_left = md->left;" in helper, helper
+        assert "md->left = p4tc_cache_cached_left; return" in helper, helper
+        assert "load_half(hdr_start, 0)" in helper, helper
+        assert "p4tc_cache_cached_left" not in body, body
+        compile_units(directory, "tc-codegen-outline-renamed")
+        record.setdefault("renamed", []).append("outline-renamed")
+        # A region can state its own metadata bound: a verify() as the entry
+        # state's first statement narrows the cache the helper proves the packet
+        # access with, so --tc-outline-parser-bound is not needed. The verify
+        # must run before the access it bounds and against the cached scalar,
+        # which is what the metadata-driven advance reads.
+        directory = output / "outline-bound"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                "--tc-outline-parser-range=walk:finish",
+                "--tc-outline-parser-offset-max=1522",
+                "--tc-outline-parser-local=skip:cached_skip:64",
+                ROOT / "testdata/tc/tc-codegen-outline-bound.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-bound_parser.c").read_text()
+        helper, _, body = code.partition("run_parser")
+        assert "u32 p4tc_cache_cached_skip = meta->skip;" in helper, helper
+        check = "if (!((p4tc_cache_cached_skip <= 64)))"
+        advance = "u32 advance_bits = p4tc_cache_cached_skip;"
+        assert check in helper, helper
+        assert advance in helper, helper
+        assert helper.index(check) < helper.index(advance), helper
+        # The bound is the program's verify, not the helper's entry check: the
+        # refusal is the parser error the program names, not PacketTooShort.
+        assert "p4tc_cache_cached_skip > 64" not in helper, helper
+        assert "return 0x80000000u | ((unsigned)ParserInvalidArgument << 16);" in helper, helper
+        assert "p4tc_cache_cached_skip" not in body, body
+        compile_units(directory, "tc-codegen-outline-bound")
+        record["outline_bound"] = "p4-verify"
+        # Stating the bound both ways is refused: the option's entry check would
+        # reject first, with its own error and no P4 source location.
+        directory = output / "outline-bound-both"
+        directory.mkdir()
+        result = execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                "--tc-outline-parser-range=walk:finish",
+                "--tc-outline-parser-offset-max=1522",
+                "--tc-outline-parser-local=skip:cached_skip:64",
+                "--tc-outline-parser-bound=skip:64",
+                ROOT / "testdata/tc/tc-codegen-outline-bound.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+            success=False,
+        )
+        assert result.returncode != 0, result.returncode
+        assert b"would reject first with its own error" in result.stderr, result.stderr
+        # The diagnostic points at the verify(), not at a helper entry.
+        assert re.search(
+            rb"tc-codegen-outline-bound\.p4\(\d+\):.*bounds 'skip'", result.stderr
+        ), result.stderr
+        record.setdefault("negative", []).append("bound-both")
+        # A header parameter can be named noMatch. The redirect that turns a
+        # transition to the synthesized no-match state into the helper's own
+        # label must only fire on a path that resolves to a parser state, or
+        # the helper dereferences the label as the header pointer.
+        directory = output / "outline-nomatch-param"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                ROOT / "testdata/tc/tc-codegen-outline-nomatch-param.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-nomatch-param_parser.c").read_text()
+        helper, _, _ = code.partition("run_parser")
+        assert "struct headers_t *noMatch" in helper, helper
+        assert "&noMatch->ethernet.dst" in helper, helper
+        assert "p4tc_outline_no_match->" not in code, code
+        compile_units(directory, "tc-codegen-outline-nomatch-param")
+        record.setdefault("regressions", []).append("nomatch-param")
+        # A program can name a state noMatch, which makes HandleNoMatch pick a
+        # different name for the state it adds. The transition to the program's
+        # own state must reach it, and the synthetic state must reach the
+        # helper's no-match label rather than a state the helper cannot define.
+        directory = output / "outline-nomatch-state"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=walk:finish",
+                ROOT / "testdata/tc/tc-codegen-outline-nomatch-state.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-nomatch-state_parser.c").read_text()
+        helper, _, _ = code.partition("run_parser")
+        assert "goto noMatch;" in helper, helper
+        assert "goto p4tc_outline_no_match;" in helper, helper
+        assert "noMatch_0" not in helper, helper
+        compile_units(directory, "tc-codegen-outline-nomatch-state")
+        record.setdefault("regressions", []).append("nomatch-state")
+        # A parser-local Checksum<W>(algo) is a specialized type, so its
+        # declaration is named by the base type. Missing that leaves the
+        # declaration to the generic emitter, which does not know the extern.
+        directory = output / "outline-checksum-crc"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                ROOT / "testdata/tc/tc-codegen-outline-checksum-crc.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-checksum-crc_parser.c").read_text()
+        assert "bpf_p4tc_ext_csum_crc16_clear" in code, code
+        assert "bpf_p4tc_ext_csum_crc16_add" in code, code
+        compile_units(directory, "tc-codegen-outline-checksum-crc")
+        record.setdefault("regressions", []).append("checksum-crc")
+        # The option bounds a field from above while the program's verify()
+        # bounds it from below, so the option does not replace the verify and
+        # both checks are emitted.
+        directory = output / "outline-bound-lower"
+        directory.mkdir()
+        execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                "--tc-outline-parser-range=start:walk",
+                "--tc-outline-parser-range=walk:finish",
+                "--tc-outline-parser-bound=skip:64",
+                ROOT / "testdata/tc/tc-codegen-outline-bound-lower.p4",
+                "-o",
+                directory,
+            ],
+            directory,
+            "p4",
+        )
+        code = (directory / "tc-codegen-outline-bound-lower_parser.c").read_text()
+        assert "if (meta->skip > 64)" in code, code
+        assert "if (!((meta->skip >= 8)))" in code, code
+        compile_units(directory, "tc-codegen-outline-bound-lower")
+        record.setdefault("regressions", []).append("bound-lower")
     if args.mode == "deparser":
         bounds = {"invalid": [], "valid": []}
         for number, value in enumerate(
@@ -836,7 +1257,7 @@ def main():
                     ROOT / "p4include",
                     "--tc-outline-deparser",
                     "--tc-outline-deparser-max=" + value,
-                    ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                    ROOT / "testdata/tc/tc-codegen-emission.p4",
                     "-o",
                     directory,
                 ],
@@ -861,7 +1282,7 @@ def main():
                     ROOT / "p4include",
                     "--tc-outline-deparser",
                     "--tc-outline-deparser-max=" + value,
-                    ROOT / "testdata/p4_16_samples/tc-codegen-emission.p4",
+                    ROOT / "testdata/tc/tc-codegen-emission.p4",
                     "-o",
                     directory,
                 ],

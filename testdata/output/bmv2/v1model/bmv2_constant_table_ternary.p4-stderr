@@ -1,0 +1,18 @@
+bmv2_constant_table_ternary.p4(72): [--Wwarn=overflow] warning: 8w0x1111: value does not fit in 8 bits
+            (0x03, 0x1111 &&& 0xF000) : MyAction1();
+                   ^^^^^^
+bmv2_constant_table_ternary.p4(72): [--Wwarn=overflow] warning: 8w0xf000: value does not fit in 8 bits
+            (0x03, 0x1111 &&& 0xF000) : MyAction1();
+                              ^^^^^^
+bmv2_constant_table_ternary.p4(73): [--Wwarn=overflow] warning: 8w0x1181: value does not fit in 8 bits
+            (0x02, 0x1181 ) : MyAction2();
+                   ^^^^^^
+bmv2_constant_table_ternary.p4(74): [--Wwarn=overflow] warning: 8w0x1111: value does not fit in 8 bits
+            (0x01, 0x1111 &&& 0xF ) : MyAction3();
+                   ^^^^^^
+bmv2_constant_table_ternary.p4(72): [--Wwarn=mismatch] warning: P4Runtime requires that Ternary matches have masked-off bits set to 0, updating value 8w0x11 to conform to the P4Runtime specification
+            (0x03, 0x1111 &&& 0xF000) : MyAction1();
+                   ^^^^^^
+bmv2_constant_table_ternary.p4(74): [--Wwarn=mismatch] warning: P4Runtime requires that Ternary matches have masked-off bits set to 0, updating value 8w0x11 to conform to the P4Runtime specification
+            (0x01, 0x1111 &&& 0xF ) : MyAction3();
+                   ^^^^^^

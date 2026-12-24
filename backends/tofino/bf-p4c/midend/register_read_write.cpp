@@ -28,8 +28,8 @@ namespace BFN {
 
 bool RegisterReadWrite::CheckRegisterActions::preorder(
     const IR::Declaration_Instance *reg_act_decl_inst) {
-    auto *reg_act_ext_inst = dynamic_cast<P4::ExternInstantiation *>(
-        P4::ExternInstantiation::resolve(reg_act_decl_inst, self.refMap, self.typeMap));
+    auto resolved = P4::Instantiation::resolve(reg_act_decl_inst, self.refMap, self.typeMap);
+    auto *reg_act_ext_inst = resolved->to<P4::ExternInstantiation>();
     if (!reg_act_ext_inst || reg_act_ext_inst->type->name != "RegisterAction") return true;
     auto *reg_path_expr =
         reg_act_ext_inst->constructorArguments->at(0)->expression->to<IR::PathExpression>();
@@ -200,8 +200,8 @@ IR::Node *RegisterReadWrite::UpdateRegisterActionsAndExecuteCalls::preorder(IR::
 IR::Node *RegisterReadWrite::UpdateRegisterActionsAndExecuteCalls::preorder(
     IR::Declaration_Instance *act) {
     // this pass expects a P4 action or a register action
-    auto inst = dynamic_cast<P4::ExternInstantiation *>(
-        P4::ExternInstantiation::resolve(act, self.refMap, self.typeMap));
+    auto resolved = P4::Instantiation::resolve(act, self.refMap, self.typeMap);
+    auto inst = resolved->to<P4::ExternInstantiation>();
     if (!inst || inst->type->name != "RegisterAction") return act;
 
     auto regAct = getOriginal<IR::Declaration_Instance>();

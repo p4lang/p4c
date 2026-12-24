@@ -83,11 +83,13 @@ using Parser = P4::P4Parser;
 <INITIAL>"# "         { BEGIN(LINE1); }
 <INITIAL>[ \t]*"#"    { BEGIN(LINE3); }
 <LINE1>[0-9]+         { BEGIN(LINE2); driver.onReadLineNumber(yytext); }
-<LINE2>\"[^\"]*       { BEGIN(LINE3); driver.onReadFileName(yytext+1); }
+<LINE2>\"([^\"\\\r\n]|\\[^\r\n])*\" { BEGIN(LINE3); driver.onReadFileName(yytext); }
+<LINE2>\"           { BEGIN(LINE3); driver.onReadUnterminatedFileName(); }
 <LINE1,LINE2>[ \t]      ;
 <LINE1,LINE2>.        { BEGIN(LINE3); }
 <LINE3>.                ;
-<LINE1,LINE2,LINE3>\n { BEGIN(INITIAL); }
+<LINE2,LINE3>\n     { driver.onReadLineDirectiveEnd(); BEGIN(INITIAL); }
+<LINE1>\n           { BEGIN(INITIAL); }
 <LINE1,LINE2,LINE3,COMMENT,NORMAL><<EOF>> { BEGIN(INITIAL); }
 
 \"              { BEGIN(STRING); driver.stringLiteral = ""; }
@@ -206,22 +208,22 @@ using Parser = P4::P4Parser;
                   BEGIN(driver.saveState);
                   driver.template_args = false;
                   cstring name = cstring(yytext);
-                  Util::ProgramStructure::SymbolKind kind =
-                      driver.structure->lookupIdentifier(name);
+                  P4ParserDriver::SymbolKind kind =
+                      driver.lookupIdentifier(name);
                   switch (kind)
                   {
                   /* FIXME: if the type is a reserved keyword this doesn't work */
-                  case Util::ProgramStructure::SymbolKind::TemplateIdentifier:
+                  case P4ParserDriver::SymbolKind::TemplateIdentifier:
                       driver.template_args = true;
                       driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::Identifier:
+                  case P4ParserDriver::SymbolKind::Identifier:
                       driver.onReadIdentifier(name);
                       return Parser::make_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::TemplateType:
+                  case P4ParserDriver::SymbolKind::TemplateType:
                       driver.template_args = true;
                       return Parser::make_TYPE_IDENTIFIER(name, driver.yylloc);
-                  case Util::ProgramStructure::SymbolKind::Type:
+                  case P4ParserDriver::SymbolKind::Type:
                       return Parser::make_TYPE_IDENTIFIER(name, driver.yylloc);
                   default:
                       BUG("Unexpected symbol kind");

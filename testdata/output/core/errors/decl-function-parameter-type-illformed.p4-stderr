@@ -1,0 +1,6 @@
+decl-function-parameter-type-illformed.p4(3): [--Werror=duplicate] error: t duplicates t.
+void f<t>(inout error t = ...) {}
+       ^
+decl-function-parameter-type-illformed.p4(3)
+void f<t>(inout error t = ...) {}
+                      ^

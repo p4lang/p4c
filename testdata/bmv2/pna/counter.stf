@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The default action counts at index 1 and sends to port 1; the entry
+# counts at index 2 and sends to port 2.
+add forwarding hdr.ethernet.dst:0x000000000002 count_and_forward(port:2)
+
+packet 0 000000000001 000000000000 0800
+expect 1 000000000001 000000000000 0800
+
+packet 0 000000000002 000000000000 0800
+expect 2 000000000002 000000000000 0800

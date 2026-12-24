@@ -30,7 +30,8 @@ enum class P4Headers {
     NONE,     // No headers.
     CORE,     // Just core.p4.
     V1MODEL,  // Both core.p4 and v1model.p4.
-    PSA       // Both core.p4 and psa.p4
+    PSA,      // Both core.p4 and psa.p4
+    PNA       // Both core.p4 and pna.p4
 };
 
 namespace P4::TestDetail {
@@ -86,6 +87,10 @@ class P4CTestEnvironment {
     /// @return a string containing the "psa.p4" P4 standard header.
     const std::string &psaP4() const { return _psaP4; }
 
+    /// @return a string containing the "pna.p4" P4 standard header, with the
+    /// "core.p4" it includes.
+    const std::string &pnaP4() const { return _pnaP4; }
+
     /// @return the path to the P4C project root.
     static std::filesystem::path getProjectRoot();
 
@@ -95,6 +100,7 @@ class P4CTestEnvironment {
     std::string _coreP4;
     std::string _v1Model;
     std::string _psaP4;
+    std::string _pnaP4;
 };
 
 using GTestContext = P4CContextWithOptions<CompilerOptions>;

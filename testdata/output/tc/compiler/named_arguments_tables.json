@@ -1,0 +1,98 @@
+{
+  "schema_version" : "1.0.0",
+  "pipeline_name" : "named_arguments_tables",
+  "externs" : [],
+  "tables" : [
+    {
+      "name" : "Ingress/default_args",
+      "id" : 1,
+      "tentries" : 1024,
+      "permissions" : "0x3da4",
+      "nummask" : 8,
+      "keysize" : 16,
+      "keyfields" : [
+        {
+          "id" : 1,
+          "name" : "hdr.ethernet.kind",
+          "type" : "bit16",
+          "match_type" : "exact",
+          "bitwidth" : 16
+        }
+      ],
+      "actions" : [
+        {
+          "id" : 1,
+          "name" : "Ingress/sub",
+          "action_scope" : "TableAndDefault",
+          "annotations" : [],
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "x",
+              "type" : "bit16",
+              "bitwidth" : 16
+            },
+            {
+              "id" : 2,
+              "name" : "y",
+              "type" : "bit16",
+              "bitwidth" : 16
+            }
+          ],
+          "default_hit_action" : false,
+          "default_miss_action" : true
+        }
+      ]
+    },
+    {
+      "name" : "Ingress/add_on_miss_args",
+      "id" : 2,
+      "tentries" : 1024,
+      "permissions" : "0x3da4",
+      "nummask" : 8,
+      "keysize" : 48,
+      "keyfields" : [
+        {
+          "id" : 1,
+          "name" : "hdr.ethernet.src",
+          "type" : "bit48",
+          "match_type" : "exact",
+          "bitwidth" : 48
+        }
+      ],
+      "actions" : [
+        {
+          "id" : 2,
+          "name" : "Ingress/hit",
+          "action_scope" : "TableOnly",
+          "annotations" : ["tableonly"],
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "p",
+              "type" : "bit32",
+              "bitwidth" : 32
+            },
+            {
+              "id" : 2,
+              "name" : "q",
+              "type" : "bit32",
+              "bitwidth" : 32
+            }
+          ],
+          "default_hit_action" : false,
+          "default_miss_action" : false
+        },
+        {
+          "id" : 3,
+          "name" : "Ingress/miss",
+          "action_scope" : "DefaultOnly",
+          "annotations" : ["defaultonly"],
+          "params" : [],
+          "default_hit_action" : false,
+          "default_miss_action" : true
+        }
+      ]
+    }
+  ]
+}

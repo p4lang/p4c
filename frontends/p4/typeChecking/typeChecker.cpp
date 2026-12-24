@@ -189,24 +189,25 @@ void TypeInferenceBase::addSubstitutions(const TypeVariableSubstitution *tvs) {
     typeMap->addSubstitutions(tvs);
 }
 
-TypeVariableSubstitution *TypeInferenceBase::unifyBase(
+std::unique_ptr<TypeVariableSubstitution> TypeInferenceBase::unifyBase(
     bool allowCasts, const IR::Node *errorPosition, const IR::Type *destType,
     const IR::Type *srcType, std::string_view errorFormat,
     std::initializer_list<const IR::Node *> errorArgs) {
     CHECK_NULL(destType);
     CHECK_NULL(srcType);
-    if (srcType == destType) return new TypeVariableSubstitution();
+    if (srcType == destType) return std::make_unique<TypeVariableSubstitution>();
 
-    TypeConstraint *constraint;
+    std::unique_ptr<BinaryConstraint> constraint;
     TypeConstraints constraints(typeMap->getSubstitutions(), typeMap);
     if (allowCasts)
-        constraint = new CanBeImplicitlyCastConstraint(destType, srcType, errorPosition);
+        constraint =
+            std::make_unique<CanBeImplicitlyCastConstraint>(destType, srcType, errorPosition);
     else
-        constraint = new EqualityConstraint(destType, srcType, errorPosition);
+        constraint = std::make_unique<EqualityConstraint>(destType, srcType, errorPosition);
     if (!errorFormat.empty()) constraint->setError(errorFormat, errorArgs);
-    constraints.add(constraint);
+    constraints.add(std::move(constraint));
     auto tvs = constraints.solve();
-    addSubstitutions(tvs);
+    addSubstitutions(tvs.get());
     return tvs;
 }
 
@@ -239,13 +240,13 @@ const IR::Type *TypeInferenceBase::canonicalizeFields(const IR::Type_StructLike 
 const IR::Type *TypeInferenceBase::specialize(const IR::IMayBeGenericType *type,
                                               const IR::Vector<IR::Type> *arguments,
                                               const Visitor::Context *ctxt) {
-    TypeVariableSubstitution *bindings = new TypeVariableSubstitution();
-    bool success = bindings->setBindings(type->getNode(), type->getTypeParameters(), arguments);
+    TypeVariableSubstitution bindings;
+    bool success = bindings.setBindings(type->getNode(), type->getTypeParameters(), arguments);
     if (!success) return nullptr;
 
-    LOG2("Translation map\n" << bindings);
+    LOG2("Translation map\n" << &bindings);
 
-    TypeVariableSubstitutionVisitor tsv(bindings);
+    TypeVariableSubstitutionVisitor tsv(&bindings);
     const IR::Node *result = type->getNode()->apply(tsv, ctxt);
     if (result == nullptr) return nullptr;
 
@@ -552,10 +553,7 @@ bool TypeInferenceBase::canCastBetween(const IR::Type *dest, const IR::Type *src
 
     if (auto *f = src->to<IR::Type_Bits>()) {
         if (auto *t = dest->to<IR::Type_Bits>()) {
-            if (f->size == t->size)
-                return true;
-            else if (f->isSigned == t->isSigned)
-                return true;
+            return f->canCastTo(t);
         } else if (dest->is<IR::Type_Boolean>()) {
             return f->size == 1 && !f->isSigned;
         } else if (auto de = dest->to<IR::Type_SerEnum>()) {
@@ -622,7 +620,14 @@ const IR::Expression *TypeInferenceBase::convertUntypedInvalid(const IR::Express
 const IR::Expression *TypeInferenceBase::assignment(const IR::Node *errorPosition,
                                                     const IR::Type *destType,
                                                     const IR::Expression *sourceExpression) {
-    if (destType->is<IR::Type_Unknown>()) BUG("Unknown destination type");
+    if (destType->is<IR::Type_Unknown>()) {
+        // A type variable is unknown when only an untyped {#} was passed for it.
+        if (sourceExpression->is<IR::Invalid>())
+            typeError("%1%: Cannot infer the type of {#}", sourceExpression);
+        else
+            BUG_CHECK(::P4::errorCount() > 0, "Unknown destination type");
+        return sourceExpression;
+    }
     if (destType->is<IR::Type_Dontcare>()) return sourceExpression;
     // Convert untyped {#} literals to typed InvalidHeader/InvalidHeaderUnion
     sourceExpression = convertUntypedInvalid(sourceExpression, destType);
@@ -637,7 +642,7 @@ const IR::Expression *TypeInferenceBase::assignment(const IR::Node *errorPositio
         // error already signalled
         return sourceExpression;
     if (!tvs->isIdentity()) {
-        ConstantTypeSubstitution cts(tvs, typeMap, this);
+        ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
         sourceExpression = cts.convert(sourceExpression, getChildContext());  // sets type
     }
     if (destType->is<IR::Type_SerEnum>() && !typeMap->equivalent(destType, initType) &&
@@ -883,8 +888,8 @@ TypeInferenceBase::checkExternConstructor(const IR::Node *errorPosition, const I
     BUG_CHECK(tvs != nullptr || ::P4::errorCount(), "Unification failed with no error");
     if (tvs == nullptr) return none;
 
-    LOG2("Constructor type before specialization " << methodType << " with " << tvs);
-    TypeVariableSubstitutionVisitor substVisitor(tvs);
+    LOG2("Constructor type before specialization " << methodType << " with " << tvs.get());
+    TypeVariableSubstitutionVisitor substVisitor(tvs.get());
     substVisitor.setCalledBy(this);
     auto specMethodType = methodType->apply(substVisitor, getChildContext());
     LOG2("Constructor type after specialization " << specMethodType);
@@ -896,7 +901,7 @@ TypeInferenceBase::checkExternConstructor(const IR::Node *errorPosition, const I
     BUG_CHECK(functionType != nullptr, "Method type is %1%", specMethodType);
     if (!functionType->is<IR::Type_Method>()) BUG("Unexpected type for function %1%", functionType);
 
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     // Arguments may need to be cast, e.g., list expression to a
     // header type.
     auto paramIt = functionType->parameters->begin();
@@ -1035,19 +1040,19 @@ TypeInferenceBase::containerInstantiation(
         return std::pair<const IR::Type *, const IR::Vector<IR::Argument> *>(nullptr, nullptr);
 
     // Infer Dont_Care for type vars used only in not-present optional params
-    auto dontCares = new TypeVariableSubstitution();
+    TypeVariableSubstitution dontCares;
     auto typeParams = constructor->typeParameters;
     for (auto p : params->parameters) {
         if (!p->isOptional()) continue;
-        forAllMatching<IR::Type_Var>(p, [tvs, dontCares, typeParams](const IR::Type_Var *tv) {
+        forAllMatching<IR::Type_Var>(p, [&tvs, &dontCares, typeParams](const IR::Type_Var *tv) {
             if (tvs->lookup(tv)) return;                            // already bound
             if (typeParams->getDeclByName(tv->name) != tv) return;  // not a tv of this call
-            dontCares->setBinding(tv, IR::Type_Dontcare::get());
+            dontCares.setBinding(tv, IR::Type_Dontcare::get());
         });
     }
-    addSubstitutions(dontCares);
+    addSubstitutions(&dontCares);
 
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     auto newArgs = cts.convert(constructorArguments, getChildContext());
 
     auto returnType = tvs->lookup(rettype);
@@ -1061,7 +1066,7 @@ TypeInferenceBase::containerInstantiation(
         if (!constructor->typeParameters->empty()) {
             auto typeArgs = new IR::Vector<IR::Type>();
             bool allInferred = true;
-            TypeVariableSubstitutionVisitor substVisitor(tvs);
+            TypeVariableSubstitutionVisitor substVisitor(tvs.get());
             substVisitor.setCalledBy(this);
             for (auto tv : constructor->typeParameters->parameters) {
                 const IR::Type *arg = tvs->lookup(tv);

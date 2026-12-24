@@ -642,11 +642,13 @@ class RemoveLengthAnnotations : public Transform {
 };
 }  // namespace
 
-Converter::Converter() {
+Converter::Converter()
+    : ownedStructure(createProgramStructure()),
+      conversionContext(createConversionContext()),
+      structure(ownedStructure.get()) {
     setStopOnError(true);
     setName("Converter");
-    structure = createProgramStructure();
-    structure->conversionContext = createConversionContext();
+    structure->conversionContext = conversionContext.get();
     structure->conversionContext->clear();
     structure->populateOutputNames();
 

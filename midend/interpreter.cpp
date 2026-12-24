@@ -1126,7 +1126,7 @@ const IR::ArrayIndex *getRuntimeHeaderStackIndex(const IR::Expression *expr,
 }  // namespace
 
 void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) {
-    MethodInstance *mi = MethodInstance::resolve(expression, refMap, typeMap);
+    auto mi = MethodInstance::resolve(expression, refMap, typeMap);
 
     // P4-16 sections 8.18, 8.22, and 12.8.1.1: fixed-width packet.extract on an
     // explicit runtime header stack index that evaluates out of range does not
@@ -1157,7 +1157,6 @@ void ExpressionEvaluator::postorder(const IR::MethodCallExpression *expression) 
             }
         }
     }
-
     for (auto arg : *expression->arguments) {
         auto argValue = get(arg->expression);
         CHECK_NULL(argValue);

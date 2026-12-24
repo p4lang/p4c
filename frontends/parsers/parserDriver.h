@@ -10,10 +10,12 @@
 
 #include <cstdio>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
 
-#include "frontends/p4/symbol_table.h"
 #include "frontends/parsers/p4/abstractP4Lexer.hpp"
 #include "frontends/parsers/p4/p4AnnotationLexer.hpp"
 #include "ir/ir.h"
@@ -26,7 +28,8 @@ class P4Lexer;
 class P4Parser;
 
 /// The base class of ParserDrivers, which provide a high level interface to
-/// parsers and lexers and manage their state.
+/// parsers and lexers and manage their state. The source locations in the
+/// returned IR and comments borrow their input from the active contexts.
 class AbstractParserDriver {
  public:
     virtual ~AbstractParserDriver() = 0;
@@ -38,13 +41,6 @@ class AbstractParserDriver {
     // Callbacks.
     ////////////////////////////////////////////////////////////////////////////
 
-    /**
-     * Notify that the lexer has read a comment.
-     * @param text         The body of the comment, without the comment termination
-     * @param lineComment  If true this is a line comment starting with //
-     */
-    void onReadComment(const char *text, bool lineComment);
-
     /// Notify that the lexer read a token. @text is the matched source text.
     void onReadToken(const char *text);
 
@@ -53,6 +49,8 @@ class AbstractParserDriver {
 
     /// Notify that the lexer read a filename from a #line directive.
     void onReadFileName(const char *text);
+    void onReadUnterminatedFileName();
+    void onReadLineDirectiveEnd();
 
     /// Notify that the lexer read an identifier, @id.
     void onReadIdentifier(cstring id);
@@ -75,10 +73,8 @@ class AbstractParserDriver {
     int saveState = -1;
 
  private:
-    /// The line number from the most recent #line directive.
-    int lineDirectiveLine = 0;
-
-    /// The file name from the most recent #line directive.
+    /// The pending mapping for the directive currently being read.
+    std::optional<unsigned> lineDirectiveLine;
     cstring lineDirectiveFile;
 
     /// The last identifier we encountered. This is used for error reporting.
@@ -88,6 +84,12 @@ class AbstractParserDriver {
 /// A ParserDriver that can parse P4-16 programs.
 class P4ParserDriver final : public AbstractParserDriver {
  public:
+    enum class SymbolKind {
+        Identifier,
+        TemplateIdentifier,
+        Type,
+        TemplateType,
+    };
     /**
      * Parse a P4-16 program.
      *
@@ -106,14 +108,16 @@ class P4ParserDriver final : public AbstractParserDriver {
     static const IR::P4Program *parse(FILE *in, std::string_view sourceFile,
                                       unsigned sourceLine = 1);
 
-    /// Parses the input and returns a pair with the P4Program and InputSources.
-    /// Use this when both the parsed P4Program and InputSources are required,
-    /// as opposed to the `parse` method, which only returns the P4Program.
-    static std::pair<const IR::P4Program *, const Util::InputSources *> parseProgramSources(
-        std::istream &in, std::string_view sourceFile, unsigned sourceLine = 1);
+    struct ParseResult {
+        const IR::P4Program *program = nullptr;
+        std::vector<Util::Comment> comments;
+    };
 
-    static std::pair<const IR::P4Program *, const Util::InputSources *> parseProgramSources(
-        FILE *in, std::string_view sourceFile, unsigned sourceLine = 1);
+    /// Like parse(), but also returns the comments in source order.
+    static ParseResult parseWithComments(std::istream &in, std::string_view sourceFile,
+                                         unsigned sourceLine = 1);
+    static ParseResult parseWithComments(FILE *in, std::string_view sourceFile,
+                                         unsigned sourceLine = 1);
 
     /**
      * Parses a P4-16 annotation body.
@@ -192,8 +196,24 @@ class P4ParserDriver final : public AbstractParserDriver {
     // Shared state manipulated directly by the lexer and parser.
     ////////////////////////////////////////////////////////////////////////////
 
-    /// Semantic information about the program being parsed.
-    Util::ProgramStructure *structure = nullptr;
+    void pushScope(IR::INamespace *ns);
+    void popScope();
+    void declareForwardExtern(cstring name);
+    void addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &loc);
+    void addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo);
+
+    template <typename T>
+    T *currentScope() const {
+        BUG_CHECK(!scopes.empty(), "No active parser scope");
+        auto *rv = scopes.back()->to<T>();
+        BUG_CHECK(rv != nullptr, "Unexpected scope type on parser stack");
+        return rv;
+    }
+
+    SymbolKind lookupIdentifier(cstring name);
+    void startAbsolutePath();
+    void relativePathFromLastSymbol();
+    void clearPath();
 
     /// The top-level object that makes up the P4 program (or program fragment)
     /// we're parsing.
@@ -209,6 +229,10 @@ class P4ParserDriver final : public AbstractParserDriver {
 
  private:
     P4ParserDriver();
+
+    /// Only parseWithComments() asks the lexer to keep comments.
+    std::optional<std::vector<Util::Comment>> comments;
+    void onReadComment(std::string_view text, bool lineComment);
 
     /// Common functionality for parsing.
     bool parse(AbstractP4Lexer &lexer, std::string_view sourceFile, unsigned sourceLine = 1);
@@ -227,6 +251,23 @@ class P4ParserDriver final : public AbstractParserDriver {
     /// is lazily created the first time we see a `match_kind` declaration. (This
     /// node is present in @declarations as well.)
     IR::Declaration_MatchKind *allMatchKinds = nullptr;
+    struct PathContext {
+        const IR::IDeclaration *previousDecl = nullptr;
+        /// std::nullopt = lexical lookup up `scopes`
+        /// nullptr      = empty namespace (failed dot-path lookup)
+        /// non-null     = restricted lookup inside this namespace
+        std::optional<const IR::INamespace *> lookupContext;
+    } identifierContext;
+
+    bool debugScopes = false;
+    std::vector<IR::INamespace *> scopes;
+    std::unordered_set<cstring> forwardExterns;
+
+    void lookupInNamespace(const IR::INamespace *ns, cstring name,
+                           std::vector<const IR::IDeclaration *> &out) const;
+    void lookupDecls(cstring name, const std::optional<const IR::INamespace *> &ctx,
+                     std::vector<const IR::IDeclaration *> &out) const;
+    const IR::INamespace *resolveTypeNamespace(const IR::Type *type) const;
 };
 
 }  // namespace P4

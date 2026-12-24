@@ -164,7 +164,7 @@ endfunction()
 # Sets the timeout on tests at 300s (for the slow Travis machines)
 #
 macro(p4c_add_test_with_args tag driver isXfail alias p4test test_args cmake_args)
-  set(__testfile "${P4C_BINARY_DIR}/${tag}/${p4test}.test")
+  set(__testfile "${P4C_BINARY_DIR}/${tag}/${alias}.test")
   string(CONCAT __testcontent
     "#! /usr/bin/env bash\n"
     "# Generated file, modify with care\n\n"
@@ -174,8 +174,15 @@ macro(p4c_add_test_with_args tag driver isXfail alias p4test test_args cmake_arg
   p4c_test_set_name(__testname ${tag} ${alias})
   separate_arguments(__args UNIX_COMMAND ${cmake_args})
   add_test (NAME ${__testname}
-    COMMAND ${tag}/${p4test}.test ${__args}
+    COMMAND ${tag}/${alias}.test ${__args}
     WORKING_DIRECTORY ${P4C_BINARY_DIR})
+  if("${p4test}" MATCHES "^testdata/")
+    if("${p4test}" MATCHES "/errors/")
+      set_tests_properties(${__testname} PROPERTIES ENVIRONMENT "P4C_EXPECT_ERROR=1")
+    else()
+      set_tests_properties(${__testname} PROPERTIES ENVIRONMENT "P4C_EXPECT_ERROR=0")
+    endif()
+  endif()
   if (NOT DEFINED ${tag}_timeout)
     set (${tag}_timeout 300)
   endif()
@@ -252,7 +259,7 @@ endfunction()
 # Arguments:
 #   - tag is a label for the set of tests, for example, p4, p14_to_16, bmv2, ebpf
 #   - driver is the script that is used to run the tests and compare the results
-#   - testsuite is a list of directory patterns, e.g.: testdata/p4_16_samples/*.p4
+#   - testsuite is a list of directory patterns, e.g.: testdata/core/*.p4
 #   - xfail is a set of tests that are expected to fail
 #
 # The macro generates the test files in a directory prefixed by tag.
@@ -272,7 +279,13 @@ macro(p4c_add_tests_w_p4runtime tag driver testsuites xfails p4rt_exclude)
   set(__xfails "")
   p4c_find_test_names("${testsuites}" __tests)
   p4c_find_test_names("${xfails}" __xfails)
-  set(__tests_no_p4runtime "${p4rt_exclude}")
+  set(__tests_no_p4runtime "")
+  set(__p4runtime_exclusions "${p4rt_exclude}")
+  foreach(t IN LISTS __tests)
+    if(t IN_LIST __p4runtime_exclusions)
+      list(APPEND __tests_no_p4runtime "${t}")
+    endif()
+  endforeach()
   set(__tests_p4runtime "${__tests}")
   list (REMOVE_ITEM __tests_p4runtime ${__tests_no_p4runtime})
   p4c_add_test_list (${tag} ${driver} "${__tests_no_p4runtime}" "${__xfails}" "${ARGN}")
@@ -424,15 +437,6 @@ macro(p4c_add_xfail_reason tag reason)
   endforeach()
 endmacro(p4c_add_xfail_reason)
 
-# Effectively emulates fetchcontent_makeavailable but does not add the module to install.
-macro(fetchcontent_makeavailable_but_exclude_install content)
-  FetchContent_GetProperties(${content})
-  if(NOT ${content}_POPULATED)
-    FetchContent_Populate(${content})
-    add_subdirectory(${${content}_SOURCE_DIR} ${${content}_BINARY_DIR} EXCLUDE_FROM_ALL)
-  endif()
-endmacro(fetchcontent_makeavailable_but_exclude_install)
-
 # Collect all currently added targets in all subdirectories
 #
 # Parameters: - _result the list containing all found targets - _dir root directory to start
@@ -446,4 +450,58 @@ function(get_all_targets _result _dir)
 
   get_directory_property(_sub_targets DIRECTORY "${_dir}" BUILDSYSTEM_TARGETS)
   set(${_result} ${${_result}} ${_sub_targets} PARENT_SCOPE)
+endfunction()
+
+# Record dependency metadata for --version output.
+function(p4c_record_dependency)
+  cmake_parse_arguments(ARG "" "NAME;VERSION;REVISION;SOURCE_DIR" "" ${ARGN})
+  if(NOT ARG_NAME)
+    message(FATAL_ERROR "p4c_record_dependency requires NAME")
+  endif()
+
+  if(NOT ARG_VERSION OR ARG_VERSION STREQUAL "")
+    set(ARG_VERSION "unknown")
+  endif()
+
+  # Only inspect the dependency's own checkout. An archive can be unpacked
+  # inside the P4C repository, in which case Git would return P4C's revision.
+  if(NOT ARG_REVISION AND ARG_SOURCE_DIR AND EXISTS "${ARG_SOURCE_DIR}/.git")
+    execute_process(COMMAND git --git-dir=.git rev-parse --short HEAD WORKING_DIRECTORY "${ARG_SOURCE_DIR}"
+      OUTPUT_VARIABLE ARG_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
+      RESULT_VARIABLE result)
+    if(NOT result STREQUAL "0")
+      unset(ARG_REVISION)
+    endif()
+  endif()
+  if(NOT ARG_REVISION OR ARG_REVISION STREQUAL "")
+    set(ARG_REVISION "unknown")
+  endif()
+
+  string(STRIP "${ARG_VERSION}" ARG_VERSION)
+  string(STRIP "${ARG_REVISION}" ARG_REVISION)
+
+  get_property(deps GLOBAL PROPERTY P4C_RECORDED_DEPENDENCIES)
+  if(NOT "${ARG_NAME}" IN_LIST deps)
+    list(APPEND deps "${ARG_NAME}")
+    set_property(GLOBAL PROPERTY P4C_RECORDED_DEPENDENCIES "${deps}")
+  endif()
+
+  set_property(GLOBAL PROPERTY P4C_DEP_${ARG_NAME}_VERSION "${ARG_VERSION}")
+  set_property(GLOBAL PROPERTY P4C_DEP_${ARG_NAME}_REVISION "${ARG_REVISION}")
+endfunction()
+
+# Generate build_dependencies.h from recorded dependencies.
+function(p4c_generate_dependency_header output_file template_file)
+  get_property(deps GLOBAL PROPERTY P4C_RECORDED_DEPENDENCIES)
+  if(deps)
+    list(SORT deps)
+  endif()
+  set(P4C_DEPENDENCY_TEXT "")
+  foreach(dep IN LISTS deps)
+    get_property(ver GLOBAL PROPERTY P4C_DEP_${dep}_VERSION)
+    get_property(rev GLOBAL PROPERTY P4C_DEP_${dep}_REVISION)
+    string(APPEND P4C_DEPENDENCY_TEXT
+      "dependency: {name: ${dep}, version: ${ver}, revision: ${rev}}\n")
+  endforeach()
+  configure_file("${template_file}" "${output_file}" @ONLY)
 endfunction()

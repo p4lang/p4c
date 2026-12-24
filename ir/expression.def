@@ -282,25 +282,13 @@ class Constant : Literal {
     // We need to enumerate all the integer types because we need proper 64-bit handling on
     // 32-bit systems (which ain't long!) and mpz_import is too big a hammer because and it loses
     // the signess of the value.
-    inline Constant(int v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-    inline Constant(unsigned v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
 #emit
-#if __WORDSIZE == 64
-    Constant(intmax_t v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-#else
-    Constant(long v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-    Constant(unsigned long v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-    Constant(intmax_t v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
-#endif
+    template <std::integral T>
+        requires(std::same_as<T, int> || std::same_as<T, unsigned> ||
+                 std::same_as<T, std::uint64_t> || std::same_as<T, unsigned long> ||
+                 std::same_as<T, long> || std::same_as<T, std::intmax_t>)
+    inline Constant(T v, unsigned base = 10) : Literal(Type_InfInt::get()), value(v), base(base) {}
 #end
-    inline Constant(uint64_t v, unsigned base = 10) :
-        Literal(Type_InfInt::get()), value(v), base(base) {}
     inline Constant(big_int v, unsigned base = 10) :
         Literal(Type_InfInt::get()), value(v), base(base) {}
     inline Constant(Util::SourceInfo si, big_int v, unsigned base = 10) :
@@ -383,7 +371,7 @@ class BoolLiteral : Literal {
 class StringLiteral : Literal {
     cstring value;
     validate{ if (value.isNull()) BUG("null StringLiteral"); }
-    toString{ return absl::StrCat("\"", value.escapeJson(), "\""); }
+    toString{ return absl::StrCat("\"", value, "\""); }
     inline StringLiteral(ID v) : Literal(v.srcInfo), value(v.name) {}
 #emit
     operator IR::ID() const { return IR::ID(srcInfo, value); }

@@ -233,11 +233,6 @@ class Bridge:
         return result.returncode
 
 
-def isError(p4filename):
-    # True if the filename represents a p4 program that should fail
-    return "_errors" in str(p4filename)
-
-
 class TCInfra:
     def __init__(self, tmpdir, options, template):
         # Dir in which all files are stored.
@@ -331,7 +326,7 @@ class TCInfra:
 
         returncode = result.returncode
 
-        expected_error = isError(self.options.p4filename)
+        expected_error = testutils.is_err(self.options.p4filename)
         if expected_error:
             if result.returncode == testutils.SUCCESS:
                 returncode = testutils.FAILURE
@@ -377,8 +372,7 @@ class TCInfra:
 
     def compare_compiled_files(self):
         files = os.listdir(self.outputdir)
-        dirname = os.path.dirname(self.options.p4filename)
-        expected_dirname = dirname + "_outputs"
+        expected_dirname = str(testutils.reference_dir(self.options.p4filename))
         for file in files:
             _, extension = os.path.splitext(file)
             # Skip generated object files
@@ -389,6 +383,7 @@ class TCInfra:
             produced = self.outputdir + "/" + file
             expected = expected_dirname + "/" + file
             if not os.path.isfile(expected):
+                os.makedirs(expected_dirname, exist_ok=True)
                 if self.options.verbose:
                     print("Expected file does not exist; creating", expected)
                 shutil.copy2(produced, expected)
@@ -477,7 +472,12 @@ class TCInfra:
         for extern_mod, _ in extern_mods.items():
             self.virtme.run(f"modprobe {extern_mod}")
 
-    def run(self, testfile, extern_mods):
+    def provision(self, extern_mods):
+        """Load the generated template and stop; no traffic, no stf file.
+
+        Everything up to and including the tc script runs, so a constant the
+        runtime cannot parse fails here.
+        """
         # Root is necessary to load ebpf into the kernel
         if not testutils.check_root():
             testutils.log.warning("This test requires root privileges; skipping execution.")
@@ -491,7 +491,10 @@ class TCInfra:
         self._load_extern_mods(extern_mods)
         # Load template script
         self.base_template = os.path.basename(self.template)
-        result = self.virtme.run_intros("{introspection}/" + f"{self.base_template}.template")
+        return self.virtme.run_intros("{introspection}/" + f"{self.base_template}.template")
+
+    def run(self, testfile, extern_mods):
+        result = self.provision(extern_mods)
         if result != testutils.SUCCESS:
             return result
 

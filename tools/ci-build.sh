@@ -62,6 +62,9 @@ P4C_DIR=$(readlink -f ${THIS_DIR}/..)
 : "${SUPPORT_P4_14:=OFF}"
 # P4TC STF is only enabled when running p4tc tagged PRs.
 : "${INSTALL_STF_P4TC_DEPENDENCIES:=OFF}"
+# Whether to run the P4TC tests. They need the P4TC test environment, so only
+# the dedicated P4TC workflow enables them.
+: "${ENABLE_P4TC_TESTS:=OFF}"
 # This is the list of back ends that can be enabled.
 # Back ends can be enabled from the command line with "ENABLE_[backend]=TRUE/FALSE"
 UNAME_MACHINE=`uname --machine`
@@ -92,9 +95,9 @@ pushd ${P4C_DIR}
 # Multiprecision headers when building against the distro's backend dependencies.
 # FIXME: Remove this override once all Ubuntu 22.04 CI builds migrate to Ubuntu 24.04.
 if [[ "${DISTRIB_RELEASE}" == "22.04" ]]; then
-  : "${P4C_USE_PREINSTALLED_MULTIPRECISION:=ON}"
+  : "${CPM_DOWNLOAD_multiprecision:=OFF}"
 else
-  : "${P4C_USE_PREINSTALLED_MULTIPRECISION:=OFF}"
+  : "${CPM_DOWNLOAD_multiprecision:=ON}"
 fi
 
 # In Docker builds, sudo is not available. So make it a noop.
@@ -122,7 +125,7 @@ P4C_DEPS="bison \
           tcpdump"
 
 if [[ "${ENABLE_P4C_GRAPHS:-ON}" == "ON" || "${ENABLE_TOFINO:-OFF}" == "ON" ||
-      "${P4C_USE_PREINSTALLED_MULTIPRECISION}" == "ON" ]]; then
+      "${CPM_DOWNLOAD_multiprecision}" == "OFF" ]]; then
   P4C_DEPS+=" libboost-dev"
 fi
 
@@ -170,7 +173,7 @@ fi
 # ! ------  BEGIN BMV2 -----------------------------------------------
 function build_bmv2() {
   # Install BMv2 - use OBS package on 22.04, source build on other versions
-  if [[ "${DISTRIB_RELEASE}" == "22.04" ]] && [[ -z "${BMV2_REF:-}" ]]; then
+  if [[ "${DISTRIB_RELEASE}" == "22.04" && -z "${BMV2_REF:-}" && -z "${PI_REF:-}" ]]; then
     # Installation instructions documented at
     # https://software.opensuse.org/download.html?project=home%3Ap4lang&package=p4lang-bmv2
     echo "deb http://download.opensuse.org/repositories/home:/p4lang/xUbuntu_${DISTRIB_RELEASE}/ /" | sudo tee /etc/apt/sources.list.d/home:p4lang.list
@@ -221,8 +224,13 @@ function build_bmv2() {
     # Install PI from source for BMv2 gRPC target support.
     tmp_dir=$(mktemp -d -t pi-build-XXXXXXXXXX)
     pushd "${tmp_dir}"
-    git clone --recurse-submodules --depth=1 https://github.com/p4lang/PI
+    git clone --depth=1 https://github.com/p4lang/PI
     cd PI
+    if [[ -n "${PI_REF:-}" ]]; then
+        git fetch --depth=1 origin "${PI_REF}"
+        git checkout --detach FETCH_HEAD
+    fi
+    git submodule update --init --recursive
     ./autogen.sh
     ./configure --with-proto
     make -j$(( $(nproc) + 1 ))
@@ -305,6 +313,7 @@ fi
 # ! ------  BEGIN P4TC -----------------------------------------------
 function install_stf_p4tc_test_deps() (
     P4C_STF_P4TC_PACKAGES=" libmnl-dev \
+                             libcap-dev \
                              bridge-utils \
                              python3-venv \
                              virtme-ng \
@@ -313,7 +322,7 @@ function install_stf_p4tc_test_deps() (
                              python3-scapy \
                              qemu-system-x86"
     sudo apt-get install -y --no-install-recommends ${P4C_STF_P4TC_PACKAGES}
-    git clone https://github.com/p4tc-dev/iproute2-p4tc-pub -b master-v17-rc11 ${P4C_DIR}/backends/tc/runtime/iproute2-p4tc-pub
+    git clone https://github.com/p4tc-dev/iproute2-p4tc-pub -b master-v17-rc12 ${P4C_DIR}/backends/tc/runtime/iproute2-p4tc-pub
     ${P4C_DIR}/backends/tc/runtime/build-iproute2 ${P4C_DIR}/backends/tc/runtime
     sudo apt-get install -y virtme-ng
 )
@@ -412,7 +421,7 @@ fi
 export CXXFLAGS="${CXXFLAGS} -O3"
 # Toggle unity compilation.
 CMAKE_FLAGS+="-DCMAKE_UNITY_BUILD=${CMAKE_UNITY_BUILD} "
-CMAKE_FLAGS+="-DP4C_USE_PREINSTALLED_MULTIPRECISION=${P4C_USE_PREINSTALLED_MULTIPRECISION} "
+CMAKE_FLAGS+="-DCPM_DOWNLOAD_multiprecision=${CPM_DOWNLOAD_multiprecision} "
 # Toggle static builds.
 CMAKE_FLAGS+="-DSTATIC_BUILD_WITH_DYNAMIC_GLIBC=${STATIC_BUILD_WITH_DYNAMIC_GLIBC} "
 CMAKE_FLAGS+="-DSTATIC_BUILD_WITH_DYNAMIC_STDLIB=${STATIC_BUILD_WITH_DYNAMIC_STDLIB} "
@@ -428,6 +437,8 @@ CMAKE_FLAGS+="-DENABLE_SANITIZERS=${ENABLE_SANITIZERS} "
 CMAKE_FLAGS+="-DBUILD_AUTO_VAR_INIT_PATTERN=${BUILD_AUTO_VAR_INIT_PATTERN} "
 # Enable P4-14 support.
 CMAKE_FLAGS+="-DSUPPORT_P4_14=${SUPPORT_P4_14} "
+# Enable P4TC tests.
+CMAKE_FLAGS+="-DENABLE_P4TC_TESTS=${ENABLE_P4TC_TESTS} "
 # Assemble the enabled back ends as a single CMake variable.
 build_cmake_enabled_backend_string
 CMAKE_FLAGS+="${CMAKE_ENABLE_BACKENDS} "

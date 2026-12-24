@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2020 Google LLC
+#
+# SPDX-License-Identifier: Apache-2.0
+
 load("@protobuf//bazel:cc_proto_library.bzl", "cc_proto_library")
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
@@ -59,6 +63,72 @@ cc_library(
     hdrs = ["config.h"],
     include_prefix = ".",
     deps = [":sed_config_h"],
+)
+
+genrule(
+    name = "generate_build_dependencies_h",
+    srcs = [
+        "MODULE.bazel",
+        "cmake/build_dependencies.h.in",
+    ],
+    outs = ["build_dependencies.h"],
+    # For Bazel builds, read declared dependency versions from MODULE.bazel.
+    cmd = r"""awk '
+        BEGIN {
+            deps["abseil-cpp"] = "unknown";
+            deps["p4runtime"] = "unknown";
+            deps["protobuf"] = "unknown";
+            deps["z3"] = "unknown";
+            in_dep = 0;
+            stmt = "";
+        }
+        in_dep || /bazel_dep[ \t]*\(/ {
+            in_dep = 1;
+            stmt = stmt " " $$0;
+            if (stmt ~ /\)/) {
+                in_dep = 0;
+                n = "";
+                v = "";
+                if (match(stmt, /name[ \t]*=[ \t]*"[^"]*"/)) {
+                    n = substr(stmt, RSTART, RLENGTH);
+                    sub(/^[^"]*"/, "", n);
+                    sub(/"$$/, "", n);
+                }
+                if (match(stmt, /version[ \t]*=[ \t]*"[^"]*"/)) {
+                    v = substr(stmt, RSTART, RLENGTH);
+                    sub(/^[^"]*"/, "", v);
+                    sub(/"$$/, "", v);
+                }
+                if (n in deps && v != "") {
+                    deps[n] = v;
+                }
+                stmt = "";
+            }
+        }
+        END {
+            text = "dependency: {name: absl, version: " deps["abseil-cpp"] ", revision: unknown}\n";
+            text = text "dependency: {name: p4runtime, version: " deps["p4runtime"] ", revision: unknown}\n";
+            text = text "dependency: {name: protobuf, version: " deps["protobuf"] ", revision: unknown}\n";
+            text = text "dependency: {name: z3, version: " deps["z3"] ", revision: unknown}\n";
+            marker = "@P4C_DEPENDENCY_TEXT@";
+            while ((getline line < "$(location cmake/build_dependencies.h.in)") > 0) {
+                idx = index(line, marker);
+                if (idx > 0) {
+                    printf "%s%s%s\n", substr(line, 1, idx - 1), text, substr(line, idx + length(marker));
+                } else {
+                    print line;
+                }
+            }
+        }
+    ' "$(location MODULE.bazel)" > $(OUTS)""",
+    visibility = ["//visibility:private"],
+)
+
+cc_library(
+    name = "build_dependencies_h",
+    hdrs = ["build_dependencies.h"],
+    include_prefix = ".",
+    deps = [":generate_build_dependencies_h"],
 )
 
 cc_library(
@@ -265,6 +335,7 @@ cc_library(
         "//conditions:default": [],
     }),
     deps = [
+        ":build_dependencies_h",
         ":config_h",
         ":flex_lexer_h",
         ":lib",

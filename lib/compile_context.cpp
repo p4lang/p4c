@@ -12,6 +12,14 @@ namespace P4 {
 
 ICompileContext::~ICompileContext() {}
 
+/* static */ Util::InputSources *CompileContextStack::newInputSources() {
+    auto &stack = getStack();
+    if (stack.empty()) reportNoContext();
+    auto sources = std::make_shared<Util::InputSources>();
+    for (auto *context : stack) context->inputSources.push_back(sources);
+    return sources.get();
+}
+
 /* static */ void CompileContextStack::push(ICompileContext *context) {
     BUG_CHECK(context != nullptr, "Pushing a null CompileContext");
     getStack().push_back(context);

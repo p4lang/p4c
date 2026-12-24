@@ -5,6 +5,8 @@
 
 #include "strengthReduction.h"
 
+#include "frontends/common/options.h"
+
 namespace P4 {
 
 /// @section Helper methods
@@ -323,6 +325,8 @@ const IR::Node *DoStrengthReduction::postorder(IR::Mod *expr) {
         return expr;
     }
     if (isZero(expr->left) && !hasSideEffects(expr->right)) return expr->left;
+    // A mask cannot replace % on int values, since & is not defined on int.
+    if (expr->type->is<IR::Type_InfInt>()) return expr;
     auto exp = isPowerOf2(expr->right);
     if (exp >= 0) {
         big_int mask = 1;
@@ -527,8 +531,45 @@ const IR::Node *DoStrengthReduction::postorder(IR::PlusSlice *expr) {
     if (auto sh = expr->e0->to<IR::Shr>()) {
         if (!sh->left->type->is<IR::Type_Bits>()) return expr;
         if (sh->left->type->to<IR::Type_Bits>()->isSigned) return expr;
+
+        if (auto *k = sh->right->to<IR::Constant>(); k && k->value == 0) {
+            expr->e0 = sh->left;
+            return expr;
+        }
+
+        auto unsignedBitWidth = [](const IR::Expression *e) -> int {
+            if (auto *tb = e->type->to<IR::Type_Bits>()) {
+                return tb->isSigned ? -1 : tb->size;
+            }
+            if (e->type->is<IR::Type_InfInt>()) {
+                if (auto *k = e->to<IR::Constant>(); k && k->value >= 0) {
+                    return k->value == 0
+                               ? 1
+                               : static_cast<int>(boost::multiprecision::msb(k->value)) + 1;
+                }
+            }
+            return -1;
+        };
+
+        int w1 = unsignedBitWidth(expr->e1);
+        int w2 = unsignedBitWidth(sh->right);
+        if (w1 < 0 || w2 < 0) return expr;
+
+        int maxWidth = std::max(w1, w2);
+        if (maxWidth >= P4CContext::getConfig().maximumWidthSupported()) return expr;
+
+        // Widen both operands to max(w1, w2) + 1 bits so the sum is well-typed
+        // even when widths differ and cannot wrap around to a smaller offset.
+        // Preserve left-to-right evaluation order: `sh` is evaluated before `idx`.
+        auto *sumType = IR::Type_Bits::get(maxWidth + 1);
+        const IR::Expression *shiftAmt = sh->right;
+        const IR::Expression *sliceIdx = expr->e1;
+        if (shiftAmt->type != sumType)
+            shiftAmt = new IR::Cast(shiftAmt->srcInfo, sumType, shiftAmt);
+        if (sliceIdx->type != sumType)
+            sliceIdx = new IR::Cast(sliceIdx->srcInfo, sumType, sliceIdx);
         expr->e0 = sh->left;
-        expr->e1 = new IR::Add(sh->srcInfo, expr->e1, sh->right);
+        expr->e1 = new IR::Add(sh->srcInfo, sumType, shiftAmt, sliceIdx);
     }
     // Keep left shifts: the slice may include zero-filled bits, which cannot be
     // represented by subtracting the shift amount from an unsigned offset.

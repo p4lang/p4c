@@ -1,0 +1,111 @@
+{
+  "schema_version" : "1.0.0",
+  "pipeline_name" : "named_arguments_externs",
+  "externs" : [
+    {
+      "name" : "Register",
+      "id" : "0x1",
+      "permissions" : "0x19b6",
+      "instances" : [
+        {
+          "inst_name" : "Ingress.reg",
+          "inst_id" : 1,
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "index",
+              "type" : "bit32",
+              "attr" : "tc_key",
+              "bitwidth" : 32
+            },
+            {
+              "id" : 2,
+              "name" : "a_value",
+              "type" : "bit32",
+              "attr" : "param",
+              "bitwidth" : 32
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name" : "Counter",
+      "id" : "0x19000000",
+      "permissions" : "0x1136",
+      "instances" : [
+        {
+          "inst_name" : "Ingress.counter",
+          "inst_id" : 1,
+          "inst_type" : "PACKETS",
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "index",
+              "type" : "bit32",
+              "attr" : "tc_key",
+              "bitwidth" : 32
+            },
+            {
+              "id" : 2,
+              "name" : "pkts",
+              "type" : "bit32",
+              "attr" : "param",
+              "bitwidth" : 32
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name" : "Meter",
+      "id" : "0x1B000000",
+      "permissions" : "0x1936",
+      "instances" : [
+        {
+          "inst_name" : "Ingress.meter",
+          "inst_id" : 1,
+          "inst_type" : "BYTES",
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "index",
+              "type" : "bit32",
+              "attr" : "tc_key",
+              "bitwidth" : 32
+            },
+            {
+              "id" : 2,
+              "name" : "cir",
+              "type" : "rate",
+              "attr" : "param",
+              "bitwidth" : 64
+            },
+            {
+              "id" : 3,
+              "name" : "cbs",
+              "type" : "bit64",
+              "attr" : "param",
+              "bitwidth" : 64
+            },
+            {
+              "id" : 4,
+              "name" : "pir",
+              "type" : "rate",
+              "attr" : "param",
+              "bitwidth" : 64
+            },
+            {
+              "id" : 5,
+              "name" : "pbs",
+              "type" : "bit64",
+              "attr" : "param",
+              "bitwidth" : 64
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tables" : []
+}

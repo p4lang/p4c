@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# kind 2 fails the verify with UnexpectedKind, ingress drops it
+packet 1 02 00000000
+# kind 1 passes the verify and goes out on port 2
+packet 1 01 00000000
+expect 2 01 00000000 $

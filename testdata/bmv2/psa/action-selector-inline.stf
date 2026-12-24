@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# STF has no commands for action profile members and groups, so both
+# tables miss.  This checks that psa_switch loads the indirect tables.
+packet 0 000000000001 000000000000 0800
+expect 1 000000000001 000000000000 0800

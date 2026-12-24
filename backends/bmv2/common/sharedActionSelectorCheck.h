@@ -60,7 +60,8 @@ class SharedActionSelectorCheck : public Inspector {
     }
 
     bool preorder(const IR::P4Table *table) override {
-        auto implementation = table->properties->getProperty("implementation");
+        cstring propertyName = Standard::ActionProfileTraits<arch>::propertyName();
+        auto implementation = table->properties->getProperty(propertyName);
         if (implementation == nullptr) return false;
         if (!implementation->value->is<IR::ExpressionValue>()) {
             ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected expression for property",
@@ -87,11 +88,15 @@ class SharedActionSelectorCheck : public Inspector {
 
         auto key = table->getKey();
         SelectorInput input;
-        for (auto ke : key->keyElements) {
-            auto mt = refMap->getDeclaration(ke->matchType->path, true)->to<IR::Declaration_ID>();
-            BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
-            if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName) continue;
-            input.push_back(ke->expression);
+        // A table without a key gives the selector an empty input.
+        if (key != nullptr) {
+            for (auto ke : key->keyElements) {
+                auto mt =
+                    refMap->getDeclaration(ke->matchType->path, true)->to<IR::Declaration_ID>();
+                BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
+                if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName) continue;
+                input.push_back(ke->expression);
+            }
         }
         auto decl_instance = decl->to<IR::Declaration_Instance>();
         auto it = ctxt->selector_input_map.find(decl_instance);

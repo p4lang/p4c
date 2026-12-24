@@ -3,42 +3,46 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-if(APPLE)
-  # TODO Maybe we can provide some basic support here?
- message(STATUS "Skipping eBPF back end on MacOS")
- return()
-endif()
-
 # CMakefile for the EBPF P4-16 back-end.
 message(STATUS "Start configuring the eBPF back end")
 
-if(NOT APPLE)
-  # Fetch and declare the libbpf library. Print out download state while setting up libbpf.
-  set(FETCHCONTENT_QUIET_PREV ${FETCHCONTENT_QUIET})
-  set(FETCHCONTENT_QUIET OFF)
-  fetchcontent_declare(
-    bpfrepo
-    URL https://github.com/libbpf/bpftool/releases/download/v7.5.0/bpftool-libbpf-v7.5.0-sources.tar.gz
-    # URL_HASH SHA256=cc01a3a05d25e5978c20be7656f14eb8b6fcb120bb1c7e8041e497814fc273cb
-    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/runtime/contrib/bpftool
-    USES_TERMINAL_DOWNLOAD TRUE
-    GIT_PROGRESS TRUE
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+function(find_ebpf_libbpf)
+  set(CMAKE_FIND_LIBRARY_SUFFIXES "${CMAKE_STATIC_LIBRARY_SUFFIX}")
+  unset(EBPF_LIBBPF CACHE)
+  find_library(EBPF_LIBBPF
+    # Try the exact filename first to avoid stale directory listings.
+    NAMES "${CMAKE_STATIC_LIBRARY_PREFIX}bpf${CMAKE_STATIC_LIBRARY_SUFFIX}" bpf
+    PATHS "${P4C_SOURCE_DIR}/backends/ebpf/runtime/install/libbpf"
+    NO_DEFAULT_PATH
+    NO_CMAKE_FIND_ROOT_PATH
   )
-  fetchcontent_makeavailable(bpfrepo)
-  set(FETCHCONTENT_QUIET ${FETCHCONTENT_QUIET_PREV})
+endfunction()
+
+if(NOT APPLE)
+  # The runtime build scripts require bpftool sources at this location.
+  if(NOT FETCHCONTENT_FULLY_DISCONNECTED)
+    CPMAddPackage(
+      NAME bpfrepo
+      URL https://github.com/libbpf/bpftool/releases/download/v7.7.0/bpftool-libbpf-v7.7.0-sources.tar.gz
+      URL_HASH SHA256=7d46a381f607432bdb5201a08b889924b6a4883bf09e8efca82a86a7d122cc97
+      SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/runtime/contrib/bpftool
+      DOWNLOAD_ONLY YES
+      FORCE YES
+    )
+  endif()
   # Check if we have already built the libbpf library.
-  find_library(LIBBPF NAMES bpf HINTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/")
-  if (NOT LIBBPF)
+  find_ebpf_libbpf()
+  if (NOT EBPF_LIBBPF OR
+      NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/bpftool")
     message("Building libbpf...")
     execute_process(
       COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/build_libbpf
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     )
+    find_ebpf_libbpf()
   endif()
   message(STATUS "Done with setting up libbpf for P4C.")
 endif()
-
 
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/version.h.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/version.h" @ONLY)
@@ -149,97 +153,3 @@ add_dependencies(p4c_driver linkp4cebpf)
 
 # needs to be installed
 # p4include_HEADERS += $(srcdir)/%reldir%/p4include/ebpf_model.p4
-
-# Tests
-
-set(EBPF_DRIVER_KERNEL "${CMAKE_CURRENT_SOURCE_DIR}/run-ebpf-test.py -t kernel -c \"${P4C_BINARY_DIR}/p4c-ebpf\"")
-set(EBPF_DRIVER_BCC "${CMAKE_CURRENT_SOURCE_DIR}/run-ebpf-test.py -t bcc -c \"${P4C_BINARY_DIR}/p4c-ebpf\"")
-set(EBPF_DRIVER_TEST "${CMAKE_CURRENT_SOURCE_DIR}/run-ebpf-test.py -t test -c \"${P4C_BINARY_DIR}/p4c-ebpf\"")
-
-set (XFAIL_TESTS_KERNEL)
-set (XFAIL_TESTS_BCC
-  # ternary not implemented for BCC
-  ${P4C_SOURCE_DIR}/testdata/p4_16_samples/ternary_ebpf.p4
-  )
-set (XFAIL_TESTS_TEST
-  # lpm and ternary not implemented for stf tests
-  ${P4C_SOURCE_DIR}/testdata/p4_16_samples/lpm_ebpf.p4
-  ${P4C_SOURCE_DIR}/testdata/p4_16_samples/ternary_ebpf.p4
-  )
-
-set (EBPF_TEST_SUITES
-  "${P4C_SOURCE_DIR}/testdata/p4_16_samples/*_ebpf.p4"
-  )
-# Kernel tests for XDP won't work on other targets (e.g. missing bpf_xdp_* helpers).
-set (EBPF_KERNEL_TEST_SUITES
-  "${P4C_SOURCE_DIR}/testdata/p4_16_samples/*_ebpf-kernel.p4"
-  )
-set (EBPF_ERRORS_SUITES
-  "${P4C_SOURCE_DIR}/testdata/p4_16_ebpf_errors/*.p4"
-  )
-
-include(CheckLinuxKernel)
-check_minimum_kernel_version("4.15.0" SUPPORTS_KERNEL)
-check_minimum_linux_libc_version("4.15.0" SUPPORTS_LIBC)
-if (NOT SUPPORTS_LIBC)
-  message(WARNING "Disabling eBPF kernel tests.")
-  set (SUPPORTS_KERNEL FALSE)
-endif()
-
-# Check if we have the right llvm version
-set (MIN_LLVM 3.7.1)
-# Grab the LLVM version, do not use find_package because it is unstable
-# https://github.com/p4lang/p4c/issues/1376
-set(LLVM_CMD "llvm-config --version")
-message(STATUS "Check LLVM version with '${LLVM_CMD}'")
-exec_program(${LLVM_CMD}
-    RETURN_VALUE LLVM_RET
-    OUTPUT_VARIABLE LLVM_PACKAGE_VERSION)
-if (NOT LLVM_RET)
-  message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
-  if (${LLVM_PACKAGE_VERSION} VERSION_LESS ${MIN_LLVM})
-    message(WARNING "LLVM version ${LLVM_PACKAGE_VERSION} too small, expected ${MIN_LLVM}.
-    Ignoring ebpf tests...")
-    set (SUPPORTS_KERNEL FALSE)
-  endif()
-else()
-  message(WARNING
-    "Did not find an LLVM version that can compile the eBPF kernel tests...\n"
-    "'llvm-config' reason: ${LLVM_PACKAGE_VERSION}\n"
-    "'llvm-config' return value: ${LLVM_RET}" )
-  set (SUPPORTS_KERNEL FALSE)
-endif()
-
-# check for the libbpf library
-find_library(LIBBPF NAMES bpf HINTS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/install/libbpf/")
-if (LIBBPF)
-  message(STATUS "Found libbpf library at ${LIBBPF}")
-else()
-  message(WARNING "Missing the libbpf dependency, disabling kernel tests."
-  " You can install libbpf by running './build_libbpf' in the "
-  "${CMAKE_CURRENT_SOURCE_DIR} folder.")
-  set (SUPPORTS_KERNEL FALSE)
-endif()
-
-# Only add the kernel tests if the two requirements are met
-if (SUPPORTS_KERNEL)
-  p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} ${EBPF_TEST_SUITES} "${XFAIL_TESTS_KERNEL}")
-  p4c_add_tests("ebpf-kernel" ${EBPF_DRIVER_KERNEL} ${EBPF_KERNEL_TEST_SUITES} "${XFAIL_TESTS_KERNEL}")
-  # These are special tests with args that are not included
-  # in the default ebpf tests
-  p4c_add_test_with_args("ebpf-kernel" ${EBPF_DRIVER_KERNEL} FALSE "testdata/p4_16_samples/ebpf_conntrack_extern.p4" "testdata/p4_16_samples/ebpf_conntrack_extern.p4" "--extern-file ${P4C_SOURCE_DIR}/testdata/extern_modules/extern-conntrack-ebpf.c" "")
-  p4c_add_test_with_args("ebpf-kernel" ${EBPF_DRIVER_KERNEL} FALSE "testdata/p4_16_samples/ebpf_checksum_extern.p4" "testdata/p4_16_samples/ebpf_checksum_extern.p4" "--extern-file ${P4C_SOURCE_DIR}/testdata/extern_modules/extern-checksum-ebpf.c" "")
-endif()
-# ToDo Add check which verifies that BCC is installed
-# Ideally, this is done via check for the python package
-p4c_add_tests("ebpf-bcc" ${EBPF_DRIVER_BCC} ${EBPF_TEST_SUITES} "${XFAIL_TESTS_BCC}")
-p4c_add_tests("ebpf" ${EBPF_DRIVER_TEST} ${EBPF_TEST_SUITES} "${XFAIL_TESTS_TEST}")
-p4c_add_tests("ebpf-errors" ${EBPF_DRIVER_TEST} ${EBPF_ERRORS_SUITES} "${XFAIL_TESTS_TEST}")
-
-# These are special tests with args that are not included in the default ebpf tests
-p4c_add_test_with_args("ebpf" ${EBPF_DRIVER_TEST} FALSE "testdata/p4_16_samples/ebpf_checksum_extern.p4" "testdata/p4_16_samples/ebpf_checksum_extern.p4" "--extern-file ${P4C_SOURCE_DIR}/testdata/extern_modules/extern-checksum-ebpf.c" "")
-# FIXME:This does not work yet
-# We do not have support for dynamic addition of tables in the test framework
-p4c_add_test_with_args("ebpf" ${EBPF_DRIVER_TEST} TRUE "testdata/p4_16_samples/ebpf_conntrack_extern.p4" "testdata/p4_16_samples/ebpf_conntrack_extern.p4" "--extern-file ${P4C_SOURCE_DIR}/testdata/extern_modules/extern-conntrack-ebpf.c" "")
-
-message(STATUS "Done with configuring BPF back end")

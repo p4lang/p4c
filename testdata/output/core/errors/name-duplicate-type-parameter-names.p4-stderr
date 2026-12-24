@@ -1,0 +1,7 @@
+name-duplicate-type-parameter-names.p4(9): [--Werror=duplicate] error: reject: Duplicates declaration reject
+    t f<reject, reject
+                ^^^^^^
+name-duplicate-type-parameter-names.p4(9)
+    t f<reject, reject
+        ^^^^^^
+[--Werror=overlimit] error: 1 errors encountered, aborting compilation

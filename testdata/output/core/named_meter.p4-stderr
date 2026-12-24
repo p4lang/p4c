@@ -1,0 +1,3 @@
+named_meter.p4(53): [--Wwarn=unused] warning: 'm_action' is unused
+    @name("m_action") action m_action(bit<9> meter_idx) {
+                             ^^^^^^^^

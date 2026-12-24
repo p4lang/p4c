@@ -29,6 +29,8 @@ jobs:
         IN_DOCKER: "TRUE"
     env:
       CTEST_PARALLEL_LEVEL: 4
+      BMV2_REF: 9dc07179fc19e87e1ff93558b133f890754d5af5
+      PI_REF: f963d0e152377be334ff528fce8ce6871b85455f
     steps:
       # We need to install git here because it is not provided out of the box in Fedora container.
       - name: Install git
@@ -48,7 +50,7 @@ jobs:
         with:
           ccache-key: "fedora-gcc-unity"
           custom-build-command: |
-            ./bootstrap.sh -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=ON --build-generator "Ninja"
+            uv run ./bootstrap.sh -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=ON -DENABLE_P4TC_TESTS=OFF --build-generator "Ninja"
             cmake --build build -- -j $(nproc)
 
       - name: Run p4c tests (Fedora Linux)

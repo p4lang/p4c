@@ -556,6 +556,13 @@ const IR::Node *DoConstantFolding::binary(const IR::Operation_Binary *e,
         }
         resultType = rtb;
     } else if (lunk && runk) {
+        if (e->is<IR::BAnd>() || e->is<IR::BOr>() || e->is<IR::BXor>()) {
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1%: Operation cannot be applied to values with unknown width;\n"
+                        "please specify width explicitly",
+                        e);
+            return e;
+        }
         resultType = lt;  // i.e., Type_InfInt
     } else {
         // must cast one to the type of the other
@@ -620,6 +627,15 @@ const IR::Node *DoConstantFolding::postorder(IR::LOr *e) {
     return new IR::BoolLiteral(left->srcInfo, IR::Type_Boolean::get(), true);
 }
 
+/// The value of @p expr if it is an integer constant or a serializable enum constant.
+static const IR::Constant *integerValue(const IR::Expression *expr, const TypeMap *typeMap) {
+    if (auto constant = expr->to<IR::Constant>()) return constant;
+    if (typeMap == nullptr) return nullptr;
+    auto ei = EnumInstance::resolve(expr, typeMap);
+    if (auto se = ei ? ei->to<SerEnumInstance>() : nullptr) return se->value->to<IR::Constant>();
+    return nullptr;
+}
+
 static bool overflowWidth(const IR::Node *node, int width) {
     if (width > P4CContext::getConfig().maximumWidthSupported()) {
         ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: Compiler only supports widths up to %2%",
@@ -658,7 +674,7 @@ const IR::Node *DoConstantFolding::postorder(IR::Slice *e) {
         ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", lsb);
         return e;
     }
-    auto cbase = e0->to<IR::Constant>();
+    auto cbase = integerValue(e0, typesKnown ? typeMap : nullptr);
     if (cbase == nullptr) {
         ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", e->e0);
         return e;
@@ -677,6 +693,7 @@ const IR::Node *DoConstantFolding::postorder(IR::Slice *e) {
         return e;
     }
     if (overflowWidth(e, m) || overflowWidth(e, l)) return e;
+    if (auto tb = cbase->type->to<IR::Type_Bits>(); tb && m >= tb->width_bits()) return e;
     big_int value = cbase->value >> l;
     big_int mask = 1;
     mask = (mask << (m - l + 1)) - 1;
@@ -708,7 +725,7 @@ const IR::Node *DoConstantFolding::postorder(IR::PlusSlice *e) {
         error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", width);
         return e;
     }
-    auto cbase = e0->to<IR::Constant>();
+    auto cbase = integerValue(e0, typesKnown ? typeMap : nullptr);
     if (cbase == nullptr) {
         error(ErrorType::ERR_EXPECTED, "%1%: expected an integer value", e->e0);
         return e;
@@ -726,6 +743,9 @@ const IR::Node *DoConstantFolding::postorder(IR::PlusSlice *e) {
         return e;
     }
     if (overflowWidth(e, l) || overflowWidth(e, l + w)) return e;
+    if (auto tb = cbase->type->to<IR::Type_Bits>();
+        tb && (l >= tb->width_bits() || l + w > tb->width_bits()))
+        return e;
     big_int value = cbase->value >> l;
     big_int mask = 1;
     mask = (mask << w) - 1;
@@ -932,6 +952,15 @@ const IR::Node *DoConstantFolding::postorder(IR::Cast *e) {
     if (etype->is<IR::Type_Bits>()) {
         auto type = etype->to<IR::Type_Bits>();
         if (auto arg = expr->to<IR::Constant>()) {
+            // Type checking runs after the cast has been folded, so it cannot reject a cast
+            // that changes both the width and the signedness. Types which still have a width
+            // expression are skipped, because their size is not known.
+            auto argType = arg->type->to<IR::Type_Bits>();
+            if (argType && !argType->expression && !type->expression && !argType->canCastTo(type)) {
+                ::P4::error(ErrorType::ERR_TYPE_ERROR, "%1%: Cannot cast from '%2%' to '%3%'", e,
+                            argType->toString(), type->toString());
+                return e;
+            }
             // Do not emit overflow or mismatch warnings for explicit casts.
             return cast(arg, arg->base, type, /* noWarning */ !e->implicit);
         } else if (auto arg = expr->to<IR::BoolLiteral>()) {

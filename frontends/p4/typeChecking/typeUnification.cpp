@@ -26,12 +26,12 @@ bool TypeUnification::unifyCall(const BinaryConstraint *constraint) {
     if (dest->returnType == nullptr) {
         auto c = constraint->create(IR::Type_Void::get(), src->returnType);
         c->setError("Return type is '%1%' instead of 'void'", {src->returnType});
-        constraints->add(c);
+        constraints->add(std::move(c));
     } else {
         auto c = constraint->create(dest->returnType, src->returnType);
         c->setError("Return type '%1%' cannot be used for '%2%'",
                     {dest->returnType, src->returnType});
-        constraints->add(c);
+        constraints->add(std::move(c));
     }
     constraints->addUnifiableTypeVariable(src->returnType);  // always a type variable
 
@@ -93,14 +93,14 @@ bool TypeUnification::unifyCall(const BinaryConstraint *constraint) {
                                            param);
         }
 
-        P4::BinaryConstraint *c;
+        std::unique_ptr<BinaryConstraint> c;
         if (!param->hasOut())
-            c = new CanBeImplicitlyCastConstraint(param->type, arg->type, constraint);
+            c = std::make_unique<CanBeImplicitlyCastConstraint>(param->type, arg->type, constraint);
         else
             c = constraint->create(param->type, arg->type);
         c->setError("Type of argument '%1%' (%2%) does not match type of parameter '%3%' (%4%)",
                     {arg, arg->type, param, param->type});
-        constraints->add(c);
+        constraints->add(std::move(c));
         if (!named) ++paramIt;
     }
 
@@ -127,7 +127,7 @@ bool TypeUnification::unifyCall(const BinaryConstraint *constraint) {
             // with type of an actual argument
             auto c = constraint->create(type, tv);
             c->setError("Type parameter '%1%' substituted with type argument '%2%'", {type, tv});
-            constraints->add(c);
+            constraints->add(std::move(c));
         }
     }
 
@@ -209,12 +209,13 @@ bool TypeUnification::unifyBlocks(const BinaryConstraint *constraint) {
             return constraint->reportError(constraints->getCurrentSubstitution());
         auto destConstructor = dest->to<IR::Type_Package>()->getConstructorMethodType();
         auto srcConstructor = src->to<IR::Type_Package>()->getConstructorMethodType();
-        return unifyFunctions(constraint->create(destConstructor, srcConstructor), true);
+        return unifyFunctions(
+            constraints->retain(constraint->create(destConstructor, srcConstructor)), true);
     } else if (dest->is<IR::IApply>()) {
         // parsers, controls
         auto srcapply = src->to<IR::IApply>()->getApplyMethodType();
         auto destapply = dest->to<IR::IApply>()->getApplyMethodType();
-        return unifyFunctions(constraint->create(destapply, srcapply));
+        return unifyFunctions(constraints->retain(constraint->create(destapply, srcapply)));
     }
     return constraint->reportError(constraints->getCurrentSubstitution());
 }
@@ -293,7 +294,7 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
         }
         if (!src->is<IR::Type_ArchBlock>())
             return constraint->reportError(constraints->getCurrentSubstitution());
-        return unifyBlocks(constraint->create(dest, src));
+        return unifyBlocks(constraints->retain(constraint->create(dest, src)));
     } else if (dest->is<IR::Type_MethodBase>()) {
         if (src->is<IR::Type_MethodCall>()) return unifyCall(constraint);
         if (src->is<IR::Type_MethodBase>()) return unifyFunctions(constraint);
@@ -325,7 +326,7 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
             auto dotsType = new IR::Type_List(std::move(missingFields));
             auto dotsField = ts->components.at(sourceSize - 1);
             auto partial = new IR::Type_Fragment(dotsType);
-            constraints->add(new EqualityConstraint(dotsField, partial, constraint));
+            constraints->add(std::make_unique<EqualityConstraint>(dotsField, partial, constraint));
         }
         return true;
     } else if (dest->is<IR::Type_Struct>() || dest->is<IR::Type_Header>()) {
@@ -356,7 +357,8 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
                 auto dotsType = new IR::Type_UnknownStruct(strct->name, std::move(missingFields));
                 auto dotsField = tpl->components.at(listSize - 1);
                 auto partial = new IR::Type_Fragment(dotsType);
-                constraints->add(new EqualityConstraint(dotsField, partial, constraint));
+                constraints->add(
+                    std::make_unique<EqualityConstraint>(dotsField, partial, constraint));
             }
             return true;
         } else if (auto st = src->to<IR::Type_StructLike>()) {
@@ -405,14 +407,15 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
                 c->setError(
                     "Type of initializer '%1%' does not match type '%2%' of field '%3%' in '%4%'",
                     {stField->type, f->type, f, strct});
-                constraints->add(c);
+                constraints->add(std::move(c));
             }
             if (stHasDots) {
                 auto dotsType = new IR::Type_UnknownStruct(st->name, std::move(missingFields));
                 auto dotsField = st->getField(IR::Dots::name);
                 CHECK_NULL(dotsField);
                 auto partial = new IR::Type_Fragment(dotsType);
-                constraints->add(new EqualityConstraint(dotsField->type, partial, constraint));
+                constraints->add(
+                    std::make_unique<EqualityConstraint>(dotsField->type, partial, constraint));
             }
             return true;
         }
@@ -434,7 +437,7 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
                 if (dest->is<IR::Type_Bits>()) {
                     // unify with enum's underlying type
                     auto stype = typeMap->getTypeType(senum->type, true);
-                    return unify(constraint->create(stype, dest));
+                    return unify(constraints->retain(constraint->create(stype, dest)));
                 }
             }
         }
@@ -472,9 +475,16 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
                     "Number of components %1% in initializer %2% is different "
                     "than stack size %3%",
                     listSize, list, dstack->getSize());
-            for (size_t index = 0; index < listSize - 1; index++) {
-                const IR::Type *comp = list->components.at(index);
-                constraints->add(constraint->create(dstack->elementType, comp));
+            if (dstack->size->to<IR::Constant>()->asInt() < 0) {
+                return constraint->reportError(
+                    constraints->getCurrentSubstitution(),
+                    "Cannot unify header stack '%1%' with negative size %2%", dstack, dstack->size);
+            }
+            if (listSize > 0) {
+                for (size_t index = 0; index < listSize - 1; index++) {
+                    const IR::Type *comp = list->components.at(index);
+                    constraints->add(constraint->create(dstack->elementType, comp));
+                }
             }
             if (hasDots) {
                 auto dotsType = new IR::Type_Array(
@@ -482,7 +492,8 @@ bool TypeUnification::unify(const BinaryConstraint *constraint) {
                     new IR::Constant((unsigned)(dstack->getSize() - listSize + 1)));
                 auto dotsField = list->components.at(listSize - 1);
                 auto partial = new IR::Type_Fragment(dotsType);
-                constraints->add(new EqualityConstraint(dotsField, partial, constraint));
+                constraints->add(
+                    std::make_unique<EqualityConstraint>(dotsField, partial, constraint));
             }
             return true;
         }

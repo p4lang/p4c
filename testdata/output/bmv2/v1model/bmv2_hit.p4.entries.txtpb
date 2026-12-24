@@ -1,0 +1,383 @@
+# proto-file: p4/v1/p4runtime.proto
+# proto-message: p4.v1.WriteRequest
+
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\001"
+        }
+      }
+      action {
+        action {
+          action_id: 26108522
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\002"
+        }
+      }
+      action {
+        action {
+          action_id: 20476849
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\004"
+        }
+      }
+      action {
+        action {
+          action_id: 24054816
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\005"
+        }
+      }
+      action {
+        action {
+          action_id: 28747951
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\006"
+        }
+      }
+      action {
+        action {
+          action_id: 21881311
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\007"
+        }
+      }
+      action {
+        action {
+          action_id: 23890973
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\010"
+        }
+      }
+      action {
+        action {
+          action_id: 27835026
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\t"
+        }
+      }
+      action {
+        action {
+          action_id: 32589094
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\n"
+        }
+      }
+      action {
+        action {
+          action_id: 25964744
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\013"
+        }
+      }
+      action {
+        action {
+          action_id: 24848037
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\014"
+        }
+      }
+      action {
+        action {
+          action_id: 29621047
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\r"
+        }
+      }
+      action {
+        action {
+          action_id: 22132293
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\016"
+        }
+      }
+      action {
+        action {
+          action_id: 19418099
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\017"
+        }
+      }
+      action {
+        action {
+          action_id: 32043379
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\020"
+        }
+      }
+      action {
+        action {
+          action_id: 19011046
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\021"
+        }
+      }
+      action {
+        action {
+          action_id: 23836792
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\022"
+        }
+      }
+      action {
+        action {
+          action_id: 25025693
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\023"
+        }
+      }
+      action {
+        action {
+          action_id: 28328705
+        }
+      }
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 35782580
+      match {
+        field_id: 1
+        exact {
+          value: "\024"
+        }
+      }
+      action {
+        action {
+          action_id: 19412289
+        }
+      }
+      is_const: true
+    }
+  }
+}

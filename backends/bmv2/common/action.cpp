@@ -53,6 +53,14 @@ void ActionConverter::convertActionBody(const IR::Vector<IR::StatOrDecl> *body,
                         mce2 = new IR::MethodCallExpression(mce->method, mce->typeArguments);
                         mce2->arguments = args;
                         s = new IR::MethodCallStatement(mce);
+                    } else if (em->originalExternType->name.name == "DirectMeter" &&
+                               em->method->name.name == "execute" && mce->arguments->empty()) {
+                        isR = true;
+                        auto args = new IR::Vector<IR::Argument>();
+                        args->push_back(new IR::Argument(l));
+                        mce2 = new IR::MethodCallExpression(mce->method, mce->typeArguments);
+                        mce2->arguments = args;
+                        s = new IR::MethodCallStatement(mce);
                     } else if ((em->originalExternType->name.name == "Register" ||
                                 em->method->name.name == "read") ||
                                (em->originalExternType->name.name == "Meter" &&

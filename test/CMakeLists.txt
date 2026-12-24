@@ -45,6 +45,7 @@ set (GTEST_UNITTEST_SOURCES
   gtest/midend_test.cpp
   gtest/frontend_test.cpp
   gtest/opeq_test.cpp
+  gtest/parser_source_mapping.cpp
   gtest/ordered_map.cpp
   gtest/ordered_set.cpp
   gtest/parser_unroll.cpp
@@ -52,11 +53,13 @@ set (GTEST_UNITTEST_SOURCES
   gtest/source_file_test.cpp
   gtest/strength_reduction.cpp
   gtest/string_map.cpp
+  gtest/to_p4_test.cpp
   gtest/transforms.cpp
   gtest/rtti_test.cpp
   gtest/nethash.cpp
   gtest/visitor.cpp
   gtest/metrics_test.cpp
+  gtest/version_option_test.cpp
 )
 
 if (ENABLE_CONTROL_PLANE)
@@ -87,7 +90,7 @@ set (GTESTP4C_SOURCES ${GTEST_SOURCES} ${GTEST_BASE_SOURCES})
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/test)
 configure_file(gtest/env.h.in ${CMAKE_CURRENT_BINARY_DIR}/gtest/env.h)
 add_executable (gtestp4c ${GTESTP4C_SOURCES})
-target_link_libraries (gtestp4c ${GTEST_LDADD} ${P4C_LIBRARIES} gtest ${P4C_LIB_DEPS})
+target_link_libraries (gtestp4c ${GTEST_LDADD} ${P4C_LIBRARIES} GTest::gtest ${P4C_LIB_DEPS})
 
 # The load_ir_from_json test needs this file. Easier to copy to build directory
 # rather than pass absolute path in the case where build/ isn't located in the

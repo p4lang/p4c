@@ -250,6 +250,13 @@ add_custom_target(linkbfas
   )
 add_dependencies(linkbfas bfas)
 add_dependencies(p4c_driver linkbfas)
+# -h stops bfas right after the options, so only the -W handling is checked.
+add_test(NAME tofino-bfas-werror COMMAND bfas -Werror -h)
+set_tests_properties(tofino-bfas-werror PROPERTIES
+  FAIL_REGULAR_EXPRESSION "Unknown warning option")
+add_test(NAME tofino-bfas-unknown-warning COMMAND bfas -Wnonsense -h)
+set_tests_properties(tofino-bfas-unknown-warning PROPERTIES
+  PASS_REGULAR_EXPRESSION "Unknown warning option -Wnonsense")
 
 
 string(CONFIGURE "/^DECLARE_(ABSTRACT_)?TABLE_TYPE\(([a-zA-Z0-9_]+)/2/c/" CTAGS_CXX_REGEXP @ONLY)
@@ -289,7 +296,7 @@ if (ENABLE_GTESTS)
   set_source_files_properties (${BFAS_GTEST_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
 
   add_executable (gtestasm ${BFAS_GTEST_SOURCES} ${BFP4C_SOURCES})
-  target_link_libraries (gtestasm PRIVATE bfas_lib gtest ${BFASM_LIB_DEPS})
+  target_link_libraries (gtestasm PRIVATE bfas_lib GTest::gtest ${BFASM_LIB_DEPS})
   target_compile_options (gtestasm PRIVATE -Wall -Wextra -ggdb -O3
                           -Wno-unused-parameter -Wno-sign-compare)
   # Disable errors for warnings. FIXME: Get rid of this.

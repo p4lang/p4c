@@ -15,6 +15,7 @@
 #include "backends/ebpf/target.h"
 #include "ebpfCodeGen.h"
 #include "midend/replaceSelectRange.h"
+#include "tcFormat.h"
 
 namespace P4::TC {
 
@@ -1833,12 +1834,12 @@ bool Backend::process() {
     auto hook = options.getDebugHook();
     target = new EBPF::P4TCTarget(options.emitTraceMessages);
     ScanWidths *sw = new ScanWidths(typeMap, refMap, target);
-    parseTCAnno = new ParseTCAnnotations();
     tcIR = new ConvertToBackendIR(toplevel, pipeline, refMap, typeMap, options);
     genIJ = new IntrospectionGenerator(pipeline, refMap, typeMap);
     EBPF::EBPFTypeFactory::createFactory(typeMapEBPF, true);
     PassManager backEnd = {};
-    backEnd.addPasses({parseTCAnno, new P4::ClearTypeMap(typeMap),
+    // Force the clear: the mid-end type map lacks types for some nodes created late in the mid end.
+    backEnd.addPasses({new P4::ClearTypeMap(typeMap, true),
                        new P4::TypeChecking(refMap, typeMap, true), sw, tcIR, genIJ});
     widths = sw;
     backEnd.addDebugHook(hook, true);
@@ -2082,64 +2083,9 @@ static cstring constKeyType(const IR::KeyElement *keyElement) {
     return anno->getExpr(0)->checkedTo<IR::StringLiteral>()->value;
 }
 
-// iproute2 splices a value wider than 64 bits out of the text: the first
-// sixteen digits are the high half and the rest the low half, and a shorter
-// string is shifted left instead of being right-aligned. A value with leading
-// zero nibbles therefore has to be written at its full width, or the runtime
-// reads a different number than the program declared.
-static cstring formatWideHex(const big_int &value, unsigned width) {
-    std::string text = Util::toString(value, 0, false, 16).c_str();
-    size_t digits = text.size() - 2;  // the count after the "0x" prefix
-    size_t wanted = (width + 3) / 4;
-    if (digits < wanted) text.insert(2, wanted - digits, '0');
-    return cstring(text);
-}
-
-// iproute2 reads a value in the lexical form its declared tc type asks for:
-// an address for the address types, and hexadecimal for an integer too wide
-// for its 64-bit parsers. Everything narrower takes decimal or hexadecimal;
-// keys keep hexadecimal so that a value and the mask after it read as a pair.
-static cstring formatTcValue(cstring tcType, unsigned width, bool isSigned, const big_int &value,
-                             bool narrowHex) {
-    if (tcType == "ipv4") {
-        auto byte = [&](int shift) { return static_cast<unsigned>((value >> shift) & 0xff); };
-        return cstring(absl::StrCat(byte(24), ".", byte(16), ".", byte(8), ".", byte(0)));
-    }
-    if (tcType == "ipv6") {
-        std::string address;
-        for (int shift = 112; shift >= 0; shift -= 16) {
-            absl::StrAppend(&address, shift == 112 ? "" : ":",
-                            absl::Hex(static_cast<unsigned>((value >> shift) & 0xffff)));
-        }
-        return cstring(address);
-    }
-    if (tcType == "macaddr") {
-        std::string address;
-        for (int shift = static_cast<int>(width) - 8; shift >= 0; shift -= 8) {
-            absl::StrAppend(&address, address.empty() ? "" : ":",
-                            absl::Hex(static_cast<unsigned>((value >> shift) & 0xff)));
-        }
-        return cstring(address);
-    }
-    if (width > 64) return formatWideHex(value, width);
-    if (narrowHex) return Util::toString(value, 0, false, 16);
-    return Util::toString(value, 0, isSigned, 10);
-}
-
 static cstring formatConstKey(const IR::KeyElement *keyElement, const big_int &value,
                               unsigned width) {
     return formatTcValue(constKeyType(keyElement), width, false, value, true);
-}
-
-// iproute2 reads an ipv6 mask as exactly sixteen hex bytes.
-static cstring formatConstMask(const IR::KeyElement *keyElement, const big_int &mask) {
-    if (constKeyType(keyElement) != "ipv6") return Util::toString(mask, 0, false, 16);
-    std::string digits;
-    for (int shift = 120; shift >= 0; shift -= 8) {
-        absl::StrAppend(&digits,
-                        absl::Hex(static_cast<unsigned>((mask >> shift) & 0xff), absl::kZeroPad2));
-    }
-    return cstring("0x" + digits);
 }
 
 // Number of key values the ternary block (value, mask) denotes over `width`
@@ -2270,7 +2216,8 @@ void ConvertToBackendIR::updateConstEntries(const IR::P4Table *t, IR::TCTable *t
                     auto keyList = keyLists[index];
                     auto keyMasks = masks[index];
                     cstring key = formatConstKey(keyElement, value, width);
-                    if (mask != fullMask) key += "/" + formatConstMask(keyElement, mask);
+                    if (mask != fullMask)
+                        key += "/" + formatConstMask(constKeyType(keyElement), mask);
                     keyList.emplace(keyString, key);
                     keyMasks.push_back(mask);
                     expandedKeys.push_back(std::move(keyList));
@@ -2285,7 +2232,8 @@ void ConvertToBackendIR::updateConstEntries(const IR::P4Table *t, IR::TCTable *t
         if (const auto *path = e->action->to<IR::PathExpression>()) {
             actionName = externalName(refMap->getDeclaration(path->path, true));
         } else if (const auto *mce = e->action->to<IR::MethodCallExpression>()) {
-            auto call = P4::MethodInstance::resolve(mce, refMap, typeMap)->to<P4::ActionCall>();
+            auto method = P4::MethodInstance::resolve(mce, refMap, typeMap);
+            auto call = method->to<P4::ActionCall>();
             BUG_CHECK(call != nullptr, "Unexpected constant entry action %1%", mce);
             actionName = externalName(call->action);
             for (auto param : call->action->getParameters()->parameters) {

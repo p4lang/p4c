@@ -1,0 +1,7 @@
+template_e.p4(7): [--Werror=duplicate] error: T: Duplicates declaration T
+package S<T, T
+             ^
+template_e.p4(7)
+package S<T, T
+          ^
+[--Werror=overlimit] error: 1 errors encountered, aborting compilation

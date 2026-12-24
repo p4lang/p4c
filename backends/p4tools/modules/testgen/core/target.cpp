@@ -45,6 +45,10 @@ const ProgramInfo *TestgenTarget::produceProgramInfoImpl(
 
 const TestgenTarget &TestgenTarget::get() { return Target::get<TestgenTarget>("testgen"); }
 
+bool TestgenTarget::preservesInvalidHeaderFields() {
+    return get().preservesInvalidHeaderFieldsImpl();
+}
+
 TestBackEnd *TestgenTarget::getTestBackend(const ProgramInfo &programInfo,
                                            const TestBackendConfiguration &testBackendConfiguration,
                                            SymbolicExecutor &symbex) {

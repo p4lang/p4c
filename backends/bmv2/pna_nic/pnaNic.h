@@ -31,7 +31,9 @@ class PnaNicExpressionConverter : public ExpressionConverter {
             auto jsn = new Util::JsonObject();
             jsn->emplace("name"_cs, param->toString());
             jsn->emplace("type"_cs, "hexstr");
-            auto bitwidth = param->type->width_bits();
+            // PNA_CounterType_t is an enum without a width, as is PSA_CounterType_t
+            // (see psaSwitch.h), so encode the value with the fewest hex digits.
+            auto bitwidth = 0;
 
             // encode the counter type from enum -> int
             if (fieldName == "BYTES") {

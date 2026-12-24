@@ -98,6 +98,7 @@ bool TypeInferenceBase::containsActionEnum(const IR::Type *type) const {
     if (auto st = type->to<IR::Type_Struct>()) {
         if (auto field = st->getField(IR::Type_Table::action_run)) {
             auto ft = getTypeType(field->type);
+            if (ft == nullptr) return false;
             if (ft->is<IR::Type_ActionEnum>()) return true;
         }
     }
@@ -143,7 +144,7 @@ bool TypeInferenceBase::compare(const IR::Node *errorPosition, const IR::Type *l
         auto tvs = unify(errorPosition, ltype, rtype);
         if (tvs == nullptr) return false;
         if (!tvs->isIdentity()) {
-            ConstantTypeSubstitution cts(tvs, typeMap, this);
+            ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             compare->left = cts.convert(compare->left, getChildContext());
             compare->right = cts.convert(compare->right, getChildContext());
         }
@@ -164,7 +165,7 @@ bool TypeInferenceBase::compare(const IR::Node *errorPosition, const IR::Type *l
 
             bool lcst = isCompileTimeConstant(compare->left);
             bool rcst = isCompileTimeConstant(compare->right);
-            TypeVariableSubstitution *tvs;
+            std::unique_ptr<TypeVariableSubstitution> tvs;
             if (ls == nullptr) {
                 tvs = unify(errorPosition, ltype, rtype);
             } else {
@@ -172,7 +173,7 @@ bool TypeInferenceBase::compare(const IR::Node *errorPosition, const IR::Type *l
             }
             if (tvs == nullptr) return false;
             if (!tvs->isIdentity()) {
-                ConstantTypeSubstitution cts(tvs, typeMap, this);
+                ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
                 compare->left = cts.convert(compare->left, getChildContext());
                 compare->right = cts.convert(compare->right, getChildContext());
             }
@@ -214,7 +215,7 @@ bool TypeInferenceBase::compare(const IR::Node *errorPosition, const IR::Type *l
             auto tvs = unify(errorPosition, ltype, rtype);
             if (tvs == nullptr) return false;
             if (!tvs->isIdentity()) {
-                ConstantTypeSubstitution cts(tvs, typeMap, this);
+                ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
                 compare->left = cts.convert(compare->left, getChildContext());
                 compare->right = cts.convert(compare->right, getChildContext());
             }
@@ -487,12 +488,12 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Entry *entry) {
         return entry;
     }
 
-    TypeVariableSubstitution *tvs =
+    std::unique_ptr<TypeVariableSubstitution> tvs =
         unifyCast(entry, keyTuple, entryKeyType,
                   "Table entry has type '%1%' which is not the expected type '%2%'",
                   {keyTuple, entryKeyType});
     if (tvs == nullptr) return entry;
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     auto ks = cts.convert(keyset, getChildContext());
     if (::P4::errorCount() > 0) return entry;
 
@@ -546,6 +547,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Invalid *expression) {
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_Header>()) {
@@ -562,6 +564,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeader *expression
 const IR::Node *TypeInferenceBase::postorder(const IR::InvalidHeaderUnion *expression) {
     if (done()) return expression;
     auto type = getTypeType(expression->headerUnionType);
+    if (type == nullptr) return expression;
     auto concreteType = type;
     if (auto ts = concreteType->to<IR::Type_SpecializedCanonical>()) concreteType = ts->substituted;
     if (!concreteType->is<IR::Type_HeaderUnion>()) {
@@ -590,7 +593,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::P4ListExpression *express
                          {type, elementType});
         if (tvs == nullptr) return expression;
         if (!tvs->isIdentity()) {
-            ConstantTypeSubstitution cts(tvs, typeMap, this);
+            ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             auto converted = cts.convert(c, getChildContext());
             vec.push_back(converted);
             changed = changed || converted != c;
@@ -634,17 +637,16 @@ const IR::Node *TypeInferenceBase::postorder(const IR::ArrayExpression *expressi
                              {type, elementType});
             if (tvs == nullptr) return expression;
             if (!tvs->isIdentity()) {
-                ConstantTypeSubstitution cts(tvs, typeMap, this);
+                ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
                 auto converted = cts.convert(c, getChildContext());
                 vec.push_back(converted);
                 changed = true;
             } else {
                 vec.push_back(c);
             }
-            if (changed)
-                expression =
-                    new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
         }
+        if (changed)
+            expression = new IR::ArrayExpression(expression->srcInfo, std::move(vec), arrayType);
     } else {
         typeError("%1%: Array expression has an incorrect type `%2%`", expression, arrayType);
         return expression;
@@ -685,7 +687,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructExpression *express
                          {structType, desired});
         if (tvs == nullptr) return expression;
         if (!tvs->isIdentity()) {
-            ConstantTypeSubstitution cts(tvs, typeMap, this);
+            ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             result = cts.convert(expression, getChildContext());
         }
         structType = desired;
@@ -824,6 +826,11 @@ const IR::Node *TypeInferenceBase::binaryArith(const IR::Operation_Binary *expre
                   expression->getStringOp(), expression->right, rtype->toString());
         return expression;
     } else if (ltype->is<IR::Type_InfInt>() && rtype->is<IR::Type_InfInt>()) {
+        if (expression->is<IR::BAnd>() || expression->is<IR::BOr>() || expression->is<IR::BXor>()) {
+            typeError("%s: '%s' operation cannot be applied to operands with an unknown width",
+                      expression, expression->getStringOp());
+            return expression;
+        }
         auto t = IR::Type_InfInt::get();
         auto result = constantFold(expression);
         setType(getOriginal(), t);
@@ -1288,7 +1295,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Cast *expression) {
         if (tvs == nullptr) return expression;
         const IR::Expression *rhs = expression->expr;
         if (!tvs->isIdentity()) {
-            ConstantTypeSubstitution cts(tvs, typeMap, this);
+            ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             rhs = cts.convert(expression->expr, getChildContext());  // sets type
         }
         if (rhs != expression->expr) {
@@ -1414,7 +1421,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Slice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1514,7 +1521,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
             return expression;
         }
 
-        if (expression->e1 != sei->value) {
+        if (expression->e2 != sei->value) {
             cloned = (cloned ? cloned : expression->clone());
             cloned->e2 = sei->value;
         }
@@ -1545,6 +1552,14 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PlusSlice *expression) {
     if (w < 0) {
         typeError("%1%: negative width %2%", expression, width);
         return expression;
+    }
+    if (auto lsb = expression->e1->to<IR::Constant>()) {
+        int top = lsb->asInt() + w - 1;
+        if (top >= type->width_bits()) {
+            typeError("%1%: Bit index %2% greater than width %3%", expression, top,
+                      type->width_bits());
+            return expression;
+        }
     }
 
     const IR::Type *resultType = IR::Type_Bits::get(type->srcInfo, w, false);
@@ -1597,7 +1612,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Mux *expression) {
                      {secondType, thirdType});
     if (tvs != nullptr) {
         if (!tvs->isIdentity()) {
-            ConstantTypeSubstitution cts(tvs, typeMap, this);
+            ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             auto e1 = cts.convert(expression->e1, getChildContext());
             auto e2 = cts.convert(expression->e2, getChildContext());
             if (P4::errorCount() > 0) return expression;
@@ -1975,9 +1990,9 @@ const IR::Expression *TypeInferenceBase::actionCall(bool inActionList,
     setType(actionCall, resultType);
     auto tvs = constraints.solve();
     if (tvs == nullptr || errorCount() > 0) return actionCall;
-    addSubstitutions(tvs);
+    addSubstitutions(tvs.get());
 
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     actionCall = cts.convert(actionCall, getChildContext())
                      ->to<IR::MethodCallExpression>();  // cast arguments
     if (::P4::errorCount() > 0) return actionCall;
@@ -2038,7 +2053,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
                 setCompileTimeConstant(result);
                 return result;
             }
-            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>()) {
+            if (mem->member == IR::Type_Header::isValid && type->is<IR::Type_Header>() &&
+                expression->typeArguments->empty() && expression->arguments->empty()) {
                 const IR::BoolLiteral *lit = nullptr;
                 if (mem->expr->is<IR::InvalidHeader>())
                     lit = new IR::BoolLiteral(expression->srcInfo, false);
@@ -2089,23 +2105,23 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
         if (tvs == nullptr) return expression;
 
         // Infer Dont_Care for type vars used only in not-present optional params
-        auto dontCares = new TypeVariableSubstitution();
+        TypeVariableSubstitution dontCares;
         auto typeParams = methodBaseType->typeParameters;
         for (auto p : *methodBaseType->parameters) {
             if (!p->isOptional()) continue;
             forAllMatching<IR::Type_Var>(
-                p, [tvs, dontCares, typeParams, this](const IR::Type_Var *tv) {
+                p, [&tvs, &dontCares, typeParams, this](const IR::Type_Var *tv) {
                     if (typeMap->getSubstitutions()->lookup(tv) != nullptr)
                         return;                                             // already bound
                     if (tvs->lookup(tv)) return;                            // already bound
                     if (typeParams->getDeclByName(tv->name) != tv) return;  // not a tv of this call
-                    dontCares->setBinding(tv, IR::Type_Dontcare::get());
+                    dontCares.setBinding(tv, IR::Type_Dontcare::get());
                 });
         }
-        addSubstitutions(dontCares);
+        addSubstitutions(&dontCares);
 
-        LOG2("Method type before specialization " << methodType << " with " << tvs);
-        TypeVariableSubstitutionVisitor substVisitor(tvs);
+        LOG2("Method type before specialization " << methodType << " with " << tvs.get());
+        TypeVariableSubstitutionVisitor substVisitor(tvs.get());
         substVisitor.setCalledBy(this);
         auto specMethodType = methodType->apply(substVisitor);
         LOG2("Method type after specialization " << specMethodType);
@@ -2141,7 +2157,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::MethodCallExpression *exp
         setType(getOriginal(), returnType);
         setType(expression, returnType);
 
-        ConstantTypeSubstitution cts(tvs, typeMap, this);
+        ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
         auto result = expression;
         // Arguments may need to be cast, e.g., list expression to a
         // header type.
@@ -2328,7 +2344,7 @@ const IR::SelectCase *TypeInferenceBase::matchCase(const IR::SelectExpression *s
         "'match' case label '%1%' has type '%2%' which does not match the expected type '%3%'",
         {selectCase->keyset, caseType, useSelType});
     if (tvs == nullptr) return nullptr;
-    ConstantTypeSubstitution cts(tvs, typeMap, this);
+    ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     auto ks = cts.convert(selectCase->keyset, getChildContext());
     if (::P4::errorCount() > 0) return selectCase;
 
@@ -2391,6 +2407,26 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SelectExpression *express
     if (done()) return expression;
     auto selectType = getType(expression->select);
     if (selectType == nullptr) return expression;
+
+    // A list that contains a value_set has a set type, not a tuple type.
+    if (selectType->is<IR::Type_Set>()) {
+        // Report each value_set, also when it is nested in a list.
+        auto reportValueSets = [this](auto &self, const IR::ListExpression *list) -> void {
+            for (const auto *component : list->components) {
+                const auto *type = getType(component);
+                if (type == nullptr || !type->is<IR::Type_Set>()) continue;
+                if (const auto *nested = component->to<IR::ListExpression>())
+                    self(self, nested);
+                else
+                    typeError(
+                        "%s: a value_set can only be used as a select case label, not in the "
+                        "select expression",
+                        component);
+            }
+        };
+        reportValueSets(reportValueSets, expression->select);
+        return expression;
+    }
 
     // Check that the selectType is determined
     auto tuple = selectType->to<IR::Type_BaseList>();

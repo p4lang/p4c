@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The EtherType gets the Internet checksum of the two addresses.
+packet 0 0a0b0c0d0e0f 102030405060 0000
+expect 1 0a0b0c0d0e0f 102030405060 4b18
+
+packet 0 000000000001 000000000000 0000
+expect 1 000000000001 000000000000 fffe

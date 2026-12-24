@@ -29,11 +29,8 @@ namespace ToolsVariables {
 /// so it is guaranteed to not conflict with any other field in the header.
 static const cstring VALID = "*valid"_cs;
 
-/// @returns the variable with the given @type, @incarnation, and @name.
-///
-/// A BUG occurs if this was previously called with the same @name and @incarnation, but with a
-/// different @type.
-const IR::StateVariable &getStateVariable(const IR::Type *type, cstring name);
+/// @returns a state variable with the given type and name.
+IR::StateVariable getStateVariable(const IR::Type *type, cstring name);
 
 /// @returns the symbolic variable with the given @type, @incarnation, and @name.
 ///

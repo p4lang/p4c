@@ -1,0 +1,6 @@
+stack.p4(18): [--Wwarn=invalid-header] warning: accessing a field of an invalid header tmp[0]
+        tmp[0].f = h.f + 1;
+        ^^^^^^
+stack.p4(19): [--Wwarn=invalid-header] warning: accessing a field of an invalid header tmp[0]
+        h.f = tmp[0].f;
+              ^^^^^^

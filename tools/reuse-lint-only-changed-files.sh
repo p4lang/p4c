@@ -4,9 +4,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-THIS_SCRIPT_FILE_MAYBE_RELATIVE="$0"
-THIS_SCRIPT_DIR_MAYBE_RELATIVE="${THIS_SCRIPT_FILE_MAYBE_RELATIVE%/*}"
-THIS_SCRIPT_DIR_ABSOLUTE=`readlink -f "${THIS_SCRIPT_DIR_MAYBE_RELATIVE}"`
+set -o pipefail
 
 GITHUB_BASE_REF="$1"
 
@@ -21,10 +19,21 @@ GITHUB_BASE_REF="$1"
 # We _do_ want them to add a copyright and license annotation to any
 # new file they add to the repository.
 
-git diff --name-status --no-renames origin/${GITHUB_BASE_REF}...HEAD | "${THIS_SCRIPT_DIR_ABSOLUTE}/print-added-files.py" | xargs uvx reuse lint-file
+# A move is not a new file. Ask Git for additions after detecting renames.
+git diff --find-renames --diff-filter=A --name-only -z "origin/${GITHUB_BASE_REF}...HEAD" |
+    xargs -0 -r uvx reuse lint-file
 ec=$?
 if [ $ec -ne 0 ]; then
     echo "::error::New or modified files in this PR, listed above, failed copyright or license checks.  See https://github.com/p4lang/.github/blob/main/copyright-and-license-issues/README-choosing-copyright-holder-and-license-for-new-files.md"
+fi
+
+# testdata/REUSE.toml covers all generated files under testdata/output.
+
+num_unnecessary_license_files=$(find testdata/output -name '*.license' | wc -l)
+if [ ${num_unnecessary_license_files} -ne 0 ]; then
+    find testdata/output -name '*.license'
+    echo "::error::The files with names ending in .license listed above are unnecessary, and should not be added.  Please remove them from this pull request.  See the file testdata/REUSE.toml for why."
+    ec=1
 fi
 
 exit $ec
