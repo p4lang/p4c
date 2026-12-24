@@ -199,6 +199,35 @@ IR::Node *HSIndexContretizer::preorder(IR::P4Control *control) {
     return newControl;
 }
 
+const IR::BlockStatement *HSIndexContretizer::simplifyBody(const IR::BlockStatement *body) {
+    IR::IndexedVector<IR::Declaration> bodyLocals;
+    GeneratedVariablesMap bodyGeneratedVariables;
+    HSIndexContretizer hsSimplifier(typeMap, maxExpansion, nameGen, &bodyLocals,
+                                    &bodyGeneratedVariables);
+    const auto *newBody = body->apply(hsSimplifier)->checkedTo<IR::BlockStatement>();
+    if (bodyLocals.empty()) return newBody;
+    IR::IndexedVector<IR::StatOrDecl> components;
+    for (const auto *declaration : bodyLocals) components.push_back(declaration);
+    components.append(newBody->components);
+    auto *result = newBody->clone();
+    result->components = components;
+    return result;
+}
+
+IR::Node *HSIndexContretizer::preorder(IR::Function *function) {
+    function->body = simplifyBody(function->body);
+    prune();
+    return function;
+}
+
+IR::Node *HSIndexContretizer::preorder(IR::P4Action *action) {
+    // The enclosing control provides the locals for its own actions.
+    if (locals != nullptr) return action;
+    action->body = simplifyBody(action->body);
+    prune();
+    return action;
+}
+
 IR::Node *HSIndexContretizer::preorder(IR::P4Parser *parser) {
     prune();
     return parser;
