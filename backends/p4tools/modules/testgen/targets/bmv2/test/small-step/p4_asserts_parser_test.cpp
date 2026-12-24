@@ -57,7 +57,7 @@ ConstraintsVector loadExample(const char *curFile, bool flag) {
     std::string includeDir = std::string(buildPath) + std::string("p4include");
     auto *originalEnv = getenv("P4C_16_INCLUDE_PATH");
     setenv("P4C_16_INCLUDE_PATH", includeDir.c_str(), 1);
-    const IR::P4Program *program = nullptr;
+    IR::Ptr<IR::P4Program> program;
     options.file = std::filesystem::path(sourcePath) / curFile;
     program = P4::parseP4File(options);
     if (originalEnv == nullptr) {

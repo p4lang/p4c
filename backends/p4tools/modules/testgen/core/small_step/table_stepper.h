@@ -29,7 +29,7 @@ class TableStepper {
     ExprStepper *stepper;
 
     /// The table for this particular stepper.
-    const IR::P4Table *table;
+    IR::Ptr<IR::P4Table> table;
 
     /// Basic table properties that are set when initializing the TableStepper.
     TableUtils::TableProperties properties;
@@ -76,7 +76,7 @@ class TableStepper {
     ExprStepper::Result getResult();
 
     /// tableMissCondition is true.
-    virtual void addDefaultAction(std::optional<const IR::Expression *> tableMissCondition);
+    virtual void addDefaultAction(std::optional<IR::Ptr<IR::Expression>> tableMissCondition);
 
     /// Helper function that collects the list of actions contained in the table.
     std::vector<const IR::ActionListElement *> buildTableActionList();
@@ -104,7 +104,7 @@ class TableStepper {
     /// handle constant entries, it is specialized for control plane entries.
     /// The function also tracks the list of field matches created to achieve a  hit. We later use
     /// this to insert table entries using the STF/PTF framework.
-    const IR::Expression *computeHit(TableMatchMap *matches);
+    IR::Ptr<IR::Expression> computeHit(TableMatchMap *matches);
 
     /// Collects properties that may be set per table. Target back end may have different semantics
     /// for table execution that need to be collect before evaluation the table.
@@ -127,7 +127,7 @@ class TableStepper {
     /// @returns tableMissCondition reference to the current constraints of the miss condition.
     /// Any constant entry we hit implies that the table is hit, and the default action is not
     /// executed.
-    const IR::Expression *evalTableConstEntries();
+    IR::Ptr<IR::Expression> evalTableConstEntries();
 
     /// This helper function evaluates potential insertion from the control plane. We use variables
     /// variables to mimic an operator inserting entries. We only cover ONE entry per table for

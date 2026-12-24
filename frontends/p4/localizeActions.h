@@ -23,7 +23,8 @@ namespace P4 {
 class GlobalActionReplacements {
  public:
     // Each control gets a local copy of each global action that it uses.
-    std::map<const IR::P4Control *, ordered_map<const IR::P4Action *, const IR::P4Action *>> repl;
+    using Replacements = ordered_map<IR::Ptr<IR::P4Action>, IR::Ptr<IR::P4Action>>;
+    std::map<IR::Ptr<IR::P4Control>, Replacements> repl;
 
     const IR::P4Action *getReplacement(const IR::P4Action *action,
                                        const IR::P4Control *control) const {
@@ -72,8 +73,9 @@ class ActionReplacement {
  public:
     // For each action and each user the replacement action to use.
     // Node is either a P4Table or MethodCallExpression.
-    std::map<const IR::P4Action *, ordered_map<const IR::Node *, const IR::P4Action *>> toInsert;
-    std::map<const IR::PathExpression *, const IR::P4Action *> repl;
+    using Replacements = ordered_map<IR::Ptr<IR::Node>, IR::Ptr<IR::P4Action>>;
+    std::map<IR::Ptr<IR::P4Action>, Replacements> toInsert;
+    std::map<IR::Ptr<IR::PathExpression>, IR::Ptr<IR::P4Action>> repl;
 
     const IR::P4Action *getActionUser(const IR::P4Action *action, const IR::Node *user) const {
         return ::P4::get(::P4::getref(toInsert, action), user);

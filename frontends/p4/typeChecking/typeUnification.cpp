@@ -223,7 +223,7 @@ bool TypeUnification::unifyBlocks(const BinaryConstraint *constraint) {
 bool TypeUnification::containsDots(const IR::Type_StructLike *type) {
     if (type->fields.empty()) return false;
     size_t lastIndex = type->fields.size() - 1;
-    const auto *lastField = type->fields.at(lastIndex);
+    const auto &lastField = type->fields.at(lastIndex);
     return lastField->name == IR::Dots::name && lastField->type->is<IR::Type_Any>();
 }
 

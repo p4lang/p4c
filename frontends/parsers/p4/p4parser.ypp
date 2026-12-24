@@ -77,11 +77,11 @@ inline std::ostream& operator<<(std::ostream& out, const OptionalConst& oc) {
 // naive and it always prepends 'const' to the type. This is problematic when
 // the symbol type we want is itself const, since duplicate const qualifiers are
 // forbidden in C++. We avoid the problem using a typedef.
-typedef const IR::Type ConstType;
+using ConstType = IR::Ptr<IR::Type>;
 
 struct NameTypePair {
     IR::ID name;
-    const IR::Type *type;
+    IR::Ptr<IR::Type> type;
 };
 
 inline std::ostream &operator<<(std::ostream &out, const NameTypePair &nt) {
@@ -103,7 +103,7 @@ class Token {
  public:
     int type;
     cstring text;
-    UnparsedConstant* unparsedConstant;
+    std::shared_ptr<UnparsedConstant> unparsedConstant;
 
     Token() : Token(0, cstring::empty, nullptr) { }
     Token(int type, cstring text) : Token(type, text, nullptr) { }
@@ -263,23 +263,23 @@ using namespace P4;
 %type<IR::ID>               name dot_name nonTypeName nonTableKwName annotationName
 %type<NameTypePair>         declarator
 %type<IR::Direction>        direction
-%type<IR::Path*>            prefixedNonTypeName prefixedType
-%type<IR::TypeParameters*>  optTypeParameters typeParameters typeParameterList
-%type<IR::Expression*>      expression lvalue keysetExpression selectExpression
+%type<IR::MutablePtr<IR::Path>>            prefixedNonTypeName prefixedType
+%type<IR::MutablePtr<IR::TypeParameters>>  optTypeParameters typeParameters typeParameterList
+%type<IR::MutablePtr<IR::Expression>>      expression lvalue keysetExpression selectExpression
                             stateExpression optInitializer initializer
                             simpleKeysetExpression transitionStatement switchLabel
                             p4rtControllerType reducedSimpleKeysetExpression entryPriority
                             nonBraceExpression nonGrtExpression forCollectionExpr
-%type<ConstType*>           baseType typeOrVoid specializedType arrayType
+%type<ConstType>           baseType typeOrVoid specializedType arrayType
                             typeRef tupleType typeArg realTypeArg namedType p4listType
                             derivedTypeDeclarationAsType
-%type<IR::Type_Name*>       typeName
-%type<IR::Argument*>        argument
+%type<IR::MutablePtr<IR::Type_Name>>       typeName
+%type<IR::MutablePtr<IR::Argument>>        argument
 %type<IR::Vector<IR::Argument>> argumentList nonEmptyArgList
-%type<IR::Parameter*>       parameter
+%type<IR::MutablePtr<IR::Parameter>>       parameter
 %type<OptionalConst>        optCONST
 %type<IR::Vector<IR::Annotation>> optAnnotations annotations
-%type<IR::Annotation*>      annotation
+%type<IR::MutablePtr<IR::Annotation>>      annotation
 %type<IR::Vector<IR::AnnotationToken>> annotationBody
 %type<Token>                annotationToken
 %type<IR::IndexedVector<IR::Parameter>>   parameterList nonEmptyParameterList
@@ -287,56 +287,56 @@ using namespace P4;
 %type<IR::Vector<IR::Expression>>         expressionList
                                           simpleExpressionList tupleKeysetExpression
 %type<IR::IndexedVector<IR::Declaration_ID>> identifierList
-%type<IR::SelectCase*>      selectCase
+%type<IR::MutablePtr<IR::SelectCase>>      selectCase
 %type<IR::Vector<IR::SelectCase>> selectCaseList
-%type<IR::Statement*>       statement emptyStatement returnStatement
+%type<IR::MutablePtr<IR::Statement>>       statement emptyStatement returnStatement
                             switchStatement exitStatement
                             assignmentOrMethodCallStatement conditionalStatement
                             assignmentOrMethodCallStatementWithoutSemicolon
                             forStatement breakStatement continueStatement
-%type<IR::BlockStatement*>  blockStatement parserBlockStatement controlBody
+%type<IR::MutablePtr<IR::BlockStatement>>  blockStatement parserBlockStatement controlBody
                             optObjInitializer
-%type<IR::StatOrDecl*>      statementOrDeclaration parserStatement
+%type<IR::MutablePtr<IR::StatOrDecl>>      statementOrDeclaration parserStatement
                             declOrAssignmentOrMethodCallStatement
 %type<IR::IndexedVector<IR::StatOrDecl>>  forInitStatements forInitStatementsNonEmpty
                             forUpdateStatements forUpdateStatementsNonEmpty
-%type<IR::SwitchCase*>      switchCase
+%type<IR::MutablePtr<IR::SwitchCase>>      switchCase
 %type<IR::Vector<IR::SwitchCase>> switchCases
 %type<IR::Vector<IR::Type>> typeArgumentList realTypeArgumentList
-%type<IR::ParserState*>     parserState
-%type<IR::Declaration*>     constantDeclaration actionDeclaration
+%type<IR::MutablePtr<IR::ParserState>>     parserState
+%type<IR::MutablePtr<IR::Declaration>>     constantDeclaration actionDeclaration
                             variableDeclaration variableDeclarationWithoutSemicolon instantiation functionDeclaration
                             objDeclaration tableDeclaration controlLocalDeclaration
                             parserLocalElement valueSetDeclaration
-%type<IR::Type_Declaration*>  headerTypeDeclaration structTypeDeclaration
+%type<IR::MutablePtr<IR::Type_Declaration>>  headerTypeDeclaration structTypeDeclaration
                               headerUnionDeclaration derivedTypeDeclaration
                               parserDeclaration controlDeclaration enumDeclaration
                               typedefDeclaration packageTypeDeclaration typeDeclaration
-%type<IR::Type_Error*>      errorDeclaration
-%type<IR::Declaration_MatchKind*>  matchKindDeclaration
-%type<IR::Node*>            fragment
-%type<IR::Node*>            declaration externDeclaration
-%type<IR::Type_Parser*>     parserTypeDeclaration
-%type<IR::Type_Control*>    controlTypeDeclaration
-%type<IR::StructField*>     structField
-%type<IR::SerEnumMember*>   specifiedIdentifier
+%type<IR::MutablePtr<IR::Type_Error>>      errorDeclaration
+%type<IR::MutablePtr<IR::Declaration_MatchKind>>  matchKindDeclaration
+%type<IR::MutablePtr<IR::Node>>            fragment
+%type<IR::MutablePtr<IR::Node>>            declaration externDeclaration
+%type<IR::MutablePtr<IR::Type_Parser>>     parserTypeDeclaration
+%type<IR::MutablePtr<IR::Type_Control>>    controlTypeDeclaration
+%type<IR::MutablePtr<IR::StructField>>     structField
+%type<IR::MutablePtr<IR::SerEnumMember>>   specifiedIdentifier
 %type<IR::IndexedVector<IR::SerEnumMember>> specifiedIdentifierList
-%type<IR::Method*>          methodPrototype functionPrototype
-%type<IR::Property*>        tableProperty
-%type<IR::TableProperties*> tablePropertyList
-%type<IR::KeyElement*>      keyElement
+%type<IR::MutablePtr<IR::Method>>          methodPrototype functionPrototype
+%type<IR::MutablePtr<IR::Property>>        tableProperty
+%type<IR::MutablePtr<IR::TableProperties>> tablePropertyList
+%type<IR::MutablePtr<IR::KeyElement>>      keyElement
 %type<IR::Vector<IR::KeyElement>> keyElementList
-%type<IR::Expression*>  actionRef
+%type<IR::MutablePtr<IR::Expression>>  actionRef
 %type<IR::IndexedVector<IR::ActionListElement>> actionList
-%type<IR::Entry*>           entry
+%type<IR::MutablePtr<IR::Entry>>           entry
 %type<IR::Vector<IR::Entry>> entriesList
 %type<IR::IndexedVector<IR::NamedExpression>> kvList
-%type<IR::NamedExpression*> kvPair
+%type<IR::MutablePtr<IR::NamedExpression>> kvPair
 %type<IR::Vector<IR::Expression>> intList
 %type<IR::Vector<IR::Expression>> intOrStrList
 %type<IR::Vector<IR::Expression>> strList
-%type<IR::Expression*>      intOrStr
-%type<IR::P4Program*>       input
+%type<IR::MutablePtr<IR::Expression>>      intOrStr
+%type<IR::MutablePtr<IR::P4Program>>       input
 
 // %precedence COMMA
 %precedence QUESTION
@@ -771,7 +771,7 @@ direction
     ;
 
 packageTypeDeclaration
-    : optAnnotations PACKAGE name <IR::Type_Package*>{
+    : optAnnotations PACKAGE name <IR::MutablePtr<IR::Type_Package>>{
           driver.pushScope(($$ = new IR::Type_Package(@3, $3, std::move($1), new IR::ParameterList()))); }
       optTypeParameters { $4->typeParameters = $5; }
       "(" parameterList ")" {
@@ -780,15 +780,15 @@ packageTypeDeclaration
     ;
 
 instantiation
-      : annotations typeRef "(" argumentList ")" <ConstType*>{ $$ = $2; } declarator optObjInitializer ";"
+      : annotations typeRef "(" argumentList ")" <ConstType>{ $$ = $2; } declarator optObjInitializer ";"
                      { $$ = new IR::Declaration_Instance(@7, $7.name, std::move($1), $7.type, std::move($4), $8); }
-      | typeRef "(" argumentList ")" <ConstType*>{ $$ = $1; } declarator optObjInitializer ";"
+      | typeRef "(" argumentList ")" <ConstType>{ $$ = $1; } declarator optObjInitializer ";"
                      { $$ = new IR::Declaration_Instance(@6, $6.name, $6.type, std::move($3), $7); }
     ;
 
 optObjInitializer
     : %empty                   { $$ = nullptr; }
-    | "=" "{" <IR::BlockStatement*>{
+    | "=" "{" <IR::MutablePtr<IR::BlockStatement>>{
           driver.pushScope(($$ = new IR::BlockStatement(@2))); }
       objDeclarations "}" {
           driver.popScope();
@@ -818,7 +818,7 @@ dotPrefix
 /**************************** PARSER ******************************/
 
 parserDeclaration
-    : parserTypeDeclaration optConstructorParameters "{" <IR::P4Parser*>{
+    : parserTypeDeclaration optConstructorParameters "{" <IR::MutablePtr<IR::P4Parser>>{
           auto *pl = new IR::ParameterList(@2, std::move($2));
           driver.popScope();
           driver.pushScope(($$ = new IR::P4Parser($1->name.srcInfo, $1->name, $1, pl))); }
@@ -843,7 +843,7 @@ parserLocalElement
     ;
 
 parserTypeDeclaration
-    : optAnnotations PARSER name <IR::Type_Parser*>{
+    : optAnnotations PARSER name <IR::MutablePtr<IR::Type_Parser>>{
           driver.pushScope(($$ = new IR::Type_Parser(@3, std::move($3), std::move($1),
                                                      new IR::ParameterList()))); }
       optTypeParameters { $4->typeParameters = $5; }
@@ -858,7 +858,7 @@ parserStates
     ;
 
 parserState
-    : optAnnotations STATE name <IR::ParserState*>{
+    : optAnnotations STATE name <IR::MutablePtr<IR::ParserState>>{
           driver.pushScope(($$ = new IR::ParserState(@3, std::move($3), std::move($1),
                                                      nullptr))); }
       "{" parserStatements transitionStatement "}" {
@@ -882,7 +882,7 @@ parserStatement
     ;
 
 parserBlockStatement
-    : optAnnotations "{" <IR::BlockStatement*>{
+    : optAnnotations "{" <IR::MutablePtr<IR::BlockStatement>>{
           driver.pushScope(($$ = new IR::BlockStatement(@1 + @2, std::move($1)))); }
       parserStatements "}" {
           driver.popScope();
@@ -968,7 +968,7 @@ valueSetDeclaration
 /*************************** CONTROL ************************/
 
 controlDeclaration
-    : controlTypeDeclaration optConstructorParameters "{" <IR::P4Control*>{
+    : controlTypeDeclaration optConstructorParameters "{" <IR::MutablePtr<IR::P4Control>>{
           auto *pl = new IR::ParameterList(@2, std::move($2));
           driver.popScope();
           driver.pushScope(($$ = new IR::P4Control($1->name.srcInfo, $1->name, $1, pl,
@@ -980,7 +980,7 @@ controlDeclaration
     ;
 
 controlTypeDeclaration
-    : optAnnotations CONTROL name <IR::Type_Control*>{
+    : optAnnotations CONTROL name <IR::MutablePtr<IR::Type_Control>>{
           driver.pushScope(($$ = new IR::Type_Control(@3, std::move($3), std::move($1),
                                                       new IR::ParameterList()))); }
       optTypeParameters { $4->typeParameters = $5; }
@@ -1012,7 +1012,7 @@ controlBody
 /*************************** EXTERN *************************/
 
 externDeclaration
-    : optAnnotations EXTERN nonTypeName <IR::Type_Extern*>{
+    : optAnnotations EXTERN nonTypeName <IR::MutablePtr<IR::Type_Extern>>{
           driver.pushScope(($$ = new IR::Type_Extern(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" methodPrototypes "}" {
@@ -1037,7 +1037,7 @@ methodPrototypes
     ;
 
 functionPrototype
-    : typeOrVoid name optTypeParameters <IR::Type_Method*>{
+    : typeOrVoid name optTypeParameters <IR::MutablePtr<IR::Type_Method>>{
           driver.pushScope(($$ = new IR::Type_Method(@2, $3, $1, new IR::ParameterList(), $2))); }
       "(" parameterList ")" {
           $4->parameters = new IR::ParameterList(@6, std::move($6));
@@ -1186,7 +1186,7 @@ derivedTypeDeclarationAsType
     ;
 
 headerTypeDeclaration
-    : optAnnotations HEADER name <IR::Type_Header*>{
+    : optAnnotations HEADER name <IR::MutablePtr<IR::Type_Header>>{
           driver.pushScope(($$ = new IR::Type_Header(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
@@ -1195,7 +1195,7 @@ headerTypeDeclaration
     ;
 
 structTypeDeclaration
-    : optAnnotations STRUCT name <IR::Type_Struct*>{
+    : optAnnotations STRUCT name <IR::MutablePtr<IR::Type_Struct>>{
           driver.pushScope(($$ = new IR::Type_Struct(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
@@ -1204,7 +1204,7 @@ structTypeDeclaration
     ;
 
 headerUnionDeclaration
-    : optAnnotations HEADER_UNION name <IR::Type_HeaderUnion*>{
+    : optAnnotations HEADER_UNION name <IR::MutablePtr<IR::Type_HeaderUnion>>{
           driver.pushScope(($$ = new IR::Type_HeaderUnion(@3, std::move($3), std::move($1)))); }
       optTypeParameters { $4->typeParameters = $5; }
       "{" structFieldList "}" {
@@ -1228,7 +1228,7 @@ structField
 enumDeclaration
     : optAnnotations ENUM name "{" identifierList optTrailingComma "}" {
           $$ = new IR::Type_Enum(@3, $3, std::move($1), std::move($5)); }
-    | optAnnotations ENUM typeRef name <IR::Type_SerEnum*>{
+    | optAnnotations ENUM typeRef name <IR::MutablePtr<IR::Type_SerEnum>>{
           driver.pushScope(($$ = new IR::Type_SerEnum(@4, $4, std::move($1), $3, {}))); }
       "{" specifiedIdentifierList optTrailingComma "}" {
           driver.popScope();
@@ -1362,7 +1362,7 @@ statement
     ;
 
 blockStatement
-    : optAnnotations "{" <IR::BlockStatement*>{
+    : optAnnotations "{" <IR::MutablePtr<IR::BlockStatement>>{
           driver.pushScope(($$ = new IR::BlockStatement(@1 + @2, std::move($1)))); }
       statOrDeclList "}" {
           driver.popScope();
@@ -1407,7 +1407,7 @@ statementOrDeclaration
     ;
 
 forStatement
-    : optAnnotations FOR "(" forInitStatements ";" <IR::ForStatement*>{
+    : optAnnotations FOR "(" forInitStatements ";" <IR::MutablePtr<IR::ForStatement>>{
           auto *fs = new IR::ForStatement(@2, std::move($1), std::move($4),
                                           new IR::BoolLiteral(true),
                                           IR::IndexedVector<IR::StatOrDecl>(),
@@ -1421,7 +1421,7 @@ forStatement
           $6->updates = std::move($9);
           $6->body = $11;
           $$ = $6; }
-    | optAnnotations FOR "(" typeRef name IN forCollectionExpr ")" <IR::ForInStatement*>{
+    | optAnnotations FOR "(" typeRef name IN forCollectionExpr ")" <IR::MutablePtr<IR::ForInStatement>>{
           auto *decl = new IR::Declaration_Variable(@4 + @5, $5, $4);
           auto *fs = new IR::ForInStatement(@2 + @7, std::move($1), decl, $7,
                                             new IR::EmptyStatement());
@@ -1431,7 +1431,7 @@ forStatement
           driver.popScope();
           $9->body = $10;
           $$ = $9; }
-    | optAnnotations FOR "(" annotations typeRef name IN forCollectionExpr ")" <IR::ForInStatement*>{
+    | optAnnotations FOR "(" annotations typeRef name IN forCollectionExpr ")" <IR::MutablePtr<IR::ForInStatement>>{
           auto *decl = new IR::Declaration_Variable(@5 + @6, $6, $4, $5);
           auto *fs = new IR::ForInStatement(@2 + @8, std::move($1), decl, $8,
                                             new IR::EmptyStatement());
@@ -1563,7 +1563,7 @@ entriesList
 /************************* ACTION ********************************/
 
 actionDeclaration
-    : optAnnotations ACTION name "(" parameterList ")" <IR::ParameterList*>{
+    : optAnnotations ACTION name "(" parameterList ")" <IR::MutablePtr<IR::ParameterList>>{
           driver.pushScope(($$ = new IR::ParameterList(@5, std::move($5)))); }
       blockStatement {
           driver.popScope();
@@ -1589,7 +1589,7 @@ constantDeclaration
     ;
 
 declarator
-    : name                { $$.name = $1; $$.type = $<ConstType *>0; }
+    : name                { $$.name = $1; $$.type = $<ConstType>0; }
     | declarator "[" expression "]"
                           { $$ = $1; $$.type = new IR::Type_Array(@2+@4, $1.type, $3); }
     ;

@@ -5,6 +5,7 @@
 
 #include "irclass.h"
 
+#include "config.h"
 #include "lib/enumerator.h"
 #include "lib/exceptions.h"
 
@@ -200,10 +201,25 @@ void IrDefinitions::generate(std::ostream &t, std::ostream &out, std::ostream &i
     }
     out << "}  // namespace P4" << std::endl;
 
+#if !HAVE_LIBGC
+    out << "#if defined(__GNUC__) && !defined(__clang__)\n"
+           "#pragma GCC diagnostic push\n"
+           "#pragma GCC diagnostic ignored \"-Wvirtual-move-assign\"\n"
+           "#endif\n";
+    // FIXME -- Not sure why the node class declarations sometimes (but not always)
+    // trigger this warning.
+#endif
+
     for (auto e : elements) {
         e->generate_hdr(out);
         e->generate_impl(impl);
     }
+
+#if !HAVE_LIBGC
+    out << "#if defined(__GNUC__) && !defined(__clang__)\n"
+           "#pragma GCC diagnostic pop\n"
+           "#endif\n";
+#endif
 
     out << "#endif /* " << macroname << " */" << std::endl;
 
@@ -326,9 +342,10 @@ void EmitBlock::generate_impl(std::ostream &out) const {
 
 void IrMethod::generate_proto(std::ostream &out, bool fullname, bool defaults) const {
     if (rtype) {
-        if (rtype->isResolved()) out << "const ";
-        out << rtype->toString() << " ";
-        if (rtype->isResolved()) out << "*";
+        if (rtype->isResolved())
+            out << "IR::Ptr<" << rtype->toString() << "> ";
+        else
+            out << rtype->toString() << " ";
     }
     if (fullname && !isFriend) out << "IR::" << clss->containedIn << clss->name << "::";
     out << name << "(";
@@ -668,9 +685,19 @@ void IrField::generate(std::ostream &out, bool asField) const {
     }
 
     const IrClass *cls = type->resolve(clss ? clss->containedIn : nullptr);
-    if (cls != nullptr && !isInline) out << "const ";
+    if (cls != nullptr && !isInline) {
+        if (asField)
+            out << "IR::Ptr<";
+        else
+            out << "const ";
+    }
     out << type->toString();
-    if (cls != nullptr && !isInline) out << "*";
+    if (cls != nullptr && !isInline) {
+        if (asField)
+            out << ">";
+        else
+            out << "*";
+    }
     out << " " << name << type->declSuffix();
     if (asField) {
         if (!isStatic) {

@@ -18,8 +18,9 @@
  */
 
 #include <algorithm>
-#include <functional>
+#include <compare>
 #include <map>
+#include <memory>
 #include <set>
 #include <utility>
 #include <vector>
@@ -37,14 +38,15 @@ using namespace literals;
 /// a path can be x.a, or just x.  An array index is represented as a
 /// number (encoded as a string) or as "*", denoting an unknown index.
 struct LocationPath : public IHasDbPrint {
-    const IR::IDeclaration *root;
+    IR::Ptr<IR::IDeclaration> root;
     std::vector<cstring> path;
 
     explicit LocationPath(const IR::IDeclaration *root) : root(root) { CHECK_NULL(root); }
 
-    bool operator<(const LocationPath &other) const {
-        if (root != other.root) return std::less{}(root, other.root);
-        return path < other.path;
+    std::weak_ordering operator<=>(const LocationPath &other) const {
+        auto order = std::compare_three_way{}(std::to_address(root), std::to_address(other.root));
+        if (order != 0) return order;
+        return path <=> other.path;
     }
 
     LocationPath append(cstring suffix) const {
@@ -106,7 +108,7 @@ class SetOfLocations : public IHasDbPrint {
 
 /// Computes the SetOfLocations read and written by an expression.
 class ReadsWrites : public Inspector, public ResolutionContext {
-    std::map<const IR::Expression *, SetOfLocations> rw;
+    std::map<IR::Ptr<IR::Expression>, SetOfLocations> rw;
 
     const SetOfLocations &locations(const IR::Expression *expression) const {
         const auto *result = ::P4::getref(rw, expression);

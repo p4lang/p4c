@@ -36,7 +36,7 @@ bool UBPFProgram::build() {
 
     auto cb = pack->getParameterValue(model.pipeline.control.name)->to<IR::ControlBlock>();
     BUG_CHECK(cb != nullptr, "No control block found");
-    const auto *controlParams = cb->container->type->applyParams;
+    const auto &controlParams = cb->container->type->applyParams;
     // The third control parameter holds the standard metadata.
     if (controlParams->size() == 3) {
         stdMetadataVar = controlParams->parameters.at(2)->name.name;

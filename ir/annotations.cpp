@@ -47,39 +47,39 @@ const cstring IR::Annotation::likelyAnnotation = "likely"_cs;
 const cstring IR::Annotation::unlikelyAnnotation = "unlikely"_cs;
 
 namespace Annotations {
-void addIfNew(Vector<Annotation> &annotations, cstring name, const Expression *expr,
+void addIfNew(Vector<Annotation> &annotations, cstring name, IR::Ptr<Expression> expr,
               bool structured) {
     if (get(annotations, name) != nullptr) return;
 
     annotations.emplace_back(name, expr, structured);
 }
 
-void addIfNew(Vector<Annotation> &annotations, const IR::Annotation *ann) {
+void addIfNew(Vector<Annotation> &annotations, IR::Ptr<Annotation> ann) {
     if (get(annotations, ann->name) != nullptr) return;
 
     annotations.push_back(ann);
 }
 
 void addIfNew(Vector<Annotation> &annotations, cstring name,
-              std::initializer_list<const Expression *> exprs, bool structured) {
+              std::initializer_list<IR::Ptr<Expression>> exprs, bool structured) {
     if (get(annotations, name) != nullptr) return;
 
     annotations.emplace_back(name, exprs, structured);
 }
 
-void addOrReplace(Vector<Annotation> &annotations, cstring name, const Expression *expr,
+void addOrReplace(Vector<Annotation> &annotations, cstring name, IR::Ptr<Expression> expr,
                   bool structured) {
     remove_if(annotations, [name](const Annotation *a) -> bool { return a->name == name; });
     annotations.emplace_back(name, expr, structured);
 }
 
-void addOrReplace(Vector<Annotation> &annotations, const IR::Annotation *ann) {
+void addOrReplace(Vector<Annotation> &annotations, IR::Ptr<Annotation> ann) {
     remove_if(annotations, [ann](const Annotation *a) -> bool { return a->name == ann->name; });
     annotations.push_back(ann);
 }
 
 void addOrReplace(Vector<Annotation> &annotations, cstring name,
-                  std::initializer_list<const Expression *> exprs, bool structured) {
+                  std::initializer_list<IR::Ptr<Expression>> exprs, bool structured) {
     remove_if(annotations, [name](const Annotation *a) -> bool { return a->name == name; });
     annotations.emplace_back(name, exprs, structured);
 }

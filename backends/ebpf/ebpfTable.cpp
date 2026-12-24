@@ -348,8 +348,8 @@ void EBPFTable::emitTernaryInstance(CodeBuilder *builder) {
 
 bool setLPMTableKind(const P4::ReferenceMap *refMap, const IR::Key *key, TableKind &tableKind) {
     bool hasLPM = false;
-    for (const auto *element : key->keyElements) {
-        const auto *decl = refMap->getDeclaration(element->matchType->path, true);
+    for (const auto &element : key->keyElements) {
+        auto decl = refMap->getDeclaration(element->matchType->path, true);
         const auto *matchType = decl->getNode()->to<IR::Declaration_ID>();
         if (matchType->name.name != P4::P4CoreLibrary::instance().lpmMatch.name) continue;
         if (hasLPM) {

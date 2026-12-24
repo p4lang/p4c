@@ -274,9 +274,9 @@ IR::MethodCallExpression *DoGlobalCopyPropagation::preorder(IR::MethodCallExpres
     LOG5("Working on 'MethodCallExpression' : " << mc);
     visit(mc->method);
     visit(mc->typeArguments);
-    auto *args = new IR::Vector<IR::Argument>();
+    IR::MutablePtr<IR::Vector<IR::Argument>> args = new IR::Vector<IR::Argument>();
     for (auto param : mi->substitution.getParametersInArgumentOrder()) {
-        auto arg = mi->substitution.lookup(param);
+        IR::Ptr<IR::Argument> arg = mi->substitution.lookup(param);
         if (!param->hasOut()) visit(arg);
         args->push_back(arg);
     }

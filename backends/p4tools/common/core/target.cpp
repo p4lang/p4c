@@ -67,7 +67,7 @@ std::optional<std::unique_ptr<ICompileContext>> Target::initializeTarget(std::st
     BUG_CHECK(instance != instances.end(), "Architecture %1% on device %2% not supported for %3%",
               curTarget->archName, curTarget->deviceName, toolName);
 
-    return std::unique_ptr<ICompileContext>(instance->second->makeContext());
+    return instance->second->makeContext();
 }
 
 std::optional<std::unique_ptr<ICompileContext>> Target::initializeTarget(

@@ -11,10 +11,9 @@
 
 namespace P4 {
 
-StackVariable::StackVariable(const IR::Expression *expr) : variable(expr) {
+StackVariable::StackVariable(IR::Ptr<IR::Expression> expr) : variable(expr) {
     CHECK_NULL(expr);
     BUG_CHECK(repOk(expr), "Invalid stack variable %1%", expr);
-    variable = expr;
 }
 
 bool StackVariable::repOk(const IR::Expression *expr) {
@@ -144,7 +143,7 @@ class ParserStateRewriter : public Transform {
  public:
     /// Default constructor.
     ParserStateRewriter(ParserStructure *parserStructure, ParserStateInfo *state,
-                        ValueMap *valueMap, ReferenceMap *refMap, TypeMap *typeMap,
+                        std::shared_ptr<ValueMap> valueMap, ReferenceMap *refMap, TypeMap *typeMap,
                         ExpressionEvaluator *afterExec, StatesVisitedMap &visitedStates)
         : parserStructure(parserStructure),
           state(state),
@@ -175,7 +174,7 @@ class ParserStateRewriter : public Transform {
         if (!basetype->is<IR::Type_Array>()) return expression;
         IR::ArrayIndex *newExpression = expression->clone();
         ExpressionEvaluator ev(refMap, typeMap, valueMap);
-        auto *value = ev.evaluate(expression->right, false);
+        auto value = ev.evaluate(expression->right, false);
         if (!value->is<SymbolicInteger>()) return expression;
         if (!value->to<SymbolicInteger>()->isKnown()) {
             ::P4::warning(ErrorType::WARN_INVALID,
@@ -344,7 +343,7 @@ class ParserStateRewriter : public Transform {
  private:
     ParserStructure *parserStructure;
     ParserStateInfo *state;
-    ValueMap *valueMap;
+    std::shared_ptr<ValueMap> valueMap;
     ReferenceMap *refMap;
     TypeMap *typeMap;
     ExpressionEvaluator *afterExec;
@@ -367,20 +366,20 @@ class ParserSymbolicInterpreter {
     StatesVisitedMap visitedStates;
     bool &wasError;
 
-    bool initializeVariables(ValueMap &result) {
+    bool initializeVariables(const std::shared_ptr<ValueMap> &result) {
         wasError = false;
-        ExpressionEvaluator ev(refMap, typeMap, &result);
+        ExpressionEvaluator ev(refMap, typeMap, result);
 
         for (auto p : parser->getApplyParameters()->parameters) {
             auto type = typeMap->getType(p);
             bool initialized =
                 p->direction == IR::Direction::In || p->direction == IR::Direction::InOut;
             auto value = factory.create(type, !initialized);
-            result.set(p, value);
+            result->set(p, value);
         }
         for (auto d : parser->parserLocals) {
             auto type = typeMap->getType(d);
-            SymbolicValue *value = nullptr;
+            IR::MutablePtr<SymbolicValue> value = nullptr;
             if (d->is<IR::Declaration_Constant>()) {
                 auto dc = d->to<IR::Declaration_Constant>();
                 value = ev.evaluate(dc->initializer, false);
@@ -399,7 +398,7 @@ class ParserSymbolicInterpreter {
                               value->to<SymbolicError>()->message());
                 return false;
             }
-            if (value != nullptr) result.set(d, value);
+            if (value != nullptr) result->set(d, value);
         }
         return true;
     }
@@ -430,7 +429,7 @@ class ParserSymbolicInterpreter {
     }
 
     /// Return false if an error can be detected statically
-    bool reportIfError(const ParserStateInfo *state, SymbolicValue *value) const {
+    bool reportIfError(const ParserStateInfo *state, IR::MutablePtr<SymbolicValue> value) const {
         if (value->is<SymbolicException>()) {
             auto exc = value->to<SymbolicException>();
 
@@ -460,12 +459,12 @@ class ParserSymbolicInterpreter {
     /// Executes symbolically the specified statement.
     /// Returns pointer to generated statement if execution completes successfully,
     /// and 'nullptr' if an error occurred.
-    const IR::StatOrDecl *executeStatement(ParserStateInfo *state, const IR::StatOrDecl *sord,
-                                           ValueMap *valueMap) {
+    IR::Ptr<IR::StatOrDecl> executeStatement(ParserStateInfo *state, const IR::StatOrDecl *sord,
+                                             std::shared_ptr<ValueMap> valueMap) {
         const IR::StatOrDecl *newSord = nullptr;
         ExpressionEvaluator ev(refMap, typeMap, valueMap);
 
-        SymbolicValue *errorValue = nullptr;
+        IR::MutablePtr<SymbolicValue> errorValue = nullptr;
         bool success = true;
         if (sord->is<IR::AssignmentStatement>()) {
             auto ass = sord->to<IR::AssignmentStatement>();
@@ -486,7 +485,7 @@ class ParserSymbolicInterpreter {
             success = reportIfError(state, e);
         } else if (auto bs = sord->to<IR::BlockStatement>()) {
             IR::IndexedVector<IR::StatOrDecl> newComponents;
-            for (auto *component : bs->components) {
+            for (const IR::StatOrDecl *component : bs->components) {
                 auto newComponent = executeStatement(state, component, valueMap);
                 if (!newComponent)
                     success = false;
@@ -511,7 +510,7 @@ class ParserSymbolicInterpreter {
         }
         ParserStateRewriter rewriter(structure, state, valueMap, refMap, typeMap, &ev,
                                      visitedStates);
-        const IR::Node *node = sord->apply(rewriter);
+        auto node = sord->apply(rewriter);
         if (rewriter.checkError()) {
             wasError = true;
             return nullptr;
@@ -525,10 +524,11 @@ class ParserSymbolicInterpreter {
     }
 
     using Successors = std::vector<ParserStateInfo *>;
-    using EvaluationSelectResult = std::pair<Successors, const IR::Expression *>;
+    using EvaluationSelectResult = std::pair<Successors, IR::Ptr<IR::Expression>>;
 
-    EvaluationSelectResult evaluateSelect(ParserStateInfo *state, ValueMap *valueMap) {
-        const IR::Expression *newSelect = nullptr;
+    EvaluationSelectResult evaluateSelect(ParserStateInfo *state,
+                                          std::shared_ptr<ValueMap> valueMap) {
+        IR::Ptr<IR::Expression> newSelect = nullptr;
         auto select = state->state->selectExpression;
         if (select == nullptr) return {};
 
@@ -540,7 +540,7 @@ class ParserSymbolicInterpreter {
             // update call indexes
             ParserStateRewriter rewriter(structure, state, valueMap, refMap, typeMap, nullptr,
                                          visitedStates);
-            const IR::Expression *node = select->apply(rewriter);
+            auto node = select->apply(rewriter);
             if (rewriter.isOutOfBound()) {
                 return {};
             }
@@ -566,7 +566,7 @@ class ParserSymbolicInterpreter {
             }
             ParserStateRewriter rewriter(structure, state, valueMap, refMap, typeMap, &ev,
                                          visitedStates);
-            const IR::Node *node = se->select->apply(rewriter);
+            auto node = se->select->apply(rewriter);
             if (rewriter.isOutOfBound()) {
                 return {};
             }
@@ -581,7 +581,7 @@ class ParserSymbolicInterpreter {
                 // update call indexes
                 ParserStateRewriter rewriter(structure, state, valueMap, refMap, typeMap, nullptr,
                                              visitedStates);
-                const IR::Node *node = c->apply(rewriter);
+                auto node = c->apply(rewriter);
                 if (rewriter.isOutOfBound()) {
                     return {};
                 }
@@ -670,8 +670,8 @@ class ParserSymbolicInterpreter {
                 auto filter = [](const IR::IDeclaration *, const SymbolicValue *value) {
                     return value->is<SymbolicPacketIn>();
                 };
-                std::unique_ptr<ValueMap> packets(state->before->filter(filter));
-                std::unique_ptr<ValueMap> prevPackets(crt->before->filter(filter));
+                auto packets = state->before->filter(filter);
+                auto prevPackets = crt->before->filter(filter);
                 if (packets->equals(prevPackets.get())) {
                     for (auto p : state->before->map) {
                         if (p.second->is<SymbolicPacketIn>()) {
@@ -735,9 +735,9 @@ class ParserSymbolicInterpreter {
             }
             newStates.insert(newName);
         }
-        std::unique_ptr<ValueMap> valueMap(state->before->clone());
+        auto valueMap = state->before->clone();
         for (auto s : state->state->components) {
-            auto *newComponent = executeStatement(state, s, valueMap.get());
+            auto newComponent = executeStatement(state, s, valueMap);
             if (!newComponent) {
                 return EvaluationStateResult(std::nullopt, true, components);
             }
@@ -745,7 +745,7 @@ class ParserSymbolicInterpreter {
                 components.push_back(newComponent);
             }
         }
-        auto result = evaluateSelect(state, valueMap.get());
+        auto result = evaluateSelect(state, valueMap);
         if (result.second == nullptr) {
             return EvaluationStateResult(std::nullopt, true, components);
         }
@@ -798,9 +798,9 @@ class ParserSymbolicInterpreter {
 
     /// running symbolic execution
     void run() {
-        ValueMap initMap;
+        auto initMap = std::make_shared<ValueMap>();
         if (!initializeVariables(initMap)) return;
-        auto startInfo = newStateInfo(nullptr, structure->start->name.name, initMap, 0);
+        auto startInfo = newStateInfo(nullptr, structure->start->name.name, *initMap, 0);
         structure->callsIndexes.emplace(structure->start->name.name, 0);
         startInfo->scenarioStates.insert(structure->start->name.name);
         std::vector<ParserStateInfo *> toRun;  // worklist
