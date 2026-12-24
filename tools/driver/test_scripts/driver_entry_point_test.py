@@ -10,8 +10,9 @@ from p4c_src.main import cli
 from test_scripts.driver_test_utils import DriverTestCase
 
 
+# On Python 3.10, patch("p4c_src.main.main") follows the package's re-exported main function.
+@patch.object(sys.modules["p4c_src.main"], "main")
 class TestDriverEntryPoint(DriverTestCase):
-    @patch("p4c_src.main.main")
     def test_console_script(self, run):
         launcher = self.write("bin", "p4c")
         os.chdir(self.tmpdir)
@@ -26,7 +27,6 @@ class TestDriverEntryPoint(DriverTestCase):
         )
         self.assertTrue((Path(os.environ["P4C_CFG_PATH"]) / "p4c.bmv2.cfg").is_file())
 
-    @patch("p4c_src.main.main")
     def test_build_tree(self, run):
         root = Path(__file__).resolve().parents[1]
         cli(bin_dir=root)
