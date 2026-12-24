@@ -282,14 +282,34 @@ class ElimUnused::Headers : public PardeTransform {
     explicit Headers(ElimUnused &self) : self(self) {}
 };
 
+namespace {
+// The caller has already run FieldDefUse on the input. Refresh it only when
+// a transform changes the root, before the next pass that reads the results.
+class UpdateDefUse : public PassManager {
+    int inputId;
+
+ public:
+    UpdateDefUse(FieldDefUse &defuse, std::initializer_list<VisitorRef> transforms) {
+        addPasses({[this](const IR::Node *root) { inputId = root->id; }});
+        addPasses(transforms);
+        addPasses({[this](const IR::Node *root) {
+                       if (root->id == inputId) early_exit();
+                   },
+                   &defuse});
+    }
+};
+}  // namespace
+
 ElimUnused::ElimUnused(const PhvInfo &phv, FieldDefUse &defuse, std::set<cstring> &zeroInitFields)
     : phv(phv), defuse(defuse), zeroInitFields(zeroInitFields) {
     static int counter;
     addPasses({
         LOGGING(4) ? new DumpParser("before_elim_unused") : nullptr,
         []() { LOG3("ElimUnused start pass #" << ++counter << IndentCtl::indent); },
-        new PassRepeated({new Instructions(*this), &defuse, new Tables(*this), &defuse,
-                          new Headers(*this), &defuse}),
+        new PassRepeated({
+            new UpdateDefUse(defuse, {new Instructions(*this), new Tables(*this)}),
+            new UpdateDefUse(defuse, {new Headers(*this)}),
+        }),
         LOGGING(4) ? new DumpParser("after_elim_unused") : nullptr,
         []() { LOG3("ElimUnused end pass #" << counter << IndentCtl::unindent); },
     });
