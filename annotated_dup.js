@@ -496,7 +496,10 @@ var annotated_dup =
           [ "RegisterTraits< Arch::PNA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_register_traits_3_01_arch_1_1_p_n_a_01_4.html", null ],
           [ "RegisterTraits< Arch::PSA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_register_traits_3_01_arch_1_1_p_s_a_01_4.html", null ],
           [ "RegisterTraits< Arch::V1MODEL >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_register_traits_3_01_arch_1_1_v1_m_o_d_e_l_01_4.html", null ],
-          [ "RegisterTraits< Arch::V1MODEL2020 >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_register_traits_3_01_arch_1_1_v1_m_o_d_e_l2020_01_4.html", null ]
+          [ "RegisterTraits< Arch::V1MODEL2020 >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_register_traits_3_01_arch_1_1_v1_m_o_d_e_l2020_01_4.html", null ],
+          [ "TablePropertyTraits", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits.html", null ],
+          [ "TablePropertyTraits< Arch::PNA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits_3_01_arch_1_1_p_n_a_01_4.html", null ],
+          [ "TablePropertyTraits< Arch::PSA >", "struct_p4_1_1_b_m_v2_1_1_standard_1_1_table_property_traits_3_01_arch_1_1_p_s_a_01_4.html", null ]
         ] ],
         [ "ActionConverter", "class_p4_1_1_b_m_v2_1_1_action_converter.html", null ],
         [ "ArithmeticFixup", "class_p4_1_1_b_m_v2_1_1_arithmetic_fixup.html", null ],
