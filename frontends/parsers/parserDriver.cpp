@@ -215,7 +215,7 @@ void P4ParserDriver::lookupInNamespace(const IR::INamespace *ns, cstring name,
     if (!ns) return;
 
     if (auto *prog = ns->to<IR::P4Program>()) {
-        for (const auto *obj : prog->objects) {
+        for (const auto &obj : prog->objects) {
             if (auto *decl = obj->to<IR::IDeclaration>()) {
                 if (decl->getName().name == name) out.push_back(decl);
                 // Inline derived types inside `typedef struct S { ... } T;`
@@ -230,38 +230,38 @@ void P4ParserDriver::lookupInNamespace(const IR::INamespace *ns, cstring name,
     }
 
     if (auto *ext = ns->to<IR::Type_Extern>()) {
-        for (const auto *m : ext->methods) {
+        for (const auto &m : ext->methods) {
             // Skip constructors so repeated constructors still lex the extern name as
             // TYPE_IDENTIFIER
             if (m->type && m->type->returnType == nullptr) continue;
             if (m->name.name == name) out.push_back(m);
         }
         if (out.empty() && ext->typeParameters) {
-            if (auto *tv = ext->typeParameters->getDeclByName(name)) out.push_back(tv);
+            if (auto tv = ext->typeParameters->getDeclByName(name)) out.push_back(tv);
         }
         return;
     }
 
     if (auto *simple = ns->to<IR::ISimpleNamespace>()) {
-        if (auto *decl = simple->getDeclByName(name)) out.push_back(decl);
+        if (auto decl = simple->getDeclByName(name)) out.push_back(decl);
     }
 
     // Type_Parser and Type_Control only search typeParameters in getDeclByName()
     if (out.empty()) {
         if (auto *tp = ns->to<IR::Type_Parser>()) {
             if (tp->applyParams) {
-                if (auto *decl = tp->applyParams->getDeclByName(name)) out.push_back(decl);
+                if (auto decl = tp->applyParams->getDeclByName(name)) out.push_back(decl);
             }
         } else if (auto *tc = ns->to<IR::Type_Control>()) {
             if (tc->applyParams) {
-                if (auto *decl = tc->applyParams->getDeclByName(name)) out.push_back(decl);
+                if (auto decl = tc->applyParams->getDeclByName(name)) out.push_back(decl);
             }
         }
     }
 
     if (out.empty()) {
         if (auto *nested = ns->to<IR::INestedNamespace>()) {
-            for (const auto *sub : nested->getNestedNamespaces()) {
+            for (const auto &sub : nested->getNestedNamespaces()) {
                 lookupInNamespace(sub, name, out);
                 if (!out.empty()) break;
             }
@@ -281,7 +281,7 @@ void P4ParserDriver::lookupDecls(cstring name, const std::optional<const IR::INa
             // Inside a struct/header/union body, only type parameters are in lexical scope,
             // not fields (fields are only resolved via dot-qualified member access).
             if (st->typeParameters) {
-                if (auto *tv = st->typeParameters->getDeclByName(name)) {
+                if (auto tv = st->typeParameters->getDeclByName(name)) {
                     out.push_back(tv);
                     return;
                 }

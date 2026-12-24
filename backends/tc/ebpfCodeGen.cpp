@@ -512,10 +512,10 @@ static const IR::MethodCallExpression *entryVerifyOf(EBPFPnaParser *parser, cstr
     auto *refMap = parser->program->refMap;
     for (auto *state : parser->states) {
         if (state->state->name.name != stateName) continue;
-        for (auto *component : state->state->components) {
+        for (const auto &component : state->state->components) {
             auto *statement = component->to<IR::MethodCallStatement>();
             if (statement == nullptr) continue;
-            auto *call = statement->methodCall;
+            const auto &call = statement->methodCall;
             if (auto *method = call->method->to<IR::Member>()) {
                 auto *path = method->expr->to<IR::PathExpression>();
                 if (path != nullptr && refMap->getDeclaration(path->path, true) == parser->packet)
@@ -609,7 +609,7 @@ void TCIngressPipelinePNA::emitParserOutline(EBPF::CodeBuilder *builder) {
     }
 
     std::map<cstring, const IR::Declaration *> instanceDecls;
-    for (auto *local : parser->parserBlock->container->parserLocals) {
+    for (const auto &local : parser->parserBlock->container->parserLocals) {
         if (local->is<IR::Declaration_Instance>())
             instanceDecls.emplace(local->getName().name, local);
     }
@@ -1309,7 +1309,7 @@ bool EBPFPnaParser::isNoMatchState(cstring name) const {
         if (components.size() != 1) return false;
         auto *statement = components.at(0)->to<IR::MethodCallStatement>();
         if (statement == nullptr) return false;
-        auto *call = statement->methodCall;
+        const auto &call = statement->methodCall;
         auto *method = call->method->to<IR::PathExpression>();
         if (method == nullptr || method->path->name.name != IR::ParserState::verify) return false;
         if (call->arguments->size() != 2) return false;
@@ -1845,7 +1845,7 @@ bool PnaStateTranslationVisitor::preorder(const IR::PathExpression *path) {
         // leaves the helper instead of branching inside it. Only a name that
         // resolves to a parser state is a transition; the same spelling can be
         // a header parameter or a field of one.
-        auto *declaration = refMap->getDeclaration(path->path);
+        auto declaration = refMap->getDeclaration(path->path);
         if (declaration != nullptr && declaration->is<IR::ParserState>()) {
             cstring target = path->path->name.name;
             if (target == outlineRegion->endState) {
