@@ -166,39 +166,40 @@ $(function(){initNavTree('tc_2midend_8h_source.html',''); initResizable(true); }
 <div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="preprocessor">#include &quot;midend/local_copyprop.h&quot;</span></div>
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="preprocessor">#include &quot;midend/midEndLast.h&quot;</span></div>
 <div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="preprocessor">#include &quot;midend/noMatch.h&quot;</span></div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="preprocessor">#include &quot;midend/parserUnroll.h&quot;</span></div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="preprocessor">#include &quot;midend/removeExits.h&quot;</span></div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="preprocessor">#include &quot;midend/removeLeftSlices.h&quot;</span></div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="preprocessor">#include &quot;midend/removeMiss.h&quot;</span></div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="preprocessor">#include &quot;midend/removeSelectBooleans.h&quot;</span></div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#include &quot;midend/simplifyKey.h&quot;</span></div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="preprocessor">#include &quot;midend/simplifySelectCases.h&quot;</span></div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="preprocessor">#include &quot;midend/simplifySelectList.h&quot;</span></div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#include &quot;midend/singleArgumentSelect.h&quot;</span></div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="preprocessor">#include &quot;midend/tableHit.h&quot;</span></div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#include &quot;midend/validateProperties.h&quot;</span></div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="preprocessor">#include &quot;options.h&quot;</span></div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span> </div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4_1_1_t_c.html">P4::TC</a> {</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span> </div>
-<div class="foldopen" id="foldopen00053" data-start="{" data-end="};">
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno"><a class="line" href="class_p4_1_1_t_c_1_1_mid_end.html">   53</a></span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_t_c_1_1_mid_end.html">MidEnd</a> {</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> <span class="keyword">public</span>:</div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    std::vector&lt;DebugHook&gt; hooks;</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <a class="code hl_class" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> refMap;</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <a class="code hl_class" href="class_p4_1_1_type_map.html">P4::TypeMap</a> typeMap;</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span> </div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordtype">void</span> addDebugHook(<a class="code hl_typedef" href="namespace_p4.html#a5a8d2595231408cba09d1e395f941017">DebugHook</a> hook) { hooks.push_back(hook); }</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">// If p4c is run with option &#39;--listMidendPasses&#39;, outStream is used for printing passes names</span></div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    IR::ToplevelBlock *run(<a class="code hl_class" href="class_p4_1_1_t_c_1_1_t_c_options.html">TCOptions</a> &amp;options, <span class="keyword">const</span> IR::P4Program *program,</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>                           std::ostream *outStream = <span class="keyword">nullptr</span>);</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>};</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="preprocessor">#include &quot;midend/orderArguments.h&quot;</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="preprocessor">#include &quot;midend/parserUnroll.h&quot;</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="preprocessor">#include &quot;midend/removeExits.h&quot;</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="preprocessor">#include &quot;midend/removeLeftSlices.h&quot;</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="preprocessor">#include &quot;midend/removeMiss.h&quot;</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#include &quot;midend/removeSelectBooleans.h&quot;</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="preprocessor">#include &quot;midend/simplifyKey.h&quot;</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="preprocessor">#include &quot;midend/simplifySelectCases.h&quot;</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#include &quot;midend/simplifySelectList.h&quot;</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="preprocessor">#include &quot;midend/singleArgumentSelect.h&quot;</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#include &quot;midend/tableHit.h&quot;</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="preprocessor">#include &quot;midend/validateProperties.h&quot;</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="preprocessor">#include &quot;options.h&quot;</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span> </div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespace_p4_1_1_t_c.html">P4::TC</a> {</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span> </div>
+<div class="foldopen" id="foldopen00054" data-start="{" data-end="};">
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno"><a class="line" href="class_p4_1_1_t_c_1_1_mid_end.html">   54</a></span><span class="keyword">class </span><a class="code hl_class" href="class_p4_1_1_t_c_1_1_mid_end.html">MidEnd</a> {</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span> <span class="keyword">public</span>:</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    std::vector&lt;DebugHook&gt; hooks;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <a class="code hl_class" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> refMap;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <a class="code hl_class" href="class_p4_1_1_type_map.html">P4::TypeMap</a> typeMap;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span> </div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordtype">void</span> addDebugHook(<a class="code hl_typedef" href="namespace_p4.html#a5a8d2595231408cba09d1e395f941017">DebugHook</a> hook) { hooks.push_back(hook); }</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="comment">// If p4c is run with option &#39;--listMidendPasses&#39;, outStream is used for printing passes names</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    IR::ToplevelBlock *run(<a class="code hl_class" href="class_p4_1_1_t_c_1_1_t_c_options.html">TCOptions</a> &amp;options, <span class="keyword">const</span> IR::P4Program *program,</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>                           std::ostream *outStream = <span class="keyword">nullptr</span>);</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>};</div>
 </div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>}  <span class="comment">// namespace P4::TC</span></div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span> </div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_TC_MIDEND_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>}  <span class="comment">// namespace P4::TC</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_TC_MIDEND_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_reference_map_html"><div class="ttname"><a href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a></div><div class="ttdoc">Class used to encode maps from paths to declarations.</div><div class="ttdef"><b>Definition</b> referenceMap.h:58</div></div>
-<div class="ttc" id="aclass_p4_1_1_t_c_1_1_mid_end_html"><div class="ttname"><a href="class_p4_1_1_t_c_1_1_mid_end.html">P4::TC::MidEnd</a></div><div class="ttdef"><b>Definition</b> tc/midend.h:53</div></div>
+<div class="ttc" id="aclass_p4_1_1_t_c_1_1_mid_end_html"><div class="ttname"><a href="class_p4_1_1_t_c_1_1_mid_end.html">P4::TC::MidEnd</a></div><div class="ttdef"><b>Definition</b> tc/midend.h:54</div></div>
 <div class="ttc" id="aclass_p4_1_1_t_c_1_1_t_c_options_html"><div class="ttname"><a href="class_p4_1_1_t_c_1_1_t_c_options.html">P4::TC::TCOptions</a></div><div class="ttdef"><b>Definition</b> backends/tc/options.h:18</div></div>
 <div class="ttc" id="aclass_p4_1_1_type_map_html"><div class="ttname"><a href="class_p4_1_1_type_map.html">P4::TypeMap</a></div><div class="ttdef"><b>Definition</b> typeMap.h:32</div></div>
 <div class="ttc" id="anamespace_p4_1_1_t_c_html"><div class="ttname"><a href="namespace_p4_1_1_t_c.html">P4::TC</a></div><div class="ttdoc">This file defines functions for the pass to generate the introspection file.</div><div class="ttdef"><b>Definition</b> tc/backend.cpp:20</div></div>
