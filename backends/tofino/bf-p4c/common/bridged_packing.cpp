@@ -799,7 +799,7 @@ void CollectConstraints::computeNoSplitConstraints(const ordered_set<const PHV::
                 else
                     LOG6("ERROR: Cannot apply no_split constraint on field "
                          << field
-                         << " that is"
+                         << " that is "
                             "more than 32 bit wide");
             }
         }

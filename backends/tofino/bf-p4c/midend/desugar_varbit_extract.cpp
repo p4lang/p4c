@@ -1109,7 +1109,7 @@ bool RewriteVarbitUses::preorder(IR::BlockStatement *block) {
                                     "%1%: emitting a header %2% (type %3%) with varbit field "
                                     "that is never parsed in %4%. The header will never be "
                                     "emitted. Consider not emitting this header, or parse it "
-                                    "in the corresponding parser. You can also silence the"
+                                    "in the corresponding parser. You can also silence the "
                                     "warning by @noWarn(\"unused\") pragma in the header "
                                     "instance declaration.",
                                     arg->expression, arg->expression->toString(), type,

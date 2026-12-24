@@ -43,7 +43,7 @@ const char *PragmaAlias::help =
     "least two members. "
     "Note that the list of aliasing fields can only have a maximum of one "
     "packet field/intrinsic metadata field instance. "
-    "Use this pragma with care, as it merges the constraints of all fields."
+    "Use this pragma with care, as it merges the constraints of all fields. "
     "The gress value can be either ingress or egress. "
     "If the optional pipe value is provided, the pragma is applied only "
     "to the corresponding pipeline. If not provided, it is applied to "

@@ -701,7 +701,7 @@ bitvec TableFormat::bitvec_necessary(type_t type) const {
              if (ad != nullptr)
                  break;
          }
-         BUG_CHECK(ad, "No action data table found with an associated action"
+         BUG_CHECK(ad, "No action data table found with an associated action "
                    "address");
          // Extra Huffman encoding required in the address, see section 6.2.8.4.3
          if (ad->size > Memories::SRAM_DEPTH)

@@ -29,17 +29,17 @@
 /// BFN::Pragma interface
 const char *PragmaNoOverlay::name = "pa_no_overlay";
 const char *PragmaNoOverlay::description =
-    "Specifies that the field can not be overlaid with other field. When only one field is"
-    "provided, the field can not be overlaid with any other field. When there are multiple"
+    "Specifies that the field can not be overlaid with other field. When only one field is "
+    "provided, the field can not be overlaid with any other field. When there are multiple "
     "fields, fields in this group cannot be overlaid with each other.";
 const char *PragmaNoOverlay::help =
     "@pragma pa_no_overlay [pipe] gress inst_1.field_1 "
     "[inst2.field_name_2] <inst_3.field_name_3 ...>\n"
     "+ attached to P4 header instances\n"
     "\n"
-    "(1) When there is only one field, the field cannot be overlaid with any other field."
+    "(1) When there is only one field, the field cannot be overlaid with any other field. "
     "(2) When there is a group of fields, fields in the group cannot be overlaid with each"
-    " other field in the group."
+    " other field in the group. "
     "The gress value can be either ingress or egress. ";
 
 bool PragmaNoOverlay::preorder(const IR::MAU::Instruction *inst) {
