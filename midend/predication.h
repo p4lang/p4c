@@ -8,6 +8,7 @@
 #ifndef MIDEND_PREDICATION_H_
 #define MIDEND_PREDICATION_H_
 
+#include "absl/container/flat_hash_set.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "ir/ir.h"
 
@@ -87,7 +88,7 @@ class Predication final : public Transform {
     // To store dependent assignments.
     // If current statement is equal to any member of dependentNames,
     // isStatementdependent of the coresponding statement is set to true.
-    std::vector<cstring> dependentNames;
+    absl::flat_hash_set<cstring, Util::Hash> dependentNames;
     // Traverse path of nested if-else statements.
     // Size of this vector is the current IF nesting level. IF - true / ELSE - false
     std::vector<bool> traversalPath;
