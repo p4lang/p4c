@@ -51,6 +51,7 @@ class DoFlattenHeaderUnion : public Transform {
         : refMap(refMap), typeMap(typeMap) {}
     const IR::Node *postorder(IR::Type_Struct *sf) override;
     const IR::Node *postorder(IR::Declaration_Variable *dv) override;
+    const IR::Node *preorder(IR::StructExpression *s) override;
     const IR::Node *postorder(IR::Member *m) override;
     const IR::Node *postorder(IR::P4Parser *parser) override;
     const IR::Node *postorder(IR::P4Control *control) override;

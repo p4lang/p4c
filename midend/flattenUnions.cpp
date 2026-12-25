@@ -5,6 +5,9 @@
 
 #include "flattenUnions.h"
 
+#include <algorithm>
+#include <utility>
+
 #include "frontends/p4/coreLibrary.h"
 
 namespace P4 {
@@ -405,6 +408,40 @@ const IR::Node *DoFlattenHeaderUnion::postorder(IR::Declaration_Variable *dv) {
         replaceDVMap.emplace(dv, toInsert);
     }
     return dv;
+}
+
+const IR::Node *DoFlattenHeaderUnion::preorder(IR::StructExpression *s) {
+    const auto *structType = s->type->to<IR::Type_Struct>();
+    if (!structType || structReplacementMap.empty()) return s;
+
+    const bool needsFlattening = std::any_of(
+        s->components.begin(), s->components.end(), [&](const IR::NamedExpression *field) {
+            return structReplacementMap.contains({structType->name.name, field->name.name});
+        });
+    if (!needsFlattening) return s;
+
+    // Expand u = tmp into u_a = tmp.a, u_b = tmp.b before visiting the children.
+    // The Member visitor then rewrites each access to its flattened name.
+    IR::IndexedVector<IR::NamedExpression> fields;
+    for (const auto *field : s->components) {
+        const auto it = structReplacementMap.find({structType->name.name, field->name.name});
+        const auto *value = field->expression;
+        const auto *hu = value->type->to<IR::Type_HeaderUnion>();
+
+        // Only expand union references handled by postorder(IR::Member *).
+        if (const bool isPathOrMember = value->is<IR::PathExpression>() || value->is<IR::Member>();
+            it == structReplacementMap.end() || !hu || !isPathOrMember) {
+            fields.push_back(field);
+            continue;
+        }
+        for (const auto *member : hu->fields) {
+            const auto name = it->second.at(member->name.name);
+            const auto *expr = new IR::Member(value->srcInfo, value, member->name);
+            fields.push_back(new IR::NamedExpression(field->srcInfo, IR::ID(name), expr));
+        }
+    }
+    s->components = std::move(fields);
+    return s;
 }
 
 const IR::Node *DoFlattenHeaderUnion::postorder(IR::Member *m) {
