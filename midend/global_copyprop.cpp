@@ -67,6 +67,31 @@ void checkParametersForMap(const MethodInstance *mi, GlobalCopyPropValues *vars)
     }
 }
 
+/** remove all the vars that might be modified by the code visited from the `vars` map
+ */
+class RemoveModifiedValues : public Inspector {
+    ReferenceMap *refMap;
+    TypeMap *typeMap;
+    GlobalCopyPropValues *vars;
+
+    bool preorder(const IR::BaseAssignmentStatement *stat) override {
+        if ((*vars)[GlobalCopyProp::lValueName(stat->left)] == nullptr ||
+            !(stat->right->equiv(*((*vars)[GlobalCopyProp::lValueName(stat->left)]))))
+            removeVarsContaining(vars, GlobalCopyProp::lValueName(stat->left));
+        return true;
+    }
+    bool preorder(const IR::MethodCallExpression *mc) override {
+        auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
+        checkParametersForMap(mi.get(), vars);
+        if (auto aCall = mi->to<ActionCall>()) visit(aCall->action->body);
+        return true;
+    }
+
+ public:
+    RemoveModifiedValues(ReferenceMap *rM, TypeMap *tM, GlobalCopyPropValues *v)
+        : refMap(rM), typeMap(tM), vars(v) {}
+};
+
 bool FindVariableValues::preorder(const IR::P4Control *ctrl) {
     LOG2("FindVariableValues working on control: " << ctrl->name);
     working = true;
@@ -91,6 +116,7 @@ bool FindVariableValues::preorder(const IR::P4Table *) { return false; }
 // the state of the map before those blocks, and all variables that are possibly changed
 // in these blocks are removed from the original map.
 bool FindVariableValues::preorder(const IR::IfStatement *stat) {
+    visit(stat->condition, "condition");
     GlobalCopyPropValues copyOfVars(vars);
     LOG3("Working on 'IfStatement->ifTrue' block: " << stat->ifTrue);
     visit(stat->ifTrue);
@@ -113,6 +139,7 @@ bool FindVariableValues::preorder(const IR::IfStatement *stat) {
 // Switch statement is equivalent to a series of If stataments
 // That's why implementation for visiting SwitchStatement is the same as for visiting IfStatement
 bool FindVariableValues::preorder(const IR::SwitchStatement *stat) {
+    visit(stat->expression, "expression");
     GlobalCopyPropValues copyOfVars(vars);
     for (auto caseStatement : stat->cases) {
         LOG3("Working on case: " << caseStatement->label->toString()
@@ -205,6 +232,13 @@ void FindVariableValues::postorder(const IR::MethodCallExpression *mc) {
             visit(aCall->action->body);
         } else {
             LOG6("  Is 'ActionCall'. Entry already exists for this action: " << aCall->action);
+        }
+    }
+    // A table apply runs one of its actions, so any variable they write is unknown afterwards.
+    if (auto am = mi->to<ApplyMethod>(); am && am->isTableApply()) {
+        for (auto ale : am->object->checkedTo<IR::P4Table>()->getActionList()->actionList) {
+            auto action = refMap->getDeclaration(ale->getPath(), true)->checkedTo<IR::P4Action>();
+            action->body->apply(RemoveModifiedValues(refMap, typeMap, &vars));
         }
     }
     checkParametersForMap(mi.get(), &vars);
@@ -316,30 +350,6 @@ IR::IfStatement *DoGlobalCopyPropagation::preorder(IR::IfStatement *stat) {
 
     return stat;
 }
-
-/** remove all the vars that might be modified by the code visited from the `vars` map
- */
-class RemoveModifiedValues : public Inspector {
-    ReferenceMap *refMap;
-    TypeMap *typeMap;
-    GlobalCopyPropValues *vars;
-
-    bool preorder(const IR::BaseAssignmentStatement *stat) override {
-        if ((*vars)[GlobalCopyProp::lValueName(stat->left)] == nullptr ||
-            !(stat->right->equiv(*((*vars)[GlobalCopyProp::lValueName(stat->left)]))))
-            removeVarsContaining(vars, GlobalCopyProp::lValueName(stat->left));
-        return true;
-    }
-    bool preorder(const IR::MethodCallExpression *mc) override {
-        auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
-        checkParametersForMap(mi.get(), vars);
-        return true;
-    }
-
- public:
-    RemoveModifiedValues(ReferenceMap *rM, TypeMap *tM, GlobalCopyPropValues *v)
-        : refMap(rM), typeMap(tM), vars(v) {}
-};
 
 IR::ForStatement *DoGlobalCopyPropagation::preorder(IR::ForStatement *stat) {
     if (!performRewrite) return stat;
