@@ -140,7 +140,7 @@ std::map<Continuation::Exception, Continuation> Bmv2V1ModelCmdStepper::getExcept
                 Continuation::Body({new IR::AssignmentStatement(
                     errVar,
                     IR::Constant::get(errVar->type, P4Constants::PARSER_ERROR_PACKET_TOO_SHORT))}));
-            // NoMatch will transition to the next block.
+            // Set parser_error to NoMatch and continue to the next block.
             result.emplace(
                 Continuation::Exception::NoMatch,
                 Continuation::Body({new IR::AssignmentStatement(
