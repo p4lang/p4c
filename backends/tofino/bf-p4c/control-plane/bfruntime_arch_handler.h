@@ -1074,7 +1074,7 @@ class BFRuntimeArchHandlerCommon : public P4::ControlPlaneAPI::P4RuntimeArchHand
         if (hashCalls.size() == 0) return std::nullopt;
         if (hashCalls.size() > 1) {
             warning(
-                "Expected single call to get for hash instance '%1%'."
+                "Expected single call to get for hash instance '%1%'. "
                 "Control plane API is not generated for this hash call",
                 decl);
             return std::nullopt;

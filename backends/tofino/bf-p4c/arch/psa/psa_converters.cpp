@@ -36,7 +36,7 @@ const IR::Node *HashConverter::postorder(IR::MethodCallExpression *node) {
     auto args = new IR::Vector<IR::Argument>();
     auto args_size = node->arguments->size();
     ERROR_CHECK(args_size == 1 || args_size == 3,
-                "incorrect number of arguments"
+                "incorrect number of arguments "
                 "to the get_hash() method");
     if (args_size == 1) {
         typeArgs->push_back(node->arguments->at(0)->expression->type);

@@ -258,7 +258,7 @@ struct ScAllocTracker {
                         if (bits <= 8 && allocslice.field()->exact_containers()) {
                             BUG_CHECK(
                                 container_status.first.size() == 8,
-                                "a slice list smaller"
+                                "a slice list smaller "
                                 "than or equal to 8 bits is not allocated to 8-bit container");
                             must_alloc_to_8_bit_container = true;
                         }
