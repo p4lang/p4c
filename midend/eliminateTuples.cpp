@@ -282,7 +282,11 @@ const IR::Node *DoReplaceTuples::insertReplacements(const IR::Node *before) {
 const IR::Node *DoReplaceTuples::postorder(IR::ArrayIndex *expression) {
     auto original = getOriginal<IR::ArrayIndex>();
     auto type = repl.typeMap->getType(original->left);
-    if (type->is<IR::Type_Tuple>()) {
+    // Variables with a list type are structs now, but list expressions are still lists.
+    bool isListVariable =
+        type->is<IR::Type_List>() &&
+        (expression->left->is<IR::PathExpression>() || expression->left->is<IR::Member>());
+    if (type->is<IR::Type_Tuple>() || isListVariable) {
         auto cst = expression->right->to<IR::Constant>();
         BUG_CHECK(cst, "%1%: Expected a constant", expression->right);
         cstring field = absl::StrCat("f", cst->asInt());
