@@ -27,21 +27,30 @@ s = { { 1, 2 } };
 
 is converted to:
 
-s.h.setValid();
 s = { { 1, 2 } };
+s.h.setValid();
 
 @pre This pass should be run after RemoveInitializers - it only looks
 at assignment statements.  It should also run after
 SideEffectOrdering, because that pass inserts temporaries for the case
 of tuples passed as arguments to functions expecting headers, reducing
-them to assignments.
+them to assignments.  Dynamic array indices in eligible destinations are
+saved before the assignment so validity calls target the same destination.
 */
 class DoSetHeaders final : public Transform {
     TypeMap *typeMap;
+    MinimalNameGenerator nameGen;
+    IR::IndexedVector<IR::Declaration> toInsert;
 
-    bool containsHeaderType(const IR::Type *type);
-    void generateSetValid(const IR::Expression *dest, const IR::Expression *src,
-                          const IR::Type *destType, IR::Vector<IR::StatOrDecl> &insert);
+    using FieldPath = std::vector<IR::ID>;
+    using ValidityTargets = std::vector<FieldPath>;
+
+    void collectValidityTargets(const IR::Type *destType, const IR::Expression *src,
+                                FieldPath &path, ValidityTargets &targets);
+    const IR::Expression *preserveLvalueIndices(const IR::Expression *expression,
+                                                IR::Vector<IR::StatOrDecl> &before);
+    IR::ID createTemporary(Util::SourceInfo srcInfo, const IR::Type *type);
+    void addDeclarations(IR::IndexedVector<IR::Declaration> &declarations);
 
  public:
     explicit DoSetHeaders(TypeMap *typeMap) : typeMap(typeMap) {
@@ -49,6 +58,12 @@ class DoSetHeaders final : public Transform {
         setName("DoSetHeaders");
     }
     const IR::Node *postorder(IR::AssignmentStatement *assign) override;
+    const IR::Node *postorder(IR::Function *function) override;
+    const IR::Node *postorder(IR::P4Parser *parser) override;
+    const IR::Node *postorder(IR::P4Control *control) override;
+    const IR::Node *postorder(IR::P4Action *action) override;
+    profile_t init_apply(const IR::Node *node) override;
+    void end_apply(const IR::Node *) override;
 };
 
 class SetHeaders final : public PassManager {
@@ -56,6 +71,8 @@ class SetHeaders final : public PassManager {
     explicit SetHeaders(TypeMap *typeMap) {
         passes.push_back(new P4::TypeChecking(nullptr, typeMap));
         passes.push_back(new P4::DoSetHeaders(typeMap));
+        passes.push_back(new P4::ClearTypeMap(typeMap));
+        passes.push_back(new P4::TypeChecking(nullptr, typeMap));
         setName("SetHeaders");
     }
 };
