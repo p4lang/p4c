@@ -1,5 +1,7 @@
 var NAVTREEINDEX31 =
 {
+"class_to_funnel_shift_instruction.html":[13,0,682],
+"class_tofino_1_1_mau_asm_output.html":[12,0,23,3],
 "class_tofino_1_1_mau_asm_output.html":[13,0,20,3],
 "class_tofino_1_1_setup_attached_tables.html":[12,0,23,5],
 "class_tofino_1_1_setup_attached_tables.html":[13,0,20,5],
@@ -247,7 +249,5 @@ var NAVTREEINDEX31 =
 "functions_vars_e.html":[13,3,2,5],
 "functions_vars_f.html":[13,3,2,6],
 "functions_vars_g.html":[13,3,2,7],
-"functions_vars_h.html":[13,3,2,8],
-"functions_vars_i.html":[13,3,2,9],
-"functions_vars_j.html":[13,3,2,10]
+"functions_vars_h.html":[13,3,2,8]
 };

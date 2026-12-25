@@ -148,6 +148,8 @@ Public Member Functions</h2></td></tr>
 &#160;</td><td class="memItemRight" valign="bottom"><b>CodeGenInspector</b> (<a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *refMap, <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap)</td></tr>
 <tr class="memdesc:a4e9a18d415d61ba4809777717b4f6430"><td class="mdescLeft">&#160;</td><td class="mdescRight">precedence of current IR::Operation <br /></td></tr>
 <tr class="separator:a4e9a18d415d61ba4809777717b4f6430"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab323c3f2e1290d99dda56a85a545401f" id="r_ab323c3f2e1290d99dda56a85a545401f"><td class="memItemLeft" align="right" valign="top">const IR::Parameter *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab323c3f2e1290d99dda56a85a545401f">bindToLocal</a> (const IR::Parameter *param, <a class="el" href="class_p4_1_1cstring.html">cstring</a> base)</td></tr>
+<tr class="separator:ab323c3f2e1290d99dda56a85a545401f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aba296fe589fb4fc896a816673bd378d1" id="r_aba296fe589fb4fc896a816673bd378d1"><td class="memItemLeft" align="right" valign="top"><a id="aba296fe589fb4fc896a816673bd378d1" name="aba296fe589fb4fc896a816673bd378d1"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>comparison</b> (const IR::Operation_Relation *comp)</td></tr>
 <tr class="separator:aba296fe589fb4fc896a816673bd378d1"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -558,7 +560,30 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>visit_children</b> (c
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Visitor for generating C for EBPF. This visitor is invoked on various subtrees. </p>
-</div><h2 class="groupheader">Member Data Documentation</h2>
+</div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="ab323c3f2e1290d99dda56a85a545401f" name="ab323c3f2e1290d99dda56a85a545401f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab323c3f2e1290d99dda56a85a545401f">&#9670;&#160;</a></span>bindToLocal()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const IR::Parameter * P4::EBPF::CodeGenInspector::bindToLocal </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Parameter *</td>          <td class="paramname"><span class="paramname"><em>param</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="class_p4_1_1cstring.html">cstring</a></td>          <td class="paramname"><span class="paramname"><em>base</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Bind <code class="param">param</code> to a C local with a fresh name derived from <code class="param">base</code>, and use that name for all references to <code class="param">param</code>. Returns the parameter that names the local. </p>
+
+</div>
+</div>
+<h2 class="groupheader">Member Data Documentation</h2>
 <a id="aa35730455b022502c13293c5fdc297b8" name="aa35730455b022502c13293c5fdc297b8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa35730455b022502c13293c5fdc297b8">&#9670;&#160;</a></span>asPointerVariables</h2>
 

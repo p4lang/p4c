@@ -1,5 +1,7 @@
 var NAVTREEINDEX41 =
 {
+"structptrless.html":[13,0,570],
+"structsolver_1_1_error.html":[12,0,18,10],
 "structsolver_1_1_error.html":[13,0,17,11],
 "structsolver_1_1_operand.html":[12,0,18,12],
 "structsolver_1_1_operand.html":[13,0,17,13],
