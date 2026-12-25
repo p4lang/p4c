@@ -9,12 +9,12 @@
 #define LIB_BITRANGE_H_
 
 #include <algorithm>
+#include <bit>
 #include <iosfwd>
 #include <limits>
 #include <optional>
 #include <utility>
 
-#include "absl/numeric/bits.h"
 #include "bitvec.h"
 #include "cstring.h"
 #include "exceptions.h"
@@ -70,10 +70,9 @@ constexpr inline int divideFloor(int dividend, int divisor) {
 #if defined(__GNUC__) || defined(__clang__)
     // Code to enable compiler folding when the divisor is a power-of-two compile-time constant
     // In this case, compiler should fold to a right-shift
-    // FIXME: Replace absl with std after moving to C++20
     unsigned u_divisor = static_cast<unsigned>(divisor);
-    if (__builtin_constant_p(u_divisor) && absl::has_single_bit(u_divisor))
-        return dividend >> (absl::bit_width(u_divisor) - 1);
+    if (__builtin_constant_p(u_divisor) && std::has_single_bit(u_divisor))
+        return dividend >> (std::bit_width(u_divisor) - 1);
 #endif  // defined(__GNUC__) || defined(__clang__)
 
     const int quotient = dividend / divisor;
@@ -110,8 +109,7 @@ constexpr inline int moduloFloor(const int dividend, const int divisor) {
 #if defined(__GNUC__) || defined(__clang__)
     // Code to enable compiler folding when the divisor is a power-of-two compile-time constant
     // In this case, compiler should fold to a bitwise-and
-    // FIXME: Replace absl with std after moving to C++20
-    if (__builtin_constant_p(divisor) && absl::has_single_bit(static_cast<unsigned>(divisor)))
+    if (__builtin_constant_p(divisor) && std::has_single_bit(static_cast<unsigned>(divisor)))
         return dividend & (divisor - 1);
 #endif  // defined(__GNUC__) || defined(__clang__)
 
