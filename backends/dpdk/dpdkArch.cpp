@@ -2806,13 +2806,17 @@ bool ElimHeaderCopy::isHeader(const IR::Expression *e) {
 
 const IR::Node *ElimHeaderCopy::preorder(IR::AssignmentStatement *as) {
     if (isHeader(as->left) && isHeader(as->right)) {
-        if (auto path = as->left->to<IR::PathExpression>()) {
-            replacementMap.insert(
-                std::make_pair(path->path->name.name, as->right->to<IR::Member>()));
+        // Only a member such as hdr.ethernet can replace a local header. Other
+        // copies, such as one between two local headers, are done field by field.
+        const auto *leftMember = as->left->to<IR::Member>();
+        const auto *rightMember = as->right->to<IR::Member>();
+        const auto *leftPath = as->left->to<IR::PathExpression>();
+        const auto *rightPath = as->right->to<IR::PathExpression>();
+        if (leftPath && rightMember) {
+            replacementMap.insert(std::make_pair(leftPath->path->name.name, rightMember));
             return new IR::EmptyStatement();
-        } else if (auto path = as->right->to<IR::PathExpression>()) {
-            replacementMap.insert(
-                std::make_pair(path->path->name.name, as->left->to<IR::Member>()));
+        } else if (rightPath && leftMember) {
+            replacementMap.insert(std::make_pair(rightPath->path->name.name, leftMember));
             return new IR::EmptyStatement();
         } else {
             IR::ID methodName;
