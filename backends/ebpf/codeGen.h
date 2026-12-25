@@ -122,14 +122,18 @@ class CodeGenInspector : public Inspector {
 
     void widthCheck(const IR::Node *node) const;
     bool scalarType(const IR::Node *node) const;
-    void emitAndConvertByteOrder(const IR::Expression *expr, cstring byte_order);
-    void emitTCBinaryOperation(const IR::Operation_Binary *);
-    bool emitTCUnsignedArithmetic(const IR::Operation_Binary *);
-    void emitTCAssignmentEndianessConversion(const IR::Type *ltype, const IR::Expression *lexpr,
-                                             const IR::Expression *rexpr, cstring lpath);
-    void getBitAlignment(const IR::Expression *expression);
-    bool storeBitAlignment(const IR::Type *ltype, const IR::Expression *lexpr, cstring lpath);
-    void emitTCLarge(const IR::Operation_Binary *, unsigned int);  // catchall
+
+    /// Emit a complete binary operation when a target has a specialized
+    /// lowering. Return true when the operation was emitted and the generic
+    /// wrapper must not add anything around it.
+    virtual bool emitBinaryOperationAsWhole(const IR::Operation_Binary * /*b*/) { return false; }
+    /// Emit the operands and operator of a binary expression.
+    virtual void emitBinaryOperationOperands(const IR::Operation_Binary *b);
+    /// Emit the operands of a scalar comparison.
+    virtual void emitScalarComparisonOperands(const IR::Operation_Relation *b);
+    /// Emit the operands of an aggregate comparison between __builtin_memcmp's
+    /// parentheses.
+    virtual void emitMemcmpComparisonOperands(const IR::Operation_Relation *b);
 };
 
 class EBPFInitializerUtils {

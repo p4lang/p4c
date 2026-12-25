@@ -191,47 +191,6 @@ class KernelSamplesTarget : public Target {
                               cstring valueType) const;
 };
 
-class P4TCTarget : public KernelSamplesTarget {
- public:
-    explicit P4TCTarget(bool emitTrace) : KernelSamplesTarget(emitTrace, "P4TC"_cs) {}
-    static cstring getByteOrderFromAnnotation(const IR::IAnnotated *node) {
-        if (const auto *anno = node->getAnnotation("tc_type"_cs)) {
-            cstring value = anno->getExpr().at(0)->checkedTo<IR::StringLiteral>()->value;
-            if (value == "macaddr" || value == "ipv4" || value == "ipv6" || value == "be16" ||
-                value == "be32" || value == "be64") {
-                return "NETWORK"_cs;
-            }
-        }
-        return "HOST"_cs;
-    }
-
-    cstring getByteOrder(P4::TypeMap *typeMap, const IR::P4Action *action,
-                         const IR::Expression *exp) const {
-        if (auto mem = exp->to<IR::Member>()) {
-            auto type = typeMap->getType(mem->expr, true);
-            if (type->is<IR::Type_StructLike>()) {
-                auto field = type->to<IR::Type_StructLike>()->getField(mem->member);
-                return getByteOrderFromAnnotation(field);
-            }
-        } else if (action) {
-            auto paramList = action->getParameters();
-            if (paramList != nullptr && !paramList->empty()) {
-                for (auto param : paramList->parameters) {
-                    if (param->name.originalName == exp->toString()) {
-                        return getByteOrderFromAnnotation(param);
-                    }
-                }
-            }
-        }
-        return "HOST"_cs;
-    }
-
-    bool isPrimitiveByteAligned(int width) const {
-        return (width <= 8 || width <= 16 || (width > 24 && width <= 32) ||
-                (width > 56 && width <= 64));
-    }
-};
-
 /// Target XDP.
 class XdpTarget : public KernelSamplesTarget {
  public:
