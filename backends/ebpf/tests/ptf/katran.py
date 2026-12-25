@@ -5,12 +5,12 @@
 
 """Packet tests for the P4 port of Katran.
 
-The expected packets follow katran/lib/bpf: create_v4_hdr, create_v6_hdr, encap_v4, encap_v6
-and get_packet_hash.
+The expected packets follow katran/lib/bpf: create_v4_hdr, create_v6_hdr, encap_v4, encap_v6,
+get_packet_hash and lookup_vip.
 """
 
 from common import *
-from scapy.layers.inet import IP, TCP, UDP
+from scapy.layers.inet import ICMP, IP, TCP, UDP
 from scapy.layers.inet6 import IPv6
 from scapy.layers.l2 import Ether
 
@@ -18,6 +18,9 @@ VIP4, VIP6, SRC4, SRC6 = "10.200.1.1", "fc00:1::1", "172.16.7.7", "fc00:2::7"
 REALS4 = ["10.0.0.1", "10.0.0.2"]
 REALS6 = ["fc00::1", "fc00::2"]
 T = "ingress_table_forward_encap_"
+VIP_TABLE = "ingress_table_vip_vip_"
+PROTO = {TCP: 6, UDP: 17}
+ANY_PORT = "0^0"
 ETH = Ether(dst="02:00:00:00:00:01", src="02:00:00:00:00:02")
 
 
@@ -25,15 +28,25 @@ class KatranTest(P4EbpfTest):
     p4_file_path = "../psa/examples/katran.p4"
     p4info_reference_file_path = "../psa/examples/katran.p4info.txtpb"
 
-    def add_reals(self, table, selector, reals, src):
+    def add_vip(self, version, addr, port, proto, vip_num):
+        # The entry with the higher priority wins.
+        priority = 1 if port == ANY_PORT else 2
+        port = port if port == ANY_PORT else "{}^0xffff".format(port)
+        key = [addr, port, PROTO[proto]]
+        self.table_add(VIP_TABLE + version, key=key, action=1, data=[vip_num], priority=priority)
+
+    def add_reals(self, table, selector, reals, src, vip_num=1):
         gid = self.action_selector_create_empty_group(T + selector)
         for real in reals:
             ref = self.action_selector_add_action(T + selector, action=1, data=[real, src])
             self.action_selector_add_member_to_group(T + selector, gid, ref)
-        self.table_add(T + table, key=[1], references=["group {}".format(gid)])
+        self.table_add(T + table, key=[vip_num], references=["group {}".format(gid)])
 
     def setUp(self):
         super().setUp()
+        for proto in (TCP, UDP):
+            self.add_vip("v4", VIP4, 443, proto, vip_num=1)
+            self.add_vip("v6", VIP6, 443, proto, vip_num=1)
         self.add_reals("table_fwd_encap_v4", "as1", REALS4, SRC4)
         self.add_reals("table_fwd_encap_v6", "as2", REALS6, SRC6)
 
@@ -105,6 +118,7 @@ class HashUsesClientAddress(KatranTest):
 
 class HashUsesDestinationPort(KatranTest):
     def runTest(self):
+        self.add_vip("v4", VIP4, ANY_PORT, TCP, vip_num=1)
         seen = {self.balanced(v4(dport=8000 + i))[IP].dst for i in range(24)}
         self.assertEqual(seen, set(REALS4))
 
@@ -138,3 +152,83 @@ class ForwardEncapsulated(KatranTest):
             testutils.send_packet(self, PORT0, pkt)
             testutils.verify_packet(self, pkt, PORT1)
             testutils.verify_no_other_packets(self)
+
+
+class VipSelectsServers(KatranTest):
+    """Each VIP has its own servers. A VIP is an address, a port and a protocol."""
+
+    def runTest(self):
+        self.add_vip("v4", VIP4, 80, TCP, vip_num=2)
+        self.add_vip("v6", VIP6, 80, TCP, vip_num=2)
+        self.add_reals("table_fwd_encap_v4", "as1", ["10.0.0.3"], SRC4, vip_num=2)
+        self.add_reals("table_fwd_encap_v6", "as2", ["fc00::3"], SRC6, vip_num=2)
+        for sport in range(5000, 5008):
+            self.assertEqual(self.balanced(v4(sport=sport, dport=80))[IP].dst, "10.0.0.3")
+            self.assertEqual(self.balanced(v6(sport=sport, dport=80))[IPv6].dst, "fc00::3")
+            self.assertIn(self.balanced(v4(sport=sport))[IP].dst, REALS4)
+            self.assertIn(self.balanced(v6(sport=sport))[IPv6].dst, REALS6)
+
+
+class AnyPortVip(KatranTest):
+    """A VIP can accept all ports. A VIP with the exact port goes first, as in lookup_vip."""
+
+    def runTest(self):
+        self.add_vip("v4", VIP4, ANY_PORT, TCP, vip_num=2)
+        self.add_reals("table_fwd_encap_v4", "as1", ["10.0.0.3"], SRC4, vip_num=2)
+        for dport in (1, 80, 65535):
+            self.assertEqual(self.balanced(v4(dport=dport))[IP].dst, "10.0.0.3")
+        self.assertIn(self.balanced(v4(dport=443))[IP].dst, REALS4)
+
+
+class VipWithoutServers(KatranTest):
+    """A VIP that has no servers drops its packets, as in Katran."""
+
+    def runTest(self):
+        self.add_vip("v4", VIP4, 80, TCP, vip_num=2)
+        self.assertIsNone(self.send(v4(dport=80)))
+        testutils.verify_no_other_packets(self)
+
+
+class OtherTrafficGoesToKernel(KatranTest):
+    """Packets that are not for a VIP reach the kernel, which answers them here."""
+
+    def setUp(self):
+        # Without cpumap, XDP puts the parsed headers in front of the packet, and they do not fit.
+        if self.is_xdp_test() and self.xdp2tc_mode() != "cpumap":
+            self.skipTest("the headers are too large for this xdp2tc mode")
+        super().setUp()
+        self.configure_eth0("add")
+
+    def tearDown(self):
+        # The other tests use the same interface.
+        self.configure_eth0("del")
+        super().tearDown()
+
+    def configure_eth0(self, op):
+        for cmd in (
+            "ip neigh {} 192.168.9.9 lladdr {} dev eth0".format(op, ETH.src),
+            "ip route {} 192.168.9.0/24 dev eth0".format(op),
+            "ip addr {} {}/32 dev eth0".format(op, VIP4),
+            "ip addr {} 10.200.1.2/32 dev eth0".format(op),
+        ):
+            self.exec_ns_cmd(cmd, "Cannot configure eth0")
+
+    def send(self, pkt):
+        pkt[Ether].dst = "00:00:00:00:00:01"  # MAC of eth0
+        return super().send(pkt)
+
+    def runTest(self):
+        # The address of the VIP with another port or protocol, and an address that is not a VIP
+        other_port, other_addr = v4(dport=444), v4()
+        other_addr[IP].dst = "10.200.1.2"
+        for pkt in (other_port, other_addr):
+            out = self.send(pkt)
+            self.assertIsNotNone(out, "the kernel did not answer")
+            self.assertEqual(out[IP].src, pkt[IP].dst)
+            self.assertEqual(out[TCP].flags, "RA", "expected a reset from the kernel")
+        ping = ETH / IP(src="192.168.9.9", dst=VIP4) / ICMP() / ("x" * 40)
+        out = self.send(ping)
+        self.assertIsNotNone(out, "the kernel did not answer the ping")
+        self.assertEqual((out[IP].src, out[ICMP].type), (VIP4, 0))
+        # The VIP itself is still balanced.
+        self.assertIn(self.balanced(v4())[IP].dst, REALS4)

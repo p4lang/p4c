@@ -54,14 +54,86 @@ tables {
 }
 tables {
   preamble {
+    id: 36271416
+    name: "ingress.table_vip.vip_v4"
+    alias: "vip_v4"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.v_ipv4.dst_addr"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "local_metadata.l4_dst_port"
+    bitwidth: 16
+    match_type: TERNARY
+  }
+  match_fields {
+    id: 3
+    name: "hdr.v_ipv4.protocol"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 22489934
+  }
+  action_refs {
+    id: 21279358
+  }
+  const_default_action_id: 21279358
+  initial_default_action {
+    action_id: 21279358
+  }
+  size: 512
+}
+tables {
+  preamble {
+    id: 43588631
+    name: "ingress.table_vip.vip_v6"
+    alias: "vip_v6"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.v_ipv6.dst_addr"
+    bitwidth: 128
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "local_metadata.l4_dst_port"
+    bitwidth: 16
+    match_type: TERNARY
+  }
+  match_fields {
+    id: 3
+    name: "hdr.v_ipv6.next_header"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 22489934
+  }
+  action_refs {
+    id: 21279358
+  }
+  const_default_action_id: 21279358
+  initial_default_action {
+    action_id: 21279358
+  }
+  size: 512
+}
+tables {
+  preamble {
     id: 44692825
     name: "ingress.table_forward_encap.table_fwd_encap_v4"
     alias: "table_fwd_encap_v4"
   }
   match_fields {
     id: 1
-    name: "hdr.v_ipv4.$valid$"
-    bitwidth: 1
+    name: "local_metadata.vip_num"
+    bitwidth: 32
     match_type: EXACT
   }
   action_refs {
@@ -74,7 +146,7 @@ tables {
     action_id: 21257015
   }
   implementation_id: 294688070
-  size: 10
+  size: 512
 }
 tables {
   preamble {
@@ -84,8 +156,8 @@ tables {
   }
   match_fields {
     id: 1
-    name: "hdr.v_ipv6.$valid$"
-    bitwidth: 1
+    name: "local_metadata.vip_num"
+    bitwidth: 32
     match_type: EXACT
   }
   action_refs {
@@ -98,7 +170,7 @@ tables {
     action_id: 21257015
   }
   implementation_id: 299823587
-  size: 10
+  size: 512
 }
 actions {
   preamble {
@@ -121,6 +193,25 @@ actions {
     type_name {
       name: "PortId_t"
     }
+  }
+}
+actions {
+  preamble {
+    id: 22489934
+    name: "ingress.table_vip.set_vip"
+    alias: "set_vip"
+  }
+  params {
+    id: 1
+    name: "vip_num"
+    bitwidth: 32
+  }
+}
+actions {
+  preamble {
+    id: 21279358
+    name: "ingress.table_vip.pass_to_kernel"
+    alias: "pass_to_kernel"
   }
 }
 actions {
