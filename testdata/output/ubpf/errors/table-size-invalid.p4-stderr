@@ -1,0 +1,12 @@
+table-size-invalid.p4(31): [--Werror=invalid] error: -1: table size must be positive
+        size = -1;
+                ^
+table-size-invalid.p4(37): [--Werror=invalid] error: 0: table size must be positive
+        size = 0;
+               ^
+table-size-invalid.p4(43): [--Werror=unsupported] error: 65536: maximum table size is 65535
+        size = 65536;
+               ^^^^^
+table-size-invalid.p4(49): [--Werror=unsupported] error: 2147483648: maximum table size is 65535
+        size = 2147483648;
+               ^^^^^^^^^^
