@@ -29,7 +29,7 @@ class StateTranslationVisitor : public CodeGenInspector {
     const EBPFParserState *state;
 
     virtual void compileExtractField(const IR::Expression *expr, const IR::StructField *field,
-                                     unsigned hdrOffsetBits, EBPFType *type);
+                                     unsigned hdrOffsetBits, unsigned headerWidth, EBPFType *type);
     virtual void compileExtract(const IR::Expression *destination);
     virtual void compileLookahead(const IR::Expression *destination);
     void compileAdvance(const P4::ExternMethod *ext);

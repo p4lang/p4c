@@ -9,8 +9,7 @@ header Ethernet {
 
 header Span3 {
     bit<2>  pad;
-    bit<16> value;
-    bit<6>  tail;
+    bit<22> value;
 }
 
 header Span5 {
@@ -52,7 +51,7 @@ parser prs(packet_in p, out Headers_t headers) {
 
 control pipe(inout Headers_t headers, out bool pass) {
     apply {
-        pass = headers.s3.value == 16w0x1234 && headers.s5.value == 32w0x12345678 && headers.s6.value == 40w0x123456789a && headers.s7.value == 48w0x123456789abc;
+        pass = headers.s3.value == 22w0x48d2a && headers.s5.value == 32w0x12345678 && headers.s6.value == 40w0x123456789a && headers.s7.value == 48w0x123456789abc;
     }
 }
 

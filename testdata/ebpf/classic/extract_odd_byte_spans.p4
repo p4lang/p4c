@@ -17,28 +17,23 @@ header Ethernet {
     bit<16> etherType;
 }
 
-// value spans bytes 0-2.
 header Span3 {
     bit<2>  pad;
-    bit<16> value;
-    bit<6>  tail;
+    bit<22> value;
 }
 
-// value spans bytes 0-4.
 header Span5 {
     bit<4>  pad;
     bit<32> value;
     bit<4>  tail;
 }
 
-// value spans bytes 0-5.
 header Span6 {
     bit<4>  pad;
     bit<40> value;
     bit<4>  tail;
 }
 
-// value spans bytes 0-6.
 header Span7 {
     bit<4>  pad;
     bit<48> value;
@@ -66,7 +61,7 @@ parser prs(packet_in p, out Headers_t headers) {
 
 control pipe(inout Headers_t headers, out bool pass) {
     apply {
-        pass = headers.s3.value == 16w0x1234 &&
+        pass = headers.s3.value == 22w0x048d2a &&
                headers.s5.value == 32w0x12345678 &&
                headers.s6.value == 40w0x123456789a &&
                headers.s7.value == 48w0x123456789abc;
