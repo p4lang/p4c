@@ -86,6 +86,12 @@ const IR::Expression *DoConstantFolding::getConstant(const IR::Expression *expr)
                     }
                 }
             }
+        } else if (auto member = expr->to<IR::Member>()) {
+            // An error constant such as error.NoMatch, also through a typedef of error.
+            if (member->expr->is<IR::TypeNameExpression>()) {
+                if (auto type = typeMap->getType(member); type && type->is<IR::Type_Error>())
+                    return expr;
+            }
         }
     }
     return nullptr;
