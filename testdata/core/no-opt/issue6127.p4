@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+// SPDX-License-Identifier: Apache-2.0
+
 header Cell {
     bit<8> value;
 }
