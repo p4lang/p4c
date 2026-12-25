@@ -44,22 +44,22 @@ parser Parser(packet_in packet, out Headers hd) {
     }
 }
 
-control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
+control Ingress(inout Headers hdr, in xdp_input skb, out xdp_output omd) {
     @name("Ingress.xoutdrop") bool xoutdrop_0;
     @name("Ingress.tmp") xdp_action tmp;
     @name("Ingress.SetTTL_action") action SetTTL_action() {
-        hd.ipv4.ttl = 8w4;
+        hdr.ipv4.ttl = 8w4;
         xoutdrop_0 = false;
     }
     @name("Ingress.Fallback_action") action Fallback_action() {
-        xoutdrop_0 = false;
+        xoutdrop_0 = skb.input_port == 32w0;
     }
     @name("Ingress.Drop_action") action Drop_action() {
         xoutdrop_0 = true;
     }
     @name("Ingress.dstmactable") table dstmactable_0 {
         key = {
-            hd.ipv4.dstAddr: exact @name("hd.ipv4.dstAddr");
+            hdr.ipv4.dstAddr: exact @name("hdr.ipv4.dstAddr");
         }
         actions = {
             SetTTL_action();
@@ -69,67 +69,67 @@ control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
         default_action = SetTTL_action();
         implementation = hash_table(32w64);
     }
-    @hidden action xdp_drop_flag92() {
+    @hidden action xdp_drop_flag89() {
         tmp = xdp_action.XDP_DROP;
     }
-    @hidden action xdp_drop_flag92_0() {
+    @hidden action xdp_drop_flag89_0() {
         tmp = xdp_action.XDP_PASS;
     }
-    @hidden action xdp_drop_flag91() {
-        xout.output_port = 32w0;
+    @hidden action xdp_drop_flag88() {
+        omd.output_port = 32w0;
     }
-    @hidden action xdp_drop_flag92_1() {
-        xout.output_action = tmp;
+    @hidden action xdp_drop_flag89_1() {
+        omd.output_action = tmp;
     }
-    @hidden table tbl_xdp_drop_flag91 {
+    @hidden table tbl_xdp_drop_flag88 {
         actions = {
-            xdp_drop_flag91();
+            xdp_drop_flag88();
         }
-        const default_action = xdp_drop_flag91();
+        const default_action = xdp_drop_flag88();
     }
-    @hidden table tbl_xdp_drop_flag92 {
+    @hidden table tbl_xdp_drop_flag89 {
         actions = {
-            xdp_drop_flag92();
+            xdp_drop_flag89();
         }
-        const default_action = xdp_drop_flag92();
+        const default_action = xdp_drop_flag89();
     }
-    @hidden table tbl_xdp_drop_flag92_0 {
+    @hidden table tbl_xdp_drop_flag89_0 {
         actions = {
-            xdp_drop_flag92_0();
+            xdp_drop_flag89_0();
         }
-        const default_action = xdp_drop_flag92_0();
+        const default_action = xdp_drop_flag89_0();
     }
-    @hidden table tbl_xdp_drop_flag92_1 {
+    @hidden table tbl_xdp_drop_flag89_1 {
         actions = {
-            xdp_drop_flag92_1();
+            xdp_drop_flag89_1();
         }
-        const default_action = xdp_drop_flag92_1();
+        const default_action = xdp_drop_flag89_1();
     }
     apply {
         dstmactable_0.apply();
-        tbl_xdp_drop_flag91.apply();
+        tbl_xdp_drop_flag88.apply();
         if (xoutdrop_0) {
-            tbl_xdp_drop_flag92.apply();
+            tbl_xdp_drop_flag89.apply();
         } else {
-            tbl_xdp_drop_flag92_0.apply();
+            tbl_xdp_drop_flag89_0.apply();
         }
-        tbl_xdp_drop_flag92_1.apply();
+        tbl_xdp_drop_flag89_1.apply();
     }
 }
 
 control Deparser(in Headers hdrs, packet_out packet) {
-    @hidden action xdp_drop_flag98() {
+    @hidden action xdp_drop_flag95() {
         packet.emit<Ethernet>(hdrs.ethernet);
         packet.emit<IPv4>(hdrs.ipv4);
     }
-    @hidden table tbl_xdp_drop_flag98 {
+    @hidden table tbl_xdp_drop_flag95 {
         actions = {
-            xdp_drop_flag98();
+            xdp_drop_flag95();
         }
-        const default_action = xdp_drop_flag98();
+        const default_action = xdp_drop_flag95();
     }
     apply {
-        tbl_xdp_drop_flag98.apply();
+        tbl_xdp_drop_flag95.apply();
     }
 }
 

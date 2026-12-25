@@ -9,10 +9,6 @@
 
 #include <xdp_model.p4>
 
-/* change ipv4.ttl to 4
- * update iph->csum
- */
-
 header Ethernet {
     bit<48> source;
     bit<48> destination;
@@ -55,19 +51,20 @@ parser Parser(packet_in packet, out Headers hd) {
     }
 }
 
-control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
+// skb is a legal parameter name, but the generated C also uses it for the packet context.
+control Ingress(inout Headers hdr, in xdp_input skb, out xdp_output omd) {
 
     bool xoutdrop = false;
 
     action SetTTL_action()
     {
-        hd.ipv4.ttl = 4;
+        hdr.ipv4.ttl = 4;
         xoutdrop = false;
     }
 
     action Fallback_action()
     {
-        xoutdrop = false;
+        xoutdrop = skb.input_port == 0;
     }
 
     action Drop_action()
@@ -76,7 +73,7 @@ control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
     }
 
     table dstmactable {
-        key = { hd.ipv4.dstAddr : exact; }
+        key = { hdr.ipv4.dstAddr : exact; }
         actions = {
             SetTTL_action;
             Fallback_action;
@@ -88,8 +85,8 @@ control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
 
     apply {
         dstmactable.apply();
-        xout.output_port = 0;
-        xout.output_action = xoutdrop ? xdp_action.XDP_DROP : xdp_action.XDP_PASS;
+        omd.output_port = 0;
+        omd.output_action = xoutdrop ? xdp_action.XDP_DROP : xdp_action.XDP_PASS;
     }
 }
 

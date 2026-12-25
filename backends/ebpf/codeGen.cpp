@@ -5,6 +5,7 @@
 
 #include "codeGen.h"
 
+#include "ebpfModel.h"
 #include "ebpfObject.h"
 #include "ebpfType.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
@@ -15,6 +16,13 @@ namespace P4::EBPF {
 
 void CodeGenInspector::substitute(const IR::Parameter *p, const IR::Parameter *with) {
     substitution.emplace(p, with);
+}
+
+const IR::Parameter *CodeGenInspector::bindToLocal(const IR::Parameter *param, cstring base) {
+    auto *local = param->clone();
+    local->name = refMap->newName(EBPFModel::reserved(base));
+    substitute(param, local);
+    return local;
 }
 
 bool CodeGenInspector::preorder(const IR::Constant *expression) {
@@ -216,6 +224,12 @@ bool CodeGenInspector::preorder(const IR::Member *expression) {
 }
 
 bool CodeGenInspector::preorder(const IR::PathExpression *expression) {
+    if (auto *decl = refMap->getDeclaration(expression->path)) {
+        if (auto *local = ::P4::get(substitution, decl->to<IR::Parameter>())) {
+            builder->append(local->name);
+            return false;
+        }
+    }
     visit(expression->path);
     return false;
 }

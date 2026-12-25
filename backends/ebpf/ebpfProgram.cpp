@@ -281,8 +281,8 @@ void EBPFProgram::emitLocalVariables(CodeBuilder *builder) {
         builder->newline();
     } else if (model.arch == ModelArchitecture::XdpSwitch) {
         builder->emitIndent();
-        builder->appendFormat("struct xdp_input %s = { .input_port = skb->ingress_ifindex };",
-                              control->xdpInputMeta->name.name.c_str());
+        builder->appendFormat("struct xdp_input %s = { .input_port = %s->ingress_ifindex };",
+                              control->xdpInputMeta->name.name.c_str(), model.CPacketName.str());
         builder->newline();
         builder->emitIndent();
         builder->appendFormat("struct xdp_output %s = { };",

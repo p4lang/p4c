@@ -44,22 +44,22 @@ parser Parser(packet_in packet, out Headers hd) {
     }
 }
 
-control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
+control Ingress(inout Headers hdr, in xdp_input skb, out xdp_output omd) {
     @name("Ingress.xoutdrop") bool xoutdrop_0;
     @name("Ingress.tmp") xdp_action tmp;
     @name("Ingress.SetTTL_action") action SetTTL_action() {
-        hd.ipv4.ttl = 8w4;
+        hdr.ipv4.ttl = 8w4;
         xoutdrop_0 = false;
     }
     @name("Ingress.Fallback_action") action Fallback_action() {
-        xoutdrop_0 = false;
+        xoutdrop_0 = skb.input_port == 32w0;
     }
     @name("Ingress.Drop_action") action Drop_action() {
         xoutdrop_0 = true;
     }
     @name("Ingress.dstmactable") table dstmactable_0 {
         key = {
-            hd.ipv4.dstAddr: exact @name("hd.ipv4.dstAddr");
+            hdr.ipv4.dstAddr: exact @name("hdr.ipv4.dstAddr");
         }
         actions = {
             SetTTL_action();
@@ -71,13 +71,13 @@ control Ingress(inout Headers hd, in xdp_input xin, out xdp_output xout) {
     }
     apply {
         dstmactable_0.apply();
-        xout.output_port = 32w0;
+        omd.output_port = 32w0;
         if (xoutdrop_0) {
             tmp = xdp_action.XDP_DROP;
         } else {
             tmp = xdp_action.XDP_PASS;
         }
-        xout.output_action = tmp;
+        omd.output_action = tmp;
     }
 }
 
