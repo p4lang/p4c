@@ -38,10 +38,10 @@ class KatranTest(P4EbpfTest):
         self.add_reals("table_fwd_encap_v6", "as2", REALS6, SRC6)
 
     def send(self, pkt):
-        """Send to the VIP and return what the load balancer sends back, or None."""
+        """Send to the VIP and return what comes back on the same port, or None."""
         self.dataplane.flush()
         testutils.send_packet(self, PORT0, pkt)
-        r = testutils.dp_poll(self, timeout=1)
+        r = testutils.dp_poll(self, port_number=PORT0, timeout=1)
         return Ether(r.packet) if isinstance(r, self.dataplane.PollSuccess) else None
 
     def balanced(self, pkt):

@@ -97,7 +97,6 @@ struct headers_t {
 
 struct local_metadata_t {
        bool     isIPoIP;
-       bool     noHit;
        bit<16>  l4_src_port;
        bit<16>  l4_dst_port;
 }
@@ -113,6 +112,10 @@ parser parser_ingress(packet_in packet,
                       in empty_metadata_t recirc_meta) {
 
     state start {
+        // PSA does not specify the initial values of the metadata.
+        local_metadata.isIPoIP = false;
+        local_metadata.l4_src_port = 0;
+        local_metadata.l4_dst_port = 0;
         transition parse_ethernet;
     }
 
@@ -207,9 +210,7 @@ control table_ingress(inout headers_t hdr,
                           inout psa_ingress_output_metadata_t ostd) {
 
     action forwarding(PortId_t port) {
-        ostd.drop = false;
-        ostd.egress_port = port;
-        local_metadata.noHit = true;
+        send_to_port(ostd, port);
     }
 
     table table_fwd {
@@ -244,8 +245,7 @@ control table_forward_encap(inout headers_t hdr,
 
     // Like XDP_TX: the packet leaves on the port on which it arrived.
     action send_back() {
-        ostd.drop = false;
-        ostd.egress_port = (PortId_t) (PortIdUint_t) standard_metadata.ingress_port;
+        send_to_port(ostd, standard_metadata.ingress_port);
     }
 
     action forwarding_encap_v6(bit<128> ipv6_dst, bit<128> ipv6_src) {
@@ -294,7 +294,6 @@ control table_forward_encap(inout headers_t hdr,
             NoAction;
         }
         psa_implementation = as1;
-        const default_action = NoAction();
         size = 10;
 
     }
@@ -314,13 +313,15 @@ control table_forward_encap(inout headers_t hdr,
             NoAction;
         }
         psa_implementation = as2;
-        const default_action = NoAction();
         size = 10;
     }
 
     apply {
-        table_fwd_encap_v4.apply();
-        table_fwd_encap_v6.apply();
+        if (hdr.v_ipv4.isValid()) {
+            table_fwd_encap_v4.apply();
+        } else if (hdr.v_ipv6.isValid()) {
+            table_fwd_encap_v6.apply();
+        }
      }
 }
 
@@ -381,7 +382,7 @@ control ingress(inout headers_t hdr,
         table_ingress.apply(hdr, local_metadata, standard_metadata, ostd);
 
         // All other packets: select a server by the flow and encapsulate the packet.
-        if (!local_metadata.noHit) {
+        if (ostd.drop) {
             table_forward_encap.apply(hdr, local_metadata, standard_metadata, ostd);
         }
     }
