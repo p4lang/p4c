@@ -45,6 +45,7 @@
 #include "frontends/p4/methodInstance.h"
 #include "frontends/p4/typeMap.h"
 #include "lib/log.h"
+#include "lib/ordered_map.h"
 #include "midend/eliminateTypedefs.h"
 
 using P4::ReferenceMap;
@@ -2365,7 +2366,7 @@ class BFRuntimeArchHandlerTofino final : public BFN::BFRuntimeArchHandlerCommon<
     /// specified in the P4 program (can be different for each pipe/parser)
     std::unordered_map<const IR::ParserBlock *, cstring> ingressIntrinsicMdParamName;
 
-    using SnapshotInfoMap = std::map<const IR::ControlBlock *, SnapshotInfo>;
+    using SnapshotInfoMap = ordered_map<const IR::ControlBlock *, SnapshotInfo>;
     SnapshotInfoMap snapshotInfo;
 
     std::unordered_map<const IR::Block *, cstring> blockNamePrefixMap;

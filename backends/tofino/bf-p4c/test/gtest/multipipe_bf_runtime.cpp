@@ -22,6 +22,7 @@
  */
 
 #include <fstream>
+#include <map>
 #include <streambuf>
 #include <string>
 
@@ -31,6 +32,7 @@
 #include "control-plane/p4RuntimeArchStandard.h"
 #include "control-plane/p4RuntimeSerializer.h"
 #include "gtest/gtest.h"
+#include "ir/json_parser.h"
 
 namespace P4::Test {
 
@@ -171,7 +173,7 @@ TEST(MultipipeBFRuntime, Test1) {
                                       new P4::ControlPlaneAPI::Standard::PSAArchHandlerBuilder());
     // Check the runtime JSON file
     std::ifstream bfrt_stream(bfrt_file);
-    EXPECT_TRUE(bfrt_stream);
+    ASSERT_TRUE(bfrt_stream);
     std::string line;
     unsigned meta1_found = 0;
     unsigned meta2_found = 0;
@@ -184,6 +186,21 @@ TEST(MultipipeBFRuntime, Test1) {
     // And 3 usages of ing_meta2 identifier (pipe2, pipe3, pipe4)
     EXPECT_EQ(meta1_found, (unsigned)1);
     EXPECT_EQ(meta2_found, (unsigned)3);
+
+    // The configuration and ingress trigger IDs should differ only in the type prefix.
+    bfrt_stream.clear();
+    bfrt_stream.seekg(0);
+    auto schema = JsonData::parse(bfrt_stream, true);
+    std::map<std::string, unsigned> ids;
+    for (const auto &entry : schema->as<JsonObject>().at("tables")->as<JsonVector>()) {
+        const auto &table = entry->as<JsonObject>();
+        ids.emplace(table.at("name")->as<JsonString>(),
+                    static_cast<unsigned>(table.at("id")->as<JsonNumber>().val));
+    }
+    for (int pipe = 1; pipe <= 4; ++pipe) {
+        auto prefix = "pipe" + std::to_string(pipe) + ".snapshot.";
+        EXPECT_EQ(ids.at(prefix + "cfg") & 0xffffff, ids.at(prefix + "ingress_trigger") & 0xffffff);
+    }
 }
 
 }  // namespace P4::Test
