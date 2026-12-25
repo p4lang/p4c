@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Anant Kumar
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The addresses and the two bytes of the pair are swapped, and both headers are still emitted.
+packet 0 000000000001 000000000002 1234 AA BB
+expect 1 000000000002 000000000001 1234 BB AA
