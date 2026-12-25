@@ -348,7 +348,7 @@ std::ostream &IR::DpdkJmpCondStatement::toSpec(std::ostream &out) const {
 
 std::ostream &IR::DpdkBinaryStatement::toSpec(std::ostream &out) const {
     BUG_CHECK(dst->equiv(*src1),
-              "The first source field %1% in a binary operation"
+              "The first source field %1% in a binary operation "
               "must be the same as the destination field %2% to be supported by DPDK",
               src1, dst);
     out << instruction << " " << DPDK::toStr(dst) << " " << DPDK::toStr(src2);

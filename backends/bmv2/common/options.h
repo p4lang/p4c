@@ -47,7 +47,7 @@ class BMV2Options : public CompilerOptions {
                 file = arg;
                 return true;
             },
-            "Use IR representation from JsonFile dumped previously,"
+            "Use IR representation from JsonFile dumped previously, "
             "the compilation starts with reduced midEnd.");
     }
 };
