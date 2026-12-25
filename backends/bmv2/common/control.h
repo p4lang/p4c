@@ -334,15 +334,12 @@ class ControlConverter : public Inspector {
 
         // A table with an action profile runs no action on a miss without a default
         // member or group and on an empty group, and BMv2 then takes
-        // base_default_next. When psa_empty_group_action or, without it, the default
-        // action is NoAction, running no action is running NoAction, so take its
-        // successor, as action_run is NoAction.
+        // base_default_next. When the default action is NoAction, running no action
+        // is running NoAction, so take its successor, as action_run is NoAction.
         const CFG::Node *noActionDestination = nullptr;
         if (!simple && !hitMiss) {
-            auto property = table->properties->getProperty("psa_empty_group_action"_cs);
-            if (property == nullptr)
-                property =
-                    table->properties->getProperty(IR::TableProperties::defaultActionPropertyName);
+            auto property =
+                table->properties->getProperty(IR::TableProperties::defaultActionPropertyName);
             auto action = property != nullptr ? getPropertyAction(property, ctxt->refMap) : nullptr;
             if (action != nullptr && isCoreNoAction(action)) {
                 noActionDestination =

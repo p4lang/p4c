@@ -29,9 +29,6 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
     action set_port(PortId_t port) {
         send_to_port(ostd, port);
     }
-    action other() {
-        send_to_port(ostd, (PortId_t)32w9);
-    }
     table forwarding {
         key = {
             hdr.ethernet.dst: exact @name("hdr.ethernet.dst");
@@ -39,12 +36,11 @@ control cIngress(inout headers_t hdr, inout metadata_t user_meta, in psa_ingress
         }
         actions = {
             set_port();
-            other();
             NoAction();
         }
         psa_implementation = as;
         psa_empty_group_action = NoAction();
-        default_action = other();
+        default_action = NoAction();
     }
     apply {
         send_to_port(ostd, (PortId_t)32w1);

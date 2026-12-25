@@ -373,7 +373,8 @@ inline const IR::P4Action *getPropertyAction(const IR::Property *property,
 
 /// True for the NoAction of core.p4. The frontend copies it into each control
 /// under the control-plane name "NoAction"; a NoAction declared in a control
-/// has the name of the control as a prefix.
+/// has the name of the control as a prefix. An empty action annotated with
+/// @name(".NoAction") is accepted as well: it behaves like NoAction.
 inline bool isCoreNoAction(const IR::P4Action *action) {
     return action->controlPlaneName() == P4::P4CoreLibrary::instance().noAction.name &&
            action->parameters->empty() && action->body->empty();
