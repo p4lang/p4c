@@ -44,13 +44,13 @@ control Check(in bit<8> x, out bool oldRead, out bool sideEffectRead, out bool n
     bit<32> tmp_6;
     bit<32> tmp_7;
     bit<8> tmp_9;
-    @hidden action issue6127evaluationorder44() {
+    @hidden action issue6127evaluationorder47() {
         tmp_3 = 32w0;
     }
-    @hidden action issue6127evaluationorder44_0() {
+    @hidden action issue6127evaluationorder47_0() {
         tmp_3 = 32w1;
     }
-    @hidden action issue6127evaluationorder21() {
+    @hidden action issue6127evaluationorder24() {
         s_0_h.setInvalid();
         tmp_13_h.value = x;
         tmp_13_other.value = x;
@@ -84,28 +84,28 @@ control Check(in bit<8> x, out bool oldRead, out bool sideEffectRead, out bool n
         hs_0[0].setValid();
         hs_0[0].value = 8w0;
     }
-    @hidden action issue6127evaluationorder44_1() {
+    @hidden action issue6127evaluationorder47_1() {
         hs_0[32w0].value = tmp_5;
     }
-    @hidden action issue6127evaluationorder44_2() {
+    @hidden action issue6127evaluationorder47_2() {
         hs_0[32w1].value = tmp_5;
     }
-    @hidden action issue6127evaluationorder44_3() {
+    @hidden action issue6127evaluationorder47_3() {
         tmp_5 = invalidateAndReturn(hs_0[0], x);
     }
-    @hidden action issue6127evaluationorder44_4() {
+    @hidden action issue6127evaluationorder47_4() {
         hs_0[32w0].setValid();
     }
-    @hidden action issue6127evaluationorder44_5() {
+    @hidden action issue6127evaluationorder47_5() {
         hs_0[32w1].setValid();
     }
-    @hidden action issue6127evaluationorder51() {
+    @hidden action issue6127evaluationorder54() {
         tmp_6 = 32w0;
     }
-    @hidden action issue6127evaluationorder51_0() {
+    @hidden action issue6127evaluationorder54_0() {
         tmp_6 = 32w1;
     }
-    @hidden action issue6127evaluationorder45() {
+    @hidden action issue6127evaluationorder48() {
         stack0 = hs_0[0].isValid();
         stack1 = hs_0[1].isValid();
         grid_0[0].cells[0].setInvalid();
@@ -115,40 +115,40 @@ control Check(in bit<8> x, out bool oldRead, out bool sideEffectRead, out bool n
         grid_0[0].cells[0].setValid();
         grid_0[0].cells[0].value = 8w0;
     }
-    @hidden action issue6127evaluationorder51_1() {
+    @hidden action issue6127evaluationorder54_1() {
         tmp_7 = 32w0;
     }
-    @hidden action issue6127evaluationorder51_2() {
+    @hidden action issue6127evaluationorder54_2() {
         tmp_7 = 32w1;
     }
-    @hidden action issue6127evaluationorder51_3() {
+    @hidden action issue6127evaluationorder54_3() {
         grid_0[32w0].cells[32w0].value = tmp_9;
     }
-    @hidden action issue6127evaluationorder51_4() {
+    @hidden action issue6127evaluationorder54_4() {
         grid_0[32w0].cells[32w1].value = tmp_9;
     }
-    @hidden action issue6127evaluationorder51_5() {
+    @hidden action issue6127evaluationorder54_5() {
         grid_0[32w1].cells[32w0].value = tmp_9;
     }
-    @hidden action issue6127evaluationorder51_6() {
+    @hidden action issue6127evaluationorder54_6() {
         grid_0[32w1].cells[32w1].value = tmp_9;
     }
-    @hidden action issue6127evaluationorder51_7() {
+    @hidden action issue6127evaluationorder54_7() {
         tmp_9 = invalidateAndReturn(grid_0[0].cells[0], x);
     }
-    @hidden action issue6127evaluationorder51_8() {
+    @hidden action issue6127evaluationorder54_8() {
         grid_0[32w0].cells[32w0].setValid();
     }
-    @hidden action issue6127evaluationorder51_9() {
+    @hidden action issue6127evaluationorder54_9() {
         grid_0[32w0].cells[32w1].setValid();
     }
-    @hidden action issue6127evaluationorder51_10() {
+    @hidden action issue6127evaluationorder54_10() {
         grid_0[32w1].cells[32w0].setValid();
     }
-    @hidden action issue6127evaluationorder51_11() {
+    @hidden action issue6127evaluationorder54_11() {
         grid_0[32w1].cells[32w1].setValid();
     }
-    @hidden action issue6127evaluationorder52() {
+    @hidden action issue6127evaluationorder55() {
         nestedStackValid = grid_0[0].cells[0].isValid();
         nestedStackOther = grid_0[1].cells[1].isValid();
         choice_0_f0.setValid();
@@ -166,201 +166,201 @@ control Check(in bit<8> x, out bool oldRead, out bool sideEffectRead, out bool n
         copiedValid = dst_0.isValid();
         plainResult = x ^ 8w1;
     }
-    @hidden table tbl_issue6127evaluationorder21 {
+    @hidden table tbl_issue6127evaluationorder24 {
         actions = {
-            issue6127evaluationorder21();
+            issue6127evaluationorder24();
         }
-        const default_action = issue6127evaluationorder21();
+        const default_action = issue6127evaluationorder24();
     }
-    @hidden table tbl_issue6127evaluationorder44 {
+    @hidden table tbl_issue6127evaluationorder47 {
         actions = {
-            issue6127evaluationorder44();
+            issue6127evaluationorder47();
         }
-        const default_action = issue6127evaluationorder44();
+        const default_action = issue6127evaluationorder47();
     }
-    @hidden table tbl_issue6127evaluationorder44_0 {
+    @hidden table tbl_issue6127evaluationorder47_0 {
         actions = {
-            issue6127evaluationorder44_0();
+            issue6127evaluationorder47_0();
         }
-        const default_action = issue6127evaluationorder44_0();
+        const default_action = issue6127evaluationorder47_0();
     }
-    @hidden table tbl_issue6127evaluationorder44_1 {
+    @hidden table tbl_issue6127evaluationorder47_1 {
         actions = {
-            issue6127evaluationorder44_3();
+            issue6127evaluationorder47_3();
         }
-        const default_action = issue6127evaluationorder44_3();
+        const default_action = issue6127evaluationorder47_3();
     }
-    @hidden table tbl_issue6127evaluationorder44_2 {
+    @hidden table tbl_issue6127evaluationorder47_2 {
         actions = {
-            issue6127evaluationorder44_1();
+            issue6127evaluationorder47_1();
         }
-        const default_action = issue6127evaluationorder44_1();
+        const default_action = issue6127evaluationorder47_1();
     }
-    @hidden table tbl_issue6127evaluationorder44_3 {
+    @hidden table tbl_issue6127evaluationorder47_3 {
         actions = {
-            issue6127evaluationorder44_2();
+            issue6127evaluationorder47_2();
         }
-        const default_action = issue6127evaluationorder44_2();
+        const default_action = issue6127evaluationorder47_2();
     }
-    @hidden table tbl_issue6127evaluationorder44_4 {
+    @hidden table tbl_issue6127evaluationorder47_4 {
         actions = {
-            issue6127evaluationorder44_4();
+            issue6127evaluationorder47_4();
         }
-        const default_action = issue6127evaluationorder44_4();
+        const default_action = issue6127evaluationorder47_4();
     }
-    @hidden table tbl_issue6127evaluationorder44_5 {
+    @hidden table tbl_issue6127evaluationorder47_5 {
         actions = {
-            issue6127evaluationorder44_5();
+            issue6127evaluationorder47_5();
         }
-        const default_action = issue6127evaluationorder44_5();
+        const default_action = issue6127evaluationorder47_5();
     }
-    @hidden table tbl_issue6127evaluationorder45 {
+    @hidden table tbl_issue6127evaluationorder48 {
         actions = {
-            issue6127evaluationorder45();
+            issue6127evaluationorder48();
         }
-        const default_action = issue6127evaluationorder45();
+        const default_action = issue6127evaluationorder48();
     }
-    @hidden table tbl_issue6127evaluationorder51 {
+    @hidden table tbl_issue6127evaluationorder54 {
         actions = {
-            issue6127evaluationorder51();
+            issue6127evaluationorder54();
         }
-        const default_action = issue6127evaluationorder51();
+        const default_action = issue6127evaluationorder54();
     }
-    @hidden table tbl_issue6127evaluationorder51_0 {
+    @hidden table tbl_issue6127evaluationorder54_0 {
         actions = {
-            issue6127evaluationorder51_0();
+            issue6127evaluationorder54_0();
         }
-        const default_action = issue6127evaluationorder51_0();
+        const default_action = issue6127evaluationorder54_0();
     }
-    @hidden table tbl_issue6127evaluationorder51_1 {
+    @hidden table tbl_issue6127evaluationorder54_1 {
         actions = {
-            issue6127evaluationorder51_1();
+            issue6127evaluationorder54_1();
         }
-        const default_action = issue6127evaluationorder51_1();
+        const default_action = issue6127evaluationorder54_1();
     }
-    @hidden table tbl_issue6127evaluationorder51_2 {
+    @hidden table tbl_issue6127evaluationorder54_2 {
         actions = {
-            issue6127evaluationorder51_2();
+            issue6127evaluationorder54_2();
         }
-        const default_action = issue6127evaluationorder51_2();
+        const default_action = issue6127evaluationorder54_2();
     }
-    @hidden table tbl_issue6127evaluationorder51_3 {
+    @hidden table tbl_issue6127evaluationorder54_3 {
         actions = {
-            issue6127evaluationorder51_7();
+            issue6127evaluationorder54_7();
         }
-        const default_action = issue6127evaluationorder51_7();
+        const default_action = issue6127evaluationorder54_7();
     }
-    @hidden table tbl_issue6127evaluationorder51_4 {
+    @hidden table tbl_issue6127evaluationorder54_4 {
         actions = {
-            issue6127evaluationorder51_3();
+            issue6127evaluationorder54_3();
         }
-        const default_action = issue6127evaluationorder51_3();
+        const default_action = issue6127evaluationorder54_3();
     }
-    @hidden table tbl_issue6127evaluationorder51_5 {
+    @hidden table tbl_issue6127evaluationorder54_5 {
         actions = {
-            issue6127evaluationorder51_4();
+            issue6127evaluationorder54_4();
         }
-        const default_action = issue6127evaluationorder51_4();
+        const default_action = issue6127evaluationorder54_4();
     }
-    @hidden table tbl_issue6127evaluationorder51_6 {
+    @hidden table tbl_issue6127evaluationorder54_6 {
         actions = {
-            issue6127evaluationorder51_5();
+            issue6127evaluationorder54_5();
         }
-        const default_action = issue6127evaluationorder51_5();
+        const default_action = issue6127evaluationorder54_5();
     }
-    @hidden table tbl_issue6127evaluationorder51_7 {
+    @hidden table tbl_issue6127evaluationorder54_7 {
         actions = {
-            issue6127evaluationorder51_6();
+            issue6127evaluationorder54_6();
         }
-        const default_action = issue6127evaluationorder51_6();
+        const default_action = issue6127evaluationorder54_6();
     }
-    @hidden table tbl_issue6127evaluationorder51_8 {
+    @hidden table tbl_issue6127evaluationorder54_8 {
         actions = {
-            issue6127evaluationorder51_8();
+            issue6127evaluationorder54_8();
         }
-        const default_action = issue6127evaluationorder51_8();
+        const default_action = issue6127evaluationorder54_8();
     }
-    @hidden table tbl_issue6127evaluationorder51_9 {
+    @hidden table tbl_issue6127evaluationorder54_9 {
         actions = {
-            issue6127evaluationorder51_9();
+            issue6127evaluationorder54_9();
         }
-        const default_action = issue6127evaluationorder51_9();
+        const default_action = issue6127evaluationorder54_9();
     }
-    @hidden table tbl_issue6127evaluationorder51_10 {
+    @hidden table tbl_issue6127evaluationorder54_10 {
         actions = {
-            issue6127evaluationorder51_10();
+            issue6127evaluationorder54_10();
         }
-        const default_action = issue6127evaluationorder51_10();
+        const default_action = issue6127evaluationorder54_10();
     }
-    @hidden table tbl_issue6127evaluationorder51_11 {
+    @hidden table tbl_issue6127evaluationorder54_11 {
         actions = {
-            issue6127evaluationorder51_11();
+            issue6127evaluationorder54_11();
         }
-        const default_action = issue6127evaluationorder51_11();
+        const default_action = issue6127evaluationorder54_11();
     }
-    @hidden table tbl_issue6127evaluationorder52 {
+    @hidden table tbl_issue6127evaluationorder55 {
         actions = {
-            issue6127evaluationorder52();
+            issue6127evaluationorder55();
         }
-        const default_action = issue6127evaluationorder52();
+        const default_action = issue6127evaluationorder55();
     }
     apply {
-        tbl_issue6127evaluationorder21.apply();
+        tbl_issue6127evaluationorder24.apply();
         if (hs_0[0].isValid()) {
-            tbl_issue6127evaluationorder44.apply();
+            tbl_issue6127evaluationorder47.apply();
         } else {
-            tbl_issue6127evaluationorder44_0.apply();
+            tbl_issue6127evaluationorder47_0.apply();
         }
-        tbl_issue6127evaluationorder44_1.apply();
+        tbl_issue6127evaluationorder47_1.apply();
         if (tmp_3 == 32w0) {
-            tbl_issue6127evaluationorder44_2.apply();
+            tbl_issue6127evaluationorder47_2.apply();
         } else if (tmp_3 == 32w1) {
-            tbl_issue6127evaluationorder44_3.apply();
+            tbl_issue6127evaluationorder47_3.apply();
         }
         if (tmp_3 == 32w0) {
-            tbl_issue6127evaluationorder44_4.apply();
+            tbl_issue6127evaluationorder47_4.apply();
         } else if (tmp_3 == 32w1) {
-            tbl_issue6127evaluationorder44_5.apply();
+            tbl_issue6127evaluationorder47_5.apply();
         }
-        tbl_issue6127evaluationorder45.apply();
+        tbl_issue6127evaluationorder48.apply();
         if (grid_0[0].cells[0].isValid()) {
-            tbl_issue6127evaluationorder51.apply();
+            tbl_issue6127evaluationorder54.apply();
         } else {
-            tbl_issue6127evaluationorder51_0.apply();
+            tbl_issue6127evaluationorder54_0.apply();
         }
         if (grid_0[0].cells[0].isValid()) {
-            tbl_issue6127evaluationorder51_1.apply();
+            tbl_issue6127evaluationorder54_1.apply();
         } else {
-            tbl_issue6127evaluationorder51_2.apply();
+            tbl_issue6127evaluationorder54_2.apply();
         }
-        tbl_issue6127evaluationorder51_3.apply();
+        tbl_issue6127evaluationorder54_3.apply();
         if (tmp_6 == 32w0) {
             if (tmp_7 == 32w0) {
-                tbl_issue6127evaluationorder51_4.apply();
+                tbl_issue6127evaluationorder54_4.apply();
             } else if (tmp_7 == 32w1) {
-                tbl_issue6127evaluationorder51_5.apply();
+                tbl_issue6127evaluationorder54_5.apply();
             }
         } else if (tmp_6 == 32w1) {
             if (tmp_7 == 32w0) {
-                tbl_issue6127evaluationorder51_6.apply();
+                tbl_issue6127evaluationorder54_6.apply();
             } else if (tmp_7 == 32w1) {
-                tbl_issue6127evaluationorder51_7.apply();
+                tbl_issue6127evaluationorder54_7.apply();
             }
         }
         if (tmp_6 == 32w0) {
             if (tmp_7 == 32w0) {
-                tbl_issue6127evaluationorder51_8.apply();
+                tbl_issue6127evaluationorder54_8.apply();
             } else if (tmp_7 == 32w1) {
-                tbl_issue6127evaluationorder51_9.apply();
+                tbl_issue6127evaluationorder54_9.apply();
             }
         } else if (tmp_6 == 32w1) {
             if (tmp_7 == 32w0) {
-                tbl_issue6127evaluationorder51_10.apply();
+                tbl_issue6127evaluationorder54_10.apply();
             } else if (tmp_7 == 32w1) {
-                tbl_issue6127evaluationorder51_11.apply();
+                tbl_issue6127evaluationorder54_11.apply();
             }
         }
-        tbl_issue6127evaluationorder52.apply();
+        tbl_issue6127evaluationorder55.apply();
     }
 }
 

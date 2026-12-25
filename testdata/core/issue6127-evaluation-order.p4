@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+// SPDX-License-Identifier: Apache-2.0
+
 header H { bit<8> value; }
 header_union Choice { H f0; H f1; }
 struct S { H h; H other; bool seen; }

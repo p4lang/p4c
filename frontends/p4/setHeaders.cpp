@@ -53,8 +53,8 @@ IR::ID DoSetHeaders::createTemporary(Util::SourceInfo srcInfo, const IR::Type *t
     return name;
 }
 
-const IR::Expression *DoSetHeaders::preserveLvalueIndices(
-    const IR::Expression *expression, IR::Vector<IR::StatOrDecl> &before) {
+const IR::Expression *DoSetHeaders::preserveLvalueIndices(const IR::Expression *expression,
+                                                          IR::Vector<IR::StatOrDecl> &before) {
     if (auto index = expression->to<IR::ArrayIndex>()) {
         auto left = preserveLvalueIndices(index->left, before);
         auto right = index->right;
@@ -99,7 +99,8 @@ const IR::Node *DoSetHeaders::postorder(IR::AssignmentStatement *statement) {
     auto destination = preserveLvalueIndices(statement->left, before);
     IR::IndexedVector<IR::StatOrDecl> result;
     result.append(before);
-    result.push_back(new IR::AssignmentStatement(statement->srcInfo, destination, statement->right));
+    result.push_back(
+        new IR::AssignmentStatement(statement->srcInfo, destination, statement->right));
 
     for (const auto &target : targets) {
         const IR::Expression *header = destination;
