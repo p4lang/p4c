@@ -347,6 +347,23 @@ void EBPFTable::emitTernaryInstance(CodeBuilder *builder) {
                                       instanceName + "_tuples_map", TableArray, "__u32"_cs, size);
 }
 
+bool setLPMTableKind(const P4::ReferenceMap *refMap, const IR::Key *key, TableKind &tableKind) {
+    bool hasLPM = false;
+    for (const auto *element : key->keyElements) {
+        const auto *decl = refMap->getDeclaration(element->matchType->path, true);
+        const auto *matchType = decl->getNode()->to<IR::Declaration_ID>();
+        if (matchType->name.name != P4::P4CoreLibrary::instance().lpmMatch.name) continue;
+        if (hasLPM) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: only one LPM field allowed",
+                        element->matchType);
+            return false;
+        }
+        hasLPM = true;
+    }
+    if (hasLPM) tableKind = TableLPMTrie;
+    return true;
+}
+
 void EBPFTable::emitInstance(CodeBuilder *builder) {
     if (isTernaryTable()) {
         emitTernaryInstance(builder);
@@ -394,19 +411,7 @@ void EBPFTable::emitInstance(CodeBuilder *builder) {
                 return;
             }
 
-            // If any key field is LPM we will generate an LPM table
-            for (auto it : keyGenerator->keyElements) {
-                auto mtdecl = program->refMap->getDeclaration(it->matchType->path, true);
-                auto matchType = mtdecl->getNode()->to<IR::Declaration_ID>();
-                if (matchType->name.name == P4::P4CoreLibrary::instance().lpmMatch.name) {
-                    if (tableKind == TableLPMTrie) {
-                        ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: only one LPM field allowed",
-                                    it->matchType);
-                        return;
-                    }
-                    tableKind = TableLPMTrie;
-                }
-            }
+            if (!setLPMTableKind(program->refMap, keyGenerator, tableKind)) return;
 
             auto sz = extBlock->getParameterValue(program->model.array_table.size.name);
             if (sz == nullptr || !sz->is<IR::Constant>()) {

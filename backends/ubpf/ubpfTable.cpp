@@ -186,43 +186,25 @@ void UBPFTable::setTableKind() {
         return;
     }
 
-    EBPF::TableKind tableKind = EBPF::TableHash;
-    // If any key field is LPM we will generate an LPM table
-    for (auto it : keyGenerator->keyElements) {
-        auto mtdecl = program->refMap->getDeclaration(it->matchType->path, true);
-        auto matchType = mtdecl->getNode()->to<IR::Declaration_ID>();
-        if (matchType->name.name == P4::P4CoreLibrary::instance().lpmMatch.name) {
-            if (tableKind == EBPF::TableLPMTrie) {
-                ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: only one LPM field allowed",
-                            it->matchType);
-                return;
-            }
-            tableKind = EBPF::TableLPMTrie;
-        }
-    }
-    this->tableKind = tableKind;
+    EBPF::setLPMTableKind(program->refMap, keyGenerator, this->tableKind);
 }
 
 void UBPFTable::setTableSize(const IR::TableBlock *table) {
-    auto properties = table->container->properties->properties;
-    this->size = UINT16_MAX;  // Default value 2^16. Next power is too big for ubpf vm.
-                              // For instance, 2^17 causes error while loading program.
+    // The default is the maximum size. A table of 2^17 entries fails to load in the uBPF VM.
+    this->size = UINT16_MAX;
 
     auto sz = table->container->getSizeProperty();
     if (sz == nullptr) return;
 
-    auto pConstant = sz->to<IR::Constant>();
-    if (pConstant->asInt() <= 0) {
-        ::P4::error(ErrorType::ERR_INVALID, "%1%: negative size", pConstant);
+    if (sz->value <= 0) {
+        ::P4::error(ErrorType::ERR_INVALID, "%1%: table size must be positive", sz);
         return;
     }
-
-    this->size = pConstant->asInt();
-    if (this->size > UINT16_MAX) {
-        ::P4::error(ErrorType::ERR_UNSUPPORTED, "size too large. Using default value (%2%).",
-                    pConstant, UINT16_MAX);
+    if (sz->value > UINT16_MAX) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1%: maximum table size is %2%", sz, UINT16_MAX);
         return;
     }
+    this->size = sz->asUnsigned();
 }
 
 void UBPFTable::emitKeyType(EBPF::CodeBuilder *builder) {

@@ -60,6 +60,11 @@ class EBPFTableBase : public EBPFObject {
     DECLARE_TYPEINFO(EBPFTableBase, EBPFObject);
 };
 
+/// Sets @p tableKind to TableLPMTrie if @p key has one LPM field, and leaves it unchanged if it
+/// has none. Returns false, after reporting an error at the second LPM field and without changing
+/// @p tableKind, if @p key has more than one, and true otherwise.
+bool setLPMTableKind(const P4::ReferenceMap *refMap, const IR::Key *key, TableKind &tableKind);
+
 class EBPFTable : public EBPFTableBase {
     const int prefixLenFieldWidth = 32;
 
