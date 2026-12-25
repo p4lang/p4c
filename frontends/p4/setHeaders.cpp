@@ -12,7 +12,6 @@ void DoSetHeaders::generateSetValid(const IR::Expression *dest, const IR::Expres
     auto structType = destType->to<IR::Type_StructLike>();
     if (structType == nullptr) return;
 
-    auto srcType = typeMap->getType(src, true);
     auto list = src->to<IR::ListExpression>();
     auto si = src->to<IR::StructExpression>();
     if (list == nullptr && si == nullptr) return;
@@ -30,7 +29,7 @@ void DoSetHeaders::generateSetValid(const IR::Expression *dest, const IR::Expres
 
     // Recurse on fields of structType
     if (list != nullptr) {
-        auto tt = srcType->to<IR::Type_BaseList>();
+        auto tt = typeMap->getType(src, true)->to<IR::Type_BaseList>();
         CHECK_NULL(tt);
         auto it = list->components.begin();
         for (auto f : structType->fields) {

@@ -6,6 +6,7 @@
 #include "copyStructures.h"
 
 #include "frontends/p4/alias.h"
+#include "frontends/p4/setHeaders.h"
 #include "ir/irutils.h"
 
 namespace P4 {
@@ -26,6 +27,11 @@ const IR::Node *RemoveAliases::postorder(IR::AssignmentStatement *statement) {
     auto *decl = new IR::Declaration_Variable(IR::ID(tmp), type->getP4Type(), nullptr);
     declarations.push_back(decl);
     IR::IndexedVector<IR::StatOrDecl> result;
+    // DoCopyStructures expands the initializer into field assignments, which leave the
+    // headers in tmp invalid, so make the headers that it sets valid, as SetHeaders did
+    // for the original assignment.
+    DoSetHeaders(typeMap).generateSetValid(new IR::PathExpression(tmp), statement->right, type,
+                                           result);
     result.push_back(new IR::AssignmentStatement(statement->srcInfo, new IR::PathExpression(tmp),
                                                  statement->right));
     result.push_back(new IR::AssignmentStatement(statement->srcInfo, statement->left,
