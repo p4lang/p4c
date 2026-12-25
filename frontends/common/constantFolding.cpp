@@ -91,6 +91,15 @@ const IR::Expression *DoConstantFolding::getConstant(const IR::Expression *expr)
     return nullptr;
 }
 
+/// The value of @p expr if it is an integer constant or a serializable enum constant.
+static const IR::Constant *integerValue(const IR::Expression *expr, const TypeMap *typeMap) {
+    if (auto constant = expr->to<IR::Constant>()) return constant;
+    if (typeMap == nullptr) return nullptr;
+    auto ei = EnumInstance::resolve(expr, typeMap);
+    if (auto se = ei ? ei->to<SerEnumInstance>() : nullptr) return se->value->to<IR::Constant>();
+    return nullptr;
+}
+
 const IR::Node *DoConstantFolding::postorder(IR::PathExpression *e) {
     if (const auto *r = policy->hook(*this, e)) return r;
     if (refMap == nullptr || assignmentTarget) return e;
@@ -106,7 +115,28 @@ const IR::Node *DoConstantFolding::postorder(IR::PathExpression *e) {
                 return e;
         }
         LOG4("cfold path " << e->path << " -> " << cst);
-        return CloneConstants::clone(cst, this);
+        const IR::Expression *result = CloneConstants::clone(cst, this);
+        if (typesKnown) {
+            auto pathType = typeMap->getType(dc, false);
+            auto cstType = typeMap->getType(cst, false);
+            if (pathType != nullptr && cstType != nullptr && cstType->is<IR::Type_SerEnum>() &&
+                !pathType->equiv(*cstType)) {
+                // Fold the conversion to the declared type here, so parent
+                // expressions see a typed constant. Resolve the original
+                // initializer: the clone is not in the type map.
+                if (auto *v = integerValue(cst, typeMap)) {
+                    if (auto *bt = pathType->to<IR::Type_Bits>()) {
+                        return cast(v, v->base, bt, /* noWarning */ false);
+                    }
+                    if (pathType->is<IR::Type_InfInt>()) {
+                        return new IR::Constant(result->srcInfo, pathType->clone(), v->value,
+                                                v->base);
+                    }
+                }
+                result = new IR::Cast(e->srcInfo, pathType->clone(), result, /* implicit */ true);
+            }
+        }
+        return result;
     }
     return e;
 }
@@ -474,6 +504,14 @@ const IR::Node *DoConstantFolding::compare(const IR::Operation_Binary *e) {
             return new IR::BoolLiteral(e->srcInfo, IR::Type_Boolean::get(), bresult);
         }
 
+        // Mixed integer/enum comparison: both sides resolve to integer values.
+        auto lval = integerValue(eleft, typeMap);
+        auto rval = integerValue(eright, typeMap);
+        if (lval != nullptr && rval != nullptr && (le != nullptr || re != nullptr)) {
+            bool bresult = (lval->value == rval->value) == eqTest;
+            return new IR::BoolLiteral(e->srcInfo, IR::Type_Boolean::get(), bresult);
+        }
+
         auto llist = eleft->to<IR::ListExpression>();
         auto rlist = eright->to<IR::ListExpression>();
         if (llist != nullptr && rlist != nullptr) {
@@ -625,15 +663,6 @@ const IR::Node *DoConstantFolding::postorder(IR::LOr *e) {
         return e->right;
     }
     return new IR::BoolLiteral(left->srcInfo, IR::Type_Boolean::get(), true);
-}
-
-/// The value of @p expr if it is an integer constant or a serializable enum constant.
-static const IR::Constant *integerValue(const IR::Expression *expr, const TypeMap *typeMap) {
-    if (auto constant = expr->to<IR::Constant>()) return constant;
-    if (typeMap == nullptr) return nullptr;
-    auto ei = EnumInstance::resolve(expr, typeMap);
-    if (auto se = ei ? ei->to<SerEnumInstance>() : nullptr) return se->value->to<IR::Constant>();
-    return nullptr;
 }
 
 static bool overflowWidth(const IR::Node *node, int width) {
