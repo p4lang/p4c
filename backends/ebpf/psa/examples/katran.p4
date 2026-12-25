@@ -7,15 +7,18 @@
 /*
  * This P4 program is a port of the forwarding path of Katran, an L4 load balancer written in C for
  * XDP (https://github.com/facebookincubator/katran). It includes the following functionality:
- * - selection of a server by the flow of the packet
+ * - lookup of the virtual IP address (VIP) by address, port and protocol
+ * - selection of a server of the VIP by the flow of the packet
  * - IPv4-in-IPv4 and IPv6-in-IPv6 encapsulation
  * - forwarding of packets that are already encapsulated
+ * - passing of all other packets to the kernel
  */
 
 #include <core.p4>
 #include <psa.p4>
 
 #define DEFAULT_TTL 64
+#define MAX_VIPS 512
 
 header ethernet_t {
     bit<48> dst_addr;
@@ -97,6 +100,7 @@ struct headers_t {
 
 struct local_metadata_t {
        bool     isIPoIP;
+       bit<32>  vip_num;
        bit<16>  l4_src_port;
        bit<16>  l4_dst_port;
 }
@@ -114,6 +118,7 @@ parser parser_ingress(packet_in packet,
     state start {
         // PSA does not specify the initial values of the metadata.
         local_metadata.isIPoIP = false;
+        local_metadata.vip_num = 0;
         local_metadata.l4_src_port = 0;
         local_metadata.l4_dst_port = 0;
         transition parse_ethernet;
@@ -235,6 +240,61 @@ control table_ingress(inout headers_t hdr,
      }
 }
 
+// Like lookup_vip from balancer_lookups.h
+control table_vip(inout headers_t hdr,
+                          inout local_metadata_t local_metadata,
+                          in psa_ingress_input_metadata_t standard_metadata,
+                          inout psa_ingress_output_metadata_t ostd) {
+
+    action set_vip(bit<32> vip_num) {
+        local_metadata.vip_num = vip_num;
+    }
+
+    // Like XDP_PASS: egress port 0 is the network stack of the kernel.
+    action pass_to_kernel() {
+        send_to_port(ostd, (PortId_t) 0);
+    }
+
+    // The port is ternary because a VIP can accept all ports.
+    table vip_v4 {
+        key = {
+            hdr.v_ipv4.dst_addr:         exact;
+            local_metadata.l4_dst_port:  ternary;
+            hdr.v_ipv4.protocol:         exact;
+        }
+        actions = {
+            set_vip;
+            pass_to_kernel;
+        }
+        const default_action = pass_to_kernel();
+        size = MAX_VIPS;
+    }
+
+    table vip_v6 {
+        key = {
+            hdr.v_ipv6.dst_addr:         exact;
+            local_metadata.l4_dst_port:  ternary;
+            hdr.v_ipv6.next_header:      exact;
+        }
+        actions = {
+            set_vip;
+            pass_to_kernel;
+        }
+        const default_action = pass_to_kernel();
+        size = MAX_VIPS;
+    }
+
+    apply {
+        if (hdr.v_ipv4.isValid()) {
+            vip_v4.apply();
+        } else if (hdr.v_ipv6.isValid()) {
+            vip_v6.apply();
+        } else {
+            pass_to_kernel();
+        }
+    }
+}
+
 control table_forward_encap(inout headers_t hdr,
                           inout local_metadata_t local_metadata,
                           in psa_ingress_input_metadata_t standard_metadata,
@@ -281,7 +341,7 @@ control table_forward_encap(inout headers_t hdr,
 
     table table_fwd_encap_v4 {
         key = {
-           hdr.v_ipv4.isValid():        exact;
+           local_metadata.vip_num:      exact;
            // The flow. The TOS must not be part of it, or a flow can change its server.
            hdr.v_ipv4.dst_addr:         selector;
            hdr.v_ipv4.src_addr:         selector;
@@ -294,13 +354,13 @@ control table_forward_encap(inout headers_t hdr,
             NoAction;
         }
         psa_implementation = as1;
-        size = 10;
+        size = MAX_VIPS;
 
     }
 
     table table_fwd_encap_v6 {
         key = {
-           hdr.v_ipv6.isValid():        exact;
+           local_metadata.vip_num:      exact;
            // The flow. The TOS must not be part of it, or a flow can change its server.
            hdr.v_ipv6.dst_addr:         selector;
            hdr.v_ipv6.src_addr:         selector;
@@ -313,7 +373,7 @@ control table_forward_encap(inout headers_t hdr,
             NoAction;
         }
         psa_implementation = as2;
-        size = 10;
+        size = MAX_VIPS;
     }
 
     apply {
@@ -381,9 +441,12 @@ control ingress(inout headers_t hdr,
         // Forward packets that match table_fwd, such as packets that are already encapsulated.
         table_ingress.apply(hdr, local_metadata, standard_metadata, ostd);
 
-        // All other packets: select a server by the flow and encapsulate the packet.
+        // Packets to a VIP: select a server by the flow and encapsulate the packet.
         if (ostd.drop) {
-            table_forward_encap.apply(hdr, local_metadata, standard_metadata, ostd);
+            table_vip.apply(hdr, local_metadata, standard_metadata, ostd);
+            if (ostd.drop) {
+                table_forward_encap.apply(hdr, local_metadata, standard_metadata, ostd);
+            }
         }
     }
 }
