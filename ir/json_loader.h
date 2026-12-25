@@ -147,10 +147,6 @@ class JSONLoader {
                     auto *node = factory(*this)->to<IR::Node>();
                     CHECK_NULL(node);
                     node_refs->emplace(id, node);
-                    // Creating JsonObject from source_info read from jsonFile
-                    // and setting SourceInfo for each node
-                    // when "--fromJSON" flag is used
-                    node->sourceInfoFromJSON(*this);
                 } else {
                     error("no Node factory for " + type);
                     return nullptr;

@@ -50,6 +50,9 @@ IR::Node::Node(JSONLoader &json) : id(-1) {
     else if (id >= currentId)
         currentId = id + 1;
     clone_id = id;
+    // Load the source info with the other fields, so that strict loading does not
+    // report it as unused.
+    sourceInfoFromJSON(json);
 }
 
 // Abbreviated debug print

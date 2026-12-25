@@ -120,6 +120,25 @@ TEST(IR, SourceInfoJsonQuotedLine) {
     EXPECT_EQ(raw, loaded->srcInfo.srcBrief);
 }
 
+TEST(IR, SourceInfoJsonStrictLoad) {
+    Util::InputSources sources;
+    sources.appendText("x = 2;\n");
+    sources.seal();
+    Util::SourceInfo si(&sources, Util::SourcePosition(1, 4), Util::SourcePosition(1, 5));
+    ASSERT_TRUE(si.isValid());
+    auto *c = new IR::Constant(si, big_int(2));
+    std::stringstream ss;
+    JSONGenerator(ss, true).emit(static_cast<const IR::Node *>(c));
+    // p4test --fromJSON loads strictly, which rejects fields that are not loaded.
+    const bool strict = JsonData::strict;
+    JsonData::strict = true;
+    const IR::Node *loaded = nullptr;
+    EXPECT_NO_THROW(JSONLoader(ss) >> loaded);
+    JsonData::strict = strict;
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ("2"_cs, loaded->srcInfo.srcBrief);
+}
+
 TEST(JSON, variant) {
     std::vector<std::variant<int, std::string>> data, copy;
     data.emplace_back(2);
