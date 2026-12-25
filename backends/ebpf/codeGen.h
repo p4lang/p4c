@@ -61,6 +61,9 @@ class CodeGenInspector : public Inspector {
     }
 
     void substitute(const IR::Parameter *p, const IR::Parameter *with);
+    /// Bind @p param to a C local with a fresh name derived from @p base, and use that name for
+    /// all references to @p param. Returns the parameter that names the local.
+    const IR::Parameter *bindToLocal(const IR::Parameter *param, cstring base);
     void copySubstitutions(CodeGenInspector *other) {
         for (auto s : other->substitution) substitute(s.first, s.second);
     }

@@ -18,8 +18,7 @@ bool ActionTranslationVisitor::preorder(const IR::PathExpression *expression) {
         builder->append(paramInstanceName.c_str());
         return false;
     }
-    visit(expression->path);
-    return false;
+    return CodeGenInspector::preorder(expression);
 }
 
 bool ActionTranslationVisitor::isActionParameter(const IR::PathExpression *expression) const {

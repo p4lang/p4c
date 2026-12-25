@@ -430,16 +430,12 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
     // eBPF can pass 64 bits of data as one argument passed in 64 bit register,
     // so value of the field is printed only when it fits into that register
     if (widthToExtract <= 64) {
-        cstring exprStr = expr->is<IR::PathExpression>()
-                              ? expr->to<IR::PathExpression>()->path->name.name
-                              : expr->toString();
-
-        if (expr->is<IR::Member>() && expr->to<IR::Member>()->expr->is<IR::PathExpression>() &&
-            isPointerVariable(
-                expr->to<IR::Member>()->expr->to<IR::PathExpression>()->path->name.name)) {
-            exprStr = exprStr.replace(".", "->");
-        }
-        auto tmp = absl::StrFormat("(unsigned long long) %v.%v", exprStr, fieldName);
+        CodeBuilder argument(builder->target);
+        auto *mainBuilder = builder;
+        builder = &argument;
+        visit(expr);
+        builder = mainBuilder;
+        auto tmp = absl::StrFormat("(unsigned long long) %s.%v", argument.toString(), fieldName);
 
         msgStr =
             absl::StrFormat("Parser: extracted %v=0x%%llx (%u bits)", fieldName, widthToExtract);
@@ -723,6 +719,7 @@ bool EBPFParser::build() {
     auto ht = typeMap->getType(headers);
     if (ht == nullptr) return false;
     headerType = EBPFTypeFactory::instance->create(ht);
+    headers = visitor->bindToLocal(headers, "headers"_cs);
 
     for (auto decl : parserBlock->container->parserLocals) {
         if (decl->is<IR::P4ValueSet>()) {
