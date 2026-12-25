@@ -1,0 +1,92 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 45307974
+    name: "cIngress.forwarding"
+    alias: "forwarding"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 18091295
+  }
+  action_refs {
+    id: 25369974
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 25369974
+  }
+  implementation_id: 296403826
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27646489
+    name: "send_to_port"
+    alias: "send_to_port"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 18091295
+    name: "cIngress.set_port"
+    alias: "set_port"
+  }
+  params {
+    id: 1
+    name: "port"
+    bitwidth: 32
+    type_name {
+      name: "PortId_t"
+    }
+  }
+}
+actions {
+  preamble {
+    id: 25369974
+    name: "cIngress.other"
+    alias: "other"
+  }
+}
+action_profiles {
+  preamble {
+    id: 296403826
+    name: "cIngress.as"
+    alias: "as"
+  }
+  table_ids: 45307974
+  with_selector: true
+  size: 128
+}
+type_info {
+  new_types {
+    key: "PortId_t"
+    value {
+      translated_type {
+        uri: "p4.org/psa/v1/PortId_t"
+        sdn_bitwidth: 32
+      }
+    }
+  }
+}

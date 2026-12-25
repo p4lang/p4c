@@ -14,6 +14,8 @@
 #include "controlFlowGraph.h"
 #include "expression.h"
 #include "frontends/common/model.h"
+#include "frontends/common/resolveReferences/referenceMap.h"
+#include "frontends/p4/coreLibrary.h"
 #include "ir/ir.h"
 #include "lib/cstring.h"
 #include "lib/json.h"
@@ -354,6 +356,28 @@ struct ConversionContext {
                               Util::JsonArray *calculations, bool usePayload, const IR::Node *node);
     static void modelError(const char *format, const IR::Node *place);
 };
+
+/// The action that an action-valued table property, such as default_action,
+/// names: `a` or `a(args)`; nullptr otherwise.
+inline const IR::P4Action *getPropertyAction(const IR::Property *property,
+                                             const P4::ReferenceMap *refMap) {
+    auto ev = property->value->to<IR::ExpressionValue>();
+    if (ev == nullptr) return nullptr;
+    auto expr = ev->expression;
+    if (auto mce = expr->to<IR::MethodCallExpression>()) expr = mce->method;
+    auto pe = expr->to<IR::PathExpression>();
+    if (pe == nullptr) return nullptr;
+    auto decl = refMap->getDeclaration(pe->path);
+    return decl != nullptr ? decl->to<IR::P4Action>() : nullptr;
+}
+
+/// True for the NoAction of core.p4. The frontend copies it into each control
+/// under the control-plane name "NoAction"; a NoAction declared in a control
+/// has the name of the control as a prefix.
+inline bool isCoreNoAction(const IR::P4Action *action) {
+    return action->controlPlaneName() == P4::P4CoreLibrary::instance().noAction.name &&
+           action->parameters->empty() && action->body->empty();
+}
 
 Util::IJson *nodeName(const CFG::Node *node);
 Util::JsonArray *mkArrayField(Util::JsonObject *parent, cstring name);

@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The table has no entries, so it misses. This checks that psa_switch loads the
+# program.
+packet 0 000000000001 000000000000 0800
+expect 1 000000000001 000000000000 0800

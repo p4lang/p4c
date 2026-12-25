@@ -332,12 +332,36 @@ class ControlConverter : public Inspector {
             }
         }
 
+        // A table with an action profile runs no action on a miss without a default
+        // member or group and on an empty group, and BMv2 then takes
+        // base_default_next. When psa_empty_group_action or, without it, the default
+        // action is NoAction, running no action is running NoAction, so take its
+        // successor, as action_run is NoAction.
+        const CFG::Node *noActionDestination = nullptr;
+        if (!simple && !hitMiss) {
+            auto property = table->properties->getProperty("psa_empty_group_action"_cs);
+            if (property == nullptr)
+                property =
+                    table->properties->getProperty(IR::TableProperties::defaultActionPropertyName);
+            auto action = property != nullptr ? getPropertyAction(property, ctxt->refMap) : nullptr;
+            if (action != nullptr && isCoreNoAction(action)) {
+                noActionDestination =
+                    defaultLabelDestination != nullptr ? defaultLabelDestination : nextDestination;
+                for (auto s : node->successors.edges) {
+                    if (!s->isUnconditional() && !s->isBool() && s->label == action->name.name)
+                        noActionDestination = s->endpoint;
+                }
+            }
+        }
+
         Util::IJson *nextLabel = nullptr;
         if (!hitMiss) {
             BUG_CHECK(nextDestination, "Could not find default destination for %1%",
                       node->invocation);
             nextLabel = nodeName(nextDestination);
-            result->emplace("base_default_next", nextLabel);
+            result->emplace("base_default_next", noActionDestination != nullptr
+                                                     ? nodeName(noActionDestination)
+                                                     : nextLabel);
             // So if a "default:" switch case exists we set the nextLabel
             // to be the destination of the default: label.
             if (defaultLabelDestination != nullptr) nextLabel = nodeName(defaultLabelDestination);

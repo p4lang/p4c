@@ -1,0 +1,9 @@
+psa-empty-group-action-local-noaction.p4(51): [--Wwarn=shadow] warning: 'NoAction' shadows 'NoAction'
+    action NoAction() {
+           ^^^^^^^^
+core.p4(61)
+action NoAction() {}
+       ^^^^^^^^
+psa-empty-group-action-local-noaction.p4(62): [--Werror=target-error] error: psa_empty_group_action: only the NoAction of core.p4 is supported on this target, which runs no action for an empty action selector group
+        psa_empty_group_action = NoAction();
+        ^^^^^^^^^^^^^^^^^^^^^^
