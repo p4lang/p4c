@@ -48,10 +48,6 @@ if __name__ == "__main__":
     stderr_log.setFormatter(logging.Formatter("%(levelname)s:%(message)s"))
     logging.getLogger().addHandler(stderr_log)
 
-    # All remaining args are intended for the p4 compiler. argparse already removes a '--'
-    # that follows the positional arguments; drop one here too in case it is still present.
-    if argv[:1] == ["--"]:
-        argv = argv[1:]
     # Run the test with the extracted options and modified argv
     result = run_ebpf_test.run_test(options, argv)
     sys.exit(result)
