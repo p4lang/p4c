@@ -17,6 +17,7 @@
 #include "midend/replaceSelectRange.h"
 #include "tcFormat.h"
 #include "tcTarget.h"
+#include "tcTypeFactory.h"
 
 namespace P4::TC {
 
@@ -1837,7 +1838,7 @@ bool Backend::process() {
     ScanWidths *sw = new ScanWidths(typeMap, refMap, target);
     tcIR = new ConvertToBackendIR(toplevel, pipeline, refMap, typeMap, options);
     genIJ = new IntrospectionGenerator(pipeline, refMap, typeMap);
-    EBPF::EBPFTypeFactory::createFactory(typeMapEBPF, true);
+    TCTypeFactory::createFactory(typeMapEBPF);
     PassManager backEnd = {};
     // Force the clear: the mid-end type map lacks types for some nodes created late in the mid end.
     backEnd.addPasses({new P4::ClearTypeMap(typeMap, true),

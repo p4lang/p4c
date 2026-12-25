@@ -88,6 +88,11 @@ bit<128>/IPv6-mask fix, carried by the release the P4TC job clones
 (`master-v17-rc12`), and is turned off with `P4TC_GRAMMAR_EXPECT_FIXED=OFF`
 for a tree that predates it.
 
+The scalar-width check (`p4tc-codegen/scalar-widths`) compiles a header with
+fields on both sides of each boundary at which the tc target switches between
+a primitive scalar and a byte array (16/17, 24/25, 32/33, 56/57 and 64), for
+unsigned and signed fields, and checks the generated C struct declarations.
+
 Each invocation keeps its generated sources, BPF objects, host objects, driver
 output and `result.json`. A failed invocation retains the successful earlier
 stages and the failing command's diagnostics.
