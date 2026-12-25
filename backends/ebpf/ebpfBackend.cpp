@@ -60,9 +60,25 @@ void run_ebpf_backend(const EbpfOptions &options, const IR::ToplevelBlock *tople
 
     // We don't require --xdp option to be used if we can auto-detect it.
     bool mainIsXdp = (main->type->name == "xdp");
+    bool kernelTarget = options.target.isNullOrEmpty() || options.target == "kernel";
+    bool filterArch = options.arch.isNullOrEmpty() || options.arch == "filter";
+    // In the filter architecture the main package decides between TC and XDP.
+    if (filterArch && options.generateToXDP && !mainIsXdp) {
+        ::P4::error(ErrorType::ERR_INVALID,
+                    "%1%: --xdp is only supported with --arch psa. "
+                    "For an XDP program, use the xdp package from xdp_model.p4",
+                    main->node);
+        return;
+    }
+    // Only the kernel target provides the XDP helpers, such as bpf_xdp_adjust_head.
+    if (filterArch && mainIsXdp && !kernelTarget) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: the xdp package is only supported with --target kernel", main->node);
+        return;
+    }
 
     std::unique_ptr<Target> target;
-    if (options.target.isNullOrEmpty() || options.target == "kernel") {
+    if (kernelTarget) {
         if (!options.generateToXDP && !mainIsXdp)
             target = std::make_unique<KernelSamplesTarget>(options.emitTraceMessages);
         else
@@ -78,7 +94,7 @@ void run_ebpf_backend(const EbpfOptions &options, const IR::ToplevelBlock *tople
         return;
     }
 
-    if (options.arch.isNullOrEmpty() || options.arch == "filter") {
+    if (filterArch) {
         emitFilterModel(options, target.get(), toplevel, refMap, typeMap);
     } else if (options.arch == "psa") {
         auto backend =
