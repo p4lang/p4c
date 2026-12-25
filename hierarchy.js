@@ -1245,9 +1245,9 @@ var hierarchy =
     [ "P4::EBPF::Target", "class_p4_1_1_e_b_p_f_1_1_target.html", [
       [ "P4::EBPF::BccTarget", "class_p4_1_1_e_b_p_f_1_1_bcc_target.html", null ],
       [ "P4::EBPF::KernelSamplesTarget", "class_p4_1_1_e_b_p_f_1_1_kernel_samples_target.html", [
-        [ "P4::EBPF::P4TCTarget", "class_p4_1_1_e_b_p_f_1_1_p4_t_c_target.html", null ],
         [ "P4::EBPF::TestTarget", "class_p4_1_1_e_b_p_f_1_1_test_target.html", null ],
-        [ "P4::EBPF::XdpTarget", "class_p4_1_1_e_b_p_f_1_1_xdp_target.html", null ]
+        [ "P4::EBPF::XdpTarget", "class_p4_1_1_e_b_p_f_1_1_xdp_target.html", null ],
+        [ "P4::TC::P4TCTarget", "class_p4_1_1_t_c_1_1_p4_t_c_target.html", null ]
       ] ],
       [ "P4::UBPF::UbpfTarget", "class_p4_1_1_u_b_p_f_1_1_ubpf_target.html", null ]
     ] ],
@@ -3051,6 +3051,13 @@ var hierarchy =
             [ "P4::EBPF::PsaStateTranslationVisitor", "class_p4_1_1_e_b_p_f_1_1_psa_state_translation_visitor.html", [
               [ "P4::TC::PnaStateTranslationVisitor", "class_p4_1_1_t_c_1_1_pna_state_translation_visitor.html", null ]
             ] ]
+          ] ],
+          [ "P4::TC::PnaCodeGenInspector", "class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html", [
+            [ "P4::TC::ControlBodyTranslatorPNA", "class_p4_1_1_t_c_1_1_control_body_translator_p_n_a.html", null ],
+            [ "P4::TC::DeparserBodyTranslatorPNA", "class_p4_1_1_t_c_1_1_deparser_body_translator_p_n_a.html", null ],
+            [ "P4::TC::DeparserHdrEmitTranslatorPNA", "class_p4_1_1_t_c_1_1_deparser_hdr_emit_translator_p_n_a.html", null ],
+            [ "P4::TC::PnaStateTranslationVisitor", "class_p4_1_1_t_c_1_1_pna_state_translation_visitor.html", null ],
+            [ "P4::TC::SizeScanner", "class_p4_1_1_t_c_1_1_size_scanner.html", null ]
           ] ],
           [ "P4::UBPF::OutHeaderSize", "class_p4_1_1_u_b_p_f_1_1_out_header_size.html", null ],
           [ "P4::UBPF::UBPFDeparserTranslationVisitor", "class_p4_1_1_u_b_p_f_1_1_u_b_p_f_deparser_translation_visitor.html", null ]

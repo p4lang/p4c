@@ -159,27 +159,19 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>copyPointerVariables<
 <tr class="memitem:a6d741876722525bcf18558195e923580" id="r_a6d741876722525bcf18558195e923580"><td class="memItemLeft" align="right" valign="top"><a id="a6d741876722525bcf18558195e923580" name="a6d741876722525bcf18558195e923580"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>copySubstitutions</b> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_gen_inspector.html">CodeGenInspector</a> *other)</td></tr>
 <tr class="separator:a6d741876722525bcf18558195e923580"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a30f007f356ee7be0c53887d1dc2d8bf0" id="r_a30f007f356ee7be0c53887d1dc2d8bf0"><td class="memItemLeft" align="right" valign="top"><a id="a30f007f356ee7be0c53887d1dc2d8bf0" name="a30f007f356ee7be0c53887d1dc2d8bf0"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>emitAndConvertByteOrder</b> (const IR::Expression *expr, <a class="el" href="class_p4_1_1cstring.html">cstring</a> byte_order)</td></tr>
-<tr class="separator:a30f007f356ee7be0c53887d1dc2d8bf0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a15aabe66fa312a7dc68de8046cb46b38" id="r_a15aabe66fa312a7dc68de8046cb46b38"><td class="memItemLeft" align="right" valign="top"><a id="a15aabe66fa312a7dc68de8046cb46b38" name="a15aabe66fa312a7dc68de8046cb46b38"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>emitAssignStatement</b> (const IR::Type *ltype, const IR::Expression *lexpr, <a class="el" href="class_p4_1_1cstring.html">cstring</a> lpath, const IR::Expression *rexpr)</td></tr>
 <tr class="separator:a15aabe66fa312a7dc68de8046cb46b38"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a1004764a4ee80642ec6a001415c5dc89" id="r_a1004764a4ee80642ec6a001415c5dc89"><td class="memItemLeft" align="right" valign="top"><a id="a1004764a4ee80642ec6a001415c5dc89" name="a1004764a4ee80642ec6a001415c5dc89"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>emitTCAssignmentEndianessConversion</b> (const IR::Type *ltype, const IR::Expression *lexpr, const IR::Expression *rexpr, <a class="el" href="class_p4_1_1cstring.html">cstring</a> lpath)</td></tr>
-<tr class="separator:a1004764a4ee80642ec6a001415c5dc89"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae4ca1dec1928f0a1ddafff169c5e0ef2" id="r_ae4ca1dec1928f0a1ddafff169c5e0ef2"><td class="memItemLeft" align="right" valign="top"><a id="ae4ca1dec1928f0a1ddafff169c5e0ef2" name="ae4ca1dec1928f0a1ddafff169c5e0ef2"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>emitTCBinaryOperation</b> (const IR::Operation_Binary *)</td></tr>
-<tr class="separator:ae4ca1dec1928f0a1ddafff169c5e0ef2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae03e05fb3710a73f61f16cf6947b6303" id="r_ae03e05fb3710a73f61f16cf6947b6303"><td class="memItemLeft" align="right" valign="top"><a id="ae03e05fb3710a73f61f16cf6947b6303" name="ae03e05fb3710a73f61f16cf6947b6303"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>emitTCLarge</b> (const IR::Operation_Binary *, unsigned int)</td></tr>
-<tr class="separator:ae03e05fb3710a73f61f16cf6947b6303"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8416067dc0b2abccb6cad5940c060360" id="r_a8416067dc0b2abccb6cad5940c060360"><td class="memItemLeft" align="right" valign="top"><a id="a8416067dc0b2abccb6cad5940c060360" name="a8416067dc0b2abccb6cad5940c060360"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>emitTCUnsignedArithmetic</b> (const IR::Operation_Binary *)</td></tr>
-<tr class="separator:a8416067dc0b2abccb6cad5940c060360"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4100d47c82d006468af142654aa473be" id="r_a4100d47c82d006468af142654aa473be"><td class="memItemLeft" align="right" valign="top"><a id="a4100d47c82d006468af142654aa473be" name="a4100d47c82d006468af142654aa473be"></a>
-void&#160;</td><td class="memItemRight" valign="bottom"><b>getBitAlignment</b> (const IR::Expression *expression)</td></tr>
-<tr class="separator:a4100d47c82d006468af142654aa473be"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a72f5394c33c1b1f65dab938d71099450" id="r_a72f5394c33c1b1f65dab938d71099450"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a72f5394c33c1b1f65dab938d71099450">emitBinaryOperationAsWhole</a> (const IR::Operation_Binary *)</td></tr>
+<tr class="separator:a72f5394c33c1b1f65dab938d71099450"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a983c8d52ee29542b2890e87e35a5f4a5" id="r_a983c8d52ee29542b2890e87e35a5f4a5"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a983c8d52ee29542b2890e87e35a5f4a5">emitBinaryOperationOperands</a> (const IR::Operation_Binary *b)</td></tr>
+<tr class="memdesc:a983c8d52ee29542b2890e87e35a5f4a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emit the operands and operator of a binary expression.  <br /></td></tr>
+<tr class="separator:a983c8d52ee29542b2890e87e35a5f4a5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a664cb59444eb8434323f8b9b4329cc14" id="r_a664cb59444eb8434323f8b9b4329cc14"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a664cb59444eb8434323f8b9b4329cc14">emitMemcmpComparisonOperands</a> (const IR::Operation_Relation *b)</td></tr>
+<tr class="separator:a664cb59444eb8434323f8b9b4329cc14"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2808e512d1a27231b468c04eebcec0db" id="r_a2808e512d1a27231b468c04eebcec0db"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2808e512d1a27231b468c04eebcec0db">emitScalarComparisonOperands</a> (const IR::Operation_Relation *b)</td></tr>
+<tr class="memdesc:a2808e512d1a27231b468c04eebcec0db"><td class="mdescLeft">&#160;</td><td class="mdescRight">Emit the operands of a scalar comparison.  <br /></td></tr>
+<tr class="separator:a2808e512d1a27231b468c04eebcec0db"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a856adb2cf717a810a9b946f5fefdb820" id="r_a856adb2cf717a810a9b946f5fefdb820"><td class="memItemLeft" align="right" valign="top"><a id="a856adb2cf717a810a9b946f5fefdb820" name="a856adb2cf717a810a9b946f5fefdb820"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>isPointerVariable</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
 <tr class="separator:a856adb2cf717a810a9b946f5fefdb820"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -286,9 +278,6 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>scalarType</b> (const
 <tr class="memitem:a58d6504885d617336f1604d474bce6f0" id="r_a58d6504885d617336f1604d474bce6f0"><td class="memItemLeft" align="right" valign="top"><a id="a58d6504885d617336f1604d474bce6f0" name="a58d6504885d617336f1604d474bce6f0"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>setBuilder</b> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder)</td></tr>
 <tr class="separator:a58d6504885d617336f1604d474bce6f0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a939ec0a10f6e045dd0d278fa48e50e36" id="r_a939ec0a10f6e045dd0d278fa48e50e36"><td class="memItemLeft" align="right" valign="top"><a id="a939ec0a10f6e045dd0d278fa48e50e36" name="a939ec0a10f6e045dd0d278fa48e50e36"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>storeBitAlignment</b> (const IR::Type *ltype, const IR::Expression *lexpr, <a class="el" href="class_p4_1_1cstring.html">cstring</a> lpath)</td></tr>
-<tr class="separator:a939ec0a10f6e045dd0d278fa48e50e36"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6c157f7e905cbebf9ee64b25aa7c937f" id="r_a6c157f7e905cbebf9ee64b25aa7c937f"><td class="memItemLeft" align="right" valign="top"><a id="a6c157f7e905cbebf9ee64b25aa7c937f" name="a6c157f7e905cbebf9ee64b25aa7c937f"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>substitute</b> (const IR::Parameter *p, const IR::Parameter *with)</td></tr>
 <tr class="separator:a6c157f7e905cbebf9ee64b25aa7c937f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -580,6 +569,120 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>visit_children</b> (c
       </table>
 </div><div class="memdoc">
 <p>Bind <code class="param">param</code> to a C local with a fresh name derived from <code class="param">base</code>, and use that name for all references to <code class="param">param</code>. Returns the parameter that names the local. </p>
+
+</div>
+</div>
+<a id="a72f5394c33c1b1f65dab938d71099450" name="a72f5394c33c1b1f65dab938d71099450"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72f5394c33c1b1f65dab938d71099450">&#9670;&#160;</a></span>emitBinaryOperationAsWhole()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool P4::EBPF::CodeGenInspector::emitBinaryOperationAsWhole </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Operation_Binary *</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Emit a complete binary operation when a target has a specialized lowering. Return true when the operation was emitted and the generic wrapper must not add anything around it. </p>
+
+<p>Reimplemented in <a class="el" href="class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html#a7ea43c803de3361dcfa7f40c32707904">P4::TC::PnaCodeGenInspector</a>.</p>
+
+</div>
+</div>
+<a id="a983c8d52ee29542b2890e87e35a5f4a5" name="a983c8d52ee29542b2890e87e35a5f4a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a983c8d52ee29542b2890e87e35a5f4a5">&#9670;&#160;</a></span>emitBinaryOperationOperands()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::EBPF::CodeGenInspector::emitBinaryOperationOperands </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Operation_Binary *</td>          <td class="paramname"><span class="paramname"><em>b</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emit the operands and operator of a binary expression. </p>
+
+<p>Reimplemented in <a class="el" href="class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html#ac4f728a2ccf66025d7c2d8cd3fe4a742">P4::TC::PnaCodeGenInspector</a>.</p>
+
+</div>
+</div>
+<a id="a664cb59444eb8434323f8b9b4329cc14" name="a664cb59444eb8434323f8b9b4329cc14"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a664cb59444eb8434323f8b9b4329cc14">&#9670;&#160;</a></span>emitMemcmpComparisonOperands()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::EBPF::CodeGenInspector::emitMemcmpComparisonOperands </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Operation_Relation *</td>          <td class="paramname"><span class="paramname"><em>b</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Emit the operands of an aggregate comparison between __builtin_memcmp's parentheses. </p>
+
+<p>Reimplemented in <a class="el" href="class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html#a2b62922c057b5ef1e1119d7ccb261db6">P4::TC::PnaCodeGenInspector</a>.</p>
+
+</div>
+</div>
+<a id="a2808e512d1a27231b468c04eebcec0db" name="a2808e512d1a27231b468c04eebcec0db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2808e512d1a27231b468c04eebcec0db">&#9670;&#160;</a></span>emitScalarComparisonOperands()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void P4::EBPF::CodeGenInspector::emitScalarComparisonOperands </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Operation_Relation *</td>          <td class="paramname"><span class="paramname"><em>b</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Emit the operands of a scalar comparison. </p>
+
+<p>Reimplemented in <a class="el" href="class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html#a2b93d2920aa709fe670a000b06e9ecf8">P4::TC::PnaCodeGenInspector</a>.</p>
 
 </div>
 </div>

@@ -1,53 +1,60 @@
 <map id="P4::EBPF::CodeGenInspector" name="P4::EBPF::CodeGenInspector">
-<area shape="rect" id="Node000001" title=" " alt="" coords="294,456,498,484"/>
-<area shape="rect" id="Node000004" href="$class_p4_1_1_e_b_p_f_1_1_action_translation_visitor.html" title=" " alt="" coords="876,349,1073,394"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="421,443,475,400,509,379,546,363,631,345,718,339,802,342,878,352,873,353,802,348,718,345,632,350,547,368,511,384,478,404,424,447"/>
-<area shape="rect" id="Node000007" href="$class_p4_1_1_e_b_p_f_1_1_control_body_translator.html" title=" " alt="" coords="558,207,787,234"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="420,443,475,386,545,320,650,236,655,233,548,324,479,389,423,447"/>
-<area shape="rect" id="Node000018" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_digest_p_s_a_value_visitor.html" title=" " alt="" coords="562,378,783,423"/>
-<area shape="poly" id="edge19_Node000001_Node000018" title=" " alt="" coords="468,449,583,422,578,424,470,454"/>
-<area shape="rect" id="Node000019" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_table_p_s_a_initializer_code_gen.html" title=" " alt="" coords="553,448,792,492"/>
-<area shape="poly" id="edge20_Node000001_Node000019" title=" " alt="" coords="513,467,555,469,550,470,514,472"/>
-<area shape="rect" id="Node000021" href="$class_p4_1_1_e_b_p_f_1_1_state_translation_visitor.html" title=" " alt="" coords="577,517,768,562"/>
-<area shape="poly" id="edge22_Node000001_Node000021" title=" " alt="" coords="469,485,583,516,578,517,469,491"/>
-<area shape="rect" id="Node000024" href="$class_p4_1_1_u_b_p_f_1_1_out_header_size.html" title=" " alt="" coords="580,585,765,613"/>
-<area shape="poly" id="edge25_Node000001_Node000024" title=" " alt="" coords="425,491,480,533,513,554,547,571,582,585,577,585,545,576,510,559,477,537,424,496"/>
-<area shape="rect" id="Node000025" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_deparser_translation_visitor.html" title=" " alt="" coords="546,637,799,682"/>
-<area shape="poly" id="edge26_Node000001_Node000025" title=" " alt="" coords="417,494,472,559,508,593,548,622,573,637,568,636,545,627,504,597,468,563,415,499"/>
-<area shape="rect" id="Node000002" href="$class_p4_1_1_inspector.html" title=" " alt="" coords="141,456,246,484"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="261,467,296,469,291,471,262,472"/>
-<area shape="rect" id="Node000003" href="$class_p4_1_1_visitor.html" title=" " alt="" coords="5,456,93,484"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="107,467,142,468,138,471,109,472"/>
-<area shape="rect" id="Node000005" href="$class_p4_1_1_e_b_p_f_1_1_action_translation_visitor_p_s_a.html" title=" " alt="" coords="1188,244,1385,288"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="1077,341,1101,334,1227,290,1232,288,1103,339,1079,347"/>
-<area shape="rect" id="Node000006" href="$class_p4_1_1_t_c_1_1_action_translation_visitor_p_n_a.html" title=" " alt="" coords="1196,342,1377,387"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="1088,366,1198,366,1192,367,1089,371"/>
-<area shape="rect" id="Node000008" href="$class_p4_1_1_e_b_p_f_1_1_control_body_translator_p_s_a.html" title=" " alt="" coords="847,177,1102,205"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="802,205,849,203,844,204,804,210"/>
-<area shape="rect" id="Node000009" href="$class_p4_1_1_e_b_p_f_1_1_deparser_body_translator.html" title="This translator emits deparser externs." alt="" coords="854,31,1095,58"/>
-<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="701,195,765,146,845,94,889,73,934,58,929,60,891,78,848,99,768,150,704,199"/>
-<area shape="rect" id="Node000012" href="$class_p4_1_1_e_b_p_f_1_1_deparser_prepare_buffer_translator.html" title="This translator emits buffer preparation (eg. which headers will be emitted)" alt="" coords="877,109,1072,154"/>
-<area shape="poly" id="edge12_Node000007_Node000012" title=" " alt="" coords="731,199,846,163,890,153,885,155,847,168,733,204"/>
-<area shape="rect" id="Node000016" href="$class_p4_1_1_t_c_1_1_control_body_translator_p_n_a.html" title=" " alt="" coords="854,297,1094,325"/>
-<area shape="poly" id="edge16_Node000007_Node000016" title=" " alt="" coords="721,238,781,261,847,283,893,296,888,297,846,288,779,266,721,243"/>
-<area shape="rect" id="Node000017" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_control_body_translator.html" title=" " alt="" coords="873,229,1076,274"/>
-<area shape="poly" id="edge18_Node000007_Node000017" title=" " alt="" coords="803,231,875,240,870,241,803,236"/>
-<area shape="poly" id="edge8_Node000008_Node000005" title=" " alt="" coords="1067,206,1103,214,1207,243,1202,243,1101,219,1067,211"/>
-<area shape="rect" id="Node000010" href="$class_p4_1_1_e_b_p_f_1_1_deparser_body_translator_p_s_a.html" title=" " alt="" coords="1152,5,1420,33"/>
-<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="1110,31,1155,29,1150,31,1111,36"/>
-<area shape="rect" id="Node000011" href="$class_p4_1_1_t_c_1_1_deparser_body_translator_p_n_a.html" title=" " alt="" coords="1470,5,1723,33"/>
-<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="1435,17,1472,19,1467,20,1436,22"/>
-<area shape="rect" id="Node000013" href="$class_p4_1_1_e_b_p_f_1_1_deparser_hdr_emit_translator.html" title="This translator emits headers." alt="" coords="1188,57,1385,102"/>
-<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="1086,110,1190,95,1185,96,1087,115"/>
-<area shape="rect" id="Node000014" href="$class_p4_1_1_t_c_1_1_deparser_hdr_emit_translator_p_n_a.html" title=" " alt="" coords="1150,125,1422,153"/>
-<area shape="poly" id="edge14_Node000012_Node000014" title=" " alt="" coords="1087,131,1152,135,1147,136,1088,137"/>
-<area shape="rect" id="Node000015" href="$class_p4_1_1_t_c_1_1_size_scanner.html" title=" " alt="" coords="1212,177,1360,205"/>
-<area shape="poly" id="edge15_Node000012_Node000015" title=" " alt="" coords="1087,150,1214,176,1209,177,1087,155"/>
-<area shape="poly" id="edge17_Node000016_Node000006" title=" " alt="" coords="1074,326,1198,349,1192,349,1075,331"/>
-<area shape="rect" id="Node000020" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_table_p_s_a_ternary_key_mask_generator.html" title="Build mask initializer for a single table key entry." alt="" coords="862,448,1086,492"/>
-<area shape="poly" id="edge21_Node000019_Node000020" title=" " alt="" coords="807,467,865,469,859,470,808,472"/>
-<area shape="rect" id="Node000022" href="$class_p4_1_1_e_b_p_f_1_1_psa_state_translation_visitor.html" title=" " alt="" coords="868,517,1081,562"/>
-<area shape="poly" id="edge23_Node000021_Node000022" title=" " alt="" coords="783,537,870,539,865,539,783,542"/>
-<area shape="rect" id="Node000023" href="$class_p4_1_1_t_c_1_1_pna_state_translation_visitor.html" title=" " alt="" coords="1187,517,1385,562"/>
-<area shape="poly" id="edge24_Node000022_Node000023" title=" " alt="" coords="1096,537,1189,539,1184,539,1097,542"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="294,416,498,443"/>
+<area shape="rect" id="Node000004" href="$class_p4_1_1_e_b_p_f_1_1_action_translation_visitor.html" title=" " alt="" coords="876,15,1073,60"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="408,400,430,360,460,310,499,258,545,211,583,182,624,156,711,112,797,80,878,58,873,60,799,85,713,117,627,161,586,186,548,215,503,261,465,313,434,363,412,404"/>
+<area shape="rect" id="Node000007" href="$class_p4_1_1_e_b_p_f_1_1_control_body_translator.html" title=" " alt="" coords="558,225,787,253"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="419,402,474,349,545,292,588,269,633,252,628,254,590,273,548,297,477,353,422,406"/>
+<area shape="rect" id="Node000018" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_digest_p_s_a_value_visitor.html" title=" " alt="" coords="562,307,783,352"/>
+<area shape="poly" id="edge19_Node000001_Node000018" title=" " alt="" coords="439,406,545,362,585,351,580,353,547,367,441,411"/>
+<area shape="rect" id="Node000019" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_table_p_s_a_initializer_code_gen.html" title=" " alt="" coords="553,376,792,421"/>
+<area shape="poly" id="edge20_Node000001_Node000019" title=" " alt="" coords="513,414,555,411,550,413,514,419"/>
+<area shape="rect" id="Node000021" href="$class_p4_1_1_e_b_p_f_1_1_state_translation_visitor.html" title=" " alt="" coords="577,496,768,541"/>
+<area shape="poly" id="edge22_Node000001_Node000021" title=" " alt="" coords="456,446,604,495,599,496,456,451"/>
+<area shape="rect" id="Node000024" href="$class_p4_1_1_t_c_1_1_pna_code_gen_inspector.html" title=" " alt="" coords="868,445,1080,473"/>
+<area shape="poly" id="edge25_Node000001_Node000024" title=" " alt="" coords="513,433,870,452,865,455,513,438"/>
+<area shape="rect" id="Node000025" href="$class_p4_1_1_u_b_p_f_1_1_out_header_size.html" title=" " alt="" coords="580,565,765,593"/>
+<area shape="poly" id="edge31_Node000001_Node000025" title=" " alt="" coords="421,452,476,503,510,529,547,551,583,566,577,566,545,556,507,534,473,508,419,457"/>
+<area shape="rect" id="Node000026" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_deparser_translation_visitor.html" title=" " alt="" coords="546,616,799,661"/>
+<area shape="poly" id="edge32_Node000001_Node000026" title=" " alt="" coords="414,454,468,528,505,568,548,602,571,616,566,615,545,606,502,572,464,532,412,459"/>
+<area shape="rect" id="Node000002" href="$class_p4_1_1_inspector.html" title=" " alt="" coords="141,416,246,443"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="261,427,296,428,291,430,262,432"/>
+<area shape="rect" id="Node000003" href="$class_p4_1_1_visitor.html" title=" " alt="" coords="5,416,93,443"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="107,427,142,428,138,431,110,432"/>
+<area shape="rect" id="Node000005" href="$class_p4_1_1_e_b_p_f_1_1_action_translation_visitor_p_s_a.html" title=" " alt="" coords="1188,71,1385,116"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="1088,55,1190,75,1184,76,1088,60"/>
+<area shape="rect" id="Node000006" href="$class_p4_1_1_t_c_1_1_action_translation_visitor_p_n_a.html" title=" " alt="" coords="1506,347,1687,392"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="1088,12,1167,4,1254,5,1299,11,1342,21,1384,36,1424,56,1462,86,1494,122,1522,162,1544,204,1576,285,1593,348,1588,345,1571,287,1539,207,1517,165,1490,125,1458,90,1421,61,1382,41,1341,26,1298,16,1254,11,1167,9,1089,17"/>
+<area shape="rect" id="Node000008" href="$class_p4_1_1_e_b_p_f_1_1_control_body_translator_p_s_a.html" title=" " alt="" coords="847,84,1102,111"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="701,212,765,166,804,142,846,122,886,111,881,113,848,126,807,147,768,170,704,217"/>
+<area shape="rect" id="Node000009" href="$class_p4_1_1_e_b_p_f_1_1_deparser_body_translator.html" title="This translator emits deparser externs." alt="" coords="854,136,1095,163"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="720,216,780,194,846,172,893,163,889,165,847,177,782,199,723,221"/>
+<area shape="rect" id="Node000012" href="$class_p4_1_1_e_b_p_f_1_1_deparser_prepare_buffer_translator.html" title="This translator emits buffer preparation (eg. which headers will be emitted)" alt="" coords="877,187,1072,232"/>
+<area shape="poly" id="edge12_Node000007_Node000012" title=" " alt="" coords="802,223,879,218,874,220,803,229"/>
+<area shape="rect" id="Node000016" href="$class_p4_1_1_t_c_1_1_control_body_translator_p_n_a.html" title=" " alt="" coords="1166,364,1406,391"/>
+<area shape="poly" id="edge16_Node000007_Node000016" title=" " alt="" coords="802,243,974,260,1050,274,1103,292,1120,306,1129,321,1137,335,1151,348,1180,363,1174,363,1149,353,1133,339,1124,324,1116,309,1101,297,1048,279,973,265,803,248"/>
+<area shape="rect" id="Node000017" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_control_body_translator.html" title=" " alt="" coords="873,307,1076,352"/>
+<area shape="poly" id="edge18_Node000007_Node000017" title=" " alt="" coords="736,255,900,306,895,307,736,260"/>
+<area shape="poly" id="edge8_Node000008_Node000005" title=" " alt="" coords="1117,93,1190,94,1185,95,1118,98"/>
+<area shape="rect" id="Node000010" href="$class_p4_1_1_e_b_p_f_1_1_deparser_body_translator_p_s_a.html" title=" " alt="" coords="1152,140,1420,167"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="1110,148,1155,151,1149,152,1111,154"/>
+<area shape="rect" id="Node000011" href="$class_p4_1_1_t_c_1_1_deparser_body_translator_p_n_a.html" title=" " alt="" coords="1470,418,1723,446"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="1421,174,1424,177,1445,205,1453,233,1453,262,1449,291,1445,320,1445,348,1453,375,1472,402,1492,418,1486,417,1468,406,1448,378,1440,349,1440,319,1444,291,1448,262,1448,234,1440,207,1420,180,1420,179"/>
+<area shape="rect" id="Node000013" href="$class_p4_1_1_e_b_p_f_1_1_deparser_hdr_emit_translator.html" title="This translator emits headers." alt="" coords="1188,191,1385,236"/>
+<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="1087,208,1190,212,1185,213,1088,213"/>
+<area shape="rect" id="Node000014" href="$class_p4_1_1_t_c_1_1_deparser_hdr_emit_translator_p_n_a.html" title=" " alt="" coords="1150,260,1422,287"/>
+<area shape="poly" id="edge14_Node000012_Node000014" title=" " alt="" coords="1086,232,1151,245,1208,259,1203,259,1149,251,1087,237"/>
+<area shape="rect" id="Node000015" href="$class_p4_1_1_t_c_1_1_size_scanner.html" title=" " alt="" coords="1212,312,1360,339"/>
+<area shape="poly" id="edge15_Node000012_Node000015" title=" " alt="" coords="1078,235,1103,248,1119,261,1128,274,1137,286,1151,296,1181,309,1214,319,1209,319,1179,314,1149,301,1133,289,1124,277,1115,265,1101,253,1077,240"/>
+<area shape="poly" id="edge17_Node000016_Node000006" title=" " alt="" coords="1422,371,1508,371,1503,372,1422,376"/>
+<area shape="rect" id="Node000020" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_table_p_s_a_ternary_key_mask_generator.html" title="Build mask initializer for a single table key entry." alt="" coords="862,376,1086,421"/>
+<area shape="poly" id="edge21_Node000019_Node000020" title=" " alt="" coords="807,396,865,398,859,399,808,401"/>
+<area shape="rect" id="Node000022" href="$class_p4_1_1_e_b_p_f_1_1_psa_state_translation_visitor.html" title=" " alt="" coords="868,496,1081,541"/>
+<area shape="poly" id="edge23_Node000021_Node000022" title=" " alt="" coords="783,516,870,518,865,519,783,521"/>
+<area shape="rect" id="Node000023" href="$class_p4_1_1_t_c_1_1_pna_state_translation_visitor.html" title=" " alt="" coords="1187,482,1385,526"/>
+<area shape="poly" id="edge24_Node000022_Node000023" title=" " alt="" coords="1096,510,1189,508,1184,509,1097,516"/>
+<area shape="poly" id="edge27_Node000024_Node000011" title=" " alt="" coords="1096,451,1473,437,1467,438,1096,456"/>
+<area shape="poly" id="edge28_Node000024_Node000014" title=" " alt="" coords="1093,437,1100,431,1114,416,1120,400,1123,366,1126,332,1134,314,1148,298,1166,289,1171,287,1152,302,1138,317,1132,333,1129,367,1125,402,1118,419,1104,435,1095,442"/>
+<area shape="poly" id="edge30_Node000024_Node000015" title=" " alt="" coords="1093,436,1100,431,1117,412,1123,392,1131,370,1148,350,1178,334,1214,328,1209,329,1180,339,1152,354,1135,373,1129,393,1121,415,1104,435,1095,441"/>
+<area shape="poly" id="edge26_Node000024_Node000016" title=" " alt="" coords="1070,438,1101,431,1149,415,1232,392,1237,391,1151,420,1103,436,1071,444"/>
+<area shape="poly" id="edge29_Node000024_Node000023" title=" " alt="" coords="1089,473,1189,490,1184,490,1089,478"/>
 </map>
