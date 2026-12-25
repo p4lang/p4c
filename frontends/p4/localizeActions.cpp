@@ -87,11 +87,10 @@ bool FindGlobalActionUses::preorder(const IR::PathExpression *path) {
 }
 
 const IR::Node *LocalizeActions::postorder(IR::P4Control *control) {
-    auto actions = ::P4::get(repl->repl, getOriginal<IR::P4Control>());
+    const auto *actions = ::P4::getref(repl->repl, getOriginal<IR::P4Control>());
     if (actions == nullptr) return control;
     IR::IndexedVector<IR::Declaration> newDecls;
-    for (auto pair : *actions) {
-        auto toInsert = pair.second;
+    for (auto toInsert : Values(*actions)) {
         LOG1("Adding " << dbp(toInsert));
         newDecls.push_back(toInsert);
     }
@@ -179,9 +178,8 @@ const IR::Node *DuplicateActions::postorder(IR::P4Control *control) {
     for (auto d : control->controlLocals) {
         newDecls.push_back(d);
         if (d->is<IR::P4Action>()) {
-            // The replacement are inserted in the same place
-            // as the original.
-            auto replacements = repl->toInsert[d->to<IR::P4Action>()];
+            // Insert the replacements after the original action.
+            const auto *replacements = ::P4::getref(repl->toInsert, d->to<IR::P4Action>());
             if (replacements != nullptr) {
                 for (auto action : Values(*replacements)) {
                     LOG1("Adding " << dbp(action));
