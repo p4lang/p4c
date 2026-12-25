@@ -400,8 +400,9 @@ function build_gauntlet() {
   # Symlink the toz3 extension for the p4 compiler.
   mkdir -p ${P4C_DIR}/extensions
   git clone -b stable https://github.com/p4gauntlet/toz3 extensions/toz3
-  # Disable failures on crashes
+  # Skip validator crashes and allow compiler fixes to land before toz3 updates its XFAILs.
   CMAKE_FLAGS+="-DVALIDATION_IGNORE_CRASHES=ON "
+  CMAKE_FLAGS+="-DVALIDATION_ALLOW_XPASS=ON "
 }
 
 # These steps are necessary to validate the correct compilation of the P4C test

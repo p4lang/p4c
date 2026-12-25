@@ -44,5 +44,10 @@ jobs:
 
       - name: Validate
         run: |
-          uv run ctest -R toz3-validate-p4c --no-tests=error --output-on-failure --schedule-random
+          uv run ctest -R toz3-validate-p4c --no-tests=error --output-on-failure --schedule-random \
+            --output-junit validation.xml --test-output-truncation middle
         working-directory: ./build
+
+      - name: Summarize validation
+        if: ${{ !cancelled() && hashFiles('build/validation.xml') != '' }}
+        run: python3 extensions/toz3/tools/validation_summary.py build/validation.xml >> "$GITHUB_STEP_SUMMARY"
