@@ -421,16 +421,14 @@ const IR::Node *DoFlattenHeaderUnion::preorder(IR::StructExpression *s) {
     if (!needsFlattening) return s;
 
     // Expand u = tmp into u_a = tmp.a, u_b = tmp.b before visiting the children.
-    // The Member visitor then rewrites each access to its flattened name.
+    // The Member visitor rewrites accesses when the source union was also flattened.
     IR::IndexedVector<IR::NamedExpression> fields;
     for (const auto *field : s->components) {
         const auto it = structReplacementMap.find({structType->name.name, field->name.name});
         const auto *value = field->expression;
         const auto *hu = value->type->to<IR::Type_HeaderUnion>();
 
-        // Only expand union references handled by postorder(IR::Member *).
-        if (const bool isPathOrMember = value->is<IR::PathExpression>() || value->is<IR::Member>();
-            it == structReplacementMap.end() || !hu || !isPathOrMember) {
+        if (it == structReplacementMap.end() || !hu) {
             fields.push_back(field);
             continue;
         }
