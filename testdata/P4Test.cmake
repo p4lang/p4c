@@ -34,6 +34,8 @@ if(ENABLE_BMV2 OR ENABLE_DPDK)
   list(APPEND P4TEST_SUITES "testdata/shared/psa/*.p4" "testdata/shared/pna/*.p4")
 endif()
 p4c_add_tests_w_p4runtime("p4" ${P4TEST_DRIVER} "${P4TEST_SUITES}" "" "${P4RUNTIME_EXCLUDE}" "-a '--maxErrorCount 100'")
+set(P4TEST_NO_OPT_TESTS "${P4C_SOURCE_DIR}/testdata/core/no-opt/*.p4")
+p4c_add_tests("p4" ${P4TEST_DRIVER} "${P4TEST_NO_OPT_TESTS}" "" "-a '--maxErrorCount 100 -O0'")
 if (ENABLE_SANITIZERS)
   # Compiling this large switch program can exceed five minutes under ASan and UBSan.
   set_tests_properties("p4/testdata/core/switch_p4_16.p4" PROPERTIES TIMEOUT 600)

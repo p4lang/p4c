@@ -332,7 +332,11 @@ const IR::P4Program *FrontEnd::run(const CompilerOptions &options, const IR::P4P
             // in the proper place.
             new RemoveActionParameters(&typeMap),
             new InlineFunctions(&typeMap, *policy),
-            new SetHeaders(&typeMap),
+        });
+    }
+    passes.addPasses({new SetHeaders(&typeMap)});
+    if (policy->optimize(options)) {
+        passes.addPasses({
             // Check for constants only after inlining
             new CheckConstants(&typeMap),
             new ConstantFolding(&typeMap, constantFoldingPolicy),
