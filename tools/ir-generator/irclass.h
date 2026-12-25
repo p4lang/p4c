@@ -11,6 +11,7 @@
 #include <map>
 #include <set>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include "lib/cstring.h"
@@ -180,10 +181,10 @@ class IrField : public IrElement {
 
 class IrVariantField : public IrField {
  public:
-    std::vector<const Type *> *types;
-    IrVariantField(Util::SourceInfo info, std::vector<const Type *> *types, cstring name,
+    std::vector<const Type *> types;
+    IrVariantField(Util::SourceInfo info, std::vector<const Type *> types, cstring name,
                    cstring init, int flags = 0)
-        : IrField(info, nullptr, name, init, flags), types(types) {}
+        : IrField(info, nullptr, name, init, flags), types(std::move(types)) {}
 
     void resolve() override;
     void generate(std::ostream &out, bool asField) const override;
@@ -304,16 +305,14 @@ class IrClass : public IrElement {
         IrNamespace::add_class(this);
     }
     IrClass(Util::SourceInfo info, IrNamespace *ns, NodeKind kind, cstring name,
-            const std::vector<const Type *> *parents = nullptr,
-            const std::vector<IrElement *> *elements = nullptr)
+            std::vector<const Type *> parents = {})
         : IrElement(info),
+          parents(std::move(parents)),
           concreteParent(nullptr),
           containedIn(ns),
           local(containedIn, name),
           kind(kind),
           name(name) {
-        if (parents) this->parents = *parents;
-        if (elements) this->elements = *elements;
         IrNamespace::add_class(this);
     }
     IrClass(NodeKind kind, cstring name) : IrClass(Util::SourceInfo(), nullptr, kind, name) {}

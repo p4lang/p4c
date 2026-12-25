@@ -105,7 +105,7 @@ const ordered_map<cstring, IrMethod::info_t> IrMethod::Generate = {
                               << cl->indent << cl->indent << cl->indent
                               << "using T = std::decay_t<decltype(variant)>;\n";
                           bool first = true;
-                          for (const auto *type : *varF->types) {
+                          for (const auto *type : varF->types) {
                               buf << cl->indent << cl->indent << cl->indent
                                   << (first ? "if constexpr (std::is_same_v<T, "
                                             : "else if constexpr (std::is_same_v<T,")
@@ -194,7 +194,7 @@ const ordered_map<cstring, IrMethod::info_t> IrMethod::Generate = {
                   buf << cl->indent << "std::visit([&](auto &&variant) {\n"
                       << cl->indent << cl->indent << "using T = std::decay_t<decltype(variant)>;\n";
                   bool first = true;
-                  for (const auto *type : *varF->types) {
+                  for (const auto *type : varF->types) {
                       needed = true;
                       buf << cl->indent << cl->indent
                           << (first ? "if constexpr (std::is_same_v<T, "
@@ -249,7 +249,7 @@ const ordered_map<cstring, IrMethod::info_t> IrMethod::Generate = {
                   buf << cl->indent << "std::visit([&](auto &&variant) {\n"
                       << cl->indent << cl->indent << "using T = std::decay_t<decltype(variant)>;\n";
                   bool first = true;
-                  for (const auto *type : *varF->types) {
+                  for (const auto *type : varF->types) {
                       needed = true;
                       buf << cl->indent << cl->indent
                           << (first ? "if constexpr (std::is_same_v<T, "
@@ -318,7 +318,7 @@ const ordered_map<cstring, IrMethod::info_t> IrMethod::Generate = {
                   buf << cl->indent << "std::visit([&](auto &&variant) {\n"
                       << cl->indent << cl->indent << "using T = std::decay_t<decltype(variant)>;\n";
                   bool first = true;
-                  for (const auto *type : *varF->types) {
+                  for (const auto *type : varF->types) {
                       needed = true;
                       buf << cl->indent << cl->indent
                           << (first ? "if constexpr (std::is_same_v<T, "
