@@ -26,122 +26,42 @@ struct M {
 parser ParserImpl(packet_in pkt, out H hdr, inout M meta, in pna_main_parser_input_metadata_t istd) {
     state start {
         hdr.u[0].h1.setValid();
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
         pkt.extract<Header1>(hdr.u[0].h3);
-        hdr.u[0].h3.setValid();
         hdr.u[0].h3.data = 32w1;
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h2.setInvalid();
-        transition select(hdr.u[0].h3.isValid()) {
-            true: start_true;
-            false: start_false;
-        }
-    }
-    state start_true {
-        hdr.u[0].h1.setValid();
         hdr.u[0].h1 = hdr.u[0].h3;
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        transition start_join;
-    }
-    state start_false {
-        hdr.u[0].h1.setInvalid();
-        transition start_join;
-    }
-    state start_join {
-        hdr.u[0].h1.setValid();
         hdr.u[0].h1.data = 32w1;
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
         transition last;
     }
     state last {
-        hdr.u[0].h1.setValid();
         hdr.u[0].h1.data = 32w1;
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        hdr.u[0].h2.setValid();
         hdr.u[0].h2.data = 16w1;
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        hdr.u[0].h3.setValid();
         hdr.u[0].h3.data = 32w1;
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h2.setInvalid();
         transition accept;
     }
 }
 
 control ingress(inout H hdr, inout M meta, in pna_main_input_metadata_t istd, inout pna_main_output_metadata_t ostd) {
-    @hidden @name("pnadpdkheaderunionstack68") action pnadpdkheaderunionstack68_0() {
-        hdr.u[0].h1.setValid();
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
+    @hidden action pnadpdkheaderunionstack68() {
         hdr.u[0].h1.setValid();
         hdr.u[0].h1.data = 32w1;
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
         hdr.u[0].h2.setValid();
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        if (hdr.u[0].h1.isValid()) {
-            hdr.u[1].h1.setValid();
-            hdr.u[1].h1 = hdr.u[0].h1;
-            hdr.u[1].h2.setInvalid();
-            hdr.u[1].h3.setInvalid();
-        } else {
-            hdr.u[1].h1.setInvalid();
-        }
-        if (hdr.u[0].h2.isValid()) {
-            hdr.u[1].h2.setValid();
-            hdr.u[1].h2 = hdr.u[0].h2;
-            hdr.u[1].h1.setInvalid();
-            hdr.u[1].h3.setInvalid();
-        } else {
-            hdr.u[1].h2.setInvalid();
-        }
-        if (hdr.u[0].h3.isValid()) {
-            hdr.u[1].h3.setValid();
-            hdr.u[1].h3 = hdr.u[0].h3;
-            hdr.u[1].h1.setInvalid();
-            hdr.u[1].h2.setInvalid();
-        } else {
-            hdr.u[1].h3.setInvalid();
-        }
-        hdr.u[1].h1.setValid();
+        hdr.u[1] = hdr.u[0];
         hdr.u[1].h1.data = 32w1;
-        hdr.u[1].h2.setInvalid();
-        hdr.u[1].h3.setInvalid();
-        hdr.u[1].h2.setValid();
         hdr.u[1].h2.data = 16w1;
-        hdr.u[1].h1.setInvalid();
-        hdr.u[1].h3.setInvalid();
         hdr.u[0].h2.setValid();
-        hdr.u[0].h1.setInvalid();
         hdr.u[0].h3.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        hdr.u[0].h1.setValid();
         hdr.u[0].h1.data = 32w1;
-        hdr.u[0].h2.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        hdr.u[0].h2.setValid();
         hdr.u[0].h2.data = 16w1;
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h3.setInvalid();
-        hdr.u[0].h3.setValid();
         hdr.u[0].h3.data = 32w1;
-        hdr.u[0].h1.setInvalid();
-        hdr.u[0].h2.setInvalid();
     }
-    @hidden @name("tbl_pnadpdkheaderunionstack68") table tbl_pnadpdkheaderunionstack68_0 {
+    @hidden table tbl_pnadpdkheaderunionstack68 {
         actions = {
-            pnadpdkheaderunionstack68_0();
+            pnadpdkheaderunionstack68();
         }
-        const default_action = pnadpdkheaderunionstack68_0();
+        const default_action = pnadpdkheaderunionstack68();
     }
     apply {
-        tbl_pnadpdkheaderunionstack68_0.apply();
+        tbl_pnadpdkheaderunionstack68.apply();
     }
 }
 

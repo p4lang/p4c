@@ -83,8 +83,8 @@ MidEnd::MidEnd(P4TestOptions &options, std::ostream *outStream) {
     ParserConfig config;
     P4::CopyStructuresConfig copyConfig;
     copyConfig.errorOnMethodCall = false;
-    // FlattenHeaderUnion requires union copies to be expanded into member assignments.
-    copyConfig.expandUnions = true;
+    // Keep union copies intact. FlattenHeaderUnion lowers them together when it flattens the
+    // union, and leaves them unchanged when a union stack remains union-typed.
     copyConfig.copyTuples = options.keepTuples;
 
     addPasses(

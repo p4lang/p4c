@@ -184,8 +184,8 @@ DpdkMidEnd::DpdkMidEnd(CompilerOptions &options, std::ostream *outStream) {
             new P4::StrengthReduction(&typeMap),
             new P4::EliminateTuples(&typeMap),
             new P4::SimplifyComparisons(&typeMap),
-            // FlattenHeaderUnion requires union copies to be expanded into member assignments.
-            new P4::CopyStructures(&typeMap, {.errorOnMethodCall = false, .expandUnions = true}),
+            // Keep union copies intact so FlattenHeaderUnion can lower their full validity state.
+            new P4::CopyStructures(&typeMap, {.errorOnMethodCall = false}),
             new P4::NestedStructs(&typeMap),
             new P4::SimplifySelectList(&typeMap),
             new P4::RemoveSelectBooleans(&typeMap),

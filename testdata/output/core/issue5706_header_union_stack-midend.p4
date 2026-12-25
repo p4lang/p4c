@@ -23,77 +23,67 @@ control C(inout headers_t hdrs);
 package top(C c);
 control c(inout headers_t hdrs) {
     @hidden action issue5706_header_union_stack24() {
-        if (hdrs.hus2_x.isValid()) {
-            hdrs.hus3_x.setValid();
-            hdrs.hus3_x = hdrs.hus2_x;
-            hdrs.hus3_y.setInvalid();
-        } else {
-            hdrs.hus3_x.setInvalid();
+        h1 tmp;
+        h2 tmp_0;
+        h1 tmp_1;
+        h2 tmp_2;
+        h1 tmp_3;
+        h2 tmp_4;
+        h1 tmp_5;
+        h2 tmp_6;
+        h1 tmp_7;
+        h2 tmp_8;
+        tmp = hdrs.hus2_x;
+        tmp_0 = hdrs.hus2_y;
+        hdrs.hus3_x.setInvalid();
+        hdrs.hus3_y.setInvalid();
+        if (tmp.isValid()) {
+            hdrs.hus3_x = tmp;
         }
-        if (hdrs.hus2_y.isValid()) {
-            hdrs.hus3_y.setValid();
-            hdrs.hus3_y = hdrs.hus2_y;
-            hdrs.hus3_x.setInvalid();
-        } else {
-            hdrs.hus3_y.setInvalid();
+        if (tmp_0.isValid()) {
+            hdrs.hus3_y = tmp_0;
         }
-        if (hdrs.hus1_x.isValid()) {
-            hdrs.hus2_x.setValid();
-            hdrs.hus2_x = hdrs.hus1_x;
-            hdrs.hus2_y.setInvalid();
-        } else {
-            hdrs.hus2_x.setInvalid();
+        tmp_1 = hdrs.hus1_x;
+        tmp_2 = hdrs.hus1_y;
+        hdrs.hus2_x.setInvalid();
+        hdrs.hus2_y.setInvalid();
+        if (tmp_1.isValid()) {
+            hdrs.hus2_x = tmp_1;
         }
-        if (hdrs.hus1_y.isValid()) {
-            hdrs.hus2_y.setValid();
-            hdrs.hus2_y = hdrs.hus1_y;
-            hdrs.hus2_x.setInvalid();
-        } else {
-            hdrs.hus2_y.setInvalid();
+        if (tmp_2.isValid()) {
+            hdrs.hus2_y = tmp_2;
         }
-        if (hdrs.hus0_x.isValid()) {
-            hdrs.hus1_x.setValid();
-            hdrs.hus1_x = hdrs.hus0_x;
-            hdrs.hus1_y.setInvalid();
-        } else {
-            hdrs.hus1_x.setInvalid();
+        tmp_3 = hdrs.hus0_x;
+        tmp_4 = hdrs.hus0_y;
+        hdrs.hus1_x.setInvalid();
+        hdrs.hus1_y.setInvalid();
+        if (tmp_3.isValid()) {
+            hdrs.hus1_x = tmp_3;
         }
-        if (hdrs.hus0_y.isValid()) {
-            hdrs.hus1_y.setValid();
-            hdrs.hus1_y = hdrs.hus0_y;
-            hdrs.hus1_x.setInvalid();
-        } else {
-            hdrs.hus1_y.setInvalid();
+        if (tmp_4.isValid()) {
+            hdrs.hus1_y = tmp_4;
         }
         hdrs.hus0_x.setInvalid();
         hdrs.hus0_y.setInvalid();
-        if (hdrs.hus2_x.isValid()) {
-            hdrs.hus0_x.setValid();
-            hdrs.hus0_x = hdrs.hus2_x;
-            hdrs.hus0_y.setInvalid();
-        } else {
-            hdrs.hus0_x.setInvalid();
+        tmp_5 = hdrs.hus2_x;
+        tmp_6 = hdrs.hus2_y;
+        hdrs.hus0_x.setInvalid();
+        hdrs.hus0_y.setInvalid();
+        if (tmp_5.isValid()) {
+            hdrs.hus0_x = tmp_5;
         }
-        if (hdrs.hus2_y.isValid()) {
-            hdrs.hus0_y.setValid();
-            hdrs.hus0_y = hdrs.hus2_y;
-            hdrs.hus0_x.setInvalid();
-        } else {
-            hdrs.hus0_y.setInvalid();
+        if (tmp_6.isValid()) {
+            hdrs.hus0_y = tmp_6;
         }
-        if (hdrs.hus3_x.isValid()) {
-            hdrs.hus1_x.setValid();
-            hdrs.hus1_x = hdrs.hus3_x;
-            hdrs.hus1_y.setInvalid();
-        } else {
-            hdrs.hus1_x.setInvalid();
+        tmp_7 = hdrs.hus3_x;
+        tmp_8 = hdrs.hus3_y;
+        hdrs.hus1_x.setInvalid();
+        hdrs.hus1_y.setInvalid();
+        if (tmp_7.isValid()) {
+            hdrs.hus1_x = tmp_7;
         }
-        if (hdrs.hus3_y.isValid()) {
-            hdrs.hus1_y.setValid();
-            hdrs.hus1_y = hdrs.hus3_y;
-            hdrs.hus1_x.setInvalid();
-        } else {
-            hdrs.hus1_y.setInvalid();
+        if (tmp_8.isValid()) {
+            hdrs.hus1_y = tmp_8;
         }
         hdrs.hus2_x.setInvalid();
         hdrs.hus2_y.setInvalid();

@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include "frontends/common/parseInput.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
@@ -15,6 +17,7 @@
 #include "lib/log.h"
 #include "midend/convertEnums.h"
 #include "midend/eliminateTuples.h"
+#include "midend/flattenUnions.h"
 #include "midend/global_copyprop.h"
 #include "midend/replaceSelectRange.h"
 
@@ -29,9 +32,983 @@ class EnumOn32Bits : public ChooseEnumRepresentation {
     unsigned enumSize(unsigned) const override { return 32; }
 };
 
+const IR::P4Program *flattenHeaderUnions(const std::string &source, bool flattenStacks) {
+    std::string completeSource = source;
+    if (source.find("control c(") != std::string::npos) {
+        completeSource += R"(
+            package TestPackage<T>(T pipeline);
+            TestPackage<c>(c()) main;
+        )";
+    } else if (source.find("parser P(") != std::string::npos) {
+        completeSource += R"(
+            package TestPackage<T>(T pipeline);
+            TestPackage<P>(P()) main;
+        )";
+    }
+    auto frontend = FrontendTestCase::create(completeSource);
+    if (!frontend) return nullptr;
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    P4::FlattenHeaderUnion flatten(&refMap, &typeMap, flattenStacks);
+    auto result = frontend->program->apply(flatten);
+    if (result == nullptr || ::P4::errorCount() != 0) return nullptr;
+    return result->to<IR::P4Program>();
+}
+
+const IR::Type_Struct *findStructType(const IR::P4Program *program, cstring name) {
+    for (auto object : program->objects) {
+        if (auto type = object->to<IR::Type_Struct>(); type && type->name.name == name) return type;
+    }
+    return nullptr;
+}
+
+bool hasStructField(const IR::Type_Struct *type, cstring name) {
+    for (auto field : type->fields) {
+        if (field->name.name == name) return true;
+    }
+    return false;
+}
+
+bool hasMemberNameOrSuffix(cstring actual, cstring expected) {
+    if (actual == expected) return true;
+    auto actualName = actual.string();
+    auto suffix = "_" + expected.string();
+    return actualName.size() >= suffix.size() &&
+           actualName.compare(actualName.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+struct ValidityCallCounts {
+    unsigned setValid = 0;
+    unsigned setInvalid = 0;
+};
+
+ValidityCallCounts countValidityCalls(const IR::Node *node) {
+    class CountValidityCalls : public Inspector {
+     public:
+        ValidityCallCounts counts;
+
+        void postorder(const IR::MethodCallStatement *statement) override {
+            auto method = statement->methodCall->method->to<IR::Member>();
+            if (method == nullptr) return;
+            if (method->member == IR::Type_Header::setValid) counts.setValid++;
+            if (method->member == IR::Type_Header::setInvalid) counts.setInvalid++;
+        }
+    } count;
+    node->apply(count);
+    return count.counts;
+}
+
+struct InvalidMemberFieldWriteMatches {
+    unsigned siblingValidityGuards = 0;
+    unsigned fieldWrites = 0;
+};
+
+InvalidMemberFieldWriteMatches findInvalidMemberFieldWrite(const IR::Node *node, cstring sibling,
+                                                           cstring field) {
+    class FindInvalidMemberFieldWrite : public Inspector {
+     public:
+        cstring sibling;
+        cstring field;
+        InvalidMemberFieldWriteMatches matches;
+
+        FindInvalidMemberFieldWrite(cstring sibling, cstring field)
+            : sibling(sibling), field(field) {}
+
+        void postorder(const IR::IfStatement *statement) override {
+            auto call = statement->condition->to<IR::MethodCallExpression>();
+            if (call == nullptr) return;
+            auto method = call->method->to<IR::Member>();
+            if (method == nullptr || method->member != IR::Type_Header::isValid) return;
+            auto header = method->expr->to<IR::Member>();
+            if (header && hasMemberNameOrSuffix(header->member.name, sibling))
+                matches.siblingValidityGuards++;
+        }
+
+        void postorder(const IR::AssignmentStatement *statement) override {
+            auto lhs = statement->left->to<IR::Member>();
+            auto rhs = statement->right->to<IR::Constant>();
+            if (lhs && lhs->member.name == field && rhs && rhs->asUnsigned() == 2)
+                matches.fieldWrites++;
+        }
+    } find(sibling, field);
+    node->apply(find);
+    return find.matches;
+}
+
+struct UnionCopyCounts {
+    unsigned wholeUnionCopies = 0;
+    unsigned headerCopies = 0;
+    unsigned getCalls = 0;
+};
+
+UnionCopyCounts countUnionCopies(const IR::Node *node) {
+    class CountUnionCopies : public Inspector {
+     public:
+        UnionCopyCounts counts;
+
+        void postorder(const IR::MethodCallExpression *call) override {
+            auto method = call->method->to<IR::Member>();
+            if (method && method->member == "get") counts.getCalls++;
+        }
+
+        void postorder(const IR::AssignmentStatement *statement) override {
+            if (statement->left->is<IR::ArrayIndex>() && statement->right->is<IR::ArrayIndex>())
+                counts.wholeUnionCopies++;
+            if (statement->left->is<IR::Member>() && statement->right->is<IR::Member>())
+                counts.headerCopies++;
+        }
+    } count;
+    node->apply(count);
+    return count.counts;
+}
+
+struct UnionCopySnapshotCounts {
+    unsigned sourceSnapshots = 0;
+    unsigned destinationInvalidations = 0;
+    unsigned copiesFromSnapshots = 0;
+    bool snapshotsBeforeInvalidation = false;
+};
+
+UnionCopySnapshotCounts countUnionCopySnapshots(const IR::Node *node) {
+    class CountUnionCopySnapshots : public Inspector {
+     public:
+        UnionCopySnapshotCounts counts;
+
+        void postorder(const IR::BlockStatement *block) override {
+            unsigned snapshots = 0;
+            unsigned invalidations = 0;
+            size_t lastSnapshot = 0;
+            size_t firstInvalidation = block->components.size();
+            for (size_t i = 0; i < block->components.size(); i++) {
+                if (auto assignment = block->components.at(i)->to<IR::AssignmentStatement>()) {
+                    auto destination = assignment->left->to<IR::PathExpression>();
+                    if (destination && destination->path->name.name.startsWith("tmp") &&
+                        (assignment->right->is<IR::Member>() ||
+                         assignment->right->is<IR::PathExpression>())) {
+                        snapshots++;
+                        lastSnapshot = i;
+                    }
+                }
+                if (auto statement = block->components.at(i)->to<IR::MethodCallStatement>()) {
+                    auto method = statement->methodCall->method->to<IR::Member>();
+                    if (method && method->member == IR::Type_Header::setInvalid) {
+                        invalidations++;
+                        firstInvalidation = std::min(firstInvalidation, i);
+                    }
+                }
+            }
+            if (invalidations >= 2) {
+                counts.sourceSnapshots = snapshots;
+                counts.destinationInvalidations = invalidations;
+                counts.snapshotsBeforeInvalidation =
+                    snapshots >= 2 && lastSnapshot < firstInvalidation;
+            }
+        }
+
+        void postorder(const IR::AssignmentStatement *assignment) override {
+            if (assignment->left->is<IR::Member>() && assignment->right->is<IR::PathExpression>()) {
+                auto source = assignment->right->to<IR::PathExpression>();
+                if (source->path->name.name.startsWith("tmp")) counts.copiesFromSnapshots++;
+            }
+        }
+    } count;
+    node->apply(count);
+    return count.counts;
+}
+
+struct SiblingMemberCopyCounts {
+    unsigned snapshots = 0;
+    unsigned copiesFromSnapshot = 0;
+};
+
+SiblingMemberCopyCounts countSiblingMemberCopies(const IR::Node *node, cstring source,
+                                                 cstring destination) {
+    class CountSiblingMemberCopies : public Inspector {
+     public:
+        cstring source;
+        cstring destination;
+        SiblingMemberCopyCounts counts;
+
+        CountSiblingMemberCopies(cstring source, cstring destination)
+            : source(source), destination(destination) {}
+
+        void postorder(const IR::AssignmentStatement *statement) override {
+            auto sourceMember = statement->right->to<IR::Member>();
+            if (statement->left->is<IR::PathExpression>() && sourceMember &&
+                hasMemberNameOrSuffix(sourceMember->member.name, source))
+                counts.snapshots++;
+            auto destinationMember = statement->left->to<IR::Member>();
+            if (destinationMember &&
+                hasMemberNameOrSuffix(destinationMember->member.name, destination) &&
+                statement->right->is<IR::PathExpression>())
+                counts.copiesFromSnapshot++;
+        }
+    } count(source, destination);
+    node->apply(count);
+    return count.counts;
+}
+
 }  // namespace
 
 class P4CMidend : public P4CTest {};
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackFieldWrite) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.stack[0].a.isValid()) {
+                        h.stack[0].a.x = 8w2;
+                    }
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackSetValid) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a.setValid();
+                    h.stack[0].b.setValid();
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 2U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackSetInvalid) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a.setValid();
+                    h.stack[0].b.setInvalid();
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 1U);
+    EXPECT_EQ(calls.setInvalid, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackExtract) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            parser P(packet_in packet, out Headers h) {
+                state start {
+                    packet.extract(h.stack[0].a);
+                    transition accept;
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackFieldWrite) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.stack[0].a.isValid()) {
+                        h.stack[0].a.x = 8w2;
+                    }
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+// P4-16 section 8.25 allows the data of a valid sibling to change on a write to an invalid
+// header-union member, but requires the validity of every member to remain unchanged.
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackInvalidMemberFieldWrite) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.stack[0].b.isValid()) {
+                        h.stack[0].a.x = 8w2;
+                    }
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto write = findInvalidMemberFieldWrite(program, "b"_cs, "x"_cs);
+    EXPECT_EQ(write.siblingValidityGuards, 1U);
+    EXPECT_EQ(write.fieldWrites, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackInvalidMemberFieldWrite) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.stack[0].b.isValid()) {
+                        h.stack[0].a.x = 8w2;
+                    }
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto write = findInvalidMemberFieldWrite(program, "b"_cs, "x"_cs);
+    EXPECT_EQ(write.siblingValidityGuards, 1U);
+    EXPECT_EQ(write.fieldWrites, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackMemberAssignment) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; H source; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a = h.source;
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "stack0_a"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackMemberAssignment) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; H source; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a = h.source;
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 1U);
+    EXPECT_EQ(calls.setInvalid, 3U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackSetValid) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a.setValid();
+                    h.stack[0].b.setValid();
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 2U);
+    EXPECT_EQ(calls.setInvalid, 2U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackSetInvalid) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0].a.setValid();
+                    h.stack[0].b.setInvalid();
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 1U);
+    EXPECT_EQ(calls.setInvalid, 3U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackExtract) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            parser P(packet_in packet, out Headers h) {
+                state start {
+                    packet.extract(h.stack[0].a);
+                    transition accept;
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "stack0_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[2] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[1] = h.stack[0];
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto copies = countUnionCopies(program);
+    EXPECT_EQ(copies.wholeUnionCopies, 1U);
+    EXPECT_EQ(copies.headerCopies, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackCopyFromFlattenedMember) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; HU source; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0] = h.source;
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+    EXPECT_FALSE(hasStructField(headers, "source"_cs));
+    EXPECT_TRUE(hasStructField(headers, "source_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "source_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackCopyCachesDestinationIndex) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[2] stack; HU source; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.stack[0].a.isValid()) {
+                        h.stack[h.stack[0].a.x[0:0]] = h.source;
+                    }
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+
+    class CheckDestinationIndex : public Inspector {
+     public:
+        unsigned indexSnapshots = 0;
+        unsigned uncachedIndexUses = 0;
+        bool snapshotBeforeInvalidation = false;
+
+        void postorder(const IR::BlockStatement *block) override {
+            size_t snapshotPosition = block->components.size();
+            size_t invalidationPosition = block->components.size();
+            for (size_t i = 0; i < block->components.size(); i++) {
+                if (auto assignment = block->components.at(i)->to<IR::AssignmentStatement>();
+                    assignment && assignment->left->is<IR::PathExpression>() &&
+                    assignment->right->is<IR::Slice>()) {
+                    indexSnapshots++;
+                    snapshotPosition = i;
+                }
+                if (auto statement = block->components.at(i)->to<IR::MethodCallStatement>()) {
+                    auto method = statement->methodCall->method->to<IR::Member>();
+                    if (method && method->member == IR::Type_Header::setInvalid)
+                        invalidationPosition = std::min(invalidationPosition, i);
+                }
+            }
+            if (snapshotPosition < invalidationPosition) snapshotBeforeInvalidation = true;
+        }
+
+        void postorder(const IR::ArrayIndex *index) override {
+            if (index->right->is<IR::Slice>()) uncachedIndexUses++;
+        }
+    } check;
+    program->apply(check);
+    EXPECT_EQ(check.indexSnapshots, 1U);
+    EXPECT_EQ(check.uncachedIndexUses, 0U);
+    EXPECT_TRUE(check.snapshotBeforeInvalidation);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackCopyAllowsSideEffectingDestinationIndex) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                bit<1> index(out bit<8> result);
+            }
+            E() e;
+            struct Headers { HU[2] stack; HU source; bit<8> indexResult; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[e.index(h.indexResult)] = h.source;
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+
+    class CountIndexCalls : public Inspector {
+     public:
+        unsigned calls = 0;
+
+        CountIndexCalls() { visitDagOnce = false; }
+
+        void postorder(const IR::MethodCallExpression *call) override {
+            auto method = call->method->to<IR::Member>();
+            if (method && method->member == "index") calls++;
+        }
+    } count;
+    program->apply(count);
+    EXPECT_EQ(count.calls, 1U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedFieldCopyCachesSideEffectingSourceIndex) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                bit<1> index(out bit<8> result);
+            }
+            E() e;
+            struct Headers { HU destination; HU[2] source; bit<8> indexResult; }
+            control c(inout Headers h) {
+                apply {
+                    h.destination = h.source[e.index(h.indexResult)];
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+
+    class CountIndexCalls : public Inspector {
+     public:
+        unsigned calls = 0;
+
+        CountIndexCalls() { visitDagOnce = false; }
+
+        void postorder(const IR::MethodCallExpression *call) override {
+            auto method = call->method->to<IR::Member>();
+            if (method && method->member == "index") calls++;
+        }
+    } count;
+    program->apply(count);
+    EXPECT_EQ(count.calls, 1U);
+    const auto copies = countUnionCopySnapshots(program);
+    EXPECT_GE(copies.sourceSnapshots, 2U);
+    EXPECT_EQ(copies.destinationInvalidations, 2U);
+    EXPECT_EQ(copies.copiesFromSnapshots, 2U);
+    EXPECT_TRUE(copies.snapshotsBeforeInvalidation);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackSideEffectingWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                HU get();
+            }
+            E() e;
+            struct Headers { HU[2] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[1] = e.get();
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto copies = countUnionCopies(program);
+    EXPECT_EQ(copies.wholeUnionCopies, 0U);
+    EXPECT_EQ(copies.getCalls, 1U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_TRUE(hasStructField(headers, "stack"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[2] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[1] = h.stack[0];
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 2U);
+    const auto copies = countUnionCopySnapshots(program);
+    EXPECT_EQ(copies.sourceSnapshots, 2U);
+    EXPECT_EQ(copies.destinationInvalidations, 2U);
+    EXPECT_EQ(copies.copiesFromSnapshots, 2U);
+    EXPECT_TRUE(copies.snapshotsBeforeInvalidation);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionCopiesSnapshotSourceBeforeInvalidatingDestination) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU destination; HU source; }
+            control c(inout Headers h) {
+                apply {
+                    h.destination = h.source;
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto copies = countUnionCopySnapshots(program);
+    EXPECT_EQ(copies.sourceSnapshots, 2U);
+    EXPECT_EQ(copies.destinationInvalidations, 2U);
+    EXPECT_EQ(copies.copiesFromSnapshots, 2U);
+    EXPECT_TRUE(copies.snapshotsBeforeInvalidation);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRejectsSideEffectingWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                HU get();
+            }
+            E() e;
+            struct Headers { HU u; }
+            control c(inout Headers h) {
+                apply {
+                    h.u = e.get();
+                }
+            }
+        )"),
+                                       true);
+    EXPECT_EQ(program, nullptr);
+    EXPECT_GT(errorCount(), 0U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionAllowsSingleMemberSideEffectingWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; }
+            extern E {
+                E();
+                HU get();
+            }
+            E() e;
+            struct Headers { HU u; }
+            control c(inout Headers h) {
+                apply {
+                    h.u = e.get();
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setInvalid, 1U);
+    const auto callsAndCopies = countUnionCopies(program);
+    EXPECT_EQ(callsAndCopies.getCalls, 1U);
+    const auto copies = countSiblingMemberCopies(program, "a"_cs, "u_a"_cs);
+    EXPECT_EQ(copies.snapshots, 1U);
+    EXPECT_EQ(copies.copiesFromSnapshot, 1U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionAllowsNoSideEffectsWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                @noSideEffects HU get();
+            }
+            E() e;
+            struct Headers { HU[2] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[1] = e.get();
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto copies = countUnionCopySnapshots(program);
+    EXPECT_EQ(copies.sourceSnapshots, 2U);
+    EXPECT_EQ(copies.destinationInvalidations, 2U);
+    EXPECT_EQ(copies.copiesFromSnapshots, 2U);
+    EXPECT_TRUE(copies.snapshotsBeforeInvalidation);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionAllowsPureWholeUnionCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                @pure HU get();
+            }
+            E() e;
+            struct Headers { HU[2] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[1] = e.get();
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto copies = countUnionCopySnapshots(program);
+    EXPECT_EQ(copies.sourceSnapshots, 2U);
+    EXPECT_EQ(copies.destinationInvalidations, 2U);
+    EXPECT_EQ(copies.copiesFromSnapshots, 2U);
+    EXPECT_TRUE(copies.snapshotsBeforeInvalidation);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "stack"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionRejectsPureWholeUnionCopyWithCopyOut) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            extern E {
+                E();
+                @pure HU get(out bit<8> result);
+            }
+            E() e;
+            struct Headers { HU u; bit<8> result; }
+            control c(inout Headers h) {
+                apply {
+                    h.u = e.get(h.result);
+                }
+            }
+        )"),
+                                       true);
+    EXPECT_EQ(program, nullptr);
+    EXPECT_GT(errorCount(), 0U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionFlattenedStackSelfCopy) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU[1] stack; }
+            control c(inout Headers h) {
+                apply {
+                    h.stack[0] = h.stack[0];
+                }
+            }
+        )"),
+                                       true);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto copies = countUnionCopies(program);
+    EXPECT_EQ(copies.wholeUnionCopies, 0U);
+    EXPECT_EQ(copies.headerCopies, 0U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionNonStackSiblingMemberAssignment) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU u; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.u.a.isValid()) {
+                        h.u.b = h.u.a;
+                    }
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 1U);
+    EXPECT_EQ(calls.setInvalid, 3U);
+    const auto copies = countSiblingMemberCopies(program, "u_a"_cs, "u_b"_cs);
+    EXPECT_EQ(copies.snapshots, 1U);
+    EXPECT_EQ(copies.copiesFromSnapshot, 1U);
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionNonStackFieldWrite) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU u; }
+            control c(inout Headers h) {
+                apply {
+                    if (h.u.a.isValid()) {
+                        h.u.a.x = 8w2;
+                    }
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "u"_cs));
+    EXPECT_TRUE(hasStructField(headers, "u_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "u_b"_cs));
+}
+
+TEST_F(P4CMidend, FlattenHeaderUnionNonStackSetValid) {
+    auto program = flattenHeaderUnions(P4_SOURCE(P4Headers::CORE, R"(
+            header H { bit<8> x; }
+            header_union HU { H a; H b; }
+            struct Headers { HU u; }
+            control c(inout Headers h) {
+                apply {
+                    h.u.a.setValid();
+                    h.u.b.setValid();
+                }
+            }
+        )"),
+                                       false);
+    ASSERT_NE(program, nullptr);
+    const auto calls = countValidityCalls(program);
+    EXPECT_EQ(calls.setValid, 2U);
+    EXPECT_EQ(calls.setInvalid, 2U);
+    const auto headers = findStructType(program, "Headers"_cs);
+    ASSERT_NE(headers, nullptr);
+    EXPECT_FALSE(hasStructField(headers, "u"_cs));
+    EXPECT_TRUE(hasStructField(headers, "u_a"_cs));
+    EXPECT_TRUE(hasStructField(headers, "u_b"_cs));
+}
 
 TEST_F(P4CMidend, GlobalCopyPropagationCopyInCopyOut) {
     for (bool named : {false, true}) {

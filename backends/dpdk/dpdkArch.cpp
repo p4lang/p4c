@@ -11,6 +11,8 @@
 
 #include "dpdkArch.h"
 
+#include <set>
+
 #include "dpdkHelpers.h"
 #include "dpdkUtils.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
@@ -2804,24 +2806,47 @@ bool ElimHeaderCopy::isHeader(const IR::Expression *e) {
     return false;
 }
 
+bool ElimHeaderCopy::isTemporary(const IR::PathExpression *path) const {
+    auto declaration = refMap->getDeclaration(path->path, true);
+    if (auto variable = declaration->to<IR::Declaration_Variable>())
+        return variable->name.originalName == nullptr;
+    return false;
+}
+
+const IR::Expression *ElimHeaderCopy::resolveReplacement(const IR::Expression *expression) const {
+    std::set<cstring> visited;
+    while (auto path = expression->to<IR::PathExpression>()) {
+        auto name = path->path->name.name;
+        if (!visited.insert(name).second) break;
+        auto replacement = replacementMap.find(name);
+        if (replacement == replacementMap.end()) break;
+        expression = replacement->second;
+    }
+    return expression;
+}
+
 const IR::Node *ElimHeaderCopy::preorder(IR::AssignmentStatement *as) {
     if (isHeader(as->left) && isHeader(as->right)) {
-        if (auto path = as->left->to<IR::PathExpression>()) {
-            replacementMap.insert(
-                std::make_pair(path->path->name.name, as->right->to<IR::Member>()));
+        const auto *rightPath = as->right->to<IR::PathExpression>();
+        const bool rightHasReplacement =
+            rightPath && replacementMap.count(rightPath->path->name.name);
+        const IR::Expression *right =
+            rightHasReplacement ? resolveReplacement(as->right) : as->right;
+
+        if (auto path = as->left->to<IR::PathExpression>(); path && isTemporary(path)) {
+            replacementMap.insert(std::make_pair(path->path->name.name, right));
             return new IR::EmptyStatement();
-        } else if (auto path = as->right->to<IR::PathExpression>()) {
-            replacementMap.insert(
-                std::make_pair(path->path->name.name, as->left->to<IR::Member>()));
+        } else if (rightPath && !rightHasReplacement && isTemporary(rightPath)) {
+            auto path = rightPath;
+            replacementMap.insert(std::make_pair(path->path->name.name, as->left));
             return new IR::EmptyStatement();
         } else {
             IR::ID methodName;
             IR::IndexedVector<IR::StatOrDecl> components;
             // copy validity flag
-            auto isValid =
-                new IR::Member(as->right->srcInfo, as->right, IR::ID(IR::Type_Header::isValid));
+            auto isValid = new IR::Member(right->srcInfo, right, IR::ID(IR::Type_Header::isValid));
             auto result =
-                new IR::MethodCallExpression(as->right->srcInfo, IR::Type::Boolean::get(), isValid);
+                new IR::MethodCallExpression(right->srcInfo, IR::Type::Boolean::get(), isValid);
             typeMap->setType(isValid,
                              new IR::Type_Method(IR::Type::Boolean::get(), new IR::ParameterList(),
                                                  IR::Type_Header::isValid));
@@ -2852,7 +2877,7 @@ const IR::Node *ElimHeaderCopy::preorder(IR::AssignmentStatement *as) {
             for (auto field : typeMap->getType(as->left)->to<IR::Type_Header>()->fields) {
                 components.push_back(
                     new IR::AssignmentStatement(as->srcInfo, new IR::Member(as->left, field->name),
-                                                new IR::Member(as->right, field->name)));
+                                                new IR::Member(right, field->name)));
             }
             return new IR::BlockStatement(as->srcInfo, components);
         }
@@ -2881,7 +2906,10 @@ const IR::Node *ElimHeaderCopy::postorder(IR::Member *m) {
     }
     auto expr = m->expr->to<IR::PathExpression>();
     if (expr && replacementMap.count(expr->path->name.name)) {
-        return new IR::Member(replacementMap.at(expr->path->name.name), m->member);
+        // Resolve chains before replacing the member so it cannot refer to an eliminated
+        // temporary.
+        auto replacement = resolveReplacement(m->expr);
+        return new IR::Member(replacement, m->member);
     }
     return m;
 }
