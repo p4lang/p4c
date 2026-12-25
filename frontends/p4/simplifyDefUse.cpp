@@ -1516,6 +1516,8 @@ class FindUninitialized : public Inspector {
 
     void postorder(const IR::InvalidHeader *expression) override { otherExpression(expression); }
 
+    void postorder(const IR::ListExpression *expression) override { otherExpression(expression); }
+
     void postorder(const IR::StructExpression *expression) override { otherExpression(expression); }
 
     void postorder(const IR::P4ListExpression *expression) override { otherExpression(expression); }
