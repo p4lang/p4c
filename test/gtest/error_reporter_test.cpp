@@ -145,17 +145,21 @@ TEST(ErrorReporter, ErrorReporterUnknownNumericPolicy) {
     EXPECT_EQ(1u, reporter.getErrorCount());
 
     RecordingReporter filtered;
-    filtered.setOutputStream(&output);
+    std::ostringstream filteredOutput;
+    filtered.setOutputStream(&filteredOutput);
     filtered.setDiagnosticAction("--unknown--", DiagnosticAction::Ignore);
     filtered.diagnose(DiagnosticAction::Warn, 9999, "ignored", "");
     EXPECT_TRUE(filtered.codes.empty());
     EXPECT_EQ(0u, filtered.getDiagnosticCount());
+    EXPECT_TRUE(filteredOutput.str().empty());
 
     RecordingReporter named;
-    named.setOutputStream(&output);
+    std::ostringstream namedOutput;
+    named.setOutputStream(&namedOutput);
     named.diagnose(DiagnosticAction::Info, nullptr, "named", "");
     ASSERT_EQ(1u, named.codes.size());
     EXPECT_EQ(std::nullopt, named.codes[0]);
+    EXPECT_EQ("info: named\n", namedOutput.str());
 }
 
 }  // namespace P4::Test
