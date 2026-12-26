@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Passes only if the named and the positional const entries both give x = 8 and y = 1
+packet 0 00000000 00010000 00000002 0800
+expect 0 00000000 00010000 00000002 0800
+
+# A miss runs both default actions, which need the same binding
+packet 0 00000000 00010000 00000002 86dd
+expect 0 00000000 00010000 00000002 86dd

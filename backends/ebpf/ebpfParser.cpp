@@ -5,6 +5,8 @@
 
 #include "ebpfParser.h"
 
+#include <algorithm>
+
 #include "ebpfModel.h"
 #include "ebpfType.h"
 #include "frontends/p4/coreLibrary.h"
@@ -147,6 +149,7 @@ bool StateTranslationVisitor::preorder(const IR::ParserState *parserState) {
     cstring offsetStr = absl::StrFormat("%v - (u8*)%v", state->parser->program->headerStartVar,
                                         state->parser->program->packetStartVar);
     builder->target->emitTraceMessage(builder, msgStr.c_str(), 1, offsetStr.c_str());
+    emitParserStateEvent(parserState, offsetStr);
 
     visit(parserState->components, "components");
     if (parserState->selectExpression == nullptr) {
@@ -262,9 +265,34 @@ bool StateTranslationVisitor::preorder(const IR::SelectCase *selectCase) {
     return false;
 }
 
+/// Emits the big-endian value of the `bytes` bytes (3, 5, 6 or 7) that start at bit
+/// `offsetBits` of the header, combining 4-, 2- and 1-byte loads so that no byte after
+/// the last one is read.
+static void emitSplitLoad(CodeBuilder *builder, cstring headerStart, unsigned offsetBits,
+                          unsigned bytes) {
+    static const std::pair<unsigned, const char *> loads[] = {
+        {4, "load_word"}, {2, "load_half"}, {1, "load_byte"}};
+    const char *type = bytes > 4 ? "u64" : "u32";
+    unsigned done = 0;
+    builder->append("(");
+    for (const auto &[size, helper] : loads) {
+        if (bytes - done < size) continue;
+        if (done != 0) builder->append(" | ");
+        builder->appendFormat("((%s)%s(%v, BYTES(%u)", type, helper, headerStart, offsetBits);
+        if (done != 0) builder->appendFormat(" + %u", done);
+        builder->append(")");
+        unsigned shift = (bytes - done - size) * 8;
+        if (shift != 0) builder->appendFormat(" << %u", shift);
+        builder->append(")");
+        done += size;
+    }
+    builder->append(")");
+}
+
 void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
                                                   const IR::StructField *field,
-                                                  unsigned hdrOffsetBits, EBPFType *type) {
+                                                  unsigned hdrOffsetBits, unsigned headerWidth,
+                                                  EBPFType *type) {
     unsigned alignment = hdrOffsetBits % 8;
     unsigned widthToExtract = type->as<IHasWidth>().widthInBits();
     auto program = state->parser->program;
@@ -304,12 +332,24 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
             loadSize = 64;
         }
 
+        // For a 3-, 5-, 6- or 7-byte span, that load also reads the bytes after the field.
+        // At the end of a header they can lie outside the packet range checked before the
+        // extract, and the verifier rejects the program, so read only the field's bytes.
+        if (wordsToRead * 8 < loadSize && hdrOffsetBits / 8 * 8 + loadSize > headerWidth) {
+            helper = nullptr;
+            loadSize = wordsToRead * 8;
+        }
+
         builder->emitIndent();
         visit(expr);
         builder->appendFormat(".%s = (", fieldName.c_str());
         type->emit(builder);
-        builder->appendFormat(")(%s(%s(%s, BYTES(%u))", wordsToRead > 8 ? "(" : "", helper,
-                              program->headerStartVar.c_str(), hdrOffsetBits);
+        builder->appendFormat(")(%s(", wordsToRead > 8 ? "(" : "");
+        if (helper != nullptr)
+            builder->appendFormat("%s(%s, BYTES(%u))", helper, program->headerStartVar.c_str(),
+                                  hdrOffsetBits);
+        else
+            emitSplitLoad(builder, program->headerStartVar, hdrOffsetBits, wordsToRead);
         if (wordsToRead > 8) {
             // An unaligned scalar can span nine bytes. Append the remaining high bits
             // of the ninth byte to the bits already loaded in network order.
@@ -324,7 +364,11 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
 
         if (wordsToRead > 8) builder->append(")");
 
-        if (widthToExtract != loadSize) {
+        // A field as wide as its C type needs no mask: the cast truncates. The mask would
+        // also be undefined there, since EBPF_MASK(u32, 32) shifts a u32 by 32.
+        auto scalarType = type->to<EBPFScalarType>();
+        bool fillsCType = scalarType != nullptr && widthToExtract == scalarType->alignment() * 8;
+        if (widthToExtract != loadSize && !fillsCType) {
             builder->append(" & EBPF_MASK(");
             type->emit(builder);
             builder->appendFormat(", %d)", widthToExtract);
@@ -387,16 +431,12 @@ void StateTranslationVisitor::compileExtractField(const IR::Expression *expr,
     // eBPF can pass 64 bits of data as one argument passed in 64 bit register,
     // so value of the field is printed only when it fits into that register
     if (widthToExtract <= 64) {
-        cstring exprStr = expr->is<IR::PathExpression>()
-                              ? expr->to<IR::PathExpression>()->path->name.name
-                              : expr->toString();
-
-        if (expr->is<IR::Member>() && expr->to<IR::Member>()->expr->is<IR::PathExpression>() &&
-            isPointerVariable(
-                expr->to<IR::Member>()->expr->to<IR::PathExpression>()->path->name.name)) {
-            exprStr = exprStr.replace(".", "->");
-        }
-        auto tmp = absl::StrFormat("(unsigned long long) %v.%v", exprStr, fieldName);
+        CodeBuilder argument(builder->target);
+        auto *mainBuilder = builder;
+        builder = &argument;
+        visit(expr);
+        builder = mainBuilder;
+        auto tmp = absl::StrFormat("(unsigned long long) %s.%v", argument.toString(), fieldName);
 
         msgStr =
             absl::StrFormat("Parser: extracted %v=0x%%llx (%u bits)", fieldName, widthToExtract);
@@ -433,31 +473,20 @@ void StateTranslationVisitor::compileExtract(const IR::Expression *destination) 
     builder->target->emitTraceMessage(builder, "Parser: check pkt_len=%d >= last_read_byte=%d", 2,
                                       program->lengthVar.c_str(), offsetStr.c_str());
 
-    // to load some fields the compiler will use larger words
-    // than actual width of a field (e.g. 48-bit field loaded using load_dword())
-    // we must ensure that the larger word is not outside of packet buffer.
-    // FIXME: this can fail if a packet does not contain additional payload after header.
-    //  However, we don't have better solution in case of using load_X functions to parse packet.
-    // TODO: consider using a collection of smaller widths.
-    unsigned curr_padding = 0;
+    // Scalar loads stay inside the header. The loop that reads an unaligned field wider than
+    // 64 bits loads two bytes at a time, so its last load can end one byte after the header.
+    unsigned readExtent = width / 8;
+    unsigned fieldStart = 0;
     for (auto f : ht->fields) {
-        auto ftype = state->parser->typeMap->getType(f);
-        auto etype = EBPFTypeFactory::instance->create(ftype);
-        if (etype->is<EBPFScalarType>()) {
-            auto scalarType = etype->to<EBPFScalarType>();
-            unsigned readWordSize = scalarType->alignment() * 8;
-            unsigned unaligned = scalarType->widthInBits() % readWordSize;
-            unsigned padding = readWordSize - unaligned;
-            if (padding == readWordSize) padding = 0;
-            if (scalarType->widthInBits() + padding >= curr_padding) {
-                curr_padding = padding;
-            }
-        }
+        unsigned bits = state->parser->typeMap->getType(f)->width_bits();
+        if (bits > 64 && fieldStart % 8 != 0)
+            readExtent = std::max(readExtent, fieldStart / 8 + ROUNDUP(bits, 8) + 1);
+        fieldStart += bits;
     }
 
     builder->emitIndent();
-    builder->appendFormat("if ((u8*)%s < %s + BYTES(%d + %u)) ", program->packetEndVar.c_str(),
-                          program->headerStartVar.c_str(), width, curr_padding);
+    builder->appendFormat("if ((u8*)%s < %s + %u) ", program->packetEndVar.c_str(),
+                          program->headerStartVar.c_str(), readExtent);
     builder->blockStart();
 
     builder->target->emitTraceMessage(builder, "Parser: invalid packet (packet too short)");
@@ -485,7 +514,7 @@ void StateTranslationVisitor::compileExtract(const IR::Expression *destination) 
                         "Only headers with fixed widths supported %1%", f);
             return;
         }
-        compileExtractField(destination, f, hdrOffsetBits, etype);
+        compileExtractField(destination, f, hdrOffsetBits, width, etype);
         hdrOffsetBits += et->widthInBits();
     }
     builder->newline();
@@ -691,6 +720,7 @@ bool EBPFParser::build() {
     auto ht = typeMap->getType(headers);
     if (ht == nullptr) return false;
     headerType = EBPFTypeFactory::instance->create(ht);
+    headers = visitor->bindToLocal(headers, "headers"_cs);
 
     for (auto decl : parserBlock->container->parserLocals) {
         if (decl->is<IR::P4ValueSet>()) {

@@ -1,0 +1,9 @@
+psa-action-selector-input-inline.p4(52): [--Werror=target-error] error: hdr.ethernet.src[15:0]: the input of an action selector must be a field on this target
+            hdr.ethernet.src[15:0]: selector;
+            ^^^^^^^^^^^^^^^^^^^^^^
+psa-action-selector-input-inline.p4(53): [--Werror=target-error] error: hdr.ethernet.src & 65535: the input of an action selector must be a field on this target
+            (hdr.ethernet.src & 48w0xffff): selector;
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+psa-action-selector-input-inline.p4(54): [--Werror=target-error] error: hdr.ethernet.isValid(): the input of an action selector must be a field on this target
+            hdr.ethernet.isValid(): selector;
+            ^^^^^^^^^^^^^^^^^^^^^^

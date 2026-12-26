@@ -79,14 +79,6 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-stf"
-  "with type .* is not a Constant"
-  issue5558.p4  # Variable-offset slices are not supported by P4Testgen.
-  shifted-dynamic-slice.p4  # Variable-offset slices are not supported by P4Testgen.
-  strength-reduction-plusslice-shr.p4  # Variable-offset slices are not supported by P4Testgen.
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-stf"
   "Cast failed"
   # push front can not handle tainted header validity.
   header-stack-ops.p4

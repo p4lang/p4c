@@ -19,7 +19,8 @@ namespace P4::EBPF {
 class EBPFParser;
 class EBPFParserState;
 
-class StateTranslationVisitor : public CodeGenInspector {
+// Virtual base: the most derived translator initialises CodeGenInspector.
+class StateTranslationVisitor : public virtual CodeGenInspector {
  protected:
     /// Stores the result of evaluating the select argument.
     cstring selectValue;
@@ -29,7 +30,7 @@ class StateTranslationVisitor : public CodeGenInspector {
     const EBPFParserState *state;
 
     virtual void compileExtractField(const IR::Expression *expr, const IR::StructField *field,
-                                     unsigned hdrOffsetBits, EBPFType *type);
+                                     unsigned hdrOffsetBits, unsigned headerWidth, EBPFType *type);
     virtual void compileExtract(const IR::Expression *destination);
     virtual void compileLookahead(const IR::Expression *destination);
     void compileAdvance(const P4::ExternMethod *ext);
@@ -37,6 +38,9 @@ class StateTranslationVisitor : public CodeGenInspector {
 
     virtual void processFunction(const P4::ExternFunction *function);
     virtual void processMethod(const P4::ExternMethod *method);
+    /// Report that a parser state starts, for targets that trace program events.
+    virtual void emitParserStateEvent(const IR::ParserState * /*parserState*/, cstring /*offset*/) {
+    }
 
  public:
     explicit StateTranslationVisitor(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)

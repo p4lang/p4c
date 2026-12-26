@@ -48,8 +48,6 @@ if __name__ == "__main__":
     stderr_log.setFormatter(logging.Formatter("%(levelname)s:%(message)s"))
     logging.getLogger().addHandler(stderr_log)
 
-    # All args after '--' are intended for the p4 compiler
-    argv = argv[1:]
     # Run the test with the extracted options and modified argv
     result = run_ebpf_test.run_test(options, argv)
     sys.exit(result)

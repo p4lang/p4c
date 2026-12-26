@@ -1,0 +1,115 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 50023967
+    name: "cIngress.profile_table"
+    alias: "profile_table"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 21605595
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 294074782
+  size: 1024
+}
+tables {
+  preamble {
+    id: 37914440
+    name: "cIngress.selector_table"
+    alias: "selector_table"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 28357756
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 301385338
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27646489
+    name: "send_to_port"
+    alias: "send_to_port"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 21605595
+    name: "cIngress.set_src"
+    alias: "set_src"
+  }
+  params {
+    id: 1
+    name: "src"
+    bitwidth: 48
+  }
+}
+actions {
+  preamble {
+    id: 28357756
+    name: "cIngress.set_type"
+    alias: "set_type"
+  }
+  params {
+    id: 1
+    name: "etherType"
+    bitwidth: 16
+  }
+}
+action_profiles {
+  preamble {
+    id: 294074782
+    name: "ap"
+    alias: "ap"
+  }
+  table_ids: 50023967
+  size: 128
+}
+action_profiles {
+  preamble {
+    id: 301385338
+    name: "as"
+    alias: "as"
+  }
+  table_ids: 37914440
+  with_selector: true
+  size: 128
+}
+type_info {
+}

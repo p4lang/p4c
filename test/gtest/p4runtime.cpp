@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/strings/substitute.h"
@@ -1020,6 +1021,82 @@ TEST_F(P4Runtime, PSADigests) {
         EXPECT_EQ(unsigned(P4Ids::DIGEST), digest->preamble().id() >> 24);
         ASSERT_TRUE(digest->type_spec().has_tuple());
         EXPECT_EQ(2, digest->type_spec().tuple().members_size());
+    }
+}
+
+// A PNA table sets its idle timeout with pna_idle_timeout. P4Info has no value
+// for AUTO_DELETE, so a table with it gets NO_TIMEOUT.
+TEST_F(P4Runtime, PNAIdleTimeout) {
+    auto test = createP4RuntimeTestCase(P4_SOURCE(P4Headers::PNA, R"(
+        header Header { bit<16> f; }
+        struct Headers { Header h; }
+        struct Metadata { }
+
+        parser MyParser(
+            packet_in buffer,
+            out Headers h,
+            inout Metadata m,
+            in pna_main_parser_input_metadata_t istd) {
+            state start { buffer.extract(h.h); transition accept; } }
+
+        control MyControl(
+            inout Headers h,
+            inout Metadata m,
+            in pna_main_input_metadata_t istd,
+            inout pna_main_output_metadata_t ostd) {
+            table notify_control {
+                key = { h.h.f : exact; }
+                actions = { NoAction; }
+                pna_idle_timeout = PNA_IdleTimeout_t.NOTIFY_CONTROL;
+            }
+            table no_timeout {
+                key = { h.h.f : exact; }
+                actions = { NoAction; }
+                pna_idle_timeout = PNA_IdleTimeout_t.NO_TIMEOUT;
+            }
+            table auto_delete {
+                key = { h.h.f : exact; }
+                actions = { NoAction; }
+                pna_idle_timeout = PNA_IdleTimeout_t.AUTO_DELETE;
+            }
+            table no_property {
+                key = { h.h.f : exact; }
+                actions = { NoAction; }
+            }
+            apply {
+                notify_control.apply();
+                no_timeout.apply();
+                auto_delete.apply();
+                no_property.apply();
+            }
+        }
+
+        control MyDeparser(
+            packet_out buffer,
+            inout Headers h,
+            in Metadata m,
+            in pna_main_output_metadata_t ostd) {
+            apply { buffer.emit(h.h); } }
+
+        PNA_NIC(MyParser(), MyControl(), MyDeparser()) main;
+    )"),
+                                        CompilerOptions::FrontendVersion::P4_16, "pna"_cs);
+
+    ASSERT_TRUE(test);
+    // 0 warnings
+    EXPECT_EQ(0U, ::P4::diagnosticCount());
+
+    const std::pair<cstring, p4configv1::Table::IdleTimeoutBehavior> expected[] = {
+        {"MyControl.notify_control"_cs, p4configv1::Table::NOTIFY_CONTROL},
+        {"MyControl.no_timeout"_cs, p4configv1::Table::NO_TIMEOUT},
+        {"MyControl.auto_delete"_cs, p4configv1::Table::NO_TIMEOUT},
+        {"MyControl.no_property"_cs, p4configv1::Table::NO_TIMEOUT},
+    };
+    for (const auto &[name, behavior] : expected) {
+        SCOPED_TRACE(name);
+        const auto *table = findP4RuntimeTable(*test->p4Info, name);
+        ASSERT_TRUE(table != nullptr);
+        EXPECT_EQ(behavior, table->idle_timeout_behavior());
     }
 }
 

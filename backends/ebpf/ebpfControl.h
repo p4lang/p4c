@@ -16,6 +16,7 @@ namespace P4::EBPF {
 
 class EBPFControl;
 
+// Virtual base: the most derived translator initialises CodeGenInspector.
 class ControlBodyTranslator : public virtual CodeGenInspector {
  protected:
     const EBPFControl *control;

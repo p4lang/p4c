@@ -1,0 +1,66 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <core.p4>
+#include <ebpf_model.p4>
+
+header Ethernet {
+    bit<48> destination;
+    bit<48> source;
+    bit<16> protocol;
+}
+
+struct Headers_t {
+    Ethernet ethernet;
+}
+
+parser prs(packet_in p, out Headers_t headers) {
+    state start {
+        p.extract(headers.ethernet);
+        transition accept;
+    }
+}
+
+control pipe(inout Headers_t headers, out bool pass) {
+    bool named_ok = false;
+    bool positional_ok = false;
+
+    action check_named(bit<16> x, bit<16> y) {
+        named_ok = x == 8 && y == 1;
+    }
+
+    action check_positional(bit<16> x, bit<16> y) {
+        positional_ok = x == 8 && y == 1;
+    }
+
+    table tbl_named {
+        key = { headers.ethernet.protocol : exact; }
+        actions = { check_named; NoAction; }
+        default_action = check_named(y = 1, x = 8);
+        const entries = {
+            0x0800 : check_named(y = 1, x = 8);
+        }
+        implementation = hash_table(64);
+    }
+
+    table tbl_positional {
+        key = { headers.ethernet.protocol : exact; }
+        actions = { check_positional; NoAction; }
+        default_action = check_positional(8, 1);
+        const entries = {
+            0x0800 : check_positional(8, 1);
+        }
+        implementation = hash_table(64);
+    }
+
+    apply {
+        tbl_named.apply();
+        tbl_positional.apply();
+        pass = named_ok && positional_ok;
+    }
+}
+
+ebpfFilter(prs(), pipe()) main;

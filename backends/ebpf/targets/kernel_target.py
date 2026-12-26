@@ -113,15 +113,11 @@ class Target(EBPFTarget):
             # kill process, 15 is SIGTERM
             os.kill(proc.pid, 15)
 
-    def _load_filter(self, bridge, proc, port_name):
-        # Load the specified eBPF object to "port_name" egress
+    def _load_filter(self, bridge, proc, port_name, is_xdp):
+        # Load the eBPF object to "port_name": XDP to its ingress, TC to its egress.
         # As a side-effect, this may create maps in /sys/fs/bpf/
-
-        # Is this a XDP or TC (ebpf_filter) program?
-        result = testutils.exec_process(f"objdump -hj xdp {self.template}.o")
-        if result.returncode == testutils.SUCCESS:
-            # NB: XDP programs attach to the Rx end (but TC below attaches to Tx).
-            cmd = f"ip link set br_{port_name} xdpgeneric obj {self.template}.o sec xdp"
+        if is_xdp:
+            cmd = f"ip link set {port_name} xdpgeneric obj {self.template}.o sec xdp"
         else:
             # Add the qdisc. MUST be clsact layer.
             bridge.ns_exec(f"tc qdisc add dev {port_name} clsact")
@@ -132,17 +128,16 @@ class Target(EBPFTarget):
         return bridge.ns_proc_write(proc, cmd)
 
     def _attach_filters(self, bridge, proc):
-        # Get the command to load eBPF code to all the attached ports
-        if len(bridge.edge_ports) > 0:
-            for port in bridge.edge_ports:
-                result = self._load_filter(bridge, proc, port)
-                bridge.ns_proc_append(proc, "")
-        else:
-            # No ports attached (no pcap files), load to bridge instead
-            result = self._load_filter(bridge, proc, bridge.br_name)
+        # Is this a XDP or TC (ebpf_filter) program?
+        result = testutils.exec_process(f"objdump -hj xdp {self.template}.o")
+        is_xdp = result.returncode == testutils.SUCCESS
+        ports = bridge.br_ports if is_xdp else bridge.edge_ports
+        # Without ports (no pcap files), load to the bridge instead.
+        for port in ports or [bridge.br_name]:
+            result = self._load_filter(bridge, proc, port, is_xdp)
+            if result != testutils.SUCCESS:
+                return result
             bridge.ns_proc_append(proc, "")
-        if result != testutils.SUCCESS:
-            return result
         return testutils.SUCCESS
 
     # FIXME: Reenable bpftool for loading in subsequent PRs.

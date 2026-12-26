@@ -26,16 +26,8 @@ ControlBodyTranslator::ControlBodyTranslator(const EBPFControl *control)
 bool ControlBodyTranslator::preorder(const IR::PathExpression *expression) {
     auto decl = control->program->refMap->getDeclaration(expression->path, true);
     auto param = decl->getNode()->to<IR::Parameter>();
-    if (param != nullptr) {
-        if (toDereference.count(param) > 0) builder->append("*");
-        auto subst = ::P4::get(substitution, param);
-        if (subst != nullptr) {
-            builder->append(subst->name);
-            return false;
-        }
-    }
-    builder->append(expression->path->name);  // each identifier should be unique
-    return false;
+    if (param != nullptr && toDereference.count(param) > 0) builder->append("*");
+    return CodeGenInspector::preorder(expression);
 }
 
 void ControlBodyTranslator::processCustomExternFunction(const P4::ExternFunction *function,
@@ -530,6 +522,7 @@ void EBPFControl::scanConstants() {
 
 bool EBPFControl::build() {
     hitVariable = program->refMap->newName("hit");
+    codeGen = new ControlBodyTranslator(this);
     auto pl = controlBlock->container->type->applyParams;
     auto it = pl->parameters.begin();
 
@@ -542,9 +535,9 @@ bool EBPFControl::build() {
         }
         headers = *it;
         ++it;
-        xdpInputMeta = *it;
+        xdpInputMeta = codeGen->bindToLocal(*it, "input"_cs);
         ++it;
-        xdpOutputMeta = *it;
+        xdpOutputMeta = codeGen->bindToLocal(*it, "output"_cs);
     } else {
         if (pl->size() != 2) {
             ::P4::error(ErrorType::ERR_EXPECTED,
@@ -553,10 +546,9 @@ bool EBPFControl::build() {
         }
         headers = *it;
         ++it;
-        accept = *it;
+        accept = codeGen->bindToLocal(*it, "accept"_cs);
     }
 
-    codeGen = new ControlBodyTranslator(this);
     codeGen->substitute(headers, parserHeaders);
 
     scanConstants();

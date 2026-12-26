@@ -1047,10 +1047,17 @@ class P4RuntimeArchHandlerPSAPNA : public P4RuntimeArchHandlerCommon<arch> {
         return Digest{decl->controlPlaneName(), typeSpec, decl->to<IR::IAnnotated>()};
     }
 
-    /// @return true if @table's 'psa_idle_timeout' property exists and is true. This
-    /// indicates that @table supports entry ageing.
+    /// @return true if @table's idle timeout property ('psa_idle_timeout' for PSA,
+    /// 'pna_idle_timeout' for PNA) is NOTIFY_CONTROL. This indicates that @table
+    /// supports entry ageing. P4Info has no value for PNA's AUTO_DELETE, with which
+    /// the target deletes idle entries itself, so it gives false.
     static bool getSupportsTimeout(const IR::P4Table *table) {
-        auto timeout = table->properties->getProperty("psa_idle_timeout");
+        const cstring propertyName =
+            arch == Arch::PNA ? "pna_idle_timeout"_cs : "psa_idle_timeout"_cs;
+        const cstring supportedValues = arch == Arch::PNA
+                                            ? "{ NOTIFY_CONTROL, NO_TIMEOUT, AUTO_DELETE }"_cs
+                                            : "{ NOTIFY_CONTROL, NO_TIMEOUT }"_cs;
+        auto timeout = table->properties->getProperty(propertyName);
 
         if (timeout == nullptr) return false;
 
@@ -1059,25 +1066,24 @@ class P4RuntimeArchHandlerPSAPNA : public P4RuntimeArchHandlerCommon<arch> {
                 if (auto member = expr->to<IR::Member>()) {
                     if (member->member == "NOTIFY_CONTROL") {
                         return true;
-                    } else if (member->member == "NO_TIMEOUT") {
+                    } else if (member->member == "NO_TIMEOUT" ||
+                               (arch == Arch::PNA && member->member == "AUTO_DELETE")) {
                         return false;
                     }
                 } else if (expr->is<IR::PathExpression>()) {
                     ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                "Unresolved value %1% for psa_idle_timeout "
-                                "property on table %2%. Must be a constant and one of "
-                                "{ NOTIFY_CONTROL, NO_TIMEOUT }",
-                                timeout, table);
+                                "Unresolved value %1% for %3% "
+                                "property on table %2%. Must be a constant and one of %4%",
+                                timeout, table, propertyName, supportedValues);
                     return false;
                 }
             }
         }
 
         ::P4::error(ErrorType::ERR_UNEXPECTED,
-                    "Unexpected value %1% for psa_idle_timeout "
-                    "property on table %2%. Supported values are "
-                    "{ NOTIFY_CONTROL, NO_TIMEOUT }",
-                    timeout, table);
+                    "Unexpected value %1% for %3% "
+                    "property on table %2%. Supported values are %4%",
+                    timeout, table, propertyName, supportedValues);
         return false;
     }
 };
