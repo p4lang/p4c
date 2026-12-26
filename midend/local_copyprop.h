@@ -100,15 +100,15 @@ class DoLocalCopyPropagation : public ControlFlowVisitor,
     }
     bool isHeaderUnionIsValid(const IR::Expression *e);
 
-    class LoopPrepass : public Inspector {
+    class LoopPrepass : public Inspector, P4WriteContext {
         DoLocalCopyPropagation &self;
-        void postorder(const IR::BaseAssignmentStatement *) override;
+        bool preorder(const IR::Expression *) override;
         void postorder(const IR::MethodCallExpression *) override;
         void apply_table(TableInfo *tbl);
         void apply_function(FuncInfo *tbl);
 
      public:
-        explicit LoopPrepass(DoLocalCopyPropagation &s) : self(s) {}
+        explicit LoopPrepass(DoLocalCopyPropagation &s) : self(s) { visitDagOnce = false; }
     };
 
     void visit_local_decl(const IR::Declaration_Variable *);
