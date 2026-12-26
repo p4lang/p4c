@@ -153,8 +153,9 @@ class _AssertP4RuntimeErrorContext:
 
     def __init__(self, test_case, error_code=None, msg_regexp=None):
         self.failureException = test_case.failureException
+        self.expected = P4RuntimeWriteException
         self.error_code = error_code
-        self.msg_regexp = msg_regexp
+        self.msg_regexp = re.compile(msg_regexp) if isinstance(msg_regexp, str) else msg_regexp
         self.exception = None
 
     def __enter__(self):
@@ -162,24 +163,20 @@ class _AssertP4RuntimeErrorContext:
 
     def __exit__(self, exc_type, exc_value, tb):
         if exc_type is None:
-            try:
-                exc_name = self.expected.__name__
-            except AttributeError:
-                exc_name = str(self.msg_regexp)
-            raise self.failureException(f"{exc_name} not raised")
+            raise self.failureException(f"{self.expected.__name__} not raised")
         if not issubclass(exc_type, P4RuntimeWriteException):
             # let unexpected exceptions pass through
             return False
         self.exception = exc_value  # store for later retrieval
 
-        if self.error_code is None:
+        if self.error_code is None and self.msg_regexp is None:
             return True
 
-        expected_code_name = code_pb2._CODE.values_by_number[self.error_code].name
         # guaranteed to have at least one element
         _, p4_error = exc_value.errors[0]
-        code_name = code_pb2._CODE.values_by_number[p4_error.canonical_code].name
-        if p4_error.canonical_code != self.error_code:
+        if self.error_code is not None and p4_error.canonical_code != self.error_code:
+            expected_code_name = code_pb2._CODE.values_by_number[self.error_code].name
+            code_name = code_pb2._CODE.values_by_number[p4_error.canonical_code].name
             # not the expected error code
             raise self.failureException(
                 f"Invalid P4Runtime error code: expected {expected_code_name} but got {code_name}"
