@@ -1,0 +1,3 @@
+issue6241_mutual_recursion.p4(16): [--Werror=invalid] error: this.a(): Recursive call is not allowed
+        this.a();
+        ^^^^^^^^

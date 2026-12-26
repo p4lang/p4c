@@ -8,6 +8,7 @@
 #include "absl/strings/str_cat.h"
 #include "frontends/p4/methodInstance.h"
 #include "frontends/p4/tableApply.h"
+#include "ir/ir-generated.h"
 #include "lib/ordered_set.h"
 #include "parserCallGraph.h"
 
@@ -724,7 +725,26 @@ bool ComputeWriteSet::preorder(const IR::MethodCallExpression *expression) {
         ProgramPoint pt(callingContext, expression);
         ComputeWriteSet cw(this, pt, currentDefinitions, cached_locs);
         cw.setCalledBy(this);
-        for (auto c : callees) (void)c->getNode()->apply(cw);
+        for (auto c : callees) {
+            const Visitor *current = this;
+            bool recursive = false;
+
+            if (c->getNode()->is<IR::Function>()) {
+                while (current != nullptr) {
+                    if (current->isInContext(c->getNode())) {
+                        recursive = true;
+                        break;
+                    }
+                    current = current->called_by;
+                }
+            }
+
+            if (recursive) {
+                error(ErrorType::ERR_INVALID, "%1%: Recursive call is not allowed", expression);
+                continue;
+            }
+            (void)c->getNode()->apply(cw);
+        }
         currentDefinitions = cw.currentDefinitions;
         exitDefinitions = exitDefinitions->joinDefinitions(cw.exitDefinitions);
         if (LOGGING(5))
