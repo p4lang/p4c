@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# bit<32> A bit<32> B bit<32> C
+# A = 1 -> const entry sub_b(y=1, x=8) = 7 and control-plane sub_c(y=4, x=20) = 16
+# A = 2 -> default sub_b(y=2, x=3) = 1 and default sub_c(y=2, x=9) = 7
+
+add pipe_tbl_control 0 key.headers_h_a:0x1 pipe_sub_c(y:4,x:20)
+
+packet 0 00000001 00000000 00000000
+expect 0 00000001 00000007 00000010
+
+packet 0 00000002 00000000 00000000
+expect 0 00000002 00000001 00000007

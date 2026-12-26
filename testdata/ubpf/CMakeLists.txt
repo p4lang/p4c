@@ -45,6 +45,9 @@ list(REMOVE_ITEM UBPF_TEST_SUITES
   "${CMAKE_CURRENT_SOURCE_DIR}/ubpf_checksum_extern.p4")
 p4c_add_tests("ubpf" ${UBPF_DRIVER} "${UBPF_TEST_SUITES}" "")
 
+set(UBPF_ERROR_SUITES "${P4C_SOURCE_DIR}/testdata/ubpf/errors/*.p4")
+p4c_add_tests("ubpf-errors" ${UBPF_DRIVER} "${UBPF_ERROR_SUITES}" "")
+
 foreach(extern hash checksum)
   set(input "testdata/ubpf/ubpf_${extern}_extern.p4")
   set(source "${CMAKE_CURRENT_SOURCE_DIR}/extern-${extern}.c")

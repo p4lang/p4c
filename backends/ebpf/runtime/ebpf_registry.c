@@ -5,19 +5,22 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/// Implementation of ebpf registry. Intended to provide a common access interface between control and data plane. Emulates the linux userspace API which can access the kernel eBPF map using string and integer identifiers.
-#include <stdio.h>
+/// Implementation of ebpf registry. Intended to provide a common access interface between control
+/// and data plane. Emulates the linux userspace API which can access the kernel eBPF map using
+/// string and integer identifiers.
 #include "ebpf_registry.h"
+
+#include <stdio.h>
 
 /// @brief Defines the structure of the central registry.
 /// @details Defines a registry type, which maps names to tables
 /// as well as integer identifiers.
 typedef struct {
-    char name[MAX_TABLE_NAME_LENGTH];   // name of the map
-    struct bpf_table *tbl;            // ptr to the map
-    int handle;                         // id of the map
-    UT_hash_handle h_name;              // the hash handle for names
-    UT_hash_handle h_id;                // the hash handle for ids
+    char name[MAX_TABLE_NAME_LENGTH];  // name of the map
+    struct bpf_table *tbl;             // ptr to the map
+    int handle;                        // id of the map
+    UT_hash_handle h_name;             // the hash handle for names
+    UT_hash_handle h_id;               // the hash handle for ids
 } registry_entry;
 
 static int table_indexer = 0;
@@ -27,7 +30,7 @@ static registry_entry *reg_tables_name = NULL;
 static registry_entry *reg_tables_id = NULL;
 
 static registry_entry *find_register(const char *name) {
-    if (strlen(name) > MAX_TABLE_NAME_LENGTH){
+    if (strlen(name) > MAX_TABLE_NAME_LENGTH) {
         fprintf(stderr, "Error: Key name %s exceeds maximum size %d", name, MAX_TABLE_NAME_LENGTH);
         return NULL;
     }
@@ -45,7 +48,8 @@ int registry_add(struct bpf_table *tbl) {
     }
     // Check key maximum length
     if (strlen(tbl->name) > MAX_TABLE_NAME_LENGTH) {
-        fprintf(stderr, "Error: Key name %s exceeds maximum size %d", tbl->name, MAX_TABLE_NAME_LENGTH);
+        fprintf(stderr, "Error: Key name %s exceeds maximum size %d", tbl->name,
+                MAX_TABLE_NAME_LENGTH);
         return EXIT_FAILURE;
     }
     // Add the table
@@ -65,17 +69,21 @@ int registry_add(struct bpf_table *tbl) {
     return EXIT_SUCCESS;
 }
 
+int registry_mark_table_const(const char *name) {
+    struct bpf_table *tmp_tbl = registry_lookup_table(name);
+    if (tmp_tbl == NULL) return EXIT_FAILURE;
+    tmp_tbl->is_const = 1;
+    return EXIT_SUCCESS;
+}
+
 void registry_delete() {
     registry_entry *curr_tbl, *tmp_tbl;
     HASH_ITER(h_name, reg_tables_name, curr_tbl, tmp_tbl) {
         HASH_DELETE(h_name, reg_tables_name, curr_tbl);
-        bpf_map_delete_map(curr_tbl->tbl->bpf_map);
-        free(curr_tbl);
-    }
-    curr_tbl = NULL;
-    tmp_tbl = NULL;
-    HASH_ITER(h_id, reg_tables_id, curr_tbl, tmp_tbl) {
         HASH_DELETE(h_id, reg_tables_id, curr_tbl);
+        bpf_map_delete_map(curr_tbl->tbl->bpf_map);
+        if (curr_tbl->tbl->is_dynamic) free(curr_tbl->tbl);
+        free(curr_tbl);
     }
 }
 
@@ -85,57 +93,60 @@ int registry_delete_tbl(const char *name) {
         bpf_map_delete_map(tmp_reg->tbl->bpf_map);
         HASH_DELETE(h_name, reg_tables_name, tmp_reg);
         HASH_DELETE(h_id, reg_tables_id, tmp_reg);
+        if (tmp_reg->tbl->is_dynamic) free(tmp_reg->tbl);
         free(tmp_reg);
-        return  EXIT_SUCCESS;
+        return EXIT_SUCCESS;
     }
     return EXIT_FAILURE;
 }
 
 struct bpf_table *registry_lookup_table(const char *name) {
     registry_entry *tmp_reg = find_register(name);
-    if (tmp_reg == NULL)
-        return NULL;
+    if (tmp_reg == NULL) return NULL;
     return tmp_reg->tbl;
 }
 
 struct bpf_table *registry_lookup_table_id(int tbl_id) {
     registry_entry *tmp_reg;
     HASH_FIND(h_id, reg_tables_id, &tbl_id, sizeof(int), tmp_reg);
-    if (tmp_reg == NULL)
-        return NULL;
+    if (tmp_reg == NULL) return NULL;
     return tmp_reg->tbl;
 }
 
 int registry_update_table(const char *name, void *key, void *value, unsigned long long flags) {
     struct bpf_table *tmp_tbl = registry_lookup_table(name);
-    if (tmp_tbl == NULL)
-        // not found, return
+    if (tmp_tbl == NULL || tmp_tbl->is_const)
+        // not found or immutable, return
         return EXIT_FAILURE;
-    return bpf_map_update_elem(&tmp_tbl->bpf_map, key, tmp_tbl->key_size, value, tmp_tbl->value_size, flags);
+    return bpf_map_update_elem(&tmp_tbl->bpf_map, key, tmp_tbl->key_size, value,
+                               tmp_tbl->value_size, flags);
 }
 
 int registry_update_table_id(int tbl_id, void *key, void *value, unsigned long long flags) {
     struct bpf_table *tmp_tbl = registry_lookup_table_id(tbl_id);
-    if (tmp_tbl == NULL)
-        // not found, return
+    if (tmp_tbl == NULL || tmp_tbl->is_const)
+        // not found or immutable, return
         return EXIT_FAILURE;
-    return bpf_map_update_elem(&tmp_tbl->bpf_map, key, tmp_tbl->key_size, value, tmp_tbl->value_size, flags);
+    return bpf_map_update_elem(&tmp_tbl->bpf_map, key, tmp_tbl->key_size, value,
+                               tmp_tbl->value_size, flags);
 }
 
 int registry_delete_table_elem(const char *name, void *key) {
     struct bpf_table *tmp_tbl = registry_lookup_table(name);
-    if (tmp_tbl == NULL)
-        // not found, return
+    if (tmp_tbl == NULL || tmp_tbl->is_const)
+        // not found or immutable, return
         return EXIT_FAILURE;
-    return bpf_map_delete_elem(tmp_tbl->bpf_map, key, tmp_tbl->key_size);;
+    return bpf_map_delete_elem(tmp_tbl->bpf_map, key, tmp_tbl->key_size);
+    ;
 }
 
 int registry_delete_table_elem_id(int tbl_id, void *key) {
     struct bpf_table *tmp_tbl = registry_lookup_table_id(tbl_id);
-    if (tmp_tbl == NULL)
-        // not found, return
+    if (tmp_tbl == NULL || tmp_tbl->is_const)
+        // not found or immutable, return
         return EXIT_FAILURE;
-    return bpf_map_delete_elem(tmp_tbl->bpf_map, key, tmp_tbl->key_size);;
+    return bpf_map_delete_elem(tmp_tbl->bpf_map, key, tmp_tbl->key_size);
+    ;
 }
 
 void *registry_lookup_table_elem(const char *name, void *key) {
@@ -156,7 +167,6 @@ void *registry_lookup_table_elem_id(int tbl_id, void *key) {
 
 int registry_get_id(const char *name) {
     registry_entry *tmp_reg = find_register(name);
-    if (tmp_reg == NULL)
-        return -1;
+    if (tmp_reg == NULL) return -1;
     return tmp_reg->handle;
 }

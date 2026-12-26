@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# bit<32> A bit<32> B
+# A = 1 -> const entry set_b(0x11111111)
+# A = 2 -> const entry add(5)
+# otherwise default action set_b(0xdead)
+
+# Control-plane writes to the const table must be rejected.
+add pipe_tbl 0 key.headers_h_a:0x1 pipe_set_b(data:0x22222222)
+add pipe_tbl 0 key.headers_h_a:0x3 pipe_set_b(data:0x33333333)
+
+packet 0 00000001 00000000
+expect 0 00000001 11111111
+
+packet 0 00000002 00000000
+expect 0 00000002 00000007
+
+packet 0 00000003 00000000
+expect 0 00000003 0000DEAD
+
+packet 0 00000001 12345678
+expect 0 00000001 11111111
+
+packet 0 00000002 12345678
+expect 0 00000002 00000007

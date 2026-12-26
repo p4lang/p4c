@@ -1,0 +1,45 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "ubpf"
+}
+tables {
+  preamble {
+    id: 38168442
+    name: "pipe.tbl"
+    alias: "tbl"
+  }
+  match_fields {
+    id: 1
+    name: "headers.h.a"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 19787959
+  }
+  initial_default_action {
+    action_id: 19787959
+    arguments {
+      param_id: 1
+      value: "\000\000\336\255"
+    }
+  }
+  size: 1024
+  is_const_table: true
+}
+actions {
+  preamble {
+    id: 19787959
+    name: "pipe.set_b"
+    alias: "set_b"
+  }
+  params {
+    id: 1
+    name: "data"
+    bitwidth: 32
+  }
+}
+type_info {
+}

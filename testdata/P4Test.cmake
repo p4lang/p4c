@@ -28,6 +28,9 @@ set (P4RUNTIME_EXCLUDE
   # table parser_error_count_and_convert key named istd.parser_error
   # is type error
   testdata/shared/psa/psa-example-parser-checksum.p4
+  # P4Runtime 1.6 bitstrings are unsigned; the signed int<W> exact key cannot
+  # be serialized by stringReprConstant (negative values unsupported).
+  testdata/ubpf/const_entries_signed_key.p4
 )
 
 if(ENABLE_BMV2 OR ENABLE_DPDK)

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# int<8> a, bit<32> b: key -1 (0xff) hits the const entry, others take the default.
+
+packet 0 FF00000000
+expect 0 FF11111111
+
+packet 0 0100000000
+expect 0 010000DEAD
