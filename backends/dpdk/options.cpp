@@ -38,13 +38,13 @@ const char *DpdkOptions::getIncludePath() const {
     char *driverP4IncludePath = getenv("P4C_16_INCLUDE_PATH");
 #endif
     cstring path = cstring::empty;
-    if (driverP4IncludePath != nullptr) path += " -I"_cs + cstring(driverP4IncludePath);
+    if (driverP4IncludePath != nullptr) path += " -I" + shellQuote(driverP4IncludePath);
 #ifdef SUPPORT_P4_14
-    path += " -I"_cs + (isv1() ? p4_14includePath.string() : p4includePath.string());
-    if (!isv1()) path += " -I"_cs + (p4includePath / "dpdk").string();
+    path += " -I" + shellQuote((isv1() ? p4_14includePath : p4includePath).string());
+    if (!isv1()) path += " -I" + shellQuote((p4includePath / "dpdk").string());
 #else
-    path += " -I"_cs + p4includePath.string();
-    path += " -I"_cs + (p4includePath / "dpdk").string();
+    path += " -I" + shellQuote(p4includePath.string());
+    path += " -I" + shellQuote((p4includePath / "dpdk").string());
 #endif
     return path.c_str();
 }

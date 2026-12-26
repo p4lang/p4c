@@ -22,8 +22,9 @@
 #include <regex>
 #include <unordered_set>
 
-#include "absl/strings/escaping.h"
+#include "absl/strings/str_cat.h"
 #include "absl/strings/str_format.h"
+#include "absl/strings/str_replace.h"
 #include "absl/strings/str_split.h"
 #include "build_dependencies.h"
 #include "frontends/p4/toP4/toP4.h"
@@ -106,21 +107,21 @@ ParserOptions::ParserOptions(std::string_view defaultMessage) : Util::Options(de
     registerOption(
         "-I", "path",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -I") + arg;
+            preprocessor_options += " -I" + shellQuote(arg);
             return true;
         },
         "Specify include path (passed to preprocessor)");
     registerOption(
         "-D", "arg=value",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -D") + arg;
+            preprocessor_options += " -D" + shellQuote(arg);
             return true;
         },
         "Define macro (passed to preprocessor)");
     registerOption(
         "-U", "arg",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -U") + arg;
+            preprocessor_options += " -U" + shellQuote(arg);
             return true;
         },
         "Undefine macro (passed to preprocessor)");
@@ -149,7 +150,7 @@ ParserOptions::ParserOptions(std::string_view defaultMessage) : Util::Options(de
     registerOption(
         "-MF", "file",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -MF \"") + arg + std::string("\"");
+            preprocessor_options += " -MF " + shellQuote(arg);
             return true;
         },
         "With -M, specify output file for dependencies (passed to preprocessor)");
@@ -170,21 +171,21 @@ ParserOptions::ParserOptions(std::string_view defaultMessage) : Util::Options(de
     registerOption(
         "-MT", "target",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -MT \"") + arg + std::string("\"");
+            preprocessor_options += " -MT " + shellQuote(arg);
             return true;
         },
         "With -M, override target of the output rule (passed to preprocessor)");
     registerOption(
         "-MQ", "target",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -MQ \"") + arg + std::string("\"");
+            preprocessor_options += " -MQ " + shellQuote(arg);
             return true;
         },
         "Like -Mt, override target but quote special characters (passed to preprocessor)");
     registerOption(
         "-W", "warning flag",
         [this](const char *arg) {
-            preprocessor_options += std::string(" -W") + arg;
+            preprocessor_options += " -W" + shellQuote(arg);
             return true;
         },
         "Specify warning flag (passed to preprocessor)");
@@ -421,6 +422,14 @@ std::vector<const char *> *ParserOptions::process(int argc, char *const argv[]) 
     return remainingOptions;
 }
 
+std::string ParserOptions::shellQuote(std::string_view arg) {
+    constexpr std::string_view safe =
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-";
+    if (!arg.empty() && arg.find_first_not_of(safe) == std::string_view::npos)
+        return std::string(arg);
+    return absl::StrCat("'", absl::StrReplaceAll(arg, {{"'", "'\\''"}}), "'");
+}
+
 // TODO: Store include paths as std::vector<std::filesystem::path> and convert
 // to a "-I"-separated string only when building the preprocessor command.
 const char *ParserOptions::getIncludePath() const {
@@ -431,14 +440,14 @@ const char *ParserOptions::getIncludePath() const {
 #ifdef SUPPORT_P4_14
     char *driverP4IncludePath =
         isv1() ? getenv("P4C_14_INCLUDE_PATH") : getenv("P4C_16_INCLUDE_PATH");
-    path += " -I"_cs + (isv1() ? p4_14includePath.string() : p4includePath.string());
-    if (!isv1()) path += " -I"_cs + p4includePath.string() + "/bmv2"_cs;
+    path += " -I" + shellQuote((isv1() ? p4_14includePath : p4includePath).string());
+    if (!isv1()) path += " -I" + shellQuote((p4includePath / "bmv2").string());
 #else
     char *driverP4IncludePath = getenv("P4C_16_INCLUDE_PATH");
-    path += " -I"_cs + p4includePath.string();
-    path += " -I"_cs + p4includePath.string() + "/bmv2"_cs;
+    path += " -I" + shellQuote(p4includePath.string());
+    path += " -I" + shellQuote((p4includePath / "bmv2").string());
 #endif
-    if (driverP4IncludePath != nullptr) path += (" -I"_cs + cstring(driverP4IncludePath));
+    if (driverP4IncludePath != nullptr) path += " -I" + shellQuote(driverP4IncludePath);
     return path.c_str();
 }
 
@@ -455,7 +464,7 @@ std::optional<ParserOptions::PreprocessorResult> ParserOptions::preprocess() con
 #endif
 
         cmd += " -C -undef -nostdinc -x assembler-with-cpp " + preprocessor_options.string() +
-               getIncludePath() + " " + absl::CEscape(file.native());
+               getIncludePath() + " " + shellQuote(file.native());
 
         if (Log::verbose()) std::cerr << "Invoking preprocessor " << std::endl << cmd << std::endl;
         in = popen(cmd.c_str(), "r");
