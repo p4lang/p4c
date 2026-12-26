@@ -1,0 +1,391 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 40946618
+    name: "ingress.eth_dst"
+    alias: "eth_dst"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.dst_addr"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 28132048
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 332263146
+  size: 10000
+}
+tables {
+  preamble {
+    id: 42975521
+    name: "ingress.eth_src"
+    alias: "eth_src"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ethernet.src_addr"
+    bitwidth: 48
+    match_type: EXACT
+  }
+  action_refs {
+    id: 27283475
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 333130543
+  size: 10000
+}
+tables {
+  preamble {
+    id: 38856301
+    name: "ingress.ipv4_dst"
+    alias: "ipv4_dst"
+  }
+  match_fields {
+    id: 1
+    name: "meta.ipv4_dst"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 23824658
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 333830087
+  size: 10000
+}
+tables {
+  preamble {
+    id: 46405177
+    name: "ingress.ipv4_src"
+    alias: "ipv4_src"
+  }
+  match_fields {
+    id: 1
+    name: "meta.ipv4_src"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 17599669
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 322266724
+  size: 10000
+}
+tables {
+  preamble {
+    id: 37057613
+    name: "ingress.ipv6_dst"
+    alias: "ipv6_dst"
+  }
+  match_fields {
+    id: 1
+    name: "meta.ipv6_dst"
+    bitwidth: 128
+    match_type: EXACT
+  }
+  action_refs {
+    id: 24373204
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 326942855
+  size: 10000
+}
+tables {
+  preamble {
+    id: 38075040
+    name: "ingress.ipv6_src"
+    alias: "ipv6_src"
+  }
+  match_fields {
+    id: 1
+    name: "meta.ipv6_src"
+    bitwidth: 128
+    match_type: EXACT
+  }
+  action_refs {
+    id: 16787850
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 334448565
+  size: 10000
+}
+tables {
+  preamble {
+    id: 41359651
+    name: "ingress.port_dst"
+    alias: "port_dst"
+  }
+  match_fields {
+    id: 1
+    name: "meta.dst_port"
+    bitwidth: 16
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "meta.protocol"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 31307692
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 321646273
+  size: 131072
+}
+tables {
+  preamble {
+    id: 36208733
+    name: "ingress.port_src"
+    alias: "port_src"
+  }
+  match_fields {
+    id: 1
+    name: "meta.src_port"
+    bitwidth: 16
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "meta.protocol"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 18531289
+  }
+  action_refs {
+    id: 21257015
+  }
+  const_default_action_id: 21257015
+  initial_default_action {
+    action_id: 21257015
+  }
+  direct_resource_ids: 326493121
+  size: 131072
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27646489
+    name: "send_to_port"
+    alias: "send_to_port"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 28132048
+    name: "ingress.eth_dst_match"
+    alias: "eth_dst_match"
+  }
+}
+actions {
+  preamble {
+    id: 27283475
+    name: "ingress.eth_src_match"
+    alias: "eth_src_match"
+  }
+}
+actions {
+  preamble {
+    id: 23824658
+    name: "ingress.ipv4_dst_match"
+    alias: "ipv4_dst_match"
+  }
+}
+actions {
+  preamble {
+    id: 17599669
+    name: "ingress.ipv4_src_match"
+    alias: "ipv4_src_match"
+  }
+}
+actions {
+  preamble {
+    id: 24373204
+    name: "ingress.ipv6_dst_match"
+    alias: "ipv6_dst_match"
+  }
+}
+actions {
+  preamble {
+    id: 16787850
+    name: "ingress.ipv6_src_match"
+    alias: "ipv6_src_match"
+  }
+}
+actions {
+  preamble {
+    id: 31307692
+    name: "ingress.port_dst_match"
+    alias: "port_dst_match"
+  }
+}
+actions {
+  preamble {
+    id: 18531289
+    name: "ingress.port_src_match"
+    alias: "port_src_match"
+  }
+}
+counters {
+  preamble {
+    id: 317009823
+    name: "ingress.verdicts"
+    alias: "verdicts"
+  }
+  spec {
+    unit: BOTH
+  }
+  size: 3
+}
+direct_counters {
+  preamble {
+    id: 332263146
+    name: "ingress.eth_dst_hits"
+    alias: "eth_dst_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 40946618
+}
+direct_counters {
+  preamble {
+    id: 333130543
+    name: "ingress.eth_src_hits"
+    alias: "eth_src_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 42975521
+}
+direct_counters {
+  preamble {
+    id: 333830087
+    name: "ingress.ipv4_dst_hits"
+    alias: "ipv4_dst_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 38856301
+}
+direct_counters {
+  preamble {
+    id: 322266724
+    name: "ingress.ipv4_src_hits"
+    alias: "ipv4_src_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 46405177
+}
+direct_counters {
+  preamble {
+    id: 326942855
+    name: "ingress.ipv6_dst_hits"
+    alias: "ipv6_dst_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 37057613
+}
+direct_counters {
+  preamble {
+    id: 334448565
+    name: "ingress.ipv6_src_hits"
+    alias: "ipv6_src_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 38075040
+}
+direct_counters {
+  preamble {
+    id: 321646273
+    name: "ingress.port_dst_hits"
+    alias: "port_dst_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 41359651
+}
+direct_counters {
+  preamble {
+    id: 326493121
+    name: "ingress.port_src_hits"
+    alias: "port_src_hits"
+  }
+  spec {
+    unit: PACKETS
+  }
+  direct_table_id: 36208733
+}
+type_info {
+}
