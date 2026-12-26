@@ -10,6 +10,36 @@
 
 namespace P4 {
 
+namespace {
+
+class ContainsUnboundType : public Inspector {
+    bool found = false;
+
+ public:
+    bool preorder(const IR::Type *type) override {
+        if (type->is<IR::ITypeVar>()) found = true;
+        return !found;
+    }
+    bool preorder(const IR::Type_SpecializedCanonical *type) override {
+        // The generic base declaration still has type parameters; only the
+        // specialization's arguments determine whether this type is concrete.
+        visit(type->arguments);
+        return false;
+    }
+    bool preorder(const IR::Type_Extern *type) override {
+        // Type parameters of an extern's methods are not free in the extern type.
+        found = found || (type->typeParameters && !type->typeParameters->empty());
+        return false;
+    }
+    static bool inspect(const IR::Type *type) {
+        ContainsUnboundType visitor;
+        type->apply(visitor);
+        return visitor.found;
+    }
+};
+
+}  // namespace
+
 Visitor::profile_t FindFunctionSpecializations::init_apply(const IR::Node *node) {
     auto rv = Inspector::init_apply(node);
     node->apply(nameGen);
@@ -18,26 +48,27 @@ Visitor::profile_t FindFunctionSpecializations::init_apply(const IR::Node *node)
 }
 
 bool FindFunctionSpecializations::preorder(const IR::MethodCallExpression *mce) {
-    if (!mce->typeArguments->size()) return false;
-    // We only specialize if the type arguments are not type variables
+    // Keep visiting arguments even when the outer call cannot be specialized.
+    if (mce->typeArguments->empty()) return true;
     for (auto arg : *mce->typeArguments) {
         auto type = specMap->typeMap->getTypeType(arg, true);
-        if (type->is<IR::ITypeVar>()) return false;
+        if (ContainsUnboundType::inspect(type)) return true;
     }
 
-    const IR::Node *insert = findContext<IR::P4Parser>();
-    if (!insert) insert = findContext<IR::Function>();
-    if (!insert) insert = findContext<IR::P4Control>();
-    if (!insert) insert = findContext<IR::Declaration_Constant>();
-    if (!insert) insert = findContext<IR::Declaration_Instance>();
-    if (!insert) insert = findContext<IR::P4Action>();
-    CHECK_NULL(insert);
     auto mi = MethodInstance::resolve(mce, this, specMap->typeMap);
-    if (auto func = mi->to<FunctionCall>()) {
-        LOG3("Will specialize " << mce);
-        specMap->add(mce, func->function, insert, &nameGen);
+    auto func = mi->to<FunctionCall>();
+    if (!func) return true;
+
+    // Generated functions are top-level declarations, including when a call
+    // appears inside an extern initializer or an action.
+    const auto *context = getContext();
+    while (context && context->parent && !context->parent->node->is<IR::P4Program>()) {
+        context = context->parent;
     }
-    return false;
+    BUG_CHECK(context && context->parent, "No enclosing program declaration for %1%", mce);
+    LOG3("Will specialize " << mce);
+    specMap->add(mce, func->function, context->node, &nameGen);
+    return true;
 }
 
 const IR::Node *SpecializeFunctions::insert(const IR::Node *before) {
@@ -65,7 +96,9 @@ const IR::Node *SpecializeFunctions::postorder(IR::Function *function) {
             LOG3("Specializing " << function << " as " << renamed);
         }
     }
-    return function;
+    // Insert after visiting the function so its original identity is retained
+    // while building specializations of its body.
+    return insert(function);
 }
 
 const IR::Node *SpecializeFunctions::postorder(IR::MethodCallExpression *mce) {

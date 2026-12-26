@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <utility>
 
@@ -10,6 +11,9 @@
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/moveDeclarations.h"
+#include "frontends/p4/specializeGenericFunctions.h"
+#include "frontends/p4/specializeGenericTypes.h"
+#include "frontends/p4/typeChecking/bindVariables.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/parsers/parserDriver.h"
 #include "helpers.h"
@@ -374,6 +378,144 @@ TEST_F(P4CFrontendEnumValidation, CheckingContinuesAfterInvalidInitializer) {
     ASSERT_TRUE(prog);
     ASSERT_EQ(::P4::errorCount(), 2);
     ASSERT_TRUE(errors.contains("unrepresentable = 256"));
+}
+
+struct P4CFrontendSpecializeGenericFunctions : P4CFrontend {
+    P4CFrontendSpecializeGenericFunctions() {
+        addPasses({
+            new P4::TypeInference(&typeMap, false),
+            new P4::BindTypeVariables(&typeMap),
+            new PassRepeated({
+                new P4::SpecializeGenericTypes(&typeMap),
+                new P4::TypeInference(&typeMap, false),
+                new P4::SpecializeGenericFunctions(&typeMap),
+            }),
+        });
+    }
+
+    P4::TypeMap typeMap;
+};
+
+TEST_F(P4CFrontendSpecializeGenericFunctions, NestedAndGenericBodyCalls) {
+    std::string program = P4_SOURCE(R"(
+        T f<T>(in T x) {
+            return x;
+        }
+        bit<8> keep(in bit<8> x) {
+            return x;
+        }
+        struct S<T> {
+            T val;
+        }
+        U wrap<U>(in S<U> s) {
+            return f(s).val;
+        }
+        U g<U>(in U x) {
+            bit<8> b = keep(f(8w0));
+            S<U> s = { f(x) };
+            return (b == 8w0) ? wrap(s) : f(x);
+        }
+        extern Sink {
+            Sink();
+            void m<V>(in V v);
+        }
+        void drop<T>(T x) {}
+        control C(inout bit<8> out8) {
+            Sink() sink;
+            apply {
+                drop(sink);
+                sink.m(f(8w1));
+                out8 = f(f(f(8w1))) + keep(f(8w2)) + g(8w3);
+            }
+        }
+    )");
+    const auto *prog = parseAndProcess(program);
+    ASSERT_NE(prog, nullptr);
+    ASSERT_EQ(::P4::errorCount(), 0);
+    const auto *p4prog = prog->checkedTo<IR::P4Program>();
+
+    bool sawControl = false;
+    bool sawExternCall = false;
+    for (const auto *obj : p4prog->objects) {
+        if (const auto *fn = obj->to<IR::Function>()) {
+            if (!fn->type->typeParameters->empty()) continue;
+        } else if (obj->is<IR::P4Control>()) {
+            sawControl = true;
+        } else {
+            continue;
+        }
+        forAllMatching<IR::MethodCallExpression>(obj, [&](const IR::MethodCallExpression *call) {
+            // Generic extern methods must not be rewritten as functions.
+            if (const auto *member = call->method->to<IR::Member>()) {
+                if (member->member == "m") {
+                    sawExternCall = true;
+                    EXPECT_EQ(call->typeArguments->size(), 1U);
+                }
+            } else {
+                EXPECT_TRUE(call->typeArguments->empty()) << "Unspecialized call: " << call;
+            }
+        });
+    }
+    EXPECT_TRUE(sawControl);
+    EXPECT_TRUE(sawExternCall);
+}
+
+TEST_F(P4CFrontendSpecializeGenericFunctions, TopLevelAndNestedInsertionPoints) {
+    std::string program = P4_SOURCE(R"(
+        T f<T>(in T x) {
+            return x;
+        }
+        action top_act(inout bit<8> x) {
+            x = f(f(x));
+        }
+        extern Helper {
+            Helper();
+            abstract bit<8> compute(in bit<8> v);
+        }
+        Helper() top_helper = {
+            bit<8> compute(in bit<8> v) {
+                return f(f(v));
+            }
+        };
+        control C(inout bit<8> out8) {
+            Helper() local_helper = {
+                bit<8> compute(in bit<8> v) {
+                    return f(f(v));
+                }
+            };
+            action local_act(inout bit<8> x) {
+                x = f(f(x));
+            }
+            apply {
+                top_act(out8);
+                local_act(out8);
+                out8 = out8 + top_helper.compute(8w1) + local_helper.compute(8w2);
+            }
+        }
+    )");
+    const auto *prog = parseAndProcess(program);
+    ASSERT_NE(prog, nullptr);
+    ASSERT_EQ(::P4::errorCount(), 0);
+    const auto *p4prog = prog->checkedTo<IR::P4Program>();
+
+    std::set<cstring> definedFunctions;
+    unsigned specializedCalls = 0;
+    for (const auto *obj : p4prog->objects) {
+        if (const auto *fn = obj->to<IR::Function>()) {
+            if (fn->type->typeParameters->empty()) definedFunctions.insert(fn->name.name);
+            continue;
+        }
+        forAllMatching<IR::MethodCallExpression>(obj, [&](const IR::MethodCallExpression *call) {
+            const auto *path = call->method->to<IR::PathExpression>();
+            if (!path) return;
+            const auto name = path->path->name.name;
+            if (name == "top_act" || name == "local_act") return;
+            EXPECT_TRUE(call->typeArguments->empty()) << "Unspecialized call: " << call;
+            EXPECT_EQ(definedFunctions.count(name), 1U) << "Missing top-level definition: " << name;
+            ++specializedCalls;
+        });
+    }
+    EXPECT_EQ(specializedCalls, 8U);
 }
 
 }  // namespace P4::Test
