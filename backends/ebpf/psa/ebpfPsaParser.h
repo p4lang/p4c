@@ -22,7 +22,9 @@ class PsaStateTranslationVisitor : public StateTranslationVisitor {
 
     explicit PsaStateTranslationVisitor(P4::ReferenceMap *refMap, P4::TypeMap *typeMap,
                                         EBPFPsaParser *prsr)
-        : StateTranslationVisitor(refMap, typeMap), parser(prsr) {}
+        : CodeGenInspector(refMap, typeMap),
+          StateTranslationVisitor(refMap, typeMap),
+          parser(prsr) {}
 
     void processMethod(const P4::ExternMethod *ext) override;
 };

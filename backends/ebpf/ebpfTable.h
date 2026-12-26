@@ -14,6 +14,7 @@
 
 namespace P4::EBPF {
 
+// Virtual base: the most derived translator initialises CodeGenInspector.
 class ActionTranslationVisitor : public virtual CodeGenInspector {
  protected:
     const EBPFProgram *program;
