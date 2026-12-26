@@ -123,6 +123,11 @@ class CodeGenInspector : public Inspector {
     void widthCheck(const IR::Node *node) const;
     bool scalarType(const IR::Node *node) const;
 
+    /// Emit a cast from a bit<N> value with N > 64, which is stored as an array of bytes. Only
+    /// casts of a field or a variable whose width is a multiple of 8 to at most 64 bits are
+    /// supported.
+    void emitCastFromByteArray(const IR::Cast *c, const IR::Type_Bits *srcType);
+
     /// Emit a complete binary operation when a target has a specialized
     /// lowering. Return true when the operation was emitted and the generic
     /// wrapper must not add anything around it.
