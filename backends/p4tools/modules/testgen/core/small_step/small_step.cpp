@@ -27,6 +27,7 @@
 #include "backends/p4tools/modules/testgen/core/program_info.h"
 #include "backends/p4tools/modules/testgen/core/small_step/cmd_stepper.h"
 #include "backends/p4tools/modules/testgen/core/small_step/expr_stepper.h"
+#include "backends/p4tools/modules/testgen/core/small_step/table_stepper.h"
 #include "backends/p4tools/modules/testgen/core/target.h"
 #include "backends/p4tools/modules/testgen/lib/continuation.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
@@ -93,6 +94,24 @@ void SmallStepEvaluator::renginePostprocessing(ReachabilityResult &result,
             }
         }
     }
+}
+
+void SmallStepEvaluator::renginePostprocessingTable(
+    const IR::P4Table &table, std::vector<SmallStepEvaluator::Branch> *branches) const {
+    if (!TableStepper::hasSymbolicKeys(table)) {
+        // The table was not applied yet, this step only resolved one of its keys.
+        return;
+    }
+    const auto hitVar = TableStepper::getTableHitVar(&table);
+    std::erase_if(*branches, [&](const Branch &branch) {
+        const auto &nextState = branch.nextState.get();
+        // The outcome is not a literal if the table key is tainted.
+        std::optional<bool> hit;
+        if (const auto *literal = nextState.get(hitVar)->to<IR::BoolLiteral>()) {
+            hit = literal->value;
+        }
+        return !reachabilityEngine->applyTable(nextState.getReachabilityEngineState(), table, hit);
+    });
 }
 
 SmallStepEvaluator::REngineType SmallStepEvaluator::renginePreprocessing(
@@ -165,6 +184,9 @@ class CommandVisitor {
             if (self.get().reachabilityEngine != nullptr) {
                 ReachabilityResult rresult = std::make_pair(true, nullptr);
                 SmallStepEvaluator::renginePostprocessing(rresult, result);
+                if (const auto *table = expr->to<IR::P4Table>()) {
+                    self.get().renginePostprocessingTable(*table, result);
+                }
             }
             return result;
         }

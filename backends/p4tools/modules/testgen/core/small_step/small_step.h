@@ -76,6 +76,11 @@ class SmallStepEvaluator {
     static void renginePostprocessing(ReachabilityResult &result,
                                       std::vector<SmallStepEvaluator::Branch> *branches);
 
+    /// Informs the reachability engine whether each branch of an applied table hit an entry and
+    /// removes the branches, which can not satisfy the user's pattern anymore.
+    void renginePostprocessingTable(const IR::P4Table &table,
+                                    std::vector<SmallStepEvaluator::Branch> *branches) const;
+
     REngineType renginePreprocessing(SmallStepEvaluator &stepper, const ExecutionState &nextState,
                                      const IR::Node *node);
 

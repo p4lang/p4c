@@ -398,7 +398,8 @@ TestgenOptions::TestgenOptions()
             pattern = arg;
             return true;
         },
-        "List of the selected branches which should be chosen for selection.");
+        "Only generate tests which reach the given P4 nodes, for example, \"ingress.table1\". "
+        "Use \"ingress.table1(hit)\" to require that the table hits an entry.");
 
     registerOption(
         "--test-name", "testBaseName",

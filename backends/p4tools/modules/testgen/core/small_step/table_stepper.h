@@ -54,6 +54,10 @@ class TableStepper {
     /// The value of this variable is false if the table misses or is not reached.
     static IR::StateVariable getTableHitVar(const IR::P4Table *table);
 
+    /// @returns true if all the keys of the table are symbolic, which means that the next step on
+    /// the table applies it.
+    static bool hasSymbolicKeys(const IR::P4Table &table);
+
     /// @returns the state variable that tracks the index of the action taken by the given table.
     ///
     /// This variable is initially set to the number of actions in the table, indicating that no

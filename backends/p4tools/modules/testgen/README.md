@@ -160,6 +160,19 @@ state parse_ipv4 {
 ```
 with `--assertion-mode` enabled, P4Testgen will try to generate tests that violated the condition `testgen_assert(!headers.ipv6.isValid());`.
 
+#### Reaching Specific Nodes
+The option `--pattern` restricts the generated tests to paths which reach particular nodes of the P4 program, such as tables, actions or parser states. Nodes are identified by their control plane name:
+
+| Pattern | Generated tests |
+| --- | --- |
+| `ingress.t` | Apply the table `ingress.t`, which may hit or miss. |
+| `ingress.t(hit)` | Hit an entry of the table `ingress.t`. |
+| `!ingress.t(hit)` | Never hit an entry of the table `ingress.t`. |
+| `ingress.t(hit);ingress.u` | First hit an entry of `ingress.t`, then apply `ingress.u`. |
+| `ingress.t(hit)+ingress.u(hit)` | Hit an entry of `ingress.t` or `ingress.u`. |
+
+An action name can not distinguish a hit from a miss if a table also uses the action as its default action. Use `(hit)` in this case.
+
 ### Interacting with Test Frameworks
 Generally, P4Testgen **only** generates tests. It does not invoke test frameworks or run end-to-end tests. However, many of the extensions supply tests that do so. Each extension has their own scripts and CMake implementation for these test scripts. These can be run with `ctest -R testgen-p4c-[extension]`. Concretely, `ctest  -V -R testgen-p4c-bmv2/` will run the v1model BMv2 STF tests.
 
