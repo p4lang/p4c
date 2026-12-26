@@ -31,25 +31,18 @@ class Transaction;
 bool hasParserUse(const PHV::UnitSet &doms);
 
 /// @returns all pairs (x, y) where x is an unit in @f_units that can reach the unit y in @g_units.
+/// Include the always-run edges from @p alloc when checking for cycles during dark overlay.
 ordered_set<std::pair<const IR::BFN::Unit *, const IR::BFN::Unit *>> canFUnitsReachGUnits(
     const PHV::UnitSet &f_units, const PHV::UnitSet &g_units,
-    const ordered_map<gress_t, FlowGraph> &flowGraph);
+    const ordered_map<gress_t, FlowGraph> &flowGraph, const PHV::Transaction *alloc = nullptr);
 
 /// Trim the set of dominators by removing nodes that are dominated by other dominator nodes
 /// already in the set.
 void getTrimmedDominators(PHV::UnitSet &candidates, const BuildDominatorTree &domTree);
 
-/// Overlaying two fields @g and @f using ARA initialization may modify
-/// the flowgraph of the program. This function updates the flowgraph
-/// for initializing field @f whose min-stage based liverange is later
-/// than the liverange of @g. The @return flowgraph is the original
-/// flowgraph complemented with flows from all units referencing field
-/// g to all units referencing field f.
-/// NOTE: The updated flowgraph is meant to check for control flow
-/// loops and not used as the IR flowgraph.
-ordered_map<gress_t, FlowGraph> update_flowgraph(const PHV::UnitSet &g_units,
-                                                 const PHV::UnitSet &f_units,
-                                                 const ordered_map<gress_t, FlowGraph> &flgraphs,
-                                                 const PHV::Transaction &transact, bool &canUseARA);
+/// Record the edges required to initialize f after g with an always-run action.
+/// If a table uses both fields, disable always-run initialization for this overlay.
+void addARAEdges(const PHV::UnitSet &g_units, const PHV::UnitSet &f_units,
+                 const PHV::Transaction &transact, bool &canUseARA);
 
 #endif /*  BACKENDS_TOFINO_BF_P4C_PHV_UTILS_LIVERANGE_OPTI_UTILS_H_  */

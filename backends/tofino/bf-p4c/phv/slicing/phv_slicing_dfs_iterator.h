@@ -19,7 +19,10 @@
 #ifndef BACKENDS_TOFINO_BF_P4C_PHV_SLICING_PHV_SLICING_DFS_ITERATOR_H_
 #define BACKENDS_TOFINO_BF_P4C_PHV_SLICING_PHV_SLICING_DFS_ITERATOR_H_
 
+#include <cstdint>
+#include <map>
 #include <utility>
+#include <vector>
 
 #include "backends/tofino/bf-p4c/lib/assoc.h"
 #include "backends/tofino/bf-p4c/parde/check_parser_multi_write.h"
@@ -191,9 +194,20 @@ class DfsItrContext : public IteratorInterface {
     /// set configs.
     void set_config(const IteratorConfig &cfg) override { config_i = cfg; }
 
+    // Different splits can leave the same cluster to solve. Remember how many steps
+    // it took to exhaust each such search before we found the first solution.
+    using SearchKey = std::vector<uint64_t>;
+    SearchKey search_key(const SuperCluster &sc) const;
+    struct FailedSearches {
+        std::map<SearchKey, int> steps;
+        size_t remaining_bytes = 1024 * 1024;
+        bool found_solution = false;
+    };
+
     /// dfs search valid slicing. @p unchecked are superclusters that needs to be checked
     /// for pruning.
-    bool dfs(const IterateCb &yield, const ordered_set<SuperCluster *> &unchecked);
+    bool dfs(const IterateCb &yield, const ordered_set<SuperCluster *> &unchecked,
+             FailedSearches &failed);
 
     /// split_by_pa_container_size will split @p sc by @p pa container size.
     std::optional<std::list<SuperCluster *>> split_by_pa_container_size(

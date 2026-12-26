@@ -43,7 +43,7 @@ class IxbarFriendlyPacking {
     const DependencyGraph &deps_i;
     const HasPackConflict has_pack_conflict_i;
     const ParserPackingValidator *parser_packing_validator_i;
-    const AllocVerifier &can_alloc_i;
+    const AllocVerifier can_alloc_i;
     const MauBacktracker *mau_i;
     AllocatorMetrics &alloc_metrics;
 
