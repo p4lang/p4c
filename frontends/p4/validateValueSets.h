@@ -15,15 +15,18 @@
 namespace P4 {
 
 /**
- * Checks that match annotations only have 1 argument which is of type match_kind.
+ * Checks that the size of a value set is a constant and is not negative.
  */
 class ValidateValueSets final : public Inspector {
  public:
     ValidateValueSets() { setName("ValidateValueSets"); }
     void postorder(const IR::P4ValueSet *valueSet) override {
-        if (!valueSet->size->is<IR::Constant>()) {
+        const auto *size = valueSet->size->to<IR::Constant>();
+        if (size == nullptr) {
             ::P4::error(ErrorType::ERR_EXPECTED, "%1%: value_set size must be constant",
                         valueSet->size);
+        } else if (size->value < 0) {
+            ::P4::error(ErrorType::ERR_INVALID, "%1%: value_set size must not be negative", size);
         }
     }
 };
