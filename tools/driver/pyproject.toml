@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p4c-driver"
+dynamic = ["version"]
+description = "Python command-line driver for the P4 compiler"
+requires-python = ">=3.10"
+
+[project.scripts]
+p4c = "p4c_src.main:cli"
+
+[tool.setuptools]
+packages = ["p4c_src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "p4c_src.__version__"}
+
+[tool.setuptools.package-data]
+p4c_src = ["p4c.*.cfg"]
