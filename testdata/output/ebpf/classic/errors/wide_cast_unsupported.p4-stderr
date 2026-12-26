@@ -1,0 +1,9 @@
+wide_cast_unsupported.p4(33): [--Werror=target-error] error: (bit<96>)hdr.wide.value: Casts from bit<128> are only supported to at most 64 bits
+        hdr.wide.low96 = (bit<96>)hdr.wide.value;
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+wide_cast_unsupported.p4(34): [--Werror=target-error] error: hdr.wide.value >> 8: Computations on 128 bits not supported
+        hdr.wide.mid32 = hdr.wide.value[39:8];
+                         ^^^^^^^^^^^^^^
+wide_cast_unsupported.p4(35): [--Werror=target-error] error: (int<20>)hdr.wide.svalue: Casts from int<128> to int<20> are not supported
+        hdr.wide.s24 = (int<24>)(int<20>)hdr.wide.svalue;
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
