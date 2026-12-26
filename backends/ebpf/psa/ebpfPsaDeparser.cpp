@@ -201,16 +201,26 @@ void XDPIngressDeparserPSA::emitPreDeparser(CodeBuilder *builder) {
     builder->append(conditionSendToTC);
     builder->blockStart();
     builder->emitIndent();
-    builder->appendLine("struct xdp2tc_metadata xdp2tc_md = {};");
+    // The metadata contains all headers, so it can be too large for the BPF stack.
+    builder->target->emitTableLookup(builder, "xdp2tc_shared_map"_cs, this->program->zeroKey,
+                                     "struct xdp2tc_metadata *xdp2tc_md"_cs);
+    builder->endOfStatement(true);
     builder->emitIndent();
-    builder->appendFormat("xdp2tc_md.headers = *%v", this->parserHeaders->name);
+    builder->append("if (!xdp2tc_md) ");
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("return %v;", builder->target->abortReturnCode());
+    builder->newline();
+    builder->blockEnd(true);
+    builder->emitIndent();
+    builder->appendFormat("xdp2tc_md->headers = *%v", this->parserHeaders->name);
 
     builder->endOfStatement(true);
     builder->emitIndent();
-    builder->appendFormat("xdp2tc_md.ostd = *%v", this->istd->name);
+    builder->appendFormat("xdp2tc_md->ostd = *%v", this->istd->name);
     builder->endOfStatement(true);
     builder->emitIndent();
-    builder->appendFormat("xdp2tc_md.packetOffsetInBits = 8 * PTR_DIFF_BYTES(%v, %v)",
+    builder->appendFormat("xdp2tc_md->packetOffsetInBits = 8 * PTR_DIFF_BYTES(%v, %v)",
                           this->program->headerStartVar, this->program->packetStartVar);
     builder->endOfStatement(true);
     builder->append(
@@ -220,7 +230,7 @@ void XDPIngressDeparserPSA::emitPreDeparser(CodeBuilder *builder) {
         "    if ((void *)((struct ethhdr *) eth + 1) > data_end) {\n"
         "        return XDP_ABORTED;\n"
         "    }\n"
-        "    xdp2tc_md.pkt_ether_type = eth->h_proto;\n"
+        "    xdp2tc_md->pkt_ether_type = eth->h_proto;\n"
         "    eth->h_proto = bpf_htons(0x0800);\n");
     if (program->options.xdp2tcMode == XDP2TC_HEAD) {
         builder->emitIndent();
@@ -246,12 +256,7 @@ void XDPIngressDeparserPSA::emitPreDeparser(CodeBuilder *builder) {
         builder->emitIndent();
         builder->appendLine(
             "__builtin_memcpy(data + 14, "
-            "&xdp2tc_md, sizeof(struct xdp2tc_metadata));");
-    } else if (program->options.xdp2tcMode == XDP2TC_CPUMAP) {
-        builder->emitIndent();
-        builder->target->emitTableUpdate(builder, "xdp2tc_shared_map"_cs, this->program->zeroKey,
-                                         "xdp2tc_md"_cs);
-        builder->newline();
+            "xdp2tc_md, sizeof(struct xdp2tc_metadata));");
     }
     builder->target->emitTraceMessage(builder, "Sending packet up to TC for cloning or to kernel");
     builder->emitIndent();
