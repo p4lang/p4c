@@ -1,0 +1,3 @@
+issue4709.p4(22): [--Werror=type-error] error: (bit<16>)hdr.hdr1.f1: Only compile-time known values can be cast to int
+        hdr.hdr1.i1 = (int)(bit<16>)hdr.hdr1.f1;
+                           ^^^^^^^^^^^^^^^^^^^^
