@@ -863,6 +863,65 @@ class PassToKernelStackTest(P4EbpfTest):
         self.counter_verify(name="egress_eg_packets", key=[0], packets=0)
 
 
+class PassToKernelStackRewritePSATest(P4EbpfTest):
+    """The kernel stack must handle a packet according to its new Ethernet header"""
+
+    p4_file_path = PSA_PROGRAMS / "pass-to-kernel-rewrite.p4"
+
+    def setUp(self):
+        super().setUp()
+        for cmd in (
+            "ip addr add 10.0.0.1/24 dev eth0",
+            "ip link add link eth0 name eth0.5 type vlan id 5",
+            "ip addr add 10.0.5.1/24 dev eth0.5",
+            "ip link set dev eth0.5 up",
+            "ip route add 20.0.0.15/32 dev eth1",
+            "ip neigh add 20.0.0.15 lladdr 00:00:00:00:00:aa dev eth1 nud permanent",
+        ):
+            self.exec_ns_cmd(cmd, "Cannot configure the switch")
+
+    def tearDown(self):
+        self.exec_ns_cmd("ip neigh del 20.0.0.15 dev eth1")
+        self.exec_ns_cmd("ip route del 20.0.0.15/32")
+        self.exec_ns_cmd("ip link del dev eth0.5")
+        self.exec_ns_cmd("ip addr del 10.0.0.1/24 dev eth0")
+        super().tearDown()
+
+    def check_routed(self, src="10.0.0.2", **fields):
+        """The kernel stack must route the packet from port 0 to port 1"""
+        args = {"eth_dst": "00:00:00:00:00:01", "ip_src": src, "ip_dst": "20.0.0.15"}
+        args.update(fields)
+        testutils.send_packet(self, PORT0, testutils.simple_tcp_packet(**args))
+        exp_pkt = testutils.simple_tcp_packet(
+            eth_src="00:00:00:00:00:02",
+            eth_dst="00:00:00:00:00:aa",
+            ip_src=src,
+            ip_dst="20.0.0.15",
+            ip_ttl=63,
+        )
+        testutils.verify_packet(self, exp_pkt, PORT1)
+
+    def runTest(self):
+        # No change
+        self.check_routed()
+        # The program changes the destination MAC address to the one of the switch
+        self.check_routed(eth_dst="00:00:00:00:00:99")
+        # The program adds a VLAN tag, so the packet belongs to eth0.5
+        self.check_routed(src="10.0.5.2", eth_src="00:00:00:00:00:a2")
+        # The program removes the VLAN tag
+        self.check_routed(pktlen=104, dl_vlan_enable=True, vlan_vid=7)
+
+        # The program changes the destination MAC address to one of another host
+        pkt = testutils.simple_tcp_packet(
+            eth_dst="00:00:00:00:00:01",
+            eth_src="00:00:00:00:00:a1",
+            ip_src="10.0.0.2",
+            ip_dst="20.0.0.15",
+        )
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_no_other_packets(self)
+
+
 class LPMTableCachePSATest(P4EbpfTest):
     p4_file_path = PSA_PROGRAMS / "table-cache-lpm.p4"
     p4c_additional_args = "--table-caching"

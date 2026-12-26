@@ -471,6 +471,19 @@ void TCIngressPipeline::emitResetUnmarkedGlobalMetadata(CodeBuilder *builder) {
     builder->blockEnd(true);
 }
 
+void TCIngressPipeline::emitSaveDstMac(CodeBuilder *builder) {
+    builder->emitIndent();
+    builder->append("if ((void *)(long)skb->data + sizeof(struct ethhdr) > ");
+    builder->append("(void *)(long)skb->data_end) ");
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("return %v", dropReturnCode());
+    builder->endOfStatement(true);
+    builder->blockEnd(true);
+    builder->emitIndent();
+    builder->appendLine("u64 ebpf_origDstMac = load_dword((void *)(long)skb->data, 0) >> 16;");
+}
+
 void TCIngressPipeline::emitGlobalMetadataInitializer(CodeBuilder *builder) {
     EBPFPipeline::emitGlobalMetadataInitializer(builder);
     emitResetUnmarkedGlobalMetadata(builder);
@@ -479,6 +492,7 @@ void TCIngressPipeline::emitGlobalMetadataInitializer(CodeBuilder *builder) {
     builder->emitIndent();
     builder->append("if (compiler_meta__->pass_to_kernel == true) return TC_ACT_OK;");
     builder->newline();
+    emitSaveDstMac(builder);
 
     // workaround to make TC protocol-independent, DO NOT REMOVE
     builder->emitIndent();
@@ -575,30 +589,45 @@ void TCIngressPipeline::emitTrafficManager(CodeBuilder *builder) {
     builder->blockEnd(true);
 
     builder->emitIndent();
-    builder->appendFormat("skb->priority = %v.class_of_service;",
-                          control->outputStandardMetadata->name);
-    builder->newline();
-
-    builder->emitIndent();
     builder->appendFormat("if (!%v.drop && %v.egress_port == 0) ",
                           control->outputStandardMetadata->name,
                           control->outputStandardMetadata->name);
     builder->blockStart();
     builder->target->emitTraceMessage(builder, "IngressTM: Sending packet up to the kernel stack");
 
-    // Since XDP helper re-writes EtherType for packets other than IPv4 (e.g., ARP)
-    // we cannot simply return TC_ACT_OK to pass the packet up to the kernel stack,
-    // because the kernel stack would receive a malformed packet (with invalid skb->protocol).
-    // The workaround is to send the packet back to the same interface. If we redirect,
-    // the packet will be re-written back to the original format.
-    // At the beginning of the pipeline we check if pass_to_kernel is true and,
-    // if so, the program returns TC_ACT_OK.
+    // Tell the next TC programs, in ingress and egress, not to process this packet.
     builder->emitIndent();
     builder->appendLine("compiler_meta__->pass_to_kernel = true;");
+
+    // The kernel derived skb->protocol from the EtherType and skb->pkt_type from the destination
+    // MAC address before this program was called. If both still match the packet, pass it up
+    // directly.
+    builder->emitIndent();
+    builder->appendLine("struct ethhdr *ebpf_eth = (struct ethhdr *)(long)skb->data;");
+    builder->emitIndent();
+    builder->append(
+        "if ((void *)(ebpf_eth + 1) <= (void *)(long)skb->data_end && "
+        "ebpf_eth->h_proto == skb->protocol && "
+        "load_dword(ebpf_eth, 0) >> 16 == ebpf_origDstMac) ");
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("return %v", forwardReturnCode());
+    builder->endOfStatement(true);
+    builder->blockEnd(true);
+
+    // Otherwise, the P4 program changed one of them, or the XDP program re-wrote the EtherType
+    // (e.g., for ARP). The workaround is to send the packet back to the same interface, so that the
+    // kernel reads the Ethernet header again. The program then returns TC_ACT_OK at the beginning
+    // of the pipeline, because pass_to_kernel is true.
     builder->emitIndent();
     builder->append("return bpf_redirect(skb->ifindex, BPF_F_INGRESS)");
     builder->endOfStatement(true);
     builder->blockEnd(true);
+
+    builder->emitIndent();
+    builder->appendFormat("skb->priority = %v.class_of_service;",
+                          control->outputStandardMetadata->name);
+    builder->newline();
 
     cstring eg_port = absl::StrFormat("%v.egress_port", control->outputStandardMetadata->name);
     cstring cos = absl::StrFormat("%v.class_of_service", control->outputStandardMetadata->name);
@@ -759,6 +788,7 @@ void TCTrafficManagerForXDP::emitGlobalMetadataInitializer(CodeBuilder *builder)
     builder->appendFormat("if (%v->pass_to_kernel) return %v;", compilerGlobalMetadata,
                           progTarget->forwardReturnCode());
     builder->newline();
+    emitSaveDstMac(builder);
 
     // Mark packet for egress processing
     builder->emitIndent();

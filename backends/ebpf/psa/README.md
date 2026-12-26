@@ -88,6 +88,10 @@ The NTK path is enforced if `drop` is set to `false` and `egress_port` is left u
 Since packets can be modified in the PSA ingress pipeline before they are sent to the kernel stack, a P4 programmer should make sure that packets use standard headers and are properly formatted.
 Otherwise, the kernel stack will drop them. 
 
+The kernel reads the Ethernet header before it calls the TC program. If the EtherType and the destination MAC address are still the ones that the kernel has seen, 
+the TC program passes the packet up directly by returning `TC_ACT_OK`. Otherwise, it sends the packet to the ingress of the same interface with `bpf_redirect()`, 
+so that the kernel reads the new Ethernet header.
+
 **NOTE!** There is no symmetric packet path *from kernel* - once a packet enters the kernel network stack, it is further processed exclusively by the kernel. 
 As a consequence, all packets that have not been processed by the PSA Ingress pipeline (e.g., packets sent from userspace application) will not be handled by the PSA Egress pipeline!
 
