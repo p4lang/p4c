@@ -74,13 +74,6 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-protobuf-ir"
-  "is not a constant"
-  # Using an uninitialized variable as a header stack index in the parser.
-  parser-unroll-test10.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-protobuf-ir"
   "Unhandled node type in Bmv2V1ModelCmdStepper: ForStatement"
   forloop.p4
   issue4739.p4

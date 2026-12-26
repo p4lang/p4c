@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "backends/p4tools/common/compiler/convert_hs_index.h"
 #include "backends/p4tools/common/lib/gen_eq.h"
 #include "backends/p4tools/common/lib/symbolic_env.h"
 #include "backends/p4tools/common/lib/taint.h"
@@ -168,6 +169,48 @@ bool ExprStepper::resolveMethodCallArguments(const IR::MethodCallExpression *cal
     return true;
 }
 
+bool ExprStepper::stepHeaderStackCall(const IR::MethodCallExpression *call,
+                                      const IR::ArrayIndex *receiver) {
+    const auto *index = receiver->right;
+    auto withIndex = [call](const IR::Expression *value) {
+        return IR::Traversal::apply(call, &IR::MethodCallExpression::method, RTTI::to<IR::Member>,
+                                    &IR::Member::expr, RTTI::to<IR::ArrayIndex>,
+                                    &IR::ArrayIndex::right, IR::Traversal::Assign(value));
+    };
+    if (!SymbolicEnv::isSymbolicValue(index)) {
+        return stepToSubexpr(index, result, state, [withIndex](const Continuation::Parameter *v) {
+            return Continuation::Return(withIndex(v->param));
+        });
+    }
+
+    const auto *stack = receiver->left;
+    const auto size = stack->type->checkedTo<IR::Type_Array>()->getSize();
+    const auto *maxIndex = IR::getMaxValueConstant(index->type);
+    if (Taint::hasTaint(index)) {
+        // An undefined index can affect the validity of any reachable stack element.
+        const auto *unknown = ToolsVariables::getTaintExpression(IR::Type_Boolean::get());
+        if (call->method->checkedTo<IR::Member>()->member == IR::Type_Header::isValid) {
+            return stepSymbolicValue(unknown);
+        }
+        for (size_t i = 0; i < size && i <= maxIndex->value; ++i) {
+            const auto *element = HSIndexToMember::produceStackIndex(receiver->type, stack, i);
+            state.set(ToolsVariables::getHeaderValidity(element), unknown);
+        }
+        state.replaceTopBody(Continuation::Return());
+        result->emplace_back(state);
+        return false;
+    }
+
+    // A defined symbolic index selects exactly one element on each feasible path.
+    for (size_t i = 0; i < size && i <= maxIndex->value; ++i) {
+        const auto *value = IR::Constant::get(index->type, i);
+        auto &nextState = state.clone();
+        nextState.replaceTopBody(Continuation::Return(withIndex(value)));
+        result->emplace_back(new IR::Equ(index, value), state, nextState);
+    }
+    return false;
+}
+
 bool ExprStepper::preorder(const IR::MethodCallExpression *call) {
     logStep(call);
     // A method call expression represents an invocation of an action, a table, an extern, or
@@ -213,6 +256,10 @@ bool ExprStepper::preorder(const IR::MethodCallExpression *call) {
             // Handle calls to header methods.
             if (method->expr->type->is<IR::Type_Header>() ||
                 method->expr->type->is<IR::Type_HeaderUnion>()) {
+                if (const auto *receiver = method->expr->to<IR::ArrayIndex>();
+                    receiver && !receiver->right->is<IR::Constant>()) {
+                    return stepHeaderStackCall(call, receiver);
+                }
                 auto ref = ToolsVariables::convertReference(method->expr);
                 if (method->member == "isValid") {
                     return stepGetHeaderValidity(ref);
