@@ -1,0 +1,19 @@
+parser-unroll-issue4139.p4(29): [--Wwarn=uninitialized-use] warning: hdr.stack.last.f may be uninitialized
+        hdr.h.f = hdr.stack.last.f;
+                  ^^^^^^^^^^^^^^^^
+parser-unroll-issue4139.p4(25): [--Wwarn=invalid-header] warning: accessing a field of an invalid header hdr.h
+        hdr.h.f = hdr.stack.last.f;
+        ^^^^^
+parser-unroll-issue4139.p4(29): [--Wwarn=invalid-header] warning: accessing a field of an invalid header hdr.h
+        hdr.h.f = hdr.stack.last.f;
+        ^^^^^
+parser-unroll-issue4139.p4(29): [--Wwarn=invalid-header] warning: accessing a field of an invalid header hdr.stack.last
+        hdr.h.f = hdr.stack.last.f;
+                  ^^^^^^^^^^^^^^
+parser-unroll-issue4139.p4(25): [--Wwarn=ignore-prop] warning: Result of 'hdr.h.f = hdr.stack.last.f' is not defined: Error: Reading field from invalid header
+        hdr.h.f = hdr.stack.last.f;
+                ^
+parser-unroll-issue4139.p4(29): [--Wwarn=expr] warning: hdr.stack.last: error StackOutOfBounds will be triggered
+Parser p state chain: start, empty
+        hdr.h.f = hdr.stack.last.f;
+                  ^^^^^^^^^^^^^^
