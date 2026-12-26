@@ -510,21 +510,36 @@ class ProgramPoints : public IHasDbPrint {
 class Definitions : public IHasDbPrint {
     /// Set of program points that have written last to each location
     /// (conservative approximation).
-    hvec_map<const BaseLocation *, const ProgramPoints *> definitions;
+    using DefinitionMap = hvec_map<const BaseLocation *, const ProgramPoints *>;
+    DefinitionMap definitions;
+    // A write-free snapshot may share immutable storage until either snapshot is updated.
+    const DefinitionMap *sharedDefinitions = nullptr;
+
+    const DefinitionMap &readDefinitions() const {
+        return sharedDefinitions ? *sharedDefinitions : definitions;
+    }
+    DefinitionMap &writeDefinitions() {
+        if (sharedDefinitions) {
+            definitions = *sharedDefinitions;
+            sharedDefinitions = nullptr;
+        }
+        return definitions;
+    }
+
     /// If true the current program point is actually unreachable.
     bool unreachable = false;
 
  public:
     Definitions() = default;
     Definitions(const Definitions &other)
-        : definitions(other.definitions), unreachable(other.unreachable) {}
+        : definitions(other.readDefinitions()), unreachable(other.unreachable) {}
     Definitions *joinDefinitions(const Definitions *other) const;
     /// Point writes the specified LocationSet.
-    Definitions *writes(ProgramPoint point, const LocationSet &locations) const;
+    Definitions *writes(ProgramPoint point, const LocationSet &locations);
     void setDefintion(const BaseLocation *loc, const ProgramPoints *point) {
         CHECK_NULL(loc);
         CHECK_NULL(point);
-        definitions[loc] = point;
+        writeDefinitions()[loc] = point;
     }
     void setDefinition(const StorageLocation *loc, const ProgramPoints *point);
     void setDefinition(const LocationSet &loc, const ProgramPoints *point);
@@ -534,10 +549,10 @@ class Definitions : public IHasDbPrint {
     }
     bool isUnreachable() const { return unreachable; }
     bool hasLocation(const BaseLocation *location) const {
-        return definitions.find(location) != definitions.end();
+        return readDefinitions().count(location) != 0;
     }
     const ProgramPoints *getPoints(const BaseLocation *location) const {
-        auto r = ::P4::get(definitions, location);
+        auto r = ::P4::get(readDefinitions(), location);
         BUG_CHECK(r != nullptr, "no definitions found for %1%", location);
         return r;
     }
@@ -547,9 +562,9 @@ class Definitions : public IHasDbPrint {
         if (unreachable) {
             out << "  Unreachable" << Log::endl;
         }
-        if (definitions.empty()) out << "  Empty definitions";
+        if (empty()) out << "  Empty definitions";
         bool first = true;
-        for (auto d : definitions) {
+        for (auto d : readDefinitions()) {
             if (!first) out << Log::endl;
             out << "  " << *d.first << "=>" << *d.second;
             first = false;
@@ -557,8 +572,8 @@ class Definitions : public IHasDbPrint {
     }
     Definitions *cloneDefinitions() const { return new Definitions(*this); }
     void removeLocation(const StorageLocation *loc);
-    bool empty() const { return definitions.empty(); }
-    size_t size() const { return definitions.size(); }
+    bool empty() const { return readDefinitions().empty(); }
+    size_t size() const { return readDefinitions().size(); }
 };
 
 class AllDefinitions : public IHasDbPrint {

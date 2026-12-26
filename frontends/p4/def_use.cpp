@@ -317,10 +317,10 @@ bool ProgramPoints::operator==(const ProgramPoints &other) const {
 
 Definitions *Definitions::joinDefinitions(const Definitions *other) const {
     auto result = new Definitions();
-    for (auto d : other->definitions) {
+    for (auto d : other->readDefinitions()) {
         auto loc = d.first;
         auto defs = d.second;
-        auto current = ::P4::get(definitions, loc);
+        auto current = ::P4::get(readDefinitions(), loc);
         if (current != nullptr) {
             auto merged = current->merge(defs);
             result->definitions.emplace(loc, merged);
@@ -328,10 +328,10 @@ Definitions *Definitions::joinDefinitions(const Definitions *other) const {
             result->definitions.emplace(loc, defs);
         }
     }
-    for (auto d : definitions) {
+    for (auto d : readDefinitions()) {
         auto loc = d.first;
         auto defs = d.second;
-        auto current = ::P4::get(other->definitions, loc);
+        auto current = ::P4::get(other->readDefinitions(), loc);
         if (current == nullptr) result->definitions.emplace(loc, defs);
         // otherwise have have already done it in the loop above
     }
@@ -345,15 +345,14 @@ void Definitions::setDefinition(const StorageLocation *location, const ProgramPo
 }
 
 void Definitions::setDefinition(const LocationSet &locations, const ProgramPoints *point) {
-    for (const auto *sl : locations.canonical()) definitions[sl->to<BaseLocation>()] = point;
+    for (const auto *sl : locations.canonical()) writeDefinitions()[sl->to<BaseLocation>()] = point;
 }
 
 void Definitions::removeLocation(const StorageLocation *location) {
     LocationSet locset(location);
     for (const auto *sl : locset.canonical()) {
         auto bl = sl->to<BaseLocation>();
-        auto it = definitions.find(bl);
-        if (it != definitions.end()) definitions.erase(it);
+        if (readDefinitions().count(bl)) writeDefinitions().erase(bl);
     }
 }
 
@@ -366,7 +365,18 @@ const ProgramPoints *Definitions::getPoints(const LocationSet &locations) const 
     return result;
 }
 
-Definitions *Definitions::writes(ProgramPoint point, const LocationSet &locations) const {
+Definitions *Definitions::writes(ProgramPoint point, const LocationSet &locations) {
+    if (locations.isEmpty()) {
+        auto result = new Definitions();
+        result->unreachable = unreachable;
+        if (!sharedDefinitions && !definitions.empty()) {
+            sharedDefinitions = new DefinitionMap(std::move(definitions));
+            definitions.clear();
+        }
+        result->sharedDefinitions = sharedDefinitions;
+        return result;
+    }
+
     auto result = new Definitions(*this);
     auto points = new ProgramPoints(point);
     for (auto l : locations.canonical()) result->setDefinition(l->to<BaseLocation>(), points);
@@ -374,9 +384,9 @@ Definitions *Definitions::writes(ProgramPoint point, const LocationSet &location
 }
 
 bool Definitions::operator==(const Definitions &other) const {
-    if (definitions.size() != other.definitions.size()) return false;
-    for (auto d : definitions) {
-        auto od = ::P4::get(other.definitions, d.first);
+    if (size() != other.size()) return false;
+    for (auto d : readDefinitions()) {
+        auto od = ::P4::get(other.readDefinitions(), d.first);
         if (od == nullptr) return false;
         if (!d.second->operator==(*od)) return false;
     }
