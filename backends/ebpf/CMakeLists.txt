@@ -62,6 +62,7 @@ set (P4C_EBPF_SRCS
   ebpfModel.cpp
   midend.cpp
   lower.cpp
+  filter/ebpfFilterCodeGen.cpp
   psa/ebpfPsaGen.cpp
   psa/ebpfPipeline.cpp
   psa/ebpfPsaParser.cpp
@@ -94,6 +95,7 @@ set (P4C_EBPF_HDRS
   midend.h
   target.h
   lower.h
+  filter/ebpfFilterCodeGen.h
   psa/backend.h
   psa/ebpfPsaGen.h
   psa/xdpHelpProgram.h

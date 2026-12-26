@@ -119,6 +119,10 @@ class CodeGenInspector : public Inspector {
     bool preorder(const IR::ReturnStatement *s) override;
     bool preorder(const IR::ExitStatement *s) override;
     bool preorder(const IR::IfStatement *s) override;
+    bool preorder(const IR::ForStatement *s) override;
+    bool preorder(const IR::ForInStatement *s) override;
+    bool preorder(const IR::BreakStatement *s) override;
+    bool preorder(const IR::ContinueStatement *s) override;
 
     void widthCheck(const IR::Node *node) const;
     bool scalarType(const IR::Node *node) const;
