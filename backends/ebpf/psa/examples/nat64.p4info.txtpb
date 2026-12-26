@@ -1,0 +1,272 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 38382024
+    name: "ingress.nat64_v6_prefix"
+    alias: "nat64_v6_prefix"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv6.dst_hi"
+    bitwidth: 96
+    match_type: EXACT
+  }
+  action_refs {
+    id: 16850350
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 4
+}
+tables {
+  preamble {
+    id: 49068586
+    name: "ingress.nat64_allowed_src"
+    alias: "nat64_allowed_src"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv6.src_hi"
+    bitwidth: 96
+    match_type: LPM
+  }
+  action_refs {
+    id: 16850350
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 64
+}
+tables {
+  preamble {
+    id: 41537431
+    name: "ingress.nat64_v6_to_v4"
+    alias: "nat64_v6_to_v4"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv6.src_hi"
+    bitwidth: 96
+    match_type: EXACT
+  }
+  match_fields {
+    id: 2
+    name: "hdr.ipv6.src_lo"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 32513777
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+}
+tables {
+  preamble {
+    id: 49720681
+    name: "ingress.nat64_v4_pool"
+    alias: "nat64_v4_pool"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv4.dst_addr"
+    bitwidth: 32
+    match_type: LPM
+  }
+  action_refs {
+    id: 31855222
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 4
+}
+tables {
+  preamble {
+    id: 41593503
+    name: "ingress.nat64_v4_to_v6"
+    alias: "nat64_v4_to_v6"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv4.dst_addr"
+    bitwidth: 32
+    match_type: EXACT
+  }
+  action_refs {
+    id: 19091349
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+}
+tables {
+  preamble {
+    id: 47325703
+    name: "ingress.ipv4_forward"
+    alias: "ipv4_forward"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv4.dst_addr"
+    bitwidth: 32
+    match_type: LPM
+  }
+  action_refs {
+    id: 26512162
+  }
+  action_refs {
+    id: 33281717
+  }
+  initial_default_action {
+    action_id: 33281717
+  }
+  size: 64
+}
+tables {
+  preamble {
+    id: 43304017
+    name: "ingress.ipv6_forward"
+    alias: "ipv6_forward"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.ipv6.dst_hi"
+    bitwidth: 96
+    match_type: LPM
+  }
+  action_refs {
+    id: 26512162
+  }
+  action_refs {
+    id: 33281717
+  }
+  initial_default_action {
+    action_id: 33281717
+  }
+  size: 64
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 33281717
+    name: "ingress.drop"
+    alias: "drop"
+  }
+}
+actions {
+  preamble {
+    id: 26512162
+    name: "ingress.forward"
+    alias: "forward"
+  }
+  params {
+    id: 1
+    name: "port"
+    bitwidth: 32
+    type_name {
+      name: "PortId_t"
+    }
+  }
+  params {
+    id: 2
+    name: "src_mac"
+    bitwidth: 48
+  }
+  params {
+    id: 3
+    name: "dst_mac"
+    bitwidth: 48
+  }
+}
+actions {
+  preamble {
+    id: 16850350
+    name: "ingress.allow"
+    alias: "allow"
+  }
+}
+actions {
+  preamble {
+    id: 31855222
+    name: "ingress.set_v6_prefix"
+    alias: "set_v6_prefix"
+  }
+  params {
+    id: 1
+    name: "prefix"
+    bitwidth: 96
+  }
+}
+actions {
+  preamble {
+    id: 32513777
+    name: "ingress.translate_6to4"
+    alias: "translate_6to4"
+  }
+  params {
+    id: 1
+    name: "src_addr"
+    bitwidth: 32
+  }
+}
+actions {
+  preamble {
+    id: 19091349
+    name: "ingress.translate_4to6"
+    alias: "translate_4to6"
+  }
+  params {
+    id: 1
+    name: "dst_hi"
+    bitwidth: 96
+  }
+  params {
+    id: 2
+    name: "dst_lo"
+    bitwidth: 32
+  }
+}
+type_info {
+  new_types {
+    key: "PortId_t"
+    value {
+      translated_type {
+        uri: "p4.org/psa/v1/PortId_t"
+        sdn_bitwidth: 32
+      }
+    }
+  }
+}
