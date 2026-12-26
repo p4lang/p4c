@@ -55,6 +55,10 @@ parser ParserImpl(packet_in pkt, out H hdr, inout M meta, in pna_main_parser_inp
         hdr.u[0].h1.data = 32w1;
         hdr.u[0].h2.setInvalid();
         hdr.u[0].h3.setInvalid();
+        hdr.u[0].h3.setValid();
+        hdr.u[0].h3.data = 32w1;
+        hdr.u[0].h1.setInvalid();
+        hdr.u[0].h2.setInvalid();
         hdr.h2[0].data = 16w1;
         transition last;
     }

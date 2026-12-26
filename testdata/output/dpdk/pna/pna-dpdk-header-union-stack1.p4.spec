@@ -56,8 +56,17 @@ apply {
 	mov h.u0_h1.data 0x1
 	invalidate h.u0_h2
 	invalidate h.u0_h3
+	validate h.u0_h3
+	mov h.u0_h3.data 0x1
+	invalidate h.u0_h1
+	invalidate h.u0_h2
 	mov h.h2_0.data 0x1
-	validate h.u0_h1
+	jmpeq PARSERIMPL_NEXT h.u0_h1.data 0x0
+	jmp PARSERIMPL_LAST
+	PARSERIMPL_NEXT :	extract h.u0_h2
+	invalidate h.u0_h1
+	invalidate h.u0_h3
+	PARSERIMPL_LAST :	validate h.u0_h1
 	mov h.u0_h1.data 0x1
 	invalidate h.u0_h2
 	invalidate h.u0_h3

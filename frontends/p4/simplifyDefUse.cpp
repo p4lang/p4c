@@ -63,20 +63,27 @@ class HasUses {
 
     SliceTracker tracker;
 
+    void addUse(const ProgramPoint &point) {
+        auto last = point.last();
+        if (last != nullptr) {
+            LOG3("Found use for " << dbp(last) << " "
+                                  << (last->is<IR::Statement>() ? last : nullptr));
+            used.emplace(last);
+        }
+    }
+
  public:
     HasUses() = default;
     void add(const ProgramPoints *points) {
         for (auto e : *points) {
             // skips overwritten slice statements
             if (tracker.overwrites(e)) continue;
-
-            auto last = e.last();
-            if (last != nullptr) {
-                LOG3("Found use for " << dbp(last) << " "
-                                      << (last->is<IR::Statement>() ? last : nullptr));
-                used.emplace(last);
-            }
+            addUse(e);
         }
+    }
+    // An output is read as a whole, so a slice write is used even while another slice is tracked.
+    void addOutputs(const ProgramPoints *points) {
+        for (auto e : *points) addUse(e);
     }
     bool hasUses(const IR::Node *node) const { return used.find(node) != used.end(); }
 
@@ -445,22 +452,32 @@ class FindUninitialized : public Inspector {
         return false;
     }
 
+    // Mark every definition that reaches an output parameter as used.
+    void recordOutputUses(const IR::ParameterList *parameters, const Definitions *defs) {
+        for (auto p : parameters->parameters) {
+            if (p->direction == IR::Direction::Out || p->direction == IR::Direction::InOut) {
+                const auto *storage = definitions->getStorage(p);
+                if (storage == nullptr) continue;
+                hasUses.addOutputs(defs->getPoints(LocationSet(storage)));
+            }
+        }
+    }
+
     void checkOutParameters(const IR::IDeclaration *block, const IR::ParameterList *parameters,
                             Definitions *defs) {
         LOG2("Checking output parameters of " << block << "; definitions are " << IndentCtl::endl
                                               << defs);
+        recordOutputUses(parameters, defs);
         for (auto p : parameters->parameters) {
             if (p->direction == IR::Direction::Out || p->direction == IR::Direction::InOut) {
                 const auto *storage = definitions->getStorage(p);
                 LOG3("Checking parameter: " << p);
                 if (storage == nullptr) continue;
 
-                const auto *points = defs->getPoints(LocationSet(storage));
-                hasUses.add(points);
                 if (typeMap->typeIsEmpty(storage->type)) continue;
                 // Check uninitialized non-headers (headers can be invalid).
                 // inout parameters can never match here, so we could skip them.
-                points = defs->getPoints(storage->removeHeaders());
+                const auto *points = defs->getPoints(storage->removeHeaders());
                 if (points->containsBeforeStart())
                     warn(ErrorType::WARN_UNINITIALIZED_OUT_PARAM,
                          "out parameter '%1%' may be uninitialized when "
@@ -468,6 +485,13 @@ class FindUninitialized : public Inspector {
                          p, block->getName());
             }
         }
+    }
+
+    // The parser may reject here, which ends it with the current values of its out parameters.
+    void mayReject() {
+        const auto *parser = findContext<IR::P4Parser>();
+        if (parser == nullptr) return;
+        recordOutputUses(parser->getApplyMethodType()->parameters, getCurrentDefinitions());
     }
 
     bool preorder(const IR::P4Control *control) override {
@@ -1264,6 +1288,8 @@ class FindUninitialized : public Inspector {
         LOG3("FU Visiting [" << expression->id << "]: " << expression);
         visit(expression->method);
         auto mi = MethodInstance::resolve(expression, refMap, typeMap);
+        // Any call except a built-in may reject, like extract, lookahead, verify or a sub-parser.
+        if (!mi->is<BuiltInMethod>()) mayReject();
         if (auto bim = mi->to<BuiltInMethod>()) {
             auto base = getReads(bim->appliedTo, true);
             cstring name = bim->name.name;
@@ -1421,6 +1447,8 @@ class FindUninitialized : public Inspector {
             if (expression->member.name == IR::Type_Array::next ||
                 expression->member.name == IR::Type_Array::last) {
                 // Accessing these fields implies reading the whole stack
+                // A full stack (.next) or an empty one (.last) rejects with StackOutOfBounds.
+                mayReject();
                 auto save = lhs;
                 lhs = false;
                 visit(expression->expr);

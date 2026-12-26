@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The first byte picks the parser state. The output starts with r.code.
+# When the operation in the middle of the state rejects, r.code keeps the value written before it.
+
+# extract of a fixed size header
+packet 0 01 07
+expect 0 ff
+packet 0 01
+expect 0 01
+
+# extract of a varbit header
+packet 0 02 aa bb
+expect 0 ff
+packet 0 02 aa
+expect 0 02
+
+# advance
+packet 0 03 aa bb
+expect 0 ff
+packet 0 03 aa
+expect 0 03
+
+# lookahead
+packet 0 04 09
+expect 0 09
+packet 0 04
+expect 0 04
+
+# verify
+packet 0 05 00
+expect 0 ff
+packet 0 05 01
+expect 0 05
+
+# extract into a full header stack
+packet 0 06 07 08
+expect 0 06
+
+# sub-parser
+packet 0 07 09
+expect 0 ff
+packet 0 07
+expect 0 07
