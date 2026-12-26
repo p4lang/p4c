@@ -64,7 +64,7 @@ pins_middleblock.p4(1517): [--Wwarn=unused] warning: table 'acl_pre_ingress_meta
 pins_middleblock.p4(1579): [--Wwarn=unused] warning: control 'lag_hashing_config' is unused
 control lag_hashing_config(in headers_t headers) {
         ^^^^^^^^^^^^^^^^^^
-pins_middleblock.p4(621): [--Wwarn=deprecated] warning: set_nexthop: Using deprecated feature set_nexthop. Use set_ip_nexthop instead.
+pins_middleblock.p4(621): [--Wwarn=deprecated] warning: set_nexthop: 'set_nexthop' is deprecated. Use set_ip_nexthop instead.
             @proto_id(1) set_nexthop;
                          ^^^^^^^^^^^
 pins_middleblock.p4(609)
