@@ -399,10 +399,40 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>emitFilterModel</b> (
 <tr class="memitem:a6c62a907489ce6d36aa11d46ead45a59" id="r_a6c62a907489ce6d36aa11d46ead45a59"><td class="memItemLeft" align="right" valign="top"><a id="a6c62a907489ce6d36aa11d46ead45a59" name="a6c62a907489ce6d36aa11d46ead45a59"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>run_ebpf_backend</b> (const <a class="el" href="class_p4_1_1_ebpf_options.html">EbpfOptions</a> &amp;options, const IR::ToplevelBlock *toplevel, <a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *refMap, <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap)</td></tr>
 <tr class="separator:a6c62a907489ce6d36aa11d46ead45a59"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa099b5d7c83c018eab0c74e5b4f5617c" id="r_aa099b5d7c83c018eab0c74e5b4f5617c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa099b5d7c83c018eab0c74e5b4f5617c">setLPMTableKind</a> (const <a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *refMap, const IR::Key *key, TableKind &amp;tableKind)</td></tr>
+<tr class="separator:aa099b5d7c83c018eab0c74e5b4f5617c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>We are prepared to support code generation using multiple styles (e.g., using BCC or using CLANG). </p>
-</div></div><!-- contents -->
+</div><h2 class="groupheader">Function Documentation</h2>
+<a id="aa099b5d7c83c018eab0c74e5b4f5617c" name="aa099b5d7c83c018eab0c74e5b4f5617c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa099b5d7c83c018eab0c74e5b4f5617c">&#9670;&#160;</a></span>setLPMTableKind()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool P4::EBPF::setLPMTableKind </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *</td>          <td class="paramname"><span class="paramname"><em>refMap</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const IR::Key *</td>          <td class="paramname"><span class="paramname"><em>key</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">TableKind &amp;</td>          <td class="paramname"><span class="paramname"><em>tableKind</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Sets <code class="param">tableKind</code> to TableLPMTrie if <code class="param">key</code> has one LPM field, and leaves it unchanged if it has none. Returns false, after reporting an error at the second LPM field and without changing <code class="param">tableKind</code>, if <code class="param">key</code> has more than one, and true otherwise. </p>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <!--
 SPDX-FileCopyrightText: 2017 Barefoot Networks, Inc.

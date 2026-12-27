@@ -103,5 +103,6 @@ var namespace_p4_1_1_e_b_p_f =
     [ "XDPHelpProgram", "class_p4_1_1_e_b_p_f_1_1_x_d_p_help_program.html", null ],
     [ "XDPIngressDeparserPSA", "class_p4_1_1_e_b_p_f_1_1_x_d_p_ingress_deparser_p_s_a.html", "class_p4_1_1_e_b_p_f_1_1_x_d_p_ingress_deparser_p_s_a" ],
     [ "XDPIngressPipeline", "class_p4_1_1_e_b_p_f_1_1_x_d_p_ingress_pipeline.html", "class_p4_1_1_e_b_p_f_1_1_x_d_p_ingress_pipeline" ],
-    [ "XdpTarget", "class_p4_1_1_e_b_p_f_1_1_xdp_target.html", null ]
+    [ "XdpTarget", "class_p4_1_1_e_b_p_f_1_1_xdp_target.html", null ],
+    [ "setLPMTableKind", "namespace_p4_1_1_e_b_p_f.html#aa099b5d7c83c018eab0c74e5b4f5617c", null ]
 ];

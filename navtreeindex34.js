@@ -1,5 +1,6 @@
 var NAVTREEINDEX34 =
 {
+"namespacemembers_vars.html":[12,1,2],
 "namespacemembers_w.html":[12,1,0,18],
 "namespacemembers_x.html":[12,1,0,19],
 "namespacemembers_z.html":[12,1,0,20],
@@ -248,6 +249,5 @@ var NAVTREEINDEX34 =
 "struct_b_f_n_1_1_field_packing.html#ad1c910d2585e92acdf31f89f1cb38e27":[12,0,4,104,7],
 "struct_b_f_n_1_1_field_packing.html#ad1c910d2585e92acdf31f89f1cb38e27":[13,0,4,108,7],
 "struct_b_f_n_1_1_field_packing.html#adcaf3bfa9b7cf8a62b1f74442c770026":[12,0,4,104,11],
-"struct_b_f_n_1_1_field_packing.html#adcaf3bfa9b7cf8a62b1f74442c770026":[13,0,4,108,11],
-"struct_b_f_n_1_1_field_packing_1_1_packed_item.html":[12,0,4,104,0]
+"struct_b_f_n_1_1_field_packing.html#adcaf3bfa9b7cf8a62b1f74442c770026":[13,0,4,108,11]
 };
