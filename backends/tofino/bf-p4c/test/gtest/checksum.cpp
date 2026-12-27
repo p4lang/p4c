@@ -22,6 +22,7 @@
 #include <boost/algorithm/string/replace.hpp>
 
 #include "backends/tofino/bf-p4c/common/header_stack.h"
+#include "backends/tofino/bf-p4c/parde/lowered/helpers.h"
 #include "backends/tofino/bf-p4c/phv/phv_fields.h"
 #include "backends/tofino/bf-p4c/test/gtest/tofino_gtest_utils.h"
 #include "gtest/gtest.h"
@@ -417,4 +418,34 @@ TEST_F(TofinoComputedChecksum, ErrorNoDestField) {
     ASSERT_FALSE(test);
 }
 
-}  // namespace P4::Test
+
+TEST_F(JBayBackendTest, MergeChecksummedContainerSlices) {
+    PhvInfo phv;
+    PhvUse uses(phv);
+    ClotInfo clotInfo(uses);
+    PHV::Container container(PHV::Type::W, 1);
+    IR::Vector<IR::BFN::FieldLVal> fields;
+
+    int offset = 32;
+    for (int width : {16, 1, 7, 3, 5}) {
+        offset -= width;
+        auto *temp = new IR::TempVar(IR::Type::Bits::get(width));
+        auto *field = phv.add(temp->name, INGRESS, width, offset, false, false);
+        field->set_is_checksummed(true);
+        field->set_solitary(PHV::SolitaryReason::CLEAR_ON_WRITE);
+        field->add_alloc(PHV::AllocSlice(field, container, 0, offset, width));
+        fields.push_back(new IR::BFN::FieldLVal(temp));
+    }
+
+    for (bool isChecksum : {false, true}) {
+        auto result = Parde::Lowered::lowerFields(phv, clotInfo, fields, isChecksum);
+        ASSERT_EQ(result.first.size(), 1u);
+        const auto *ref = result.first.at(0);
+        EXPECT_TRUE(ref->container == container);
+        ASSERT_TRUE(ref->range.has_value());
+        EXPECT_EQ(ref->range->lo, 0);
+        EXPECT_EQ(ref->range->hi, 31);
+    }
+}
+
+}// namespace P4::Test
