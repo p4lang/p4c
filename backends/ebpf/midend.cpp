@@ -28,6 +28,7 @@
 #include "midend/local_copyprop.h"
 #include "midend/midEndLast.h"
 #include "midend/noMatch.h"
+#include "midend/orderArguments.h"
 #include "midend/parserUnroll.h"
 #include "midend/removeExits.h"
 #include "midend/removeLeftSlices.h"
@@ -69,6 +70,7 @@ const IR::ToplevelBlock *MidEnd::run(EbpfOptions &options, const IR::P4Program *
     if (options.loadIRFromJson == false) {
         midEnd.addPasses(
             {new P4::ConvertEnums(&typeMap, &enumPolicy),
+             new P4::OrderArguments(&typeMap),
              new P4::ClearTypeMap(&typeMap),
              new P4::RemoveMiss(&typeMap),
              new P4::EliminateInvalidHeaders(&typeMap),

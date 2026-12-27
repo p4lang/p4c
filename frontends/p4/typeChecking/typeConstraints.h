@@ -8,6 +8,9 @@
 #ifndef FRONTENDS_P4_TYPECHECKING_TYPECONSTRAINTS_H_
 #define FRONTENDS_P4_TYPECHECKING_TYPECONSTRAINTS_H_
 
+#include <memory>
+#include <utility>
+
 #include "ir/ir.h"
 #include "lib/castable.h"
 #include "lib/error_helper.h"
@@ -71,6 +74,8 @@ class TypeConstraint : public IHasDbPrint, public ICastable {
     std::string localError(Explain *explainer) const;
 
  public:
+    virtual ~TypeConstraint() = default;
+
     void setError(std::string_view format, std::initializer_list<const IR::Node *> nodes) {
         errFormat = cstring(format);
         errArguments = nodes;
@@ -116,7 +121,8 @@ class BinaryConstraint : public TypeConstraint {
     }
 
  public:
-    virtual BinaryConstraint *create(const IR::Type *left, const IR::Type *right) const = 0;
+    virtual std::unique_ptr<BinaryConstraint> create(const IR::Type *left,
+                                                     const IR::Type *right) const = 0;
 
     DECLARE_TYPEINFO(BinaryConstraint, TypeConstraint);
 };
@@ -136,8 +142,9 @@ class EqualityConstraint : public BinaryConstraint {
     bool reportError(const TypeVariableSubstitution *subst) const override {
         return reportError(subst, "Cannot unify type '%1%' with type '%2%'", right, left);
     }
-    BinaryConstraint *create(const IR::Type *left, const IR::Type *right) const override {
-        return new EqualityConstraint(left, right, this);
+    std::unique_ptr<BinaryConstraint> create(const IR::Type *left,
+                                             const IR::Type *right) const override {
+        return std::make_unique<EqualityConstraint>(left, right, this);
     }
 
     DECLARE_TYPEINFO(EqualityConstraint, BinaryConstraint);
@@ -159,8 +166,9 @@ class CanBeImplicitlyCastConstraint : public BinaryConstraint {
     bool reportError(const TypeVariableSubstitution *subst) const override {
         return reportError(subst, "Cannot cast implicitly type '%1%' to type '%2%'", right, left);
     }
-    BinaryConstraint *create(const IR::Type *left, const IR::Type *right) const override {
-        return new CanBeImplicitlyCastConstraint(left, right, this);
+    std::unique_ptr<BinaryConstraint> create(const IR::Type *left,
+                                             const IR::Type *right) const override {
+        return std::make_unique<CanBeImplicitlyCastConstraint>(left, right, this);
     }
 
     DECLARE_TYPEINFO(CanBeImplicitlyCastConstraint, BinaryConstraint);
@@ -182,19 +190,21 @@ class TypeConstraints final : public IHasDbPrint {
      * While typechecking the f(data) call, T is not a type variable that can be unified.
      */
     absl::flat_hash_set<const IR::ITypeVar *, Util::Hash> unifiableTypeVariables;
-    std::vector<const TypeConstraint *> constraints;
-    TypeUnification *unification;
+    std::vector<const BinaryConstraint *> constraints;
+    // Error reports follow derivedFrom links even after the solver has
+    // removed the parent constraint from the worklist.
+    std::vector<std::unique_ptr<BinaryConstraint>> ownedConstraints;
+    TypeUnification unification;
     const TypeVariableSubstitution *definedVariables;
     /// Keeps track of the values of all variables.
-    TypeVariableSubstitution *currentSubstitution;
+    std::unique_ptr<TypeVariableSubstitution> currentSubstitution;
 
  public:
     TypeVariableSubstitutionVisitor replaceVariables;
 
     TypeConstraints(const TypeVariableSubstitution *definedVariables, const P4::TypeMap *typeMap)
-        : unification(new TypeUnification(this, typeMap)),
+        : unification(this, typeMap),
           definedVariables(definedVariables),
-          currentSubstitution(new TypeVariableSubstitution()),
           replaceVariables(definedVariables) {}
     // Mark this variable as being free.
     void addUnifiableTypeVariable(const IR::ITypeVar *typeVariable) {
@@ -206,9 +216,12 @@ class TypeConstraints final : public IHasDbPrint {
     /// A variable is unifiable if it is marked so and it not already
     /// part of definedVariables.
     bool isUnifiableTypeVariable(const IR::Type *type);
-    void add(const TypeConstraint *constraint) {
-        LOG3("Adding constraint " << constraint);
-        constraints.push_back(constraint);
+    const BinaryConstraint *retain(std::unique_ptr<BinaryConstraint> constraint) {
+        return ownedConstraints.emplace_back(std::move(constraint)).get();
+    }
+    void add(std::unique_ptr<BinaryConstraint> constraint) {
+        LOG3("Adding constraint " << constraint.get());
+        constraints.push_back(retain(std::move(constraint)));
     }
     void addEqualityConstraint(const IR::Node *source, const IR::Type *left, const IR::Type *right);
     void addImplicitCastConstraint(const IR::Node *source, const IR::Type *left,
@@ -220,9 +233,11 @@ class TypeConstraints final : public IHasDbPrint {
      * @return           True on success.  Does not report error on failure.
      */
     bool solve(const BinaryConstraint *constraint);
-    TypeVariableSubstitution *solve();
+    std::unique_ptr<TypeVariableSubstitution> solve();
     void dbprint(std::ostream &out) const;
-    const TypeVariableSubstitution *getCurrentSubstitution() const { return currentSubstitution; }
+    const TypeVariableSubstitution *getCurrentSubstitution() const {
+        return currentSubstitution.get();
+    }
 };
 }  // namespace P4
 

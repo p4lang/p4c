@@ -390,9 +390,12 @@ unsigned ParserConverter::combine(const IR::Expression *keySet, const IR::ListEx
             convertSimpleKey(keyElement, key_value, mask_value);
             unsigned w = 8 * ROUNDUP(width, 8);
             totalWidth += ROUNDUP(width, 8);
-            value = Util::shift_left(value, w) + key_value;
-            if (mask_value != -1) {
+            // Encode signed values within their own field before concatenating them.
+            const auto fieldMask = Util::mask(width);
+            value = Util::shift_left(value, w) + (key_value & fieldMask);
+            if (keyElement->is<IR::Mask>() || mask_value != -1) {
                 noMask = false;
+                mask_value &= fieldMask;
             } else {
                 // mask_value == -1 is a special value used to
                 // indicate an exact match on all bit positions.  When
@@ -400,7 +403,7 @@ unsigned ParserConverter::combine(const IR::Expression *keySet, const IR::ListEx
                 // represent such an exact match with 'width' 1 bits,
                 // because it may be combined into a mask for other
                 // keyElements that have their own independent masks.
-                mask_value = Util::mask(width);
+                mask_value = fieldMask;
             }
             mask = Util::shift_left(mask, w) + mask_value;
             LOG3("Shifting " << " into key " << key_value << " &&& " << mask_value << " result is "
@@ -423,6 +426,9 @@ unsigned ParserConverter::combine(const IR::Expression *keySet, const IR::ListEx
         BUG_CHECK(select->components.size() == 1, "%1%: mismatched select/label", select);
         convertSimpleKey(keySet, value, mask);
         auto type = ctxt->typeMap->getType(select->components.at(0), true);
+        const auto fieldMask = Util::mask(type->width_bits());
+        value &= fieldMask;
+        if (keySet->is<IR::Mask>()) mask &= fieldMask;
         return ROUNDUP(type->width_bits(), 8);
     }
 }
@@ -431,8 +437,9 @@ Util::IJson *ParserConverter::stateName(IR::ID state) {
     if (state.name == IR::ParserState::accept) {
         return Util::JsonValue::null;
     } else if (state.name == IR::ParserState::reject) {
-        ::P4::warning(ErrorType::WARN_UNSUPPORTED,
-                      "Explicit transition to %1% not supported on this target", state);
+        if (state.srcInfo.isValid())
+            ::P4::warning(ErrorType::WARN_UNSUPPORTED,
+                          "Explicit transition to %1% not supported on this target", state);
         return Util::JsonValue::null;
     } else {
         return new Util::JsonValue(state.name);
@@ -455,7 +462,10 @@ std::vector<Util::IJson *> ParserConverter::convertSelectExpression(
             trans->emplace("mask", Util::JsonValue::null);
             trans->emplace("next_state", stateName(sc->state->path->name));
         } else {
-            if (mask == 0) {
+            // Zero-mask and default keysets both match every value in P4. Keep masked
+            // cases in BMv2's ordered transition list: its separate default fallback
+            // is checked only after that list and can be overwritten by another default.
+            if (sc->keyset->is<IR::DefaultExpression>()) {
                 trans->emplace("type", "default");
                 trans->emplace("value", Util::JsonValue::null);
                 trans->emplace("mask", Util::JsonValue::null);

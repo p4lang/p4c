@@ -124,8 +124,10 @@ void PortableCodeGenerator::createTypes(ConversionContext *ctxt,
         }
         ctxt->json->add_union_type(st->name, fields);
     }
+    for (const auto &[decl, code] : structure->errorCodesMap) {
+        ctxt->json->add_error(decl->toString(), code);
+    }
     /* TODO */
-    // add errors to json
     // add enums to json
 }
 
@@ -783,13 +785,22 @@ void ExternConverter_ActionSelector::convertExternInstance(UNUSED ConversionCont
         return;
     }
     auto j_input = mkArrayField(selector, "input"_cs);
-    for (auto expr : *input) {
-        auto jk = ctxt->conv->convert(expr);
-        j_input->append(jk);
-    }
+    for (auto expr : *input) ctxt->addToSelectorInput(expr, j_input);
     action_profile->emplace("selector"_cs, selector);
 
     ctxt->action_profiles->append(action_profile);
+}
+
+// For an ActionSelector instantiated in a table property; same mapping as above.
+cstring Standard::ActionSelectorTraits<Standard::Arch::PSA>::convertHashAlgorithm(cstring algo) {
+    PortableCodeGenerator pcg;
+    auto v1modelHashName = pcg.convertHashAlgorithm(algo);
+    if (v1modelHashName.isNullOrEmpty()) return cstring::empty;
+    return ExternConverter::convertHashAlgorithm(v1modelHashName);
+}
+
+cstring Standard::ActionSelectorTraits<Standard::Arch::PNA>::convertHashAlgorithm(cstring algo) {
+    return ActionSelectorTraits<Standard::Arch::PSA>::convertHashAlgorithm(algo);
 }
 
 void ExternConverter_Digest::convertExternInstance(UNUSED ConversionContext *ctxt,

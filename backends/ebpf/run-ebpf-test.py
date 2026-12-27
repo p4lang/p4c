@@ -165,6 +165,9 @@ def run_test(options, argv):
     if ebpf is None:
         return testutils.FAILURE
 
+    # argparse may have already consumed the '--' before the compiler arguments.
+    if argv[:1] == ["--"]:
+        argv = argv[1:]
     # If extern file is passed, --emit-externs flag is added by default to the p4 compiler
     if options.extern:
         argv.append("--emit-externs")
@@ -253,8 +256,6 @@ if __name__ == "__main__":
     stderr_log.setFormatter(logging.Formatter("%(levelname)s:%(message)s"))
     logging.getLogger().addHandler(stderr_log)
 
-    # All args after '--' are intended for the p4 compiler
-    argv = argv[1:]
     # Run the test with the extracted options and modified argv
     result = run_test(options, argv)
     sys.exit(result)

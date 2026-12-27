@@ -16,6 +16,8 @@
 #include "ebpfCodeGen.h"
 #include "midend/replaceSelectRange.h"
 #include "tcFormat.h"
+#include "tcTarget.h"
+#include "tcTypeFactory.h"
 
 namespace P4::TC {
 
@@ -295,7 +297,7 @@ bool ScanWidths::preorder(const IR::AssignmentStatement *s) {
     auto et = EBPF::EBPFTypeFactory::instance->create(typemap->getType(s->left));
     if (et->is<EBPF::EBPFScalarType>()) {
         auto bits = et->to<EBPF::EBPFScalarType>()->implementationWidthInBits();
-        auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(target);
+        auto tcTarget = dynamic_cast<const P4TCTarget *>(target);
         if ((bits > 64) && !tcTarget->isPrimitiveByteAligned(bits)) add_assign(bits);
     }
     return (true);
@@ -1832,11 +1834,11 @@ bool Backend::process() {
     auto refMapEBPF = refMap;
     auto typeMapEBPF = typeMap;
     auto hook = options.getDebugHook();
-    target = new EBPF::P4TCTarget(options.emitTraceMessages);
+    target = new P4TCTarget(options.emitTraceMessages);
     ScanWidths *sw = new ScanWidths(typeMap, refMap, target);
     tcIR = new ConvertToBackendIR(toplevel, pipeline, refMap, typeMap, options);
     genIJ = new IntrospectionGenerator(pipeline, refMap, typeMap);
-    EBPF::EBPFTypeFactory::createFactory(typeMapEBPF, true);
+    TCTypeFactory::createFactory(typeMapEBPF);
     PassManager backEnd = {};
     // Force the clear: the mid-end type map lacks types for some nodes created late in the mid end.
     backEnd.addPasses({new P4::ClearTypeMap(typeMap, true),

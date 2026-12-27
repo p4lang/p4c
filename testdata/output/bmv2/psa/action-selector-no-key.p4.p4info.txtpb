@@ -1,0 +1,92 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "psa"
+}
+tables {
+  preamble {
+    id: 37914440
+    name: "cIngress.selector_table"
+    alias: "selector_table"
+  }
+  action_refs {
+    id: 28357756
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 296403826
+  size: 1024
+}
+tables {
+  preamble {
+    id: 42472133
+    name: "cIngress.inline_selector_table"
+    alias: "inline_selector_table"
+  }
+  action_refs {
+    id: 28357756
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  implementation_id: 292134284
+  size: 1024
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 27646489
+    name: "send_to_port"
+    alias: "send_to_port"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 28357756
+    name: "cIngress.set_type"
+    alias: "set_type"
+  }
+  params {
+    id: 1
+    name: "etherType"
+    bitwidth: 16
+  }
+}
+action_profiles {
+  preamble {
+    id: 296403826
+    name: "cIngress.as"
+    alias: "as"
+  }
+  table_ids: 37914440
+  with_selector: true
+  size: 128
+}
+action_profiles {
+  preamble {
+    id: 292134284
+    name: "inline_as"
+    alias: "inline_as"
+  }
+  table_ids: 42472133
+  with_selector: true
+  size: 128
+}
+type_info {
+}

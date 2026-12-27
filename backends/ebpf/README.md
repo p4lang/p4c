@@ -223,11 +223,11 @@ does not find libbpf.
 In addition to the [P4C dependencies](../../README.md#dependencies), the
 following packages are required to run the eBPF tests:
 
-- clang and llvm, to compile the generated C code to eBPF byte code.
-  CMake warns if LLVM is older than 3.7.1.
+- clang and llvm, to compile the generated C code to eBPF byte code
+  in the kernel tests. CMake warns if LLVM is older than 3.7.1.
 
 - libpcap-dev, because the test runtime reads and writes .pcap files
-  (`runtime/pcap_util.h`).
+  (`runtime/pcap_util.h`) in the userspace and kernel tests.
 
 - libelf-dev and zlib1g-dev, which the kernel test runtime links against.
 
@@ -240,7 +240,8 @@ following packages are required to run the eBPF tests:
 - tcpdump, which the kernel tests use to capture packets.
 
 The CI also installs net-tools. The Python packages are installed by
-`uv sync`, as described in the top-level README.
+`uv sync`, as described in the top-level README; all eBPF tests need `ptf`
+and `ply`.
 
 On Ubuntu, the packages can be installed with:
 ```

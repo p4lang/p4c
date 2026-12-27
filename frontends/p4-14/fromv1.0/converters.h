@@ -8,6 +8,7 @@
 #ifndef FRONTENDS_P4_14_FROMV1_0_CONVERTERS_H_
 #define FRONTENDS_P4_14_FROMV1_0_CONVERTERS_H_
 
+#include <memory>
 #include <typeindex>
 #include <typeinfo>
 
@@ -1041,11 +1042,16 @@ class FindRecirculated : public Inspector {
 
 // Is fed a P4-14 program and outputs an equivalent P4-16 program in v1model
 class Converter : public PassManager {
+    // Copies of the pass manager share the passes that borrow these objects.
+    std::shared_ptr<ProgramStructure> ownedStructure;
+    std::shared_ptr<ConversionContext> conversionContext;
+
  public:
     ProgramStructure *structure;
     static ProgramStructure *(*createProgramStructure)();
     static ConversionContext *(*createConversionContext)();
     Converter();
+    Converter *clone() const override { return new Converter(*this); }
     void loadModel() { structure->loadModel(); }
     Visitor::profile_t init_apply(const IR::Node *node) override;
 };

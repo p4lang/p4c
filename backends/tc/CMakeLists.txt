@@ -12,7 +12,9 @@ set(P4TC_BACKEND_SOURCES
     pnaProgramStructure.cpp
     tc.cpp
     tcAnnotations.cpp
+    tcCodeGen.cpp
     tcExterns.cpp
+    tcTypeFactory.cpp
     version.cpp
     ../ebpf/ebpfBackend.cpp
     ../ebpf/ebpfProgram.cpp
@@ -52,7 +54,10 @@ set(P4TC_BACKEND_HEADERS
    options.h
    pnaProgramStructure.h
    tcAnnotations.h
+   tcCodeGen.h
    tcExterns.h
+   tcTarget.h
+   tcTypeFactory.h
    tcFormat.h
    handleBitAlignment.h
    version.h

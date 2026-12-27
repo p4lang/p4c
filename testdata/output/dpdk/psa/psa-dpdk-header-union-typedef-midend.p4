@@ -56,7 +56,6 @@ parser MyEP(packet_in buffer, out EMPTY_H a, inout metadata b, in psa_egress_par
     @name("clone_md_data_h1") clone_1_t clone_md_data_h1_0;
     state start {
         clone_md_data_h1_0.setValid();
-        clone_md_data_h1_0.setValid();
         clone_md_data_h1_0.data = 32w0;
         transition select((bit<1>)(b.meta == 32w1)) {
             1w1: start_true;
