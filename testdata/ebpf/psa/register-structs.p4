@@ -77,6 +77,8 @@ control ingress(inout headers hdr,
                 inout psa_ingress_output_metadata_t ostd)
 {
     Register<reg_value_t, reg_key_t>(10) reg;
+    Register<bit<32>, reg_key_t>(10) const_value_reg;
+    Register<reg_value_t, bit<32>>(10) const_key_reg;
 
     apply {
          // Values used there are arbitrary chosen just for PTF tests
@@ -92,6 +94,8 @@ control ingress(inout headers hdr,
              tmp.dstAddr = tmp.dstAddr + 13;
          }
          reg.write(reg_key, tmp);
+         const_value_reg.write(reg_key, 7);
+         const_key_reg.write(3, tmp);
     }
 }
 
