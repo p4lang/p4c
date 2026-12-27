@@ -418,7 +418,6 @@ TEST_F(TofinoComputedChecksum, ErrorNoDestField) {
     ASSERT_FALSE(test);
 }
 
-
 TEST_F(JBayBackendTest, MergeChecksummedContainerSlices) {
     PhvInfo phv;
     PhvUse uses(phv);
@@ -448,4 +447,4 @@ TEST_F(JBayBackendTest, MergeChecksummedContainerSlices) {
     }
 }
 
-}// namespace P4::Test
+}  // namespace P4::Test
