@@ -344,10 +344,14 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
     unsigned shift =
         widthToEmit < 8 ? (emitSize - alignment - widthToEmit) : (emitSize - widthToEmit);
 
+    // Convert a copy of the field to network byte order: the deparser can still read the field
+    // after emitting it, for example in the condition of a later emit.
+    cstring value = EBPFModel::reserved("value"_cs);
     if (!swap.isNullOrEmpty()) {
         builder->emitIndent();
-        visit(hdrExpr);
-        builder->appendFormat(".%v = %v(", field, swap);
+        builder->blockStart();
+        builder->emitIndent();
+        builder->appendFormat("u%u %v = %v(", emitSize, value, swap);
         visit(hdrExpr);
         builder->appendFormat(".%v", field);
         if (shift != 0) builder->appendFormat(" << %d", shift);
@@ -361,8 +365,13 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
     for (unsigned i = 0; i < (widthToEmit + 7) / 8; i++) {
         builder->emitIndent();
         builder->appendFormat("%s = ((char*)(&", program->byteVar.c_str());
-        visit(hdrExpr);
-        builder->appendFormat(".%v))[%d]", field, i);
+        if (swap.isNullOrEmpty()) {
+            visit(hdrExpr);
+            builder->appendFormat(".%v", field);
+        } else {
+            builder->append(value);
+        }
+        builder->appendFormat("))[%d]", i);
         builder->endOfStatement(true);
         unsigned freeBits = alignment != 0 ? (8 - alignment) : 8;
         bitsInCurrentByte = left >= 8 ? 8 : left;
@@ -406,6 +415,7 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
         }
         alignment = (alignment + bitsToWrite) % 8;
     }
+    if (!swap.isNullOrEmpty()) builder->blockEnd(true);
     builder->newline();
 }
 
