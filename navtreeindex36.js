@@ -1,5 +1,16 @@
 var NAVTREEINDEX36 =
 {
+"struct_dump_table_flow_graph_1_1_collect_phv_reads_and_writes.html":[13,0,247,0],
+"struct_dump_table_flow_graph_1_1_phv_details.html":[13,0,247,1],
+"struct_dynamic_i_xbar.html":[13,0,251],
+"struct_field_alignment.html":[13,0,279],
+"struct_field_alignment.html#ad3f5f36b9e907d472f9f4ff09e5b2e2d":[13,0,279,0],
+"struct_find_parsing_frontier_1_1_cut_set.html":[13,0,301,0],
+"struct_find_parsing_frontier_1_1_frontier.html":[13,0,301,1],
+"struct_fixup_mirrored_intrinsic_metadata.html":[13,0,306],
+"struct_fixup_mirrored_intrinsic_metadata_1_1_find_mirrored_intrinsic_metadata.html":[13,0,306,0],
+"struct_fixup_mirrored_intrinsic_metadata_1_1_reimplement_egress_entry_point.html":[13,0,306,1],
+"struct_fixup_mirrored_intrinsic_metadata_1_1_reimplement_egress_entry_point_1_1_install_entry_states.html":[13,0,306,1,0],
 "struct_fixup_mirrored_intrinsic_metadata_1_1_remove_extracts.html":[13,0,306,2],
 "struct_flow_graph.html":[13,0,308],
 "struct_flow_graph.html#a0b0cb66ade0f5c2f57b290b8e57fb0ec":[13,0,308,8],
@@ -238,16 +249,5 @@ var NAVTREEINDEX36 =
 "struct_p4_1_1_control_plane_a_p_i_1_1_controller_type.html":[13,0,12,3,3],
 "struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html":[12,0,14,1,0,0],
 "struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html":[13,0,12,3,0,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a2d284842dab1dc2ae1ea2f478fe1ed17":[12,0,14,1,0,0,4],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a2d284842dab1dc2ae1ea2f478fe1ed17":[13,0,12,3,0,0,4],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a41d30bfe0292ac72e1b540d2250cba2e":[12,0,14,1,0,0,2],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a41d30bfe0292ac72e1b540d2250cba2e":[13,0,12,3,0,0,2],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a6eeecfc75b3544b6dc66a6b695bc6eff":[12,0,14,1,0,0,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a6eeecfc75b3544b6dc66a6b695bc6eff":[13,0,12,3,0,0,0],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a87e96cf8a7660b0b04893ddc34efeb35":[12,0,14,1,0,0,5],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a87e96cf8a7660b0b04893ddc34efeb35":[13,0,12,3,0,0,5],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a88a37f2a8f126956a2d25c346a7db60e":[12,0,14,1,0,0,1],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a88a37f2a8f126956a2d25c346a7db60e":[13,0,12,3,0,0,1],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#ad4d95aa36a6d9dd8bcaa5725d02d48e3":[12,0,14,1,0,0,3],
-"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#ad4d95aa36a6d9dd8bcaa5725d02d48e3":[13,0,12,3,0,0,3]
+"struct_p4_1_1_control_plane_a_p_i_1_1_helpers_1_1_counterlike.html#a2d284842dab1dc2ae1ea2f478fe1ed17":[12,0,14,1,0,0,4]
 };

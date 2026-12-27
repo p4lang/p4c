@@ -1,5 +1,5 @@
-<map id="P4::EBPF::EBPFScalarTypePNA" name="P4::EBPF::EBPFScalarTypePNA">
-<area shape="rect" id="Node000001" title=" " alt="" coords="58,384,273,411"/>
+<map id="P4::TC::TCScalarType" name="P4::TC::TCScalarType">
+<area shape="rect" id="Node000001" title=" " alt="" coords="88,384,243,411"/>
 <area shape="rect" id="Node000002" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html" title=" " alt="" coords="72,308,259,336"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,350,168,385,163,382,164,353"/>
 <area shape="rect" id="Node000003" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type.html" title="Base class for EBPF types." alt="" coords="5,232,153,260"/>

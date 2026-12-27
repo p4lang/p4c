@@ -1236,6 +1236,7 @@ var hierarchy =
     ] ],
     [ "P4::EBPF::EBPFInitializerUtils", "class_p4_1_1_e_b_p_f_1_1_e_b_p_f_initializer_utils.html", null ],
     [ "P4::EBPF::EBPFTypeFactory", "class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type_factory.html", [
+      [ "P4::TC::TCTypeFactory", "class_p4_1_1_t_c_1_1_t_c_type_factory.html", null ],
       [ "P4::UBPF::UBPFTypeFactory", "class_p4_1_1_u_b_p_f_1_1_u_b_p_f_type_factory.html", null ]
     ] ],
     [ "P4::EBPF::MidEnd", "class_p4_1_1_e_b_p_f_1_1_mid_end.html", [
@@ -2039,7 +2040,7 @@ var hierarchy =
               [ "P4::UBPF::UBPFErrorType", "class_p4_1_1_u_b_p_f_1_1_u_b_p_f_error_type.html", null ]
             ] ],
             [ "P4::EBPF::EBPFScalarType", "class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html", [
-              [ "P4::EBPF::EBPFScalarTypePNA", "class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a.html", null ],
+              [ "P4::TC::TCScalarType", "class_p4_1_1_t_c_1_1_t_c_scalar_type.html", null ],
               [ "P4::UBPF::UBPFExternType", "class_p4_1_1_u_b_p_f_1_1_u_b_p_f_extern_type.html", null ],
               [ "P4::UBPF::UBPFScalarType", "class_p4_1_1_u_b_p_f_1_1_u_b_p_f_scalar_type.html", null ]
             ] ],

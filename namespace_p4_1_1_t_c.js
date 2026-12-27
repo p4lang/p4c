@@ -60,6 +60,8 @@ var namespace_p4_1_1_t_c =
     [ "TableAttributes", "struct_p4_1_1_t_c_1_1_table_attributes.html", null ],
     [ "TCIngressPipelinePNA", "class_p4_1_1_t_c_1_1_t_c_ingress_pipeline_p_n_a.html", "class_p4_1_1_t_c_1_1_t_c_ingress_pipeline_p_n_a" ],
     [ "TCOptions", "class_p4_1_1_t_c_1_1_t_c_options.html", null ],
+    [ "TCScalarType", "class_p4_1_1_t_c_1_1_t_c_scalar_type.html", "class_p4_1_1_t_c_1_1_t_c_scalar_type" ],
+    [ "TCTypeFactory", "class_p4_1_1_t_c_1_1_t_c_type_factory.html", "class_p4_1_1_t_c_1_1_t_c_type_factory" ],
     [ "WidthRec", "class_p4_1_1_t_c_1_1_width_rec.html", null ],
     [ "WidthRec.u", "namespace_p4_1_1_t_c.html#union_p4_1_1_t_c_1_1_width_rec_8u", null ],
     [ "WidthRec.u.arith", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8arith", null ],
@@ -70,5 +72,6 @@ var namespace_p4_1_1_t_c =
     [ "WidthRec.u.concat", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8concat", null ],
     [ "WidthRec.u.sarith", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8sarith", null ],
     [ "WidthRec.u.shift_c", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8shift__c", null ],
-    [ "WidthRec.u.shift_x", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8shift__x", null ]
+    [ "WidthRec.u.shift_x", "namespace_p4_1_1_t_c.html#struct_p4_1_1_t_c_1_1_width_rec_8u_8shift__x", null ],
+    [ "isPrimitiveByteAlignedWidth", "namespace_p4_1_1_t_c.html#a7870ef14c2282ff893e6c8e425bbd396", null ]
 ];

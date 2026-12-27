@@ -130,6 +130,7 @@ $(function(){initNavTree('class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html','')
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="#pub-attribs">Public Attributes</a> &#124;
+<a href="#pro-methods">Protected Member Functions</a> &#124;
 <a href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">P4::EBPF::EBPFScalarType Class Reference</div></div>
 </div><!--header-->
@@ -137,7 +138,7 @@ $(function(){initNavTree('class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html','')
 <div class="dynheader">
 Inheritance diagram for P4::EBPF::EBPFScalarType:</div>
 <div class="dyncontent">
-<div class="center"><iframe scrolling="no" frameborder="0" src="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type__inherit__graph.svg" width="659" height="418"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" frameborder="0" src="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type__inherit__graph.svg" width="600" height="418"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
@@ -255,8 +256,10 @@ const unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>width</b></
 const IR::Type *&#160;</td><td class="memItemRight" valign="bottom"><b>type</b></td></tr>
 <tr class="separator:a5bb0dd549c45e70bb24acc8f25234f72 inherit pub_attribs_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a71025c5023385ae5e274590ee2a4e73e" id="r_a71025c5023385ae5e274590ee2a4e73e"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a71025c5023385ae5e274590ee2a4e73e">usesScalar</a> () const</td></tr>
+<tr class="separator:a71025c5023385ae5e274590ee2a4e73e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type.html">P4::EBPF::EBPFType</a></td></tr>
 <tr class="memitem:aca067d0f54099e211c4ce3570de3fb54 inherit pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type" id="r_aca067d0f54099e211c4ce3570de3fb54"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>EBPFType</b> (const IR::Type *type)</td></tr>
@@ -418,6 +421,34 @@ virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImp
 <p>Width in the target implementation. Currently a multiple of 8. </p>
 
 <p>Implements <a class="el" href="class_p4_1_1_e_b_p_f_1_1_i_has_width.html#a49aecf1e4ff5bfcac3708f86d295413a">P4::EBPF::IHasWidth</a>.</p>
+
+</div>
+</div>
+<a id="a71025c5023385ae5e274590ee2a4e73e" name="a71025c5023385ae5e274590ee2a4e73e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a71025c5023385ae5e274590ee2a4e73e">&#9670;&#160;</a></span>usesScalar()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool P4::EBPF::EBPFScalarType::usesScalar </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Whether declarations of this type use a C scalar or a byte array. A backend can narrow the widths it treats as scalars. </p>
+
+<p>Reimplemented in <a class="el" href="class_p4_1_1_t_c_1_1_t_c_scalar_type.html#ab4646050bec8ea174ae020afae700fea">P4::TC::TCScalarType</a>.</p>
 
 </div>
 </div>

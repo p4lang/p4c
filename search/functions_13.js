@@ -20,5 +20,6 @@ var searchData=
   ['updatevisitednodes_17',['updateVisitedNodes',['../class_p4_1_1_p4_tools_1_1_p4_testgen_1_1_symbolic_executor.html#a5ab6d6aad25d8892f4e1d9fbb93d7ab8',1,'P4::P4Tools::P4Testgen::SymbolicExecutor']]],
   ['used_5ffor_18',['used_for',['../struct_i_x_bar_1_1_use.html#a448f460e921d255560d6d8c8e1f60362',1,'IXBar::Use']]],
   ['usedname_19',['usedName',['../class_p4_1_1_reference_map.html#a79c9be4e360d6d7094cfb34a428f4aba',1,'P4::ReferenceMap::usedName()'],['../class_reference_map.html#a79c9be4e360d6d7094cfb34a428f4aba',1,'ReferenceMap::usedName()']]],
-  ['useparametersourceinfo_20',['useParameterSourceInfo',['../class_p4_1_1_substitute_parameters.html#a97bfd07497dd60098c1c40decc858bc5',1,'P4::SubstituteParameters']]]
+  ['useparametersourceinfo_20',['useParameterSourceInfo',['../class_p4_1_1_substitute_parameters.html#a97bfd07497dd60098c1c40decc858bc5',1,'P4::SubstituteParameters']]],
+  ['usesscalar_21',['usesScalar',['../class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a71025c5023385ae5e274590ee2a4e73e',1,'P4::EBPF::EBPFScalarType::usesScalar()'],['../class_p4_1_1_t_c_1_1_t_c_scalar_type.html#ab4646050bec8ea174ae020afae700fea',1,'P4::TC::TCScalarType::usesScalar()']]]
 ];

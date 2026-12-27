@@ -6,7 +6,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.13.2"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>P4 Compiler Documentation (P4C): P4::EBPF::EBPFScalarTypePNA Class Reference</title>
+<title>P4 Compiler Documentation (P4C): P4::TC::TCScalarType Class Reference</title>
 <link rel="icon" href="p4-fav.svg" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -100,7 +100,7 @@ $(function() {
 </div>
 <script type="text/javascript">
 /* @license magnet:?xt=urn:btih:d3d9a9a6595521f9666a5e94cc830dab83b65699&amp;dn=expat.txt MIT */
-$(function(){initNavTree('class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a.html',''); initResizable(true); });
+$(function(){initNavTree('class_p4_1_1_t_c_1_1_t_c_scalar_type.html',''); initResizable(true); });
 /* @license-end */
 </script>
 <div id="doc-content">
@@ -128,32 +128,26 @@ $(function(){initNavTree('class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a.htm
 <div class="header">
   <div class="summary">
 <a href="#pub-methods">Public Member Functions</a> &#124;
-<a href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a-members.html">List of all members</a>  </div>
-  <div class="headertitle"><div class="title">P4::EBPF::EBPFScalarTypePNA Class Reference</div></div>
+<a href="#pro-methods">Protected Member Functions</a> &#124;
+<a href="class_p4_1_1_t_c_1_1_t_c_scalar_type-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">P4::TC::TCScalarType Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p><code>#include &lt;<a class="el" href="tc_type_factory_8h_source.html">tcTypeFactory.h</a>&gt;</code></p>
 <div class="dynheader">
-Inheritance diagram for P4::EBPF::EBPFScalarTypePNA:</div>
+Inheritance diagram for P4::TC::TCScalarType:</div>
 <div class="dyncontent">
-<div class="center"><iframe scrolling="no" frameborder="0" src="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a__inherit__graph.svg" width="334" height="418"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" frameborder="0" src="class_p4_1_1_t_c_1_1_t_c_scalar_type__inherit__graph.svg" width="334" height="418"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:adc8bea9bfbb057db3e0ebaa70fb89609" id="r_adc8bea9bfbb057db3e0ebaa70fb89609"><td class="memItemLeft" align="right" valign="top"><a id="adc8bea9bfbb057db3e0ebaa70fb89609" name="adc8bea9bfbb057db3e0ebaa70fb89609"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>EBPFScalarTypePNA</b> (const IR::Type_Bits *bits)</td></tr>
-<tr class="separator:adc8bea9bfbb057db3e0ebaa70fb89609"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a320cc7e8a187f5dffd86b9d752ce819a" id="r_a320cc7e8a187f5dffd86b9d752ce819a"><td class="memItemLeft" align="right" valign="top"><a id="a320cc7e8a187f5dffd86b9d752ce819a" name="a320cc7e8a187f5dffd86b9d752ce819a"></a>
-unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>alignment</b> () const</td></tr>
-<tr class="separator:a320cc7e8a187f5dffd86b9d752ce819a"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa774ae30e31d1fb3cca0e7894b3a5993" id="r_aa774ae30e31d1fb3cca0e7894b3a5993"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa774ae30e31d1fb3cca0e7894b3a5993">declare</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder, <a class="el" href="class_p4_1_1cstring.html">cstring</a> id, bool asPointer) override</td></tr>
-<tr class="separator:aa774ae30e31d1fb3cca0e7894b3a5993"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a77a3dcad599f6590f62a2703299e9914" id="r_a77a3dcad599f6590f62a2703299e9914"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a77a3dcad599f6590f62a2703299e9914">declareInit</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder, <a class="el" href="class_p4_1_1cstring.html">cstring</a> id, bool asPointer) override</td></tr>
-<tr class="separator:a77a3dcad599f6590f62a2703299e9914"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2e10c65cc12335722f1d9a38398c0f58" id="r_a2e10c65cc12335722f1d9a38398c0f58"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2e10c65cc12335722f1d9a38398c0f58">emit</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder) override</td></tr>
-<tr class="separator:a2e10c65cc12335722f1d9a38398c0f58"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7c82dcc30076ba1ff812488e869dd05b" id="r_a7c82dcc30076ba1ff812488e869dd05b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7c82dcc30076ba1ff812488e869dd05b">emitInitializer</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder) override</td></tr>
-<tr class="separator:a7c82dcc30076ba1ff812488e869dd05b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aec10cbe88425d2db8ef4b0fe841ba500" id="r_aec10cbe88425d2db8ef4b0fe841ba500"><td class="memItemLeft" align="right" valign="top"><a id="aec10cbe88425d2db8ef4b0fe841ba500" name="aec10cbe88425d2db8ef4b0fe841ba500"></a>
+&#160;</td><td class="memItemRight" valign="bottom"><b>TCScalarType</b> (const IR::Type_Bits *bits)</td></tr>
+<tr class="separator:aec10cbe88425d2db8ef4b0fe841ba500"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aae16f83673d2762aa5e0b6983204cda9" id="r_aae16f83673d2762aa5e0b6983204cda9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aae16f83673d2762aa5e0b6983204cda9">emit</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">EBPF::CodeBuilder</a> *builder) override</td></tr>
+<tr class="separator:aae16f83673d2762aa5e0b6983204cda9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="inherit_header pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type')"><img src="closed.png" alt="-"/>&#160;Public Member Functions inherited from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">P4::EBPF::EBPFScalarType</a></td></tr>
 <tr class="memitem:a830bd1699043757ac4f189581c3693cf inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a830bd1699043757ac4f189581c3693cf"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>EBPFScalarType</b> (const IR::Type_Bits *bits)</td></tr>
@@ -167,9 +161,15 @@ unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>alignment</b> () 
 <tr class="memitem:a4c2a20a9a0721992395a37efc6f96607 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a4c2a20a9a0721992395a37efc6f96607"><td class="memItemLeft" align="right" valign="top">
 unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>bytesRequired</b> () const</td></tr>
 <tr class="separator:a4c2a20a9a0721992395a37efc6f96607 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a578757ecdf4f55ba1918333b0ecb5cba inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a578757ecdf4f55ba1918333b0ecb5cba"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a578757ecdf4f55ba1918333b0ecb5cba">declare</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder, <a class="el" href="class_p4_1_1cstring.html">cstring</a> id, bool asPointer) override</td></tr>
+<tr class="separator:a578757ecdf4f55ba1918333b0ecb5cba inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a88c4562ce9f5fad0bd8ebdfdfcdb7b2f inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a88c4562ce9f5fad0bd8ebdfdfcdb7b2f"><td class="memItemLeft" align="right" valign="top">
 &#160;</td><td class="memItemRight" valign="bottom"><b>DECLARE_TYPEINFO</b> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">EBPFScalarType</a>, <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type.html">EBPFType</a>, <a class="el" href="class_p4_1_1_e_b_p_f_1_1_i_has_width.html">IHasWidth</a>)</td></tr>
 <tr class="separator:a88c4562ce9f5fad0bd8ebdfdfcdb7b2f inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac559bb5715119de2a4df4c21b4e6f387 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_ac559bb5715119de2a4df4c21b4e6f387"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#ac559bb5715119de2a4df4c21b4e6f387">declareInit</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder, <a class="el" href="class_p4_1_1cstring.html">cstring</a> id, bool asPointer) override</td></tr>
+<tr class="separator:ac559bb5715119de2a4df4c21b4e6f387 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9185540ad028819f3c703caa44e03f71 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a9185540ad028819f3c703caa44e03f71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a9185540ad028819f3c703caa44e03f71">emitInitializer</a> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *builder) override</td></tr>
+<tr class="separator:a9185540ad028819f3c703caa44e03f71 inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2284cedd0b7a49de045fc831b0491eea inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a2284cedd0b7a49de045fc831b0491eea"><td class="memItemLeft" align="right" valign="top">unsigned&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a2284cedd0b7a49de045fc831b0491eea">implementationWidthInBits</a> () const override</td></tr>
 <tr class="separator:a2284cedd0b7a49de045fc831b0491eea inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1ad7f0fedf4fdbb0640969193223569c inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type" id="r_a1ad7f0fedf4fdbb0640969193223569c"><td class="memItemLeft" align="right" valign="top">unsigned&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a1ad7f0fedf4fdbb0640969193223569c">widthInBits</a> () const override</td></tr>
@@ -228,6 +228,19 @@ template&lt;typename T&gt; </td></tr>
 &#160;</td><td class="memItemRight" valign="bottom"><b>DECLARE_TYPEINFO</b> (<a class="el" href="class_p4_1_1_e_b_p_f_1_1_i_has_width.html">IHasWidth</a>)</td></tr>
 <tr class="separator:aa3ae399cb2feedfd0cbb223d89f6305b inherit pub_methods_class_p4_1_1_e_b_p_f_1_1_i_has_width"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:ab4646050bec8ea174ae020afae700fea" id="r_ab4646050bec8ea174ae020afae700fea"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4646050bec8ea174ae020afae700fea">usesScalar</a> () const override</td></tr>
+<tr class="separator:ab4646050bec8ea174ae020afae700fea"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type.html">P4::EBPF::EBPFType</a></td></tr>
+<tr class="memitem:aca067d0f54099e211c4ce3570de3fb54 inherit pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type" id="r_aca067d0f54099e211c4ce3570de3fb54"><td class="memItemLeft" align="right" valign="top">
+&#160;</td><td class="memItemRight" valign="bottom"><b>EBPFType</b> (const IR::Type *type)</td></tr>
+<tr class="separator:aca067d0f54099e211c4ce3570de3fb54 inherit pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="inherit_header pro_methods_struct_p4_1_1_r_t_t_i_1_1_base"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_struct_p4_1_1_r_t_t_i_1_1_base')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="struct_p4_1_1_r_t_t_i_1_1_base.html">P4::RTTI::Base</a></td></tr>
+<tr class="memitem:ace64a732901ae7b486559ffffcbbf843 inherit pro_methods_struct_p4_1_1_r_t_t_i_1_1_base" id="r_ace64a732901ae7b486559ffffcbbf843"><td class="memItemLeft" align="right" valign="top">
+virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImpl</b> (TypeId <a class="el" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a4115d7f39d312eac35d583797deabb83">typeId</a>) const noexcept=0</td></tr>
+<tr class="separator:ace64a732901ae7b486559ffffcbbf843 inherit pro_methods_struct_p4_1_1_r_t_t_i_1_1_base"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_static_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type')"><img src="closed.png" alt="-"/>&#160;Static Public Member Functions inherited from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">P4::EBPF::EBPFScalarType</a></td></tr>
@@ -258,18 +271,12 @@ const unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>width</b></
 <tr class="memitem:a5bb0dd549c45e70bb24acc8f25234f72 inherit pub_attribs_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type" id="r_a5bb0dd549c45e70bb24acc8f25234f72"><td class="memItemLeft" align="right" valign="top">
 const IR::Type *&#160;</td><td class="memItemRight" valign="bottom"><b>type</b></td></tr>
 <tr class="separator:a5bb0dd549c45e70bb24acc8f25234f72 inherit pub_attribs_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="inherit_header pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type.html">P4::EBPF::EBPFType</a></td></tr>
-<tr class="memitem:aca067d0f54099e211c4ce3570de3fb54 inherit pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type" id="r_aca067d0f54099e211c4ce3570de3fb54"><td class="memItemLeft" align="right" valign="top">
-&#160;</td><td class="memItemRight" valign="bottom"><b>EBPFType</b> (const IR::Type *type)</td></tr>
-<tr class="separator:aca067d0f54099e211c4ce3570de3fb54 inherit pro_methods_class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="inherit_header pro_methods_struct_p4_1_1_r_t_t_i_1_1_base"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_struct_p4_1_1_r_t_t_i_1_1_base')"><img src="closed.png" alt="-"/>&#160;Protected Member Functions inherited from <a class="el" href="struct_p4_1_1_r_t_t_i_1_1_base.html">P4::RTTI::Base</a></td></tr>
-<tr class="memitem:ace64a732901ae7b486559ffffcbbf843 inherit pro_methods_struct_p4_1_1_r_t_t_i_1_1_base" id="r_ace64a732901ae7b486559ffffcbbf843"><td class="memItemLeft" align="right" valign="top">
-virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImpl</b> (TypeId <a class="el" href="struct_p4_1_1_r_t_t_i_1_1_base.html#a4115d7f39d312eac35d583797deabb83">typeId</a>) const noexcept=0</td></tr>
-<tr class="separator:ace64a732901ae7b486559ffffcbbf843 inherit pro_methods_struct_p4_1_1_r_t_t_i_1_1_base"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
-<h2 class="groupheader">Member Function Documentation</h2>
-<a id="aa774ae30e31d1fb3cca0e7894b3a5993" name="aa774ae30e31d1fb3cca0e7894b3a5993"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa774ae30e31d1fb3cca0e7894b3a5993">&#9670;&#160;</a></span>declare()</h2>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>The scalar type the TC target emits for bit&lt;&gt;/int&lt;&gt; declarations. A width the target represents as a machine scalar is primitive and gets a C integer type; every other width is held as a byte array. </p>
+</div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="aae16f83673d2762aa5e0b6983204cda9" name="aae16f83673d2762aa5e0b6983204cda9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae16f83673d2762aa5e0b6983204cda9">&#9670;&#160;</a></span>emit()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -278,81 +285,9 @@ virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImp
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void P4::EBPF::EBPFScalarTypePNA::declare </td>
+          <td class="memname">void P4::TC::TCScalarType::emit </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *</td>          <td class="paramname"><span class="paramname"><em>builder</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1cstring.html">cstring</a></td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>asPointer</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Reimplemented from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">P4::EBPF::EBPFScalarType</a>.</p>
-
-</div>
-</div>
-<a id="a77a3dcad599f6590f62a2703299e9914" name="a77a3dcad599f6590f62a2703299e9914"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a77a3dcad599f6590f62a2703299e9914">&#9670;&#160;</a></span>declareInit()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void P4::EBPF::EBPFScalarTypePNA::declareInit </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *</td>          <td class="paramname"><span class="paramname"><em>builder</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1cstring.html">cstring</a></td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>asPointer</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Reimplemented from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">P4::EBPF::EBPFScalarType</a>.</p>
-
-</div>
-</div>
-<a id="a2e10c65cc12335722f1d9a38398c0f58" name="a2e10c65cc12335722f1d9a38398c0f58"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2e10c65cc12335722f1d9a38398c0f58">&#9670;&#160;</a></span>emit()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void P4::EBPF::EBPFScalarTypePNA::emit </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *</td>          <td class="paramname"><span class="paramname"><em>builder</em></span></td><td>)</td>
+          <td class="paramtype"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">EBPF::CodeBuilder</a> *</td>          <td class="paramname"><span class="paramname"><em>builder</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -367,8 +302,8 @@ virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImp
 
 </div>
 </div>
-<a id="a7c82dcc30076ba1ff812488e869dd05b" name="a7c82dcc30076ba1ff812488e869dd05b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7c82dcc30076ba1ff812488e869dd05b">&#9670;&#160;</a></span>emitInitializer()</h2>
+<a id="ab4646050bec8ea174ae020afae700fea" name="ab4646050bec8ea174ae020afae700fea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4646050bec8ea174ae020afae700fea">&#9670;&#160;</a></span>usesScalar()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -377,20 +312,21 @@ virtual const void *&#160;</td><td class="memItemRight" valign="bottom"><b>toImp
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void P4::EBPF::EBPFScalarTypePNA::emitInitializer </td>
+          <td class="memname">bool P4::TC::TCScalarType::usesScalar </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_code_builder.html">CodeBuilder</a> *</td>          <td class="paramname"><span class="paramname"><em>builder</em></span></td><td>)</td>
-          <td></td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
         </tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
+<p>Whether declarations of this type use a C scalar or a byte array. A backend can narrow the widths it treats as scalars. </p>
 
-<p>Reimplemented from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html">P4::EBPF::EBPFScalarType</a>.</p>
+<p>Reimplemented from <a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type.html#a71025c5023385ae5e274590ee2a4e73e">P4::EBPF::EBPFScalarType</a>.</p>
 
 </div>
 </div>
@@ -404,7 +340,7 @@ SPDX-License-Identifier: Apache-2.0
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a class="el" href="namespace_p4.html">P4</a></li><li class="navelem"><a class="el" href="namespace_p4_1_1_e_b_p_f.html">EBPF</a></li><li class="navelem"><a class="el" href="class_p4_1_1_e_b_p_f_1_1_e_b_p_f_scalar_type_p_n_a.html">EBPFScalarTypePNA</a></li>
+    <li class="navelem"><a class="el" href="namespace_p4.html">P4</a></li><li class="navelem"><a class="el" href="namespace_p4_1_1_t_c.html">TC</a></li><li class="navelem"><a class="el" href="class_p4_1_1_t_c_1_1_t_c_scalar_type.html">TCScalarType</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.13.2 </li>
   </ul>
 </div>

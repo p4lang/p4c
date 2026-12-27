@@ -1,5 +1,7 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type_factory.html" title=" " alt="" coords="5,5,200,33"/>
-<area shape="rect" id="Node000001" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_type_factory.html" title=" " alt="" coords="248,5,446,33"/>
-<area shape="poly" id="edge2386_Node000000_Node000001" title=" " alt="" coords="215,17,250,19,245,19,215,22"/>
+<area shape="rect" id="Node000000" href="$class_p4_1_1_e_b_p_f_1_1_e_b_p_f_type_factory.html" title=" " alt="" coords="5,32,200,60"/>
+<area shape="rect" id="Node000001" href="$class_p4_1_1_t_c_1_1_t_c_type_factory.html" title=" " alt="" coords="266,5,428,33"/>
+<area shape="poly" id="edge2386_Node000000_Node000001" title=" " alt="" coords="214,31,268,28,263,29,215,36"/>
+<area shape="rect" id="Node000002" href="$class_p4_1_1_u_b_p_f_1_1_u_b_p_f_type_factory.html" title=" " alt="" coords="248,57,446,85"/>
+<area shape="poly" id="edge2387_Node000000_Node000002" title=" " alt="" coords="215,55,250,61,245,61,215,60"/>
 </map>

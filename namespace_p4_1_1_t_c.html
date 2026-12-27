@@ -262,6 +262,10 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_t_c_1_1_t_c_options.html">TCOptions</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_t_c_1_1_t_c_scalar_type.html">TCScalarType</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_t_c_1_1_t_c_type_factory.html">TCTypeFactory</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_t_c_1_1_width_rec.html">WidthRec</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:union_p4_1_1_t_c_1_1_width_rec_8u" id="r_union_p4_1_1_t_c_1_1_width_rec_8u"><td class="memItemLeft" align="right" valign="top">union &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#union_p4_1_1_t_c_1_1_width_rec_8u">WidthRec.u</a></td></tr>
@@ -355,6 +359,8 @@ Functions</h2></td></tr>
 <tr class="memitem:addc83f6788ccb1806c653d278b5a8a8e" id="r_addc83f6788ccb1806c653d278b5a8a8e"><td class="memItemLeft" align="right" valign="top"><a id="addc83f6788ccb1806c653d278b5a8a8e" name="addc83f6788ccb1806c653d278b5a8a8e"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>formatWideHex</b> (const big_int &amp;value, unsigned width)</td></tr>
 <tr class="separator:addc83f6788ccb1806c653d278b5a8a8e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7870ef14c2282ff893e6c8e425bbd396" id="r_a7870ef14c2282ff893e6c8e425bbd396"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7870ef14c2282ff893e6c8e425bbd396">isPrimitiveByteAlignedWidth</a> (unsigned width)</td></tr>
+<tr class="separator:a7870ef14c2282ff893e6c8e425bbd396"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -1082,6 +1088,33 @@ rw</td>
 <td class="fielddoc">
 </td></tr>
 </table>
+
+</div>
+</div>
+<h2 class="groupheader">Function Documentation</h2>
+<a id="a7870ef14c2282ff893e6c8e425bbd396" name="a7870ef14c2282ff893e6c8e425bbd396"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7870ef14c2282ff893e6c8e425bbd396">&#9670;&#160;</a></span>isPrimitiveByteAlignedWidth()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool P4::TC::isPrimitiveByteAlignedWidth </td>
+          <td>(</td>
+          <td class="paramtype">unsigned</td>          <td class="paramname"><span class="paramname"><em>width</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>True when a bit width fits a primitive TC scalar (u8, u16, u32 or u64); all other widths are held as byte arrays. The scalar type, the target's emission checks and the cacheable-local check share this predicate. </p>
 
 </div>
 </div>
