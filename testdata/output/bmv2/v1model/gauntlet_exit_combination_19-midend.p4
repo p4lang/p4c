@@ -120,7 +120,13 @@ control ingress(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
             tbl_gauntlet_exit_combination_19l49.apply();
         } else {
             if (simple_table.apply().hit) {
-                tbl_gauntlet_exit_combination_19l49_0.apply();
+                if (hasExited) {
+                    ;
+                } else {
+                    tbl_gauntlet_exit_combination_19l49_0.apply();
+                }
+            } else if (hasExited) {
+                ;
             } else {
                 tbl_gauntlet_exit_combination_19l49_1.apply();
             }

@@ -119,7 +119,13 @@ control ingress(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         tbl_act.apply();
         if (h.eth_hdr.eth_type == 16w4) {
             if (tbl_0.apply().hit) {
-                tbl_gauntlet_exit_combination_22l46.apply();
+                if (hasExited) {
+                    ;
+                } else {
+                    tbl_gauntlet_exit_combination_22l46.apply();
+                }
+            } else if (hasExited) {
+                ;
             } else {
                 tbl_gauntlet_exit_combination_22l46_0.apply();
             }
