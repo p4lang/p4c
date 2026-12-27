@@ -437,8 +437,9 @@ Util::IJson *ParserConverter::stateName(IR::ID state) {
     if (state.name == IR::ParserState::accept) {
         return Util::JsonValue::null;
     } else if (state.name == IR::ParserState::reject) {
-        ::P4::warning(ErrorType::WARN_UNSUPPORTED,
-                      "Explicit transition to %1% not supported on this target", state);
+        if (state.srcInfo.isValid())
+            ::P4::warning(ErrorType::WARN_UNSUPPORTED,
+                          "Explicit transition to %1% not supported on this target", state);
         return Util::JsonValue::null;
     } else {
         return new Util::JsonValue(state.name);
