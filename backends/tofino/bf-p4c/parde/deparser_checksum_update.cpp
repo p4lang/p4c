@@ -28,6 +28,7 @@
 #include "backends/tofino/bf-p4c/specs/device.h"
 #include "ir/ir.h"
 #include "ir/pattern.h"
+#include "lib/big_int_util.h"
 #include "lib/error.h"
 
 using namespace P4;
@@ -59,10 +60,8 @@ struct FieldListInfo {
     // List of fields that participate in the update calculation
     IR::Vector<IR::BFN::ChecksumEntry> *fields;
 
-    // Checksum engines cannot compute a field that appears more than once in calculations
-    // Hence, a metadata with the same value would be inserted in the duplicate field's
-    // place.
-    ordered_map<const IR::Member *, const IR::TempVar *> duplicatedFields;
+    // PHV inputs synthesized for repeated fields and the constant contribution.
+    ordered_map<const IR::TempVar *, const IR::Expression *> initializers;
 
     // Information regarding update conditions
     ordered_set<UpdateConditionInfo *> updateConditions;
@@ -179,8 +178,6 @@ static bool checksumUpdateSanityCheck(const IR::AssignmentStatement *assignment)
                 error("Invalid field in the checksum calculation: %1%", source);
                 return false;
             }
-        } else if (source->is<IR::Constant>()) {
-            // TODO can constant be any bit width? signed?
         }
     }
 
@@ -194,16 +191,10 @@ static bool checksumUpdateSanityCheck(const IR::AssignmentStatement *assignment)
 
 bool checkIncorrectCsumFields(const IR::HeaderOrMetadata *last,
                               const IR::HeaderOrMetadata *current) {
-    // if current field is from a different header, fields till current field should add up
-    // to multiple of 8 bits
-    if (last != current && last && last->is<IR::Header>()) {
-        return true;
-        // Only metadata are allowed after a constant which is not multiple of 8
-    } else if (!last && current->is<IR::Header>()) {
-        return true;
-    } else {
-        return false;
-    }
+    // A partial header byte cannot continue in another header or in metadata.
+    if (last && last->is<IR::Header>() && last != current) return true;
+    // Consecutive zero constants can finish a byte before the next header.
+    return !last && current && current->is<IR::Header>();
 }
 
 using ChecksumHeaderToFieldInfo =
@@ -282,6 +273,7 @@ FieldListInfo *analyzeUpdateChecksumStatement(const IR::AssignmentStatement *ass
     const IR::HeaderOrMetadata *lastFieldHeaderRef = nullptr;
     ordered_map<const IR::Member *, int> duplicateMap;
     ChecksumHeaderToFieldInfo headerToFields;
+    big_int constantSum = 0;
     int offset = 0;
     std::stringstream msg;
     // Along with collecting checksum update fields, following checks are performed:
@@ -291,11 +283,17 @@ FieldListInfo *analyzeUpdateChecksumStatement(const IR::AssignmentStatement *ass
     for (auto *source : *getListExprComponents(*(*methodCall->arguments)[0]->expression)) {
         if (source->is<IR::Member>() || source->is<IR::Constant>()) {
             if (auto *constant = source->to<IR::Constant>()) {
-                if (constant->asInt() != 0) {
-                    ::fatal_error(
-                        "Non-zero constant entry in checksum calculation"
-                        " not implemented yet: %1%",
-                        source);
+                if (constant->value != 0) {
+                    int width = constant->type->width_bits();
+                    if (offset % 8 || width % 8) {
+                        error(ErrorType::ERR_UNSUPPORTED,
+                              "%1%: Nonzero checksum constants must be byte-aligned", constant);
+                        return nullptr;
+                    }
+                    // Align the last byte to its position in the 16-bit checksum word.
+                    big_int bits = constant->value & Util::mask(width);
+                    if ((offset + width) % 16) bits <<= 8;
+                    constantSum += bits;
                 }
                 currentFieldHeaderRef = nullptr;
             } else if (auto *member = source->to<IR::Member>()) {
@@ -340,24 +338,32 @@ FieldListInfo *analyzeUpdateChecksumStatement(const IR::AssignmentStatement *ass
             if (source->is<IR::TempVar>()) entry_type = " local variable ";
             error(ErrorType::ERR_UNSUPPORTED,
                   "%1%: Invalid%2%entry in checksum calculation %3%\n"
-                  "  Currently only zero-constants and metadata/headers or their "
+                  "  Currently only zero padding, byte-aligned constants and header or metadata "
                   "fields are supported as entries",
                   methodCall, entry_type, source);
         }
     }
     auto listInfo = reorderFields(headerToFields, destField);
-    ordered_map<const IR::Member *, const IR::TempVar *> duplicatedFields;
     for (auto &dupField : duplicateMap) {
         auto fieldSize = dupField.first->type->width_bits();
         const IR::TempVar *dupf =
             new IR::TempVar(IR::Type::Bits::get(fieldSize), true,
                             +"$duplicate_" + dupField.first->toString() + "_" +
-                                std::to_string(duplicatedFields.size()));
-        duplicatedFields[dupField.first] = dupf;
+                                std::to_string(listInfo->initializers.size()));
+        listInfo->initializers[dupf] = dupField.first;
         auto povBit = new IR::Member(IR::Type::Bits::get(1), dupField.first->expr, "$valid");
         listInfo->add_field(dupf, povBit, dupField.second);
     }
-    listInfo->duplicatedFields = duplicatedFields;
+    if (constantSum != 0) {
+        // Fold all literals into one PHV input using one's-complement end-around carry.
+        // Their byte positions are already accounted for, so this input starts at offset 0.
+        while (constantSum > 0xffff) constantSum = (constantSum & 0xffff) + (constantSum >> 16);
+        auto type = IR::Type::Bits::get(16);
+        auto temp = new IR::TempVar(type);
+        listInfo->initializers[temp] = new IR::Constant(type, constantSum);
+        auto povBit = new IR::Member(IR::Type::Bits::get(1), destField->expr, "$valid");
+        listInfo->add_field(temp, povBit, 0);
+    }
     if (listInfo->fields->size() && offset % 8) {
         std::stringstream msg;
         msg << "Fields in checksum update list do not add up to a multiple of 8 bits."
@@ -754,35 +760,26 @@ void add_checksum_condition_table(IR::MAU::TableSeq *tableSeq, ChecksumUpdateInf
 /**
  * \ingroup ExtractChecksum
  *
- * If a field is included in multiple times in checksum update, a mau table will be created
- * with an action to copy the repeated field into a  metadata. This metadata will be used instead of
- * the duplicate field. This is done because a checksum engine can add a %PHV only once.
- * If a field is added more than twice, that many
- * actions will be created to copy the field in different metadatas
+ * The checksum engine can only read a PHV container once and cannot read immediates.
+ * Initialize the temporary inputs for repeated fields and constants in one action.
  */
-void add_entry_duplication_tables(IR::MAU::TableSeq *tableSeq, ChecksumUpdateInfo *csumInfo,
-                                  gress_t gress) {
+void add_checksum_input_table(IR::MAU::TableSeq *tableSeq, ChecksumUpdateInfo *csumInfo,
+                              gress_t gress) {
     cstring tableName = csumInfo->dest + "_duplication_"_cs + toString(gress);
     auto table = new IR::MAU::Table(tableName, gress);
     table->is_compiler_generated = true;
     auto p4Name = tableName + "_" + cstring::to_cstring(gress);
     table->match_table = new IR::P4Table(p4Name.c_str(), new IR::TableProperties());
     auto action = new IR::MAU::Action("__checksum_field_duplication__"_cs);
-    for (auto &fieldInfo : csumInfo->fieldListInfos) {
-        if (fieldInfo->duplicatedFields.empty()) {
-            continue;
-        } else {
-            for (auto &dupf : fieldInfo->duplicatedFields) {
-                action->default_allowed = action->init_default = true;
-                auto setdup = new IR::MAU::Instruction("set"_cs, {dupf.second, dupf.first});
-                action->action.push_back(setdup);
-            }
-            table->actions[action->name] = action;
-        }
+    for (auto fieldInfo : csumInfo->fieldListInfos) {
+        for (const auto &[temp, source] : fieldInfo->initializers)
+            action->action.push_back(new IR::MAU::Instruction("set"_cs, {temp, source}));
     }
-    if (table->actions.size()) {
+    if (!action->action.empty()) {
+        action->default_allowed = action->init_default = true;
+        table->actions[action->name] = action;
         tableSeq->tables.push_back(table);
-        LOG3("Created table " << tableName << " to handle checksum entry duplication");
+        LOG3("Created table " << tableName << " to initialize checksum inputs");
     }
     return;
 }
@@ -792,7 +789,7 @@ void add_entry_duplication_tables(IR::MAU::TableSeq *tableSeq, ChecksumUpdateInf
  *
  * Inserts possible extra tables into gress that determine if the checksum should be updated.
  *
- * @sa add_checksum_condition_table, add_entry_duplication_tables
+ * @sa add_checksum_condition_table, add_checksum_input_table
  */
 struct InsertTablesForChecksums : public Transform {
     explicit InsertTablesForChecksums(const ChecksumUpdateInfoMap &checksums, gress_t gress)
@@ -805,7 +802,7 @@ struct InsertTablesForChecksums : public Transform {
         }
         for (auto &csum : checksums) {
             add_checksum_condition_table(tableSeq, csum.second, gress);
-            add_entry_duplication_tables(tableSeq, csum.second, gress);
+            add_checksum_input_table(tableSeq, csum.second, gress);
         }
         return tableSeq;
     }
