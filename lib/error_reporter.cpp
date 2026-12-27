@@ -1,4 +1,6 @@
+// SPDX-FileCopyrightText: 2013 Barefoot Networks, Inc.
 // SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+// Copyright 2013-present Barefoot Networks, Inc.
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -53,10 +55,10 @@ DiagnosticAction ErrorReporter::count_diagnostic(DiagnosticAction action) {
 }
 
 DiagnosticAction ErrorReporter::prepare_diagnostic(DiagnosticAction action, int errorCode,
-                                                   const Util::SourceInfo *source) {
+                                                   const Util::SourceInfo *source, cstring &name) {
     if (source && error_reported(errorCode, *source)) return DiagnosticAction::Ignore;
-    if (cstring name = get_error_name(errorCode))
-        action = getDiagnosticAction(errorCode, name, action);
+    name = get_error_name(errorCode);
+    if (name) action = getDiagnosticAction(errorCode, name, action);
     return count_diagnostic(action);
 }
 

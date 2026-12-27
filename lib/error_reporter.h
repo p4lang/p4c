@@ -68,7 +68,7 @@ class ErrorReporter {
 
     /// Apply deduplication and catalog policy before counting a numeric diagnostic.
     DiagnosticAction prepare_diagnostic(DiagnosticAction action, int errorCode,
-                                        const Util::SourceInfo *source);
+                                        const Util::SourceInfo *source, cstring &name);
 
     /// Emit and enforce the error limit for a formatted diagnostic.
     void report_message(DiagnosticAction action, const ErrorMessage &msg);
@@ -117,9 +117,9 @@ class ErrorReporter {
                   const char *suffix, T node, Args &&...args) {
         if (!node) return;
         auto source = node->getSourceInfo();
-        action = prepare_diagnostic(action, errorCode, &source);
+        cstring name;
+        action = prepare_diagnostic(action, errorCode, &source, name);
         if (action == DiagnosticAction::Ignore) return;
-        cstring name = get_error_name(errorCode);
         format_and_report(action, errorCode, name.c_str(), format, suffix, node,
                           std::forward<Args>(args)...);
     }
@@ -127,9 +127,9 @@ class ErrorReporter {
     template <typename... Args>
     void diagnose(DiagnosticAction action, const int errorCode, const char *format,
                   const char *suffix, Args &&...args) {
-        action = prepare_diagnostic(action, errorCode, nullptr);
+        cstring name;
+        action = prepare_diagnostic(action, errorCode, nullptr, name);
         if (action == DiagnosticAction::Ignore) return;
-        cstring name = get_error_name(errorCode);
         format_and_report(action, errorCode, name.c_str(), format, suffix,
                           std::forward<Args>(args)...);
     }

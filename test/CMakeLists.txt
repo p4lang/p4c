@@ -20,6 +20,7 @@ set (GTEST_UNITTEST_SOURCES
   gtest/diagnostics.cpp
   gtest/diagnostic_options_test.cpp
   gtest/dumpjson.cpp
+  gtest/error_reporter_test.cpp
   gtest/enumerator_test.cpp
   gtest/equiv_test.cpp
   gtest/exception_test.cpp
@@ -102,9 +103,3 @@ add_dependencies(gtestp4c copy_gtest_deps)
 # Tests
 add_test (NAME gtestp4c COMMAND gtestp4c WORKING_DIRECTORY ${P4C_BINARY_DIR})
 set_tests_properties (gtestp4c PROPERTIES LABELS "gtest")
-
-# ErrorReporter tests only need the toolkit, so they can be built independently.
-add_executable(gtest_error_reporter gtest/error_reporter_test.cpp)
-target_link_libraries(gtest_error_reporter PRIVATE p4ctoolkit gtest_main ${P4C_LIB_DEPS})
-add_test(NAME gtest_error_reporter COMMAND gtest_error_reporter)
-set_tests_properties(gtest_error_reporter PROPERTIES LABELS "gtest")
