@@ -6,7 +6,7 @@ header H {
 
 struct headers_t {
     H    r;
-    H[2] s;
+    H[1] s;
 }
 
 parser P<T>(packet_in pkt, out T hdr);
@@ -15,7 +15,7 @@ package top<T>(P<T> p, D<T> d);
 parser ParserImpl(packet_in pkt, out headers_t hdr) {
     state start {
         pkt.extract(hdr.r);
-        pkt.extract(hdr.s.next);
+        hdr.s[0] = hdr.r;
         transition select(hdr.r.x) {
             0: read_last;
             1: set_next;
@@ -29,12 +29,14 @@ parser ParserImpl(packet_in pkt, out headers_t hdr) {
         transition accept;
     }
     state set_next {
+        pkt.extract(hdr.s.next);
         hdr.r.x = 2;
         hdr.s.next.setValid();
         hdr.r.x = 4;
         transition accept;
     }
     state slice_next {
+        pkt.extract(hdr.s.next);
         hdr.r.x[3:0] = 1;
         hdr.s.next.x[3:0] = 2;
         hdr.r.x = 3;

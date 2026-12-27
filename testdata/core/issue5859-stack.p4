@@ -14,7 +14,7 @@ header H {
 
 struct headers_t {
     H r;
-    H[2] s;
+    H[1] s;
 }
 
 parser P<T>(packet_in pkt, out T hdr);
@@ -24,7 +24,8 @@ package top<T>(P<T> p, D<T> d);
 parser ParserImpl(packet_in pkt, out headers_t hdr) {
     state start {
         pkt.extract(hdr.r);
-        pkt.extract(hdr.s.next);
+        // This does not move nextIndex, so hdr.s.last is out of bounds.
+        hdr.s[0] = hdr.r;
         transition select(hdr.r.x) {
             0: read_last;
             1: set_next;
@@ -40,6 +41,8 @@ parser ParserImpl(packet_in pkt, out headers_t hdr) {
     }
 
     state set_next {
+        // This fills the stack, so hdr.s.next below is out of bounds.
+        pkt.extract(hdr.s.next);
         hdr.r.x = 2;
         hdr.s.next.setValid();
         hdr.r.x = 4;
@@ -48,6 +51,7 @@ parser ParserImpl(packet_in pkt, out headers_t hdr) {
 
     // Both slices cover the same bits, but of different fields.
     state slice_next {
+        pkt.extract(hdr.s.next);
         hdr.r.x[3:0] = 1;
         hdr.s.next.x[3:0] = 2;
         hdr.r.x = 3;
