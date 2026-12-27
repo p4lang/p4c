@@ -1138,7 +1138,7 @@ class MatcherAllocator : public Visitor {
 
                 LOG3("group " << group->print() << " interferes with " << they->print());
 
-               // Protect live match registers during scratch saves.
+                // Protect live match registers during scratch saves.
                 if (have_common_transition(def_set, their_defs) ||
                     overlap(graph, they, their_defs, group, def_set)) {
                     for (const auto &reg : their_regs) {
