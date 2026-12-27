@@ -6,6 +6,7 @@
 #include "removeExits.h"
 
 #include "frontends/p4/methodInstance.h"
+#include "midend/tableHit.h"
 
 namespace P4 {
 
@@ -229,7 +230,20 @@ const IR::Node *DoRemoveExits::preorder(IR::BaseAssignmentStatement *statement) 
     CallsExit ce(this, typeMap, &callsExit);
     ce.setCalledBy(this);
     (void)statement->apply(ce, getChildContext());
-    if (ce.callsExit) set(TernaryBool::Maybe);
+    if (!ce.callsExit) return statement;
+
+    // An action can exit before the hit result is stored. Expose the store in
+    // each branch so the usual condition handling guards it as well.
+    DoTableHit tableHit(typeMap);
+    tableHit.setCalledBy(this);
+    const auto *lowered = statement->IR::Node::apply(tableHit, getChildContext());
+    if (auto branch = lowered->to<IR::IfStatement>()) {
+        const IR::Statement *result = branch;
+        visit(result);
+        prune();
+        return result;
+    }
+    set(TernaryBool::Maybe);
     return statement;
 }
 
