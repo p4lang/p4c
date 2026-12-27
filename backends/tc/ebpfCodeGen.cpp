@@ -359,15 +359,14 @@ void TCIngressPipelinePNA::emitCPUMAPInitializers(EBPF::CodeBuilder *builder) {
 // A cached metadata field keeps the field's own C type so that the cached
 // region preserves the field's assignment semantics (truncation and wrapping
 // on assignment). Only types the tc target represents as an integer scalar
-// can be cached; byte alignment mirrors EBPFScalarTypePNA.
+// can be cached; the width test is the target's shared scalar-width predicate.
 static bool cacheableLocalType(const P4::TypeMap *typeMap, const IR::Type *type) {
     auto *canonical = typeMap->getTypeType(type, true);
     if (canonical == nullptr) return false;
     if (canonical->is<IR::Type_Boolean>()) return true;
     auto *bits = canonical->to<IR::Type_Bits>();
-    if (bits == nullptr || bits->size > 64) return false;
-    unsigned width = bits->size;
-    return width <= 8 || width <= 16 || (width > 24 && width <= 32) || (width > 56);
+    if (bits == nullptr) return false;
+    return isPrimitiveByteAlignedWidth(bits->size);
 }
 
 namespace {
