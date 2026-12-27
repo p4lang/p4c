@@ -7,11 +7,14 @@
 
 #include <regex>
 
+#include "tcTarget.h"
+
 namespace P4::TC {
 
 DeparserBodyTranslatorPNA::DeparserBodyTranslatorPNA(const IngressDeparserPNA *deparser)
     : CodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
-      DeparserBodyTranslatorPSA(deparser) {
+      DeparserBodyTranslatorPSA(deparser),
+      PnaCodeGenInspector(deparser->program->refMap, deparser->program->typeMap) {
     setName("DeparserBodyTranslatorPNA");
 }
 
@@ -1441,45 +1444,31 @@ void EBPFPnaParser::emitDeclaration(EBPF::CodeBuilder *builder, const IR::Declar
     EBPFParser::emitDeclaration(builder, decl);
 }
 
-char *PnaStateTranslationVisitor::visit_to_string(const IR::Expression *expr) {
-    class StringTarget : public EBPF::Target {
-     public:
-        explicit StringTarget(cstring n) : EBPF::Target(n) {}
-        virtual void emitLicense(Util::SourceCodeBuilder *, cstring) const {}
-        virtual void emitCodeSection(Util::SourceCodeBuilder *, cstring) const {}
-        virtual void emitIncludes(Util::SourceCodeBuilder *) const {}
-        virtual void emitResizeBuffer(Util::SourceCodeBuilder *, cstring, cstring) const {}
-        virtual void emitTableLookup(Util::SourceCodeBuilder *, cstring, cstring, cstring) const {}
-        virtual void emitTableUpdate(Util::SourceCodeBuilder *, cstring, cstring, cstring) const {}
-        virtual void emitUserTableUpdate(Util::SourceCodeBuilder *, cstring, cstring,
-                                         cstring) const {}
-        virtual void emitTableDecl(Util::SourceCodeBuilder *, cstring, EBPF::TableKind, cstring,
-                                   cstring, unsigned int) const {}
-        virtual void emitMain(Util::SourceCodeBuilder *, cstring, cstring) const {}
-        virtual cstring dataOffset(cstring) const { return cstring(""); }
-        virtual cstring dataEnd(cstring) const { return cstring(""); }
-        virtual cstring dataLength(cstring) const { return cstring(""); }
-        virtual cstring forwardReturnCode() const { return cstring(""); }
-        virtual cstring dropReturnCode() const { return cstring(""); }
-        virtual cstring abortReturnCode() const { return cstring(""); }
-        virtual cstring sysMapPath() const { return cstring(""); }
-        virtual cstring packetDescriptorType() const { return cstring(""); }
-    };
-    StringTarget t = StringTarget(cstring("stringizer"));
-    auto save = builder;
-    builder = new EBPF::CodeBuilder(&t);
-    visit(expr);
-    auto s = builder->toString();
-    delete builder;
-    builder = save;
-    return strdup(s.c_str());
-}
+namespace {
+
+/// Renders an expression onto the current builder, keeping the PNA member
+/// mapping used for the variable-size extract length.
+class PnaMemberInspector : public EBPF::CodeGenInspector {
+    const PnaStateTranslationVisitor *owner;
+
+ public:
+    PnaMemberInspector(const PnaStateTranslationVisitor *owner, P4::ReferenceMap *refMap,
+                       P4::TypeMap *typeMap)
+        : EBPF::CodeGenInspector(refMap, typeMap), owner(owner) {}
+
+    bool preorder(const IR::Member *m) override {
+        if (owner->emitPnaMember(builder, m)) return false;
+        return EBPF::CodeGenInspector::preorder(m);
+    }
+};
+
+}  // namespace
 
 unsigned int PnaStateTranslationVisitor::compileExtractVarbits(const IR::Expression *expr,
                                                                const IR::StructField *field,
                                                                unsigned int bitoff,
                                                                EBPF::EBPFType *type,
-                                                               const char *sizecode) {
+                                                               const IR::Expression *varsize) {
     static const char *const wvar = "ebpf_varbits_width";
     static const char *const ovar = "ebpf_varbits_offset";
     int maxwidth;
@@ -1498,7 +1487,13 @@ unsigned int PnaStateTranslationVisitor::compileExtractVarbits(const IR::Express
     builder->blockStart();
     builder->newline();
     builder->emitIndent();
-    builder->appendFormat("u32 %s = %s;", wvar, sizecode);
+    builder->appendFormat("u32 %s = ", wvar);
+    PnaMemberInspector inspector(this, refMap, typeMap);
+    inspector.copySubstitutions(this);
+    inspector.copyPointerVariables(this);
+    inspector.setBuilder(builder);
+    varsize->apply(inspector);
+    builder->append(";");
     builder->newline();
     builder->emitIndent();
     builder->appendFormat("u32 %s;", ovar);
@@ -1571,7 +1566,7 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
                                                              const IR::StructField *field,
                                                              unsigned hdrOffsetBits,
                                                              EBPF::EBPFType *type,
-                                                             const char *sizecode) {
+                                                             const IR::Expression *varsize) {
     unsigned alignment = hdrOffsetBits % 8;
     auto width = type->to<EBPF::IHasWidth>();
     if (width == nullptr) return 0;
@@ -1582,10 +1577,10 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
 
     if (type->is<EBPF::EBPFScalarType>() && type->as<EBPF::EBPFScalarType>().isvariable) {
         this->extractedVarbit = true;
-        if (!sizecode) assert(!"Impossible extract of varbits field with no size code");
+        if (varsize == nullptr) assert(!"Impossible extract of varbits field with no size code");
     }
 
-    if (sizecode) return compileExtractVarbits(expr, field, hdrOffsetBits, type, sizecode);
+    if (varsize != nullptr) return compileExtractVarbits(expr, field, hdrOffsetBits, type, varsize);
 
     if (this->extractedVarbit) {
         builder->emitIndent();
@@ -1619,7 +1614,7 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
             noEndiannessConversion = true;
         }
     }
-    auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
     bool isPrimitive = tcTarget->isPrimitiveByteAligned(widthToExtract);
 
     msgStr = absl::StrFormat("Parser: extracting field %v", fieldName);
@@ -1799,7 +1794,8 @@ unsigned int PnaStateTranslationVisitor::compileExtractField(const IR::Expressio
     return 0;
 }
 
-bool PnaStateTranslationVisitor::preorder(const IR::Member *m) {
+bool PnaStateTranslationVisitor::emitPnaMember(EBPF::CodeBuilder *builder,
+                                               const IR::Member *m) const {
     // The helper keeps a private copy of its region's cached metadata field, so
     // a reference to that field resolves to the copy rather than to the caller's
     // user metadata.
@@ -1807,7 +1803,7 @@ bool PnaStateTranslationVisitor::preorder(const IR::Member *m) {
         if (auto *path = m->expr->to<IR::PathExpression>()) {
             if (refMap->getDeclaration(path->path, true) == parser->user_metadata) {
                 builder->append(outlineRegion->localName);
-                return false;
+                return true;
             }
         }
     }
@@ -1816,27 +1812,41 @@ bool PnaStateTranslationVisitor::preorder(const IR::Member *m) {
             if (st->name == "pna_main_parser_input_metadata_t") {
                 if (m->member.name == "input_port") {
                     builder->append("skb->ifindex");
-                    return false;
+                    return true;
                 } else if (m->member.name == "vlan_present") {
                     builder->append("skb->vlan_present");
-                    return false;
+                    return true;
                 } else if (m->member.name == "vlan_tci") {
                     builder->append("skb->vlan_tci");
-                    return false;
+                    return true;
                 } else if (m->member.name == "vlan_proto") {
                     // skb->vlan_proto is a __be16; the P4 value is the
                     // tag protocol in host byte order.
                     builder->append("bpf_ntohs(skb->vlan_proto)");
-                    return false;
+                    return true;
                 } else {
                     ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
                                 "%1%: this metadata field is not supported", m);
+                    return true;
                 }
             }
         }
     }
+    if (auto *path = m->expr->to<IR::PathExpression>()) {
+        if (state != nullptr && state->parser != nullptr) {
+            auto *decl = state->parser->program->refMap->getDeclaration(path->path, true);
+            if (decl == state->parser->packet) {
+                builder->append(m->member);
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
-    return EBPF::PsaStateTranslationVisitor::preorder(m);
+bool PnaStateTranslationVisitor::preorder(const IR::Member *m) {
+    if (emitPnaMember(builder, m)) return false;
+    return EBPF::CodeGenInspector::preorder(m);
 }
 
 bool PnaStateTranslationVisitor::preorder(const IR::PathExpression *path) {
@@ -2043,14 +2053,14 @@ void PnaStateTranslationVisitor::compileExtract(const IR::Expression *dest,
             return;
         }
         auto ftype = state->parser->typeMap->getType(f);
-        char *sizecode = 0;
+        const IR::Expression *sizecode = nullptr;
         if (ftype->variable()) {
             if (varsize == nullptr) {
                 error(ErrorType::ERR_INVALID,
                       "Extract to a header with a variable member requires two-argument extract()");
                 return;
             } else {
-                sizecode = visit_to_string(varsize);
+                sizecode = varsize;
                 had_varbit = true;
             }
         }
@@ -2097,7 +2107,7 @@ bool PnaStateTranslationVisitor::preorder(const IR::SelectCase *selectCase) {
     if (ebpfType->is<EBPF::EBPFScalarType>()) {
         selectWidth = ebpfType->to<EBPF::EBPFScalarType>()->implementationWidthInBits();
     }
-    auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
     bool isPrimitive = tcTarget->isPrimitiveByteAligned(selectWidth);
 
     builder->emitIndent();
@@ -2292,7 +2302,7 @@ void EBPFTablePNA::emitKeyType(EBPF::CodeBuilder *builder) {
     builder->appendFormat("struct __attribute__((__packed__)) %s ", keyTypeName.c_str());
     builder->blockStart();
 
-    EBPF::CodeGenInspector commentGen(program->refMap, program->typeMap);
+    PnaCodeGenInspector commentGen(program->refMap, program->typeMap);
     commentGen.setBuilder(builder);
 
     unsigned int structAlignment = 8;  // by default
@@ -2896,6 +2906,7 @@ void IngressDeparserPNA::emit(EBPF::CodeBuilder *builder) {
 SizeScanner::SizeScanner(const EBPF::EBPFDeparser *deparser)
     : EBPF::CodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
       EBPF::DeparserPrepareBufferTranslator(deparser),
+      PnaCodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
       deparser(deparser) {
     setName("SizeScanner");
 }
@@ -3330,12 +3341,14 @@ bool ConvertToEBPFDeparserPNA::preorder(const IR::Declaration_Instance *di) {
 // =====================ControlBodyTranslatorPNA=============================
 ControlBodyTranslatorPNA::ControlBodyTranslatorPNA(const EBPFControlPNA *control)
     : EBPF::CodeGenInspector(control->program->refMap, control->program->typeMap),
-      EBPF::ControlBodyTranslator(control) {}
+      EBPF::ControlBodyTranslator(control),
+      PnaCodeGenInspector(control->program->refMap, control->program->typeMap) {}
 
 ControlBodyTranslatorPNA::ControlBodyTranslatorPNA(const EBPFControlPNA *control,
                                                    const ConvertToBackendIR *tcIR)
     : EBPF::CodeGenInspector(control->program->refMap, control->program->typeMap),
       EBPF::ControlBodyTranslator(control),
+      PnaCodeGenInspector(control->program->refMap, control->program->typeMap),
       tcIR(tcIR) {}
 
 bool ControlBodyTranslatorPNA::preorder(const IR::Member *m) {
@@ -3363,6 +3376,7 @@ ControlBodyTranslatorPNA::ControlBodyTranslatorPNA(const EBPFControlPNA *control
                                                    const EBPF::EBPFTablePSA *table)
     : EBPF::CodeGenInspector(control->program->refMap, control->program->typeMap),
       EBPF::ControlBodyTranslator(control),
+      PnaCodeGenInspector(control->program->refMap, control->program->typeMap),
       tcIR(tcIR),
       table(table) {}
 
@@ -3740,7 +3754,7 @@ void ControlBodyTranslatorPNA::processApply(const P4::ApplyMethod *method) {
             EBPF::EBPFScalarType *scalar = nullptr;
             cstring swap;
 
-            auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+            auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
             cstring isKeyBigEndian = tcTarget->getByteOrderFromAnnotation(c);
             cstring isDefnBigEndian = "HOST"_cs;
             if (auto mem = c->expression->to<IR::Member>()) {
@@ -3756,7 +3770,7 @@ void ControlBodyTranslatorPNA::processApply(const P4::ApplyMethod *method) {
                 scalar = ebpfType->to<EBPF::EBPFScalarType>();
                 unsigned width = scalar->implementationWidthInBits();
                 memcpy = !EBPF::EBPFScalarType::generatesScalar(width);
-                auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+                auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
                 primitive = tcTarget->isPrimitiveByteAligned(scalar->implementationWidthInBits());
 
                 if (isKeyBigEndian == "NETWORK" && isDefnBigEndian == "HOST") {
@@ -3988,7 +4002,7 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
         auto et = EBPF::EBPFTypeFactory::instance->create(ltype);
         if (et->is<EBPF::EBPFScalarType>()) {
             auto bits = et->to<EBPF::EBPFScalarType>()->implementationWidthInBits();
-            auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+            auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
             bool primitive = tcTarget->isPrimitiveByteAligned(bits);
             if (!primitive) {
                 if (bits <= 32) {
@@ -4135,6 +4149,7 @@ void EBPFTablePNA::validateKeys() const {
 DeparserHdrEmitTranslatorPNA::DeparserHdrEmitTranslatorPNA(const EBPF::EBPFDeparser *deparser)
     : EBPF::CodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
       EBPF::DeparserPrepareBufferTranslator(deparser),
+      PnaCodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
       deparser(deparser) {
     setName("DeparserHdrEmitTranslatorPNA");
 }
@@ -4244,7 +4259,7 @@ void DeparserHdrEmitTranslatorPNA::emitField(EBPF::CodeBuilder *builder, cstring
     if (widthToEmit == 0) return;  // A zero-width field takes no packet bits.
     unsigned emitSize = 0;
     cstring swap = ""_cs, msgStr;
-    auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+    auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
     bool isPrimitive = tcTarget->isPrimitiveByteAligned(widthToEmit);
 
     if (widthToEmit <= 64) {
@@ -4773,7 +4788,7 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AddSat *e) { return (sarithCom
 bool ControlBodyTranslatorPNA::preorder(const IR::SubSat *e) { return (sarithCommon(e, "subsat")); }
 
 bool ControlBodyTranslatorPNA::isNetworkOrder(const IR::Expression *e) {
-    return dynamic_cast<const EBPF::P4TCTarget *>(builder->target)
+    return dynamic_cast<const P4TCTarget *>(builder->target)
                ->getByteOrder(typeMap, findContext<IR::P4Action>(), e) == "NETWORK";
 }
 
