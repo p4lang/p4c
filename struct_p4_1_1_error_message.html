@@ -148,10 +148,6 @@ Public Types</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a041e939c6adafb81b9d3f766c96e6f6d" id="r_a041e939c6adafb81b9d3f766c96e6f6d"><td class="memItemLeft" align="right" valign="top"><a id="a041e939c6adafb81b9d3f766c96e6f6d" name="a041e939c6adafb81b9d3f766c96e6f6d"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>ErrorMessage</b> ()</td></tr>
-<tr class="memdesc:a041e939c6adafb81b9d3f766c96e6f6d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Used by errorWithSuffix. <br /></td></tr>
-<tr class="separator:a041e939c6adafb81b9d3f766c96e6f6d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad24f9084f3bd65d8a02615094039742f" id="r_ad24f9084f3bd65d8a02615094039742f"><td class="memItemLeft" align="right" valign="top"><a id="ad24f9084f3bd65d8a02615094039742f" name="ad24f9084f3bd65d8a02615094039742f"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>ErrorMessage</b> (MessageType type, std::string <a class="el" href="structprefix.html">prefix</a>, std::string <a class="el" href="#ad830a60c89df227cc4cfe57f317dd01b">message</a>, const std::vector&lt; <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &gt; &amp;<a class="el" href="#a5bb09631c62b8c0a5441d2e397d9a1d9">locations</a>, std::string <a class="el" href="#aceec95769bbd4a4cb6646e110d689677">suffix</a>)</td></tr>
 <tr class="separator:ad24f9084f3bd65d8a02615094039742f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -170,6 +166,8 @@ std::string&#160;</td><td class="memItemRight" valign="bottom"><b>toString</b> (
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
+<tr class="memitem:ac8b6504b5f0ccf76a0ec02aef37593ec" id="r_ac8b6504b5f0ccf76a0ec02aef37593ec"><td class="memItemLeft" align="right" valign="top">std::optional&lt; int &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8b6504b5f0ccf76a0ec02aef37593ec">diagnosticCode</a></td></tr>
+<tr class="separator:ac8b6504b5f0ccf76a0ec02aef37593ec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5bb09631c62b8c0a5441d2e397d9a1d9" id="r_a5bb09631c62b8c0a5441d2e397d9a1d9"><td class="memItemLeft" align="right" valign="top"><a id="a5bb09631c62b8c0a5441d2e397d9a1d9" name="a5bb09631c62b8c0a5441d2e397d9a1d9"></a>
 std::vector&lt; <a class="el" href="class_p4_1_1_util_1_1_source_info.html">Util::SourceInfo</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>locations</b> = {}</td></tr>
 <tr class="memdesc:a5bb09631c62b8c0a5441d2e397d9a1d9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Particular formatted message. <br /></td></tr>
@@ -194,7 +192,23 @@ MessageType&#160;</td><td class="memItemRight" valign="bottom"><b>type</b> = Mes
 <p>Typically, calls to P4::error/P4::warning have many parameters, some of them might have SourceInfo. P4::error_helper parses those parameters, formats the message, and extracts SourceInfo wherever possible.</p>
 <p>Populated structure can be serialized to canonical error message with toString() method.</p>
 <p>This structure is mainly used inside ErrorReporter, but some uses invoke P4::error_helper directly and those uses need to call toString() on returned object. </p>
-</div></div><!-- contents -->
+</div><h2 class="groupheader">Member Data Documentation</h2>
+<a id="ac8b6504b5f0ccf76a0ec02aef37593ec" name="ac8b6504b5f0ccf76a0ec02aef37593ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8b6504b5f0ccf76a0ec02aef37593ec">&#9670;&#160;</a></span>diagnosticCode</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt;int&gt; P4::ErrorMessage::diagnosticCode</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Used by errorWithSuffix Original catalog code, or no value for diagnostics reported only by name. This extends ErrorMessage's layout; binary backend plugins must be rebuilt. </p>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <!--
 SPDX-FileCopyrightText: 2017 Barefoot Networks, Inc.
