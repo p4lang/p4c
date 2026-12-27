@@ -12,12 +12,31 @@ struct metadata {
 }
 
 struct headers {
-    elem[100] stack;
+    elem[2] stack;
 }
 
 parser MyParser(packet_in packet, out headers hdr, inout metadata meta, inout standard_metadata_t standard_metadata) {
+    @name("MyParser.tmp") bit<8> tmp;
+    @name("MyParser.tmp_0") bit<8> tmp_0;
     state start {
+        tmp_0 = packet.lookahead<bit<8>>();
+        tmp = tmp_0;
+        transition select(tmp) {
+            8w0: copy_last;
+            8w1: extract_first;
+            default: extract_last;
+        }
+    }
+    state extract_first {
         packet.extract<elem>(hdr.stack.next);
+        transition extract_last;
+    }
+    state extract_last {
+        packet.extract<elem>(hdr.stack.next);
+        verify(hdr.stack.last.isValid(), error.NoMatch);
+        transition copy_last;
+    }
+    state copy_last {
         meta.temp = hdr.stack.last;
         transition accept;
     }
@@ -30,6 +49,13 @@ control MyVerifyChecksum(inout headers hdr, inout metadata meta) {
 
 control MyIngress(inout headers hdr, inout metadata meta, inout standard_metadata_t standard_metadata) {
     apply {
+        if (standard_metadata.parser_error == error.NoError) {
+            standard_metadata.egress_spec = (bit<9>)meta.temp.bos;
+        } else if (standard_metadata.parser_error == error.StackOutOfBounds) {
+            standard_metadata.egress_spec = 9w2;
+        } else {
+            mark_to_drop(standard_metadata);
+        }
     }
 }
 
@@ -45,7 +71,7 @@ control MyComputeChecksum(inout headers hdr, inout metadata meta) {
 
 control MyDeparser(packet_out packet, in headers hdr) {
     apply {
-        packet.emit<elem[100]>(hdr.stack);
+        packet.emit<elem[2]>(hdr.stack);
     }
 }
 

@@ -1198,7 +1198,6 @@ void SimpleSwitchBackend::convert(const IR::ToplevelBlock *tlb) {
     BMV2::nextId("field_lists"_cs);
     BMV2::nextId("learn_lists"_cs);
     json->add_program_info(cstring(options.file));
-    json->add_meta_info();
 
     // convert all enums to json
     for (const auto &pEnum : *enumMap) {
@@ -1258,6 +1257,7 @@ void SimpleSwitchBackend::convert(const IR::ToplevelBlock *tlb) {
     convertChecksum(structure->verify_checksum->body, json->checksums, json->calculations, true);
 
     (void)toplevel->apply(ConvertGlobals(ctxt, options.emitExterns));
+    json->add_meta_info(conv->usesLastHeader);
 }
 
 }  // namespace P4::BMV2
