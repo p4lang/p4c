@@ -11,6 +11,8 @@
 #ifndef BACKENDS_TC_TCTARGET_H_
 #define BACKENDS_TC_TCTARGET_H_
 
+#include <set>
+
 #include "backends/ebpf/target.h"
 
 namespace P4::TC {
@@ -63,6 +65,19 @@ class P4TCTarget : public EBPF::KernelSamplesTarget {
     bool isPrimitiveByteAligned(int width) const {
         return isPrimitiveByteAlignedWidth(static_cast<unsigned>(width));
     }
+
+    /// Wide value/assignment helper widths the generated code needs.  Code
+    /// generation records them on the target; the width scanner emits the
+    /// struct internal_bit_N, loadfrom_N() and assign_N() helpers before the
+    /// generated sources are written.
+    void requireWideValue(unsigned bits) const { wideValues.insert(bits); }
+    void requireWideAssign(unsigned bits) const { wideAssigns.insert(bits); }
+    const std::set<unsigned> &requiredWideValues() const { return wideValues; }
+    const std::set<unsigned> &requiredWideAssigns() const { return wideAssigns; }
+
+ private:
+    mutable std::set<unsigned> wideValues;
+    mutable std::set<unsigned> wideAssigns;
 };
 
 }  // namespace P4::TC

@@ -48,6 +48,7 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
 add_codegen_test(register-init register_init.py)
+add_codegen_test(wide-param-store wide_param_store.py)
 
 # The grammar test reads the emitted constants with iproute2's own parser, so it
 # needs a built iproute2 tree. The P4TC CI job builds one for the stf tests, so

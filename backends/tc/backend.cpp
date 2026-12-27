@@ -423,6 +423,12 @@ void ScanWidths::add_assign(unsigned int w) {
     insert_wr(wr);
 }
 
+void ScanWidths::addWideRequests(const P4TCTarget *target) {
+    if (target == nullptr) return;
+    for (unsigned bits : target->requiredWideValues()) add_width(static_cast<int>(bits));
+    for (unsigned bits : target->requiredWideAssigns()) add_assign(bits);
+}
+
 static void gen_concat(EBPF::CodeBuilder *bld, const WidthRec *wr) {
     unsigned int lw;
     unsigned int rw;
@@ -1919,6 +1925,7 @@ void Backend::serialize() const {
     auto pgm = ebpf_program->checkedTo<const PNAArchTC>();
     pgm->emitHeaderIncludes(&h);
     if (widths) {
+        widths->addWideRequests(dynamic_cast<const P4TCTarget *>(target));
         widths->gen_h(&h);
         widths->gen_c(&c);
     }

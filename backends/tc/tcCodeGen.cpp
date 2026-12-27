@@ -111,12 +111,42 @@ void PnaCodeGenInspector::emitTCBinaryOperation(const IR::Operation_Binary *b) {
         emitAndConvertByteOrder(rexpr, "NETWORK"_cs);
 }
 
+void PnaCodeGenInspector::requireWideValue(unsigned bits) {
+    if (auto *tcTarget = dynamic_cast<const P4TCTarget *>(builder->target))
+        tcTarget->requireWideValue(bits);
+}
+
+void PnaCodeGenInspector::requireWideAssign(unsigned bits) {
+    if (auto *tcTarget = dynamic_cast<const P4TCTarget *>(builder->target))
+        tcTarget->requireWideAssign(bits);
+}
+
 void PnaCodeGenInspector::emitTCAssignmentEndianessConversion(const IR::Type *ltype,
                                                               const IR::Expression *lexpr,
                                                               const IR::Expression *rexpr,
                                                               cstring lpath) {
     bool needsBitAlignment = storeBitAlignment(ltype, lexpr, lpath);
-    if (!needsBitAlignment) {
+    /* A destination wider than 64 bits is held as a byte array, so it cannot
+     * take an assignment; assign_*() copies the read-out value into it. */
+    unsigned int destBits = 0;
+    if (ltype != nullptr) {
+        if (auto destType = EBPF::EBPFTypeFactory::instance->create(ltype)) {
+            if (auto destScalar = destType->to<EBPF::EBPFScalarType>())
+                destBits = destScalar->implementationWidthInBits();
+        }
+    }
+    bool assignWide = destBits > 64;
+    if (assignWide) {
+        requireWideValue(destBits);
+        requireWideAssign(destBits);
+        builder->appendFormat("assign_%u(&", destBits);
+        if (lexpr != nullptr) {
+            visit(lexpr);
+        } else {
+            builder->append(lpath);
+        }
+        builder->append("[0], ");
+    } else if (!needsBitAlignment) {
         if (lexpr != nullptr) {
             visit(lexpr);
         } else {
@@ -159,6 +189,8 @@ void PnaCodeGenInspector::emitTCAssignmentEndianessConversion(const IR::Type *lt
     }
     if (needsBitAlignment) {
         builder->append("))");
+    } else if (assignWide) {
+        builder->append(")");
     }
 }
 
@@ -216,6 +248,7 @@ void PnaCodeGenInspector::getBitAlignment(const IR::Expression *expression) {
                     return;
                 }
             } else {
+                requireWideValue(bits);
                 builder->appendFormat("loadfrom_%u(&", bits);
                 visit(expression);
                 builder->append("[0])");
