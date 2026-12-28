@@ -153,7 +153,7 @@ const IR::Expression *initializeRegisterParameters(const TestObject *registerSta
                                                    const IR::PathExpression *registerParamRef,
                                                    bool canConfigure, const IR::Expression *index) {
     const IR::Expression *registerExpr = nullptr;
-    const auto *registerParamType = registerParamRef->type;
+    const IR::Type *registerParamType = registerParamRef->type;
     if (registerState != nullptr) {
         if (index != nullptr) {
             const auto *existingRegVal = registerState->checkedTo<TofinoRegisterValue>();
@@ -168,7 +168,7 @@ const IR::Expression *initializeRegisterParameters(const TestObject *registerSta
             const auto fields = nextState.getFlatFields(registerParamRef, &validFields);
             for (size_t idx = 0; idx < fields.size(); ++idx) {
                 const auto &field = fields.at(idx);
-                const auto *fieldVal = registerValueList->components.at(idx);
+                const IR::NamedExpression *fieldVal = registerValueList->components.at(idx);
                 nextState.set(field, fieldVal->expression);
             }
             // We also need to initialize the validity bits of the headers. These are true.
@@ -183,7 +183,7 @@ const IR::Expression *initializeRegisterParameters(const TestObject *registerSta
         if (const auto *structType = registerParamType->to<IR::Type_StructLike>()) {
             const IR::StructExpression *registerValueList = nullptr;
             IR::IndexedVector<IR::NamedExpression> valueVector{};
-            for (const auto *structField : structType->fields) {
+            for (const IR::StructField *structField : structType->fields) {
                 const IR::NamedExpression *inputValue = nullptr;
                 if (canConfigure) {
                     inputValue = new IR::NamedExpression(
@@ -203,7 +203,7 @@ const IR::Expression *initializeRegisterParameters(const TestObject *registerSta
             const auto fields = nextState.getFlatFields(registerParamRef, &validFields);
             for (size_t idx = 0; idx < fields.size(); ++idx) {
                 const auto &field = fields.at(idx);
-                const auto *fieldVal = registerValueList->components.at(idx);
+                const IR::NamedExpression *fieldVal = registerValueList->components.at(idx);
                 nextState.set(field, fieldVal->expression);
             }
             // We also need to initialize the validity bits of the headers. These are true.
@@ -299,11 +299,11 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
                   "Expected 3 type arguments for RegisterAction, received %1%",
                   specType->arguments->size());
 
-        const auto *index = externInfo.externArguments.at(0)->expression;
+        const IR::Expression *index = externInfo.externArguments.at(0)->expression;
 
         const auto *declInstance =
             stepper.state.findDecl(&receiverPath)->checkedTo<IR::Declaration_Instance>();
-        const auto *declInstanceArgs = declInstance->arguments;
+        const IR::Vector<IR::Argument> *declInstanceArgs = declInstance->arguments;
         BUG_CHECK(declInstanceArgs->size() == 1,
                   "RegisterAction types only have one single instance argument.");
         CHECK_NULL(declInstanceArgs->at(0)->expression);
@@ -311,13 +311,13 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
             declInstanceArgs->at(0)->expression->checkedTo<IR::PathExpression>();
         const auto &externInstance = stepper.state.findDecl(externInstancePath);
 
-        const auto *initializer = declInstance->initializer;
+        const IR::BlockStatement *initializer = declInstance->initializer;
         const auto *applyFunction = initializer->getDeclByName("apply")->checkedTo<IR::Function>();
         CHECK_NULL(applyFunction);
 
-        const auto *applyParams = applyFunction->getParameters();
-        const auto *registerParam = applyParams->getParameter(0);
-        const auto *registerParamType = registerParam->type;
+        const IR::ParameterList *applyParams = applyFunction->getParameters();
+        const IR::Parameter *registerParam = applyParams->getParameter(0);
+        const IR::Type *registerParamType = registerParam->type;
         if (const auto *typeName = registerParamType->to<IR::Type_Name>()) {
             registerParamType = stepper.state.resolveType(typeName);
         }
@@ -327,7 +327,7 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
         auto &nextState = stepper.state.clone();
         /// Initialize the value of the apply call.
         if (applyParams->size() > 1) {
-            const auto *param = applyParams->getParameter(1);
+            const IR::Parameter *param = applyParams->getParameter(1);
             const auto &returnPath =
                 new IR::PathExpression(param->type, new IR::Path(param->getName()));
             nextState.set(returnPath, IR::getDefaultValue(param->type));
@@ -367,11 +367,11 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
         // replacements.emplace_back(writeBackStmt);
 
         if (applyParams->size() > 1) {
-            const auto *returnParam = applyParams->getParameter(1);
+            const IR::Parameter *returnParam = applyParams->getParameter(1);
             replacements.emplace_back(Continuation::Return(
                 new IR::PathExpression(returnParam->type, new IR::Path(returnParam->getName()))));
         } else {
-            const auto *returnType = specType->arguments->at(2);
+            const IR::Type *returnType = specType->arguments->at(2);
             // Some registers have no return type.
             if (!returnType->is<IR::Type_Void>()) {
                 replacements.emplace_back(Continuation::Return(IR::Constant::get(returnType, 0)));
@@ -402,7 +402,7 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
         auto &nextState = stepper.state.clone();
         const auto *declInstance =
             nextState.findDecl(&receiverPath)->checkedTo<IR::Declaration_Instance>();
-        const auto *declInstanceArgs = declInstance->arguments;
+        const IR::Vector<IR::Argument> *declInstanceArgs = declInstance->arguments;
         BUG_CHECK(declInstanceArgs->size() == 1,
                   "DirectRegisterAction types only have one single instance argument.");
         CHECK_NULL(declInstanceArgs->at(0)->expression);
@@ -420,16 +420,16 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
         // Check whether we can configure this register.
         auto canConfigure = TestgenOptions::get().testBackend == "PTF" && tableEntry != nullptr;
 
-        const auto *initializer = declInstance->initializer;
+        const IR::BlockStatement *initializer = declInstance->initializer;
         const auto *applyFunction = initializer->getDeclByName("apply")->checkedTo<IR::Function>();
         CHECK_NULL(applyFunction);
 
         // Enter the function's namespace.
         nextState.pushNamespace(applyFunction);
 
-        const auto *applyParams = applyFunction->getParameters();
-        const auto *registerParam = applyParams->getParameter(0);
-        const auto *registerParamType = registerParam->type;
+        const IR::ParameterList *applyParams = applyFunction->getParameters();
+        const IR::Parameter *registerParam = applyParams->getParameter(0);
+        const IR::Type *registerParamType = registerParam->type;
         if (const auto *typeName = registerParamType->to<IR::Type_Name>()) {
             registerParamType = nextState.resolveType(typeName);
         }
@@ -469,11 +469,11 @@ const SharedTofinoExprStepper::ExternMethodImpls<SharedTofinoExprStepper>::Metho
         // replacements.emplace_back(writeBackStmt);
 
         if (applyParams->size() > 1) {
-            const auto *returnParam = applyParams->getParameter(1);
+            const IR::Parameter *returnParam = applyParams->getParameter(1);
             replacements.emplace_back(Continuation::Return(
                 new IR::PathExpression(returnParam->type, new IR::Path(returnParam->getName()))));
         } else {
-            const auto *returnType = specType->arguments->at(1);
+            const IR::Type *returnType = specType->arguments->at(1);
             // Some registers have no return type.
             if (!returnType->is<IR::Type_Void>()) {
                 replacements.emplace_back(Continuation::Return(IR::Constant::get(returnType, 0)));
@@ -624,7 +624,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              BUG_CHECK(specType->arguments->size() == 1,
                        "Expected 1 type arguments for RegisterParam, received %1%",
                        specType->arguments->size());
-             const auto *returnType = specType->arguments->at(0);
+             const IR::Type *returnType = specType->arguments->at(0);
 
              const auto &receiverPath = externInfo.externObjectRef;
              const auto *externInstance =
@@ -660,11 +660,11 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
          {"pkt"_cs},
          [](const ExternInfo &externInfo, SharedTofinoExprStepper &stepper) {
              // This argument is the structure being written by the extract.
-             const auto *typeArgs = externInfo.originalCall.typeArguments;
+             const IR::Vector<IR::Type> *typeArgs = externInfo.originalCall.typeArguments;
              BUG_CHECK(typeArgs->size() == 1,
                        "Must have exactly 1 type argument for port metadata unpack.");
 
-             const auto *structTypeName = typeArgs->at(0);
+             const IR::Type *structTypeName = typeArgs->at(0);
              const auto *extractedType = stepper.state.resolveType(structTypeName);
              int unpackSize = 0;
              const auto &arch = TestgenTarget::get().spec.archName;
@@ -699,8 +699,8 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
                      // We only support flat assignments, so retrieve all fields from the input
                      // argument.
 
-                     for (const auto *field : structType->fields) {
-                         const auto *fieldType = field->type;
+                     for (const IR::StructField *field : structType->fields) {
+                         const IR::Type *fieldType = field->type;
                          if (const auto *typeName = fieldType->to<IR::Type_Name>()) {
                              fieldType = nextState.resolveType(typeName);
                          }
@@ -726,7 +726,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
                                  packetSlice = new IR::Cast(intBits, packetSlice);
                              }
                          } else if (fieldType->is<IR::Type_Boolean>()) {
-                             const auto *boolType = IR::Type_Boolean::get();
+                             const IR::Type *boolType = IR::Type_Boolean::get();
                              packetSlice = new IR::Cast(boolType, packetSlice);
                          }
                          structExpr->components.push_back(
@@ -817,7 +817,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              BUG_CHECK(specType->arguments->size() == 1,
                        "Expected 1 type arguments for Random.get, received %1%",
                        specType->arguments->size());
-             const auto *returnType = specType->arguments->at(0);
+             const IR::Type *returnType = specType->arguments->at(0);
              auto &nextState = stepper.state.clone();
              BUG_CHECK(returnType->is<IR::Type_Bits>(),
                        "Random.Get: return type is not a Type_Bits: %1%", returnType);
@@ -877,7 +877,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
         {"Checksum.subtract_all_and_deposit"_cs,
          {"residual"_cs},
          [](const ExternInfo &externInfo, SharedTofinoExprStepper &stepper) {
-             const auto *resultField = externInfo.externArguments.at(0)->expression;
+             const IR::Expression *resultField = externInfo.externArguments.at(0)->expression;
              const auto &fieldRef = ToolsVariables::convertReference(resultField);
 
              auto &nextState = stepper.state.clone();
@@ -930,7 +930,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
         {"Lpf.execute"_cs,
          {"val"_cs, "index"_cs},
          [](const ExternInfo &externInfo, SharedTofinoExprStepper &stepper) {
-             const auto *lpfType = externInfo.externArguments.at(0)->expression->type;
+             const IR::Type *lpfType = externInfo.externArguments.at(0)->expression->type;
 
              auto &nextState = stepper.state.clone();
              nextState.replaceTopBody(Continuation::Return(
@@ -945,7 +945,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
         {"DirectLpf.execute"_cs,
          {"val"_cs},
          [](const ExternInfo &externInfo, SharedTofinoExprStepper &stepper) {
-             const auto *lpfType = externInfo.externArguments.at(0)->expression->type;
+             const IR::Type *lpfType = externInfo.externArguments.at(0)->expression->type;
 
              auto &nextState = stepper.state.clone();
              nextState.replaceTopBody(Continuation::Return(
@@ -960,7 +960,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
         {"Wred.execute"_cs,
          {"val"_cs, "index"_cs},
          [](const ExternInfo & /*externInfo*/, SharedTofinoExprStepper &stepper) {
-             const auto *wredType = IR::Type_Bits::get(8);
+             const IR::Type *wredType = IR::Type_Bits::get(8);
              auto &nextState = stepper.state.clone();
              nextState.replaceTopBody(Continuation::Return(
                  stepper.programInfo.createTargetUninitialized(wredType, true)));
@@ -974,7 +974,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
         {"DirectWred.execute"_cs,
          {"val"_cs},
          [](const ExternInfo & /*externInfo*/, SharedTofinoExprStepper &stepper) {
-             const auto *wredType = IR::Type_Bits::get(8);
+             const IR::Type *wredType = IR::Type_Bits::get(8);
              auto &nextState = stepper.state.clone();
              nextState.replaceTopBody(Continuation::Return(
                  stepper.programInfo.createTargetUninitialized(wredType, true)));
@@ -1004,15 +1004,15 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
                  externType = specType->substituted->checkedTo<IR::Type_Extern>();
              }
 
-             const auto *hashInput = externInfo.externArguments.at(0)->expression;
+             const IR::Expression *hashInput = externInfo.externArguments.at(0)->expression;
              // If the input arguments is tainted, the entire extern is unreliable.
              auto isTainted = Taint::hasTaint(hashInput);
 
              const auto *decl = stepper.state.findDecl(&externInfo.externObjectRef);
-             const auto *returnType = specType->arguments->at(0);
+             const IR::Type *returnType = specType->arguments->at(0);
              const auto *externInstance = decl->checkedTo<IR::Declaration_Instance>();
-             const auto *externDeclArgs = externInstance->arguments;
-             const auto *hashAlgoExpr = externDeclArgs->at(0)->expression;
+             const IR::Vector<IR::Argument> *externDeclArgs = externInstance->arguments;
+             const IR::Expression *hashAlgoExpr = externDeclArgs->at(0)->expression;
              IR::IndexedVector<IR::Node> decls({externInstance});
              if (externDeclArgs->size() == 2) {
                  const auto *crcCustomPath =
@@ -1061,7 +1061,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              BUG_CHECK(externInfo.externArguments.size() == 1,
                        "Expected 1 argument for sizeInBytes, received %1%",
                        externInfo.externArguments.size());
-             const auto *argumentType = externInfo.externArguments.at(0)->expression->type;
+             const IR::Type *argumentType = externInfo.externArguments.at(0)->expression->type;
              auto typeWidth = argumentType->width_bits();
              auto typeWidthInBytes = typeWidth / 8;
              auto &nextState = stepper.state.clone();
@@ -1079,7 +1079,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              BUG_CHECK(externInfo.externArguments.size() == 1,
                        "Expected 1 argument for sizeInBits, received %1%",
                        externInfo.externArguments.size());
-             const auto *argumentType = externInfo.externArguments.at(0)->expression->type;
+             const IR::Type *argumentType = externInfo.externArguments.at(0)->expression->type;
              auto typeWidth = argumentType->width_bits();
              auto &nextState = stepper.state.clone();
              nextState.replaceTopBody(
@@ -1117,12 +1117,12 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
 
              bool argsAreTainted = false;
              // If any of the input arguments is tainted, the entire extern is unreliable.
-             for (const auto *arg : externInfo.externArguments) {
+             for (const IR::Argument *arg : externInfo.externArguments) {
                  argsAreTainted = argsAreTainted || Taint::hasTaint(arg->expression);
              }
 
-             const auto *t1 = externInfo.externArguments.at(0)->expression;
-             const auto *t2 = externInfo.externArguments.at(1)->expression;
+             const IR::Expression *t1 = externInfo.externArguments.at(0)->expression;
+             const IR::Expression *t2 = externInfo.externArguments.at(1)->expression;
 
              // Return taint when either of the arguments is tainted,
              if (argsAreTainted) {
@@ -1172,12 +1172,12 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
                        externInfo.externArguments.size());
 
              bool argsAreTainted = false;
-             for (const auto *arg : externInfo.externArguments) {
+             for (const IR::Argument *arg : externInfo.externArguments) {
                  argsAreTainted = argsAreTainted || Taint::hasTaint(arg->expression);
              }
 
-             const auto *t1 = externInfo.externArguments.at(0)->expression;
-             const auto *t2 = externInfo.externArguments.at(1)->expression;
+             const IR::Expression *t1 = externInfo.externArguments.at(0)->expression;
+             const IR::Expression *t2 = externInfo.externArguments.at(1)->expression;
 
              // Return taint when either of the arguments is tainted,
              if (argsAreTainted) {
@@ -1225,18 +1225,18 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              BUG_CHECK(externInfo.externArguments.size() == 4,
                        "Expected 4 arguments for funnel_shift_right, received %1%",
                        externInfo.externArguments.size());
-             const auto *dst = externInfo.externArguments.at(0)->expression;
+             const IR::Expression *dst = externInfo.externArguments.at(0)->expression;
              if (!(dst->is<IR::Member>() || dst->is<IR::PathExpression>())) {
                  TESTGEN_UNIMPLEMENTED(
                      "funnel_shift_right target variable %1% of type %2% not supported", dst,
                      dst->type);
              }
 
-             const auto *src1 = externInfo.externArguments.at(1)->expression;
-             const auto *src2 = externInfo.externArguments.at(2)->expression;
-             const auto *shiftAmount = externInfo.externArguments.at(3)->expression;
+             const IR::Expression *src1 = externInfo.externArguments.at(1)->expression;
+             const IR::Expression *src2 = externInfo.externArguments.at(2)->expression;
+             const IR::Expression *shiftAmount = externInfo.externArguments.at(3)->expression;
              auto concatWidth = src1->type->width_bits() + src2->type->width_bits();
-             const auto *concatType = IR::Type_Bits::get(concatWidth);
+             const IR::Type *concatType = IR::Type_Bits::get(concatWidth);
              auto &nextState = stepper.state.clone();
              auto *shift =
                  new IR::Shr(concatType, new IR::Concat(concatType, src1, src2), shiftAmount);
@@ -1273,7 +1273,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
 
              const auto &outputPortVar = stepper.programInfo.getTargetOutputPortVar();
              const auto *outputPort = dropState.get(outputPortVar);
-             const auto *outputPortType = outputPort->type;
+             const IR::Type *outputPortType = outputPort->type;
 
              // The output port is tainted and has not been set.
              // This means the packet is dropped.
@@ -1306,7 +1306,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              if (TestgenOptions::get().testBackend == "PTF" &&
                  stepper.state.getProperty<uint64_t>("gress"_cs) == gress_t::INGRESS) {
                  const auto *pktSizeVar = ExecutionState::getInputPacketSizeVar();
-                 const auto *bitType = pktSizeVar->type;
+                 const IR::Type *bitType = pktSizeVar->type;
                  auto *payloadSize =
                      new IR::Sub(bitType, pktSizeVar,
                                  IR::Constant::get(bitType, stepper.state.getInputPacketSize()));
@@ -1361,7 +1361,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              const auto externParamRef =
                  ToolsVariables::convertReference(externInfo.externArguments.at(1)->expression);
              const auto *externParamType = stepper.state.resolveType(externParamRef->type);
-             const auto *externIndex = externInfo.externArguments.at(2)->expression;
+             const IR::Expression *externIndex = externInfo.externArguments.at(2)->expression;
              const auto *testObject =
                  stepper.state.getTestObject("registervalues"_cs, externInstance->value, false);
              CHECK_NULL(testObject);
@@ -1369,7 +1369,7 @@ const ExprStepper::ExternMethodImpls<SharedTofinoExprStepper>
              const IR::Expression *updatedRegisterValue = nullptr;
              if (const auto *structType = externParamType->to<IR::Type_StructLike>()) {
                  IR::IndexedVector<IR::NamedExpression> valueVector{};
-                 for (const auto *field : structType->fields) {
+                 for (const IR::StructField *field : structType->fields) {
                      const auto *fieldType = stepper.state.resolveType(field->type);
                      const auto *fieldRef = new IR::Member(fieldType, externParamRef, field->name);
                      valueVector.push_back(

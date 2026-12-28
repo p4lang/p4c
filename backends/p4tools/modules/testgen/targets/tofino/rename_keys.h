@@ -61,7 +61,7 @@ class ProcessKeyElems : public Transform {
     /// Check if there is a `$valid$` key match and remove the
     /// trailing '$'.
     IR::Node *postorder(IR::KeyElement *keyElem) override {
-        const auto *nameAnnot = keyElem->getAnnotation(IR::Annotation::nameAnnotation);
+        const IR::Annotation *nameAnnot = keyElem->getAnnotation(IR::Annotation::nameAnnotation);
         CHECK_NULL(nameAnnot);
         cstring keyName = nameAnnot->getName();
 
@@ -103,7 +103,7 @@ class ProcessAnnotatedTables : public Transform {
      public:
         ReplaceExactKeyMatches() { setName("ReplaceExactKeyMatches"); }
         IR::KeyElement *preorder(IR::KeyElement *keyElem) override {
-            const auto *keyElemMatchType = keyElem->matchType;
+            const IR::PathExpression *keyElemMatchType = keyElem->matchType;
             if (keyElemMatchType->path->name == "exact") {
                 auto *newMatchType = keyElemMatchType->clone();
                 newMatchType->path = new IR::Path("ternary");

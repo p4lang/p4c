@@ -88,9 +88,9 @@ class Z3SolverTests : public P4TestgenBmv2Test {
         }
 
         // Extract the binary operation from the P4Program
-        const auto *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
+        const IR::IDeclaration *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
         const auto *control = decl->to<IR::P4Control>();
-        for (const auto *st : control->body->components) {
+        for (const IR::StatOrDecl *st : control->body->components) {
             if (const auto *as = st->to<IR::IfStatement>()) {
                 expression = as->condition;
                 if (const auto *op = as->ifTrue->to<IR::AssignmentStatement>()) {

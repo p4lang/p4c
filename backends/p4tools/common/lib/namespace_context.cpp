@@ -28,12 +28,12 @@ const IR::IDeclaration *NamespaceContext::findNestedDecl(
     const IR::INestedNamespace *nestedNameSpace, const IR::Path *path) const {
     auto name = path->name.name;
     const auto namespaces = nestedNameSpace->getNestedNamespaces();
-    for (const auto *subNamespace : namespaces) {
+    for (const IR::INamespace *subNamespace : namespaces) {
         // Handle case where current namespace is an ISimpleNamespace.
         // If there is no match, we fall through. P4 Nodes may have multiple namespace types with
         // different levels of declaration visibility.
         if (const auto *ns = subNamespace->to<IR::ISimpleNamespace>()) {
-            if (const auto *decl = ns->getDeclByName(name)) {
+            if (const IR::IDeclaration *decl = ns->getDeclByName(name)) {
                 return decl;
             }
         }
@@ -41,7 +41,7 @@ const IR::IDeclaration *NamespaceContext::findNestedDecl(
         // Handle case where current namespace is an IGeneralNamespace.
         // If there is no match, we fall through.
         if (const auto *ns = subNamespace->to<IR::IGeneralNamespace>()) {
-            auto *decl = ns->getDeclsByName(name)->singleOrDefault();
+            const IR::IDeclaration *decl = ns->getDeclsByName(name)->singleOrDefault();
             if (decl != nullptr) return decl;
         }
 
@@ -73,7 +73,7 @@ const IR::IDeclaration *NamespaceContext::findDecl(const IR::Path *path) const {
     // If there is no match, we fall through. P4 Nodes may have multiple namespace types with
     // different levels of declaration visibility.
     if (const auto *ns = curNamespace->to<IR::ISimpleNamespace>()) {
-        if (const auto *decl = ns->getDeclByName(name)) {
+        if (const IR::IDeclaration *decl = ns->getDeclByName(name)) {
             return decl;
         }
     }
@@ -81,7 +81,7 @@ const IR::IDeclaration *NamespaceContext::findDecl(const IR::Path *path) const {
     // Handle case where current namespace is an IGeneralNamespace.
     // If there is no match, we fall through.
     if (const auto *ns = curNamespace->to<IR::IGeneralNamespace>()) {
-        auto *decl = ns->getDeclsByName(name)->singleOrDefault();
+        const IR::IDeclaration *decl = ns->getDeclsByName(name)->singleOrDefault();
         if (decl != nullptr) return decl;
     }
     // As last resort, check if the NestedNamespace contains the declaration.
@@ -103,7 +103,7 @@ const std::set<cstring> &NamespaceContext::getUsedNames() const {
             usedNames = outer->getUsedNames();
 
             // Add names in curNamespace.
-            for (const auto *decl : curNamespace->getDeclarations()) {
+            for (const IR::IDeclaration *decl : curNamespace->getDeclarations()) {
                 usedNames->insert(decl->getName());
             }
         }

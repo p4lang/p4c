@@ -56,7 +56,7 @@ class Z3SolverSatisfiabilityChecks : public testing::Test {
 };
 
 TEST_F(Z3SolverSatisfiabilityChecks, BitVectors) {
-    const auto *eightBitType = IR::Type_Bits::get(8);
+    const IR::Type *eightBitType = IR::Type_Bits::get(8);
     const auto *fooVar = P4Tools::ToolsVariables::getSymbolicVariable(eightBitType, "foo"_cs);
     const auto *barVar = P4Tools::ToolsVariables::getSymbolicVariable(eightBitType, "bar"_cs);
     {
@@ -111,7 +111,7 @@ TEST_F(Z3SolverSatisfiabilityChecks, BitVectors) {
 }
 
 TEST_F(Z3SolverSatisfiabilityChecks, Strings) {
-    const auto *stringType = IR::Type_String::get();
+    const IR::Type *stringType = IR::Type_String::get();
     const auto *fooVar = P4Tools::ToolsVariables::getSymbolicVariable(stringType, "foo"_cs);
     const auto *barVar = P4Tools::ToolsVariables::getSymbolicVariable(stringType, "bar"_cs);
     {
@@ -166,7 +166,7 @@ TEST_F(Z3SolverSatisfiabilityChecks, Strings) {
 }
 
 TEST_F(Z3SolverSatisfiabilityChecks, Bools) {
-    const auto *boolType = IR::Type_Boolean::get();
+    const IR::Type *boolType = IR::Type_Boolean::get();
     const auto *fooVar = P4Tools::ToolsVariables::getSymbolicVariable(boolType, "foo"_cs);
     const auto *barVar = P4Tools::ToolsVariables::getSymbolicVariable(boolType, "bar"_cs);
     {
@@ -255,8 +255,8 @@ TEST(Z3Translator, TranslatesSharedDagOncePerInvocation) {
 }
 
 TEST(Z3Translator, KeepsDistinctSymbolTypesSeparate) {
-    const auto *bits8 = IR::Type_Bits::get(8);
-    const auto *bits16 = IR::Type_Bits::get(16);
+    const IR::Type *bits8 = IR::Type_Bits::get(8);
+    const IR::Type *bits16 = IR::Type_Bits::get(16);
     const auto *small = new IR::SymbolicVariable(bits8, "same_label"_cs);
     const auto *large = new IR::SymbolicVariable(bits16, "same_label"_cs);
     const auto *expression = new IR::Equ(new IR::Cast(bits16, small), large);

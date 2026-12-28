@@ -111,7 +111,7 @@ IR::StateVariable TofinoSharedProgramInfo::getParserParamVar(const IR::P4Parser 
     auto parserApplyParams = parser->getApplyParameters()->parameters;
     cstring structLabel = nullptr;
     if (parserApplyParams.size() > paramIndex) {
-        const auto *paramString = parserApplyParams.at(paramIndex);
+        const IR::Parameter *paramString = parserApplyParams.at(paramIndex);
         structLabel = paramString->name;
     } else {
         switch (gress) {

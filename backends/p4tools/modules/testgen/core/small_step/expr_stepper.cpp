@@ -108,7 +108,7 @@ void ExprStepper::evalActionCall(const IR::P4Action *action, const IR::MethodCal
     // provided by a constant entry or synthesized by us.
     for (size_t argIdx = 0; argIdx < call->arguments->size(); ++argIdx) {
         const auto &parameters = action->parameters;
-        const auto *param = parameters->getParameter(argIdx);
+        const IR::Parameter *param = parameters->getParameter(argIdx);
         const auto *paramType = state.resolveType(param->type);
         // We do not use the control plane name here. We assume that UniqueParameters and
         // UniqueNames ensure uniqueness of parameter names.
@@ -117,7 +117,7 @@ void ExprStepper::evalActionCall(const IR::P4Action *action, const IR::MethodCal
                   "%1%: Only directionless action parameters are supported at this point. ",
                   action);
         const auto *tableActionDataVar = new IR::PathExpression(paramType, new IR::Path(paramName));
-        const auto *curArg = call->arguments->at(argIdx)->expression;
+        const IR::Expression *curArg = call->arguments->at(argIdx)->expression;
         state.set(tableActionDataVar, curArg);
     }
     state.replaceTopBody(action->body);
@@ -130,11 +130,11 @@ bool ExprStepper::resolveMethodCallArguments(const IR::MethodCallExpression *cal
     IR::Vector<IR::Argument> resolvedArgs;
     const auto *method = call->method->type->checkedTo<IR::Type_MethodBase>();
     const auto &methodParams = method->parameters->parameters;
-    const auto *callArguments = call->arguments;
+    const IR::Vector<IR::Argument> *callArguments = call->arguments;
     for (size_t idx = 0; idx < callArguments->size(); ++idx) {
-        const auto *arg = callArguments->at(idx);
-        const auto *param = methodParams.at(idx);
-        const auto *argExpr = arg->expression;
+        const IR::Argument *arg = callArguments->at(idx);
+        const IR::Parameter *param = methodParams.at(idx);
+        const IR::Expression *argExpr = arg->expression;
         // Avoid resolving externs because they do not actually exist in the symbolic environment.
         // Do not resolve out parameters because we do not care about their content.
         // Skip symbolic values since they have already been resolved.
@@ -151,7 +151,7 @@ bool ExprStepper::resolveMethodCallArguments(const IR::MethodCallExpression *cal
                 // We should do this all at once. But how?
                 // This is the same problem as in stepToListSubexpr
                 // Thankfully, most method calls have less than 10 arguments.
-                auto *clonedCall = IR::Traversal::apply(
+                auto clonedCall = IR::Traversal::apply(
                     call, &IR::MethodCallExpression::arguments, IR::Traversal::Index(idx),
                     &IR::Argument::expression, [&](IR::Expression *expr) -> const IR::Expression * {
                         // A parameter with direction InOut might be read and also written to.
@@ -327,7 +327,7 @@ bool ExprStepper::preorder(const IR::P4ValueSet *valueSet) {
     auto vsSize = valueSet->size->checkedTo<IR::Constant>()->value;
     IR::Vector<IR::Expression> components;
     // TODO: Fill components with values when we have an API.
-    const auto *pvsType = valueSet->elementType;
+    const IR::Type *pvsType = valueSet->elementType;
     pvsType = state.resolveType(pvsType);
     TESTGEN_UNIMPLEMENTED("Value Set not yet fully implemented");
 
@@ -402,11 +402,11 @@ bool ExprStepper::preorder(const IR::SelectExpression *selectExpression) {
     }
 
     for (size_t idx = 0; idx < selectCases.size(); ++idx) {
-        const auto *selectCase = selectCases.at(idx);
+        const IR::SelectCase *selectCase = selectCases.at(idx);
         // Getting P4ValueSet from PathExpression , to highlight a particular case of processing
         // P4ValueSet.
         if (const auto *pathExpr = selectCase->keyset->to<IR::PathExpression>()) {
-            const auto *decl = state.findDecl(pathExpr)->getNode();
+            const IR::Node *decl = state.findDecl(pathExpr)->getNode();
             // Until we have test support for value set, we simply remove them from the match list.
             // TODO: Implement value sets.
             if (decl->is<IR::P4ValueSet>()) {
@@ -433,7 +433,7 @@ bool ExprStepper::preorder(const IR::SelectExpression *selectExpression) {
 
     const IR::Expression *missCondition = IR::BoolLiteral::get(true);
     bool hasDefault = false;
-    for (const auto *selectCase : selectCases) {
+    for (const IR::SelectCase *selectCase : selectCases) {
         auto &nextState = state.clone();
 
         // Handle case where the first select case matches: proceed to the next parser state,

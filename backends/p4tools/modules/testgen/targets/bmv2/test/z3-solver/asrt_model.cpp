@@ -94,12 +94,12 @@ class Z3SolverTest : public P4TestgenBmv2Test {
         }
 
         // Extract the binary operation from the P4Program
-        const auto *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
+        const IR::IDeclaration *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
         const auto *control = decl->to<IR::P4Control>();
         SymbolicConverter converter;
-        for (const auto *st : control->body->components) {
+        for (const IR::StatOrDecl *st : control->body->components) {
             if (const auto *as = st->to<IR::IfStatement>()) {
-                const auto *asExpr = as->condition;
+                const IR::Expression *asExpr = as->condition;
                 if (asExpr->is<IR::Lss>()) {
                     // Convert members to symbolic variables.
                     opLss = asExpr->apply(converter)->checkedTo<IR::Lss>();

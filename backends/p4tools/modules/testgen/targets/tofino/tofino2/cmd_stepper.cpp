@@ -67,10 +67,10 @@ void JBayCmdStepper::initializeTargetEnvironment(ExecutionState &nextState) cons
         }
     }
     // Set intrinsic metadata fields. Fields that are out of our control are tainted.
-    const auto *oneBitType = IR::Type_Bits::get(1);
-    const auto *nineBitType = IR::Type_Bits::get(1);
-    const auto *sixteenBitType = IR::Type_Bits::get(1);
-    const auto *queueIdType = IR::Type_Bits::get(7);
+    const IR::Type *oneBitType = IR::Type_Bits::get(1);
+    const IR::Type *nineBitType = IR::Type_Bits::get(1);
+    const IR::Type *sixteenBitType = IR::Type_Bits::get(1);
+    const IR::Type *queueIdType = IR::Type_Bits::get(7);
 
     // ingress_intrinsic_metadata_t
     const auto *igIntrMd = new IR::PathExpression(new IR::Path("*ig_intr_md"));
@@ -158,21 +158,21 @@ std::optional<const Constraint *> JBayCmdStepper::startParserImpl(const IR::P4Pa
     const auto &programInfo = getProgramInfo();
     auto gress = programInfo.getGress(parser);
 
-    const auto *nineBitType = IR::Type_Bits::get(9);
-    const auto *oneBitType = IR::Type_Bits::get(1);
+    const IR::Type *nineBitType = IR::Type_Bits::get(9);
+    const IR::Type *oneBitType = IR::Type_Bits::get(1);
     const auto *parserErrorType = programInfo.getParserErrorType();
 
     // Check for pa_auto_init_metadata, which sets metadata values to 0.
     auto parserParams = parser->getApplyParameters()->parameters;
     for (std::size_t idx = 1; idx != parserParams.size(); ++idx) {
-        const auto *param = parserParams.at(idx);
-        const auto *paramType = param->type;
+        const IR::Parameter *param = parserParams.at(idx);
+        const IR::Type *paramType = param->type;
         if (const auto *typeName = paramType->to<IR::Type_Name>()) {
             paramType = nextState.resolveType(typeName);
         }
         const auto *localMdTsType = paramType->checkedTo<IR::Type_StructLike>();
         // Check whether the structure has a "pa_auto_init_metadata" annotation associated with it.
-        const auto *initMeta = localMdTsType->getAnnotation("pa_auto_init_metadata"_cs);
+        const IR::Annotation *initMeta = localMdTsType->getAnnotation("pa_auto_init_metadata"_cs);
         // If yes, set all values to 0.
         if (initMeta != nullptr) {
             const auto *paramRef = new IR::PathExpression(paramType, new IR::Path(param->name));

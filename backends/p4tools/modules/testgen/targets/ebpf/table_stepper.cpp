@@ -36,7 +36,7 @@ void EBPFTableStepper::checkTargetProperties(
 
 void EBPFTableStepper::evalTargetTable(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
     // If we have no keys, there is nothing to match.
     if (keys == nullptr) {
         addDefaultAction(std::nullopt);

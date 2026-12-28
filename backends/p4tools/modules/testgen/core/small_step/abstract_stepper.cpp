@@ -131,7 +131,7 @@ bool AbstractStepper::stepToListSubexpr(
     size_t nonValueComponentIdx = 0;
     for (nonValueComponentIdx = 0; nonValueComponentIdx < components.size();
          nonValueComponentIdx++) {
-        const auto *curComponent = components.at(nonValueComponentIdx);
+        const IR::Expression *curComponent = components.at(nonValueComponentIdx);
         if (!SymbolicEnv::isSymbolicValue(curComponent)) {
             nonValueComponent = curComponent;
             break;
@@ -163,7 +163,7 @@ bool AbstractStepper::stepToStructSubexpr(
     size_t nonValueComponentIdx = 0;
     for (nonValueComponentIdx = 0; nonValueComponentIdx < components.size();
          nonValueComponentIdx++) {
-        const auto *curComponent = components.at(nonValueComponentIdx);
+        const IR::NamedExpression *curComponent = components.at(nonValueComponentIdx);
         if (!SymbolicEnv::isSymbolicValue(curComponent->expression)) {
             nonValueComponent = curComponent->expression;
             break;
@@ -177,10 +177,10 @@ bool AbstractStepper::stepToStructSubexpr(
     return stepToSubexpr(
         nonValueComponent, result, state,
         [nonValueComponentIdx, rebuildCmd, subexpr](const Continuation::Parameter *v) {
-            auto *result = IR::Traversal::apply(subexpr, &IR::StructExpression::components,
-                                                IR::Traversal::Index(nonValueComponentIdx),
-                                                &IR::NamedExpression::expression,
-                                                IR::Traversal::Assign(v->param));
+            auto result = IR::Traversal::apply(subexpr, &IR::StructExpression::components,
+                                               IR::Traversal::Index(nonValueComponentIdx),
+                                               &IR::NamedExpression::expression,
+                                               IR::Traversal::Assign(v->param));
             return rebuildCmd(result);
         });
 }
@@ -189,7 +189,7 @@ bool AbstractStepper::stepGetHeaderValidity(const IR::StateVariable &headerRef) 
     // The top of the body should be a Return command containing a call to getValid on the given
     // header ref. Replace this with the variable representing the header ref's validity.
     if (const auto *headerUnion = headerRef->type->to<IR::Type_HeaderUnion>()) {
-        for (const auto *field : headerUnion->fields) {
+        for (const IR::StructField *field : headerUnion->fields) {
             auto *fieldRef = new IR::Member(field->type, headerRef, field->name);
             const auto &variable = ToolsVariables::getHeaderValidity(fieldRef);
             BUG_CHECK(state.exists(variable),
@@ -250,7 +250,7 @@ void AbstractStepper::setHeaderValidity(const IR::StateVariable &headerRef, bool
         // In the case of header unions, we need to set all other union members invalid.
         CHECK_NULL(headerBase->expr->type);
         if (const auto *hdrUnion = headerBase->expr->type->to<IR::Type_HeaderUnion>()) {
-            for (const auto *field : hdrUnion->fields) {
+            for (const IR::StructField *field : hdrUnion->fields) {
                 // Ignore the member we are setting.
                 if (headerBase->member == field->name) {
                     continue;
@@ -288,7 +288,7 @@ void generateStackAssigmentStatement(ExecutionState &nextState,
                                      std::vector<Continuation::Command> &replacements,
                                      const IR::Expression *stackRef, int leftIndex,
                                      int rightIndex) {
-    const auto *elemType = stackRef->type->checkedTo<IR::Type_Array>()->elementType;
+    const IR::Type *elemType = stackRef->type->checkedTo<IR::Type_Array>()->elementType;
     const auto *leftArIndex = HSIndexToMember::produceStackIndex(elemType, stackRef, leftIndex);
     const auto *rightArrIndex = HSIndexToMember::produceStackIndex(elemType, stackRef, rightIndex);
 

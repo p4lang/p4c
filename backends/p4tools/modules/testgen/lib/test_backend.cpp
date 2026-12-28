@@ -215,7 +215,7 @@ TestBackEnd::TestInfo TestBackEnd::produceTestInfo(
 
     const auto *outputPortVar = finalModel->evaluate(outputPortExpr, true);
     // Build the taint mask by dissecting the program packet variable
-    const auto *evalMask = Taint::buildTaintMask(finalModel, outputPacketExpr);
+    const IR::Literal *evalMask = Taint::buildTaintMask(finalModel, outputPacketExpr);
 
     // Get the input/output port integers.
     auto inputPortInt = IR::getIntFromLiteral(inputPort);

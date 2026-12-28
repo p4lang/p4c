@@ -150,11 +150,11 @@ const IR::Constant *IR::Constant::get(const IR::Type *t, big_int v, Util::Source
     }
     // Constants are interned. Keys in the intern map are pairs of types and values.
     using key_t = std::tuple<int, RTTI::TypeId, bool, big_int>;
-    static absl::flat_hash_map<key_t, const Constant *, Util::Hash> CONSTANTS;
+    static absl::flat_hash_map<key_t, IR::Ptr<IR::Constant>, Util::Hash> CONSTANTS;
 
-    auto *&result = CONSTANTS[{tb->width_bits(), t->typeId(), tb->isSigned, v}];
+    auto &result = CONSTANTS[{tb->width_bits(), t->typeId(), tb->isSigned, v}];
     if (result == nullptr) {
-        result = new Constant(si, tb, v);
+        result = new IR::Constant(si, tb, v);
     }
 
     return result;

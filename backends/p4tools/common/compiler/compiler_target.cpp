@@ -32,9 +32,9 @@ CompilerResultOrError CompilerTarget::runCompiler(const CompilerOptions &options
                                                   std::string_view toolName,
                                                   const std::string &source) {
 #ifdef SUPPORT_P4_14
-    const auto *program = parseP4String(source, options.langVersion);
+    auto program = parseP4String(source, options.langVersion);
 #else
-    const auto *program = parseP4String(source);
+    auto program = parseP4String(source);
 #endif
     if (program == nullptr) {
         return std::nullopt;
@@ -65,7 +65,7 @@ CompilerResultOrError CompilerTarget::runCompilerImpl(const CompilerOptions &opt
 }
 
 const IR::P4Program *CompilerTarget::runParser(const ParserOptions &options) {
-    const auto *program = parseP4File(options);
+    auto program = parseP4File(options);
     if (errorCount() > 0) {
         return nullptr;
     }

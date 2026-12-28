@@ -94,7 +94,7 @@ const Node *getSpecificNode(const IR::P4Program *program, S name) {
 
         return false;
     };
-    if (auto *node = program->getDeclarations()->where(filter)->singleOrDefault())
+    if (const IR::IDeclaration *node = program->getDeclarations()->where(filter)->singleOrDefault())
         return node->template to<Node>();
     return nullptr;
 }

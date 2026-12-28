@@ -211,7 +211,7 @@ public:
     toString {
         std::string argumentStr = "";
         std::string sep = "";
-        for (const auto *arg : *arguments) {
+        for (const IR::Argument *arg : *arguments) {
             argumentStr += sep + arg->toString();
             sep = ", ";
         }

@@ -78,25 +78,25 @@ const ConcolicMethodImpls::ImplList SharedTofinoConcolic::SharedTofinoConcolicMe
      [](cstring /*qualifiedMethodName*/, const IR::ConcolicVariable *var,
         const ExecutionState & /*state*/, const Model &completedModel,
         ConcolicVariableMap *resolvedConcolicVariables) {
-         const auto *returnType = var->type;
+         const IR::Type *returnType = var->type;
 
          auto externDecls = var->associatedNodes;
          BUG_CHECK(!externDecls.empty(),
                    "Must have at least 1 declaration associated with this extern.");
          const auto *externInstance = externDecls.at(0)->checkedTo<IR::Declaration_Instance>();
 
-         const auto *externInstanceArgs = externInstance->arguments;
+         const IR::Vector<IR::Argument> *externInstanceArgs = externInstance->arguments;
          BUG_CHECK(externInstanceArgs->size() == 1 || externInstanceArgs->size() == 2,
                    "Hash types either have one instance argument or two.");
          CHECK_NULL(externInstanceArgs->at(0)->expression);
-         const auto *symmetricAnno = externInstance->getAnnotation("symmetric"_cs);
+         const IR::Annotation *symmetricAnno = externInstance->getAnnotation("symmetric"_cs);
          std::vector<bool> symmetricList;
          if (symmetricAnno != nullptr) {
              ::warning("Symmetric annotations for hashes are currently not implemented.");
          }
 
-         const auto *args = var->arguments;
-         const auto *dataExpr = args->at(0)->expression;
+         const IR::Vector<IR::Argument> *args = var->arguments;
+         const IR::Expression *dataExpr = args->at(0)->expression;
          std::vector<const IR::Expression *> exprList;
          // We only support struct expressions as argument input for now.
          if (const auto *dataStructExpr = dataExpr->to<IR::StructExpression>()) {
@@ -116,7 +116,7 @@ const ConcolicMethodImpls::ImplList SharedTofinoConcolic::SharedTofinoConcolicMe
          const IR::Expression *computedResult = nullptr;
          const IR::ListExpression *evaluatedListExpr = nullptr;
          Model::ExpressionMap resolvedExpressions;
-         const auto *hashAlgoExpr = externInstance->arguments->at(0)->expression;
+         const IR::Expression *hashAlgoExpr = externInstance->arguments->at(0)->expression;
          // In our case, enums have been converted to concrete values.
          // TODO: Maybe look up the declaration?
          auto hashAlgoIdx = hashAlgoExpr->checkedTo<IR::Constant>()->asInt();
@@ -125,7 +125,7 @@ const ConcolicMethodImpls::ImplList SharedTofinoConcolic::SharedTofinoConcolicMe
              const auto *concatExpr = exprList.at(0);
              for (size_t idx = 1; idx < exprList.size(); idx++) {
                  const auto *expr = exprList.at(idx);
-                 const auto *newWidth =
+                 const IR::Type *newWidth =
                      IR::Type_Bits::get(concatExpr->type->width_bits() + expr->type->width_bits());
                  concatExpr = new IR::Concat(newWidth, concatExpr, expr);
              }

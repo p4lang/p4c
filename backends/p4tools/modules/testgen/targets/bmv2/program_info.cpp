@@ -215,9 +215,9 @@ const IR::PathExpression *Bmv2V1ModelProgramInfo::getBlockParam(cstring blockLab
     const auto *typeDecl = programmableBlocks->at(blockLabel);
     const auto *applyBlock = typeDecl->to<IR::IApply>();
     CHECK_NULL(applyBlock);
-    const auto *params = applyBlock->getApplyParameters();
-    const auto *param = params->getParameter(paramIndex);
-    const auto *paramType = param->type;
+    const IR::ParameterList *params = applyBlock->getApplyParameters();
+    const IR::Parameter *param = params->getParameter(paramIndex);
+    const IR::Type *paramType = param->type;
     // For convenience, resolve type names.
     if (const auto *tn = paramType->to<IR::Type_Name>()) {
         paramType = resolveProgramType(&getP4Program(), tn);
@@ -245,7 +245,7 @@ const IR::Member *Bmv2V1ModelProgramInfo::getParserParamVar(const IR::P4Parser *
     auto parserApplyParams = parser->getApplyParameters()->parameters;
     cstring structLabel = nullptr;
     if (parserApplyParams.size() > paramIndex) {
-        const auto *paramString = parser->getApplyParameters()->parameters.at(paramIndex);
+        const IR::Parameter *paramString = parser->getApplyParameters()->parameters.at(paramIndex);
         structLabel = paramString->name;
     } else {
         structLabel = ARCH_SPEC.getParamName("Parser"_cs, paramIndex);

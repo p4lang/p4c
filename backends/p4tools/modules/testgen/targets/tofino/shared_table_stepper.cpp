@@ -85,7 +85,7 @@ const IR::Expression *TofinoTableStepper::computeTargetMatchType(
 
 void TofinoTableStepper::evalTableActionProfile(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
     // If we have no keys, there is nothing to match.
     if (keys == nullptr) {
         return;
@@ -115,7 +115,7 @@ void TofinoTableStepper::evalTableActionProfile(
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
         for (size_t argIdx = 0; argIdx < parameters->size(); ++argIdx) {
-            const auto *parameter = parameters->getParameter(argIdx);
+            const IR::Parameter *parameter = parameters->getParameter(argIdx);
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             // We get the unique name of the table coupled with the unique name of the action.
             // Getting the unique name is needed to avoid generating duplicate arguments.
@@ -172,7 +172,7 @@ void TofinoTableStepper::evalTableActionProfile(
 
 void TofinoTableStepper::evalTableActionSelector(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
     // If we have no keys, there is nothing to match.
     if (keys == nullptr) {
         return;
@@ -204,7 +204,7 @@ void TofinoTableStepper::evalTableActionSelector(
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
         for (size_t argIdx = 0; argIdx < parameters->size(); ++argIdx) {
-            const auto *parameter = parameters->getParameter(argIdx);
+            const IR::Parameter *parameter = parameters->getParameter(argIdx);
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             // We get the unique name of the table coupled with the unique name of the action.
             // Getting the unique name is needed to avoid generating duplicate arguments.
@@ -270,7 +270,7 @@ void TofinoTableStepper::evalTableActionSelector(
 }
 
 bool TofinoTableStepper::checkForActionProfile() {
-    const auto *impl = table->properties->getProperty("implementation");
+    const IR::Property *impl = table->properties->getProperty("implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -280,7 +280,7 @@ bool TofinoTableStepper::checkForActionProfile() {
     const auto *implExpr = impl->value->checkedTo<IR::ExpressionValue>();
     const auto *implPath = implExpr->expression->checkedTo<IR::PathExpression>();
     const auto *implDecl = state->findDecl(implPath)->checkedTo<IR::Declaration_Instance>();
-    const auto *implDeclType = implDecl->type;
+    const IR::Type *implDeclType = implDecl->type;
     if (const auto *typeName = implDeclType->to<IR::Type_Name>()) {
         implDeclType = state->resolveType(typeName);
     }
@@ -304,7 +304,7 @@ bool TofinoTableStepper::checkForActionProfile() {
 }
 
 bool TofinoTableStepper::checkForActionSelector() {
-    const auto *impl = table->properties->getProperty("implementation");
+    const IR::Property *impl = table->properties->getProperty("implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -313,7 +313,7 @@ bool TofinoTableStepper::checkForActionSelector() {
     const auto *selectorExpr = impl->value->checkedTo<IR::ExpressionValue>();
     const auto *selectorPath = selectorExpr->expression->checkedTo<IR::PathExpression>();
     const auto *selectorDecl = state->findDecl(selectorPath)->checkedTo<IR::Declaration_Instance>();
-    const auto *selectorDeclType = selectorDecl->type;
+    const IR::Type *selectorDeclType = selectorDecl->type;
     if (const auto *typeName = selectorDeclType->to<IR::Type_Name>()) {
         selectorDeclType = state->resolveType(typeName);
     }
@@ -324,7 +324,7 @@ bool TofinoTableStepper::checkForActionSelector() {
 
     // There are deprecated action selector declarations we do not support.
     // These have less than 5 arguments.
-    const auto *selectorArgs = selectorDecl->arguments;
+    const IR::Vector<IR::Argument> *selectorArgs = selectorDecl->arguments;
     if (selectorArgs->size() < 5) {
         ::warning(
             "Only action selectors with at least 5 parameters are supported. "
@@ -386,7 +386,7 @@ void TofinoTableStepper::checkTargetProperties(
 
 void TofinoTableStepper::evalTargetTable(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
 
     const auto *progInfo = getProgramInfo()->checkedTo<TofinoSharedProgramInfo>();
     if (progInfo->isMultiPipe() && TestgenOptions::get().testBackend == "PTF") {

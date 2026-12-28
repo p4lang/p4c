@@ -229,7 +229,7 @@ std::vector<Continuation::Command> TofinoProgramInfo::processDeclaration(
     }
 
     if ((archMember->blockName == "IngressDeparserT")) {
-        const auto *nineBitType = IR::Type_Bits::get(9);
+        const IR::Type *nineBitType = IR::Type_Bits::get(9);
         // After the deparser, we store the ucast_egress_port as the device output port.
         auto *portAssign = new IR::AssignmentStatement(
             getTargetOutputPortVar(),
@@ -248,7 +248,7 @@ std::vector<Continuation::Command> TofinoProgramInfo::processDeclaration(
     cmds.emplace_back(dropStmt);
 
     if ((archMember->blockName == "IngressDeparserT")) {
-        const auto *oneBitType = IR::Type_Bits::get(1);
+        const IR::Type *oneBitType = IR::Type_Bits::get(1);
 
         // Check whether ig_intr_md_for_tm.bypass_egress == 1w1
         // If bypass_egress is set, we skip the rest of the pipeline after the ingress deparser.

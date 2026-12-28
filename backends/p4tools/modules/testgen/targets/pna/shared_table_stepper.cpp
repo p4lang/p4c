@@ -112,7 +112,7 @@ void SharedPnaTableStepper::evalTableActionProfile(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : parameters->parameters) {
+        for (const IR::Parameter *parameter : parameters->parameters) {
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -191,7 +191,7 @@ void SharedPnaTableStepper::evalTableActionSelector(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : parameters->parameters) {
+        for (const IR::Parameter *parameter : parameters->parameters) {
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -255,7 +255,7 @@ void SharedPnaTableStepper::evalTableActionSelector(
 }
 
 bool SharedPnaTableStepper::checkForActionProfile() {
-    const auto *impl = table->properties->getProperty("pna_implementation");
+    const IR::Property *impl = table->properties->getProperty("pna_implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -297,7 +297,7 @@ bool SharedPnaTableStepper::checkForActionProfile() {
 }
 
 bool SharedPnaTableStepper::checkForActionSelector() {
-    const auto *impl = table->properties->getProperty("pna_implementation");
+    const IR::Property *impl = table->properties->getProperty("pna_implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -372,7 +372,7 @@ void SharedPnaTableStepper::checkTargetProperties(
 
 void SharedPnaTableStepper::evalTargetTable(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
     // If we have no keys, there is nothing to match.
     if (keys == nullptr) {
         // Either override the default action or fall back to executing it.

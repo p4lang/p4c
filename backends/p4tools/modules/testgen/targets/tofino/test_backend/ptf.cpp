@@ -133,7 +133,7 @@ inja::json PTF::getControlPlane(const TestSpec *testSpec) {
         const auto *evaluatedVal = reg->getEvaluatedInitialValue();
         if (const auto *structExpr = evaluatedVal->to<IR::StructExpression>()) {
             r["init_val_list"] = inja::json::array();
-            for (const auto *structElem : structExpr->components) {
+            for (const IR::NamedExpression *structElem : structExpr->components) {
                 inja::json structElemJson = inja::json::object();
                 structElemJson["name"] = registerName + "." + structElem->name;
                 structElemJson["val"] = formatHexExpr(structElem->expression);
@@ -161,7 +161,7 @@ inja::json PTF::getControlPlane(const TestSpec *testSpec) {
         const auto *evaluatedVal = reg->getEvaluatedInitialValue();
         if (const auto *structExpr = evaluatedVal->to<IR::StructExpression>()) {
             r["init_val_list"] = inja::json::array();
-            for (const auto *structElem : structExpr->components) {
+            for (const IR::NamedExpression *structElem : structExpr->components) {
                 inja::json structElemJson = inja::json::object();
                 structElemJson["name"] = registerName + "." + structElem->name;
                 structElemJson["val"] = formatHexExpr(structElem->expression);
