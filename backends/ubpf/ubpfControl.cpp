@@ -482,6 +482,11 @@ bool UBPFControlBodyTranslator::preorder(const IR::SwitchStatement *statement) {
 
 bool UBPFControlBodyTranslator::preorder(const IR::Operation_Binary *b) {
     widthCheck(b);
+    // The C operation can set bits above the width of the P4 type, so cut the result to that
+    // width, like EBPF::CodeGenInspector does.
+    auto tb = typeMap->getType(b, true)->to<IR::Type_Bits>();
+    bool mask = tb != nullptr && tb->size < 64 && tb->size != 8 && tb->size != 16 && tb->size != 32;
+    if (mask) builder->append("(");
     builder->append("(");
     visit(b->left);
     builder->spc();
@@ -489,6 +494,7 @@ bool UBPFControlBodyTranslator::preorder(const IR::Operation_Binary *b) {
     builder->spc();
     visit(b->right);
     builder->append(")");
+    if (mask) builder->appendFormat(" & ((1ULL << %d) - 1))", tb->size);
     return false;
 }
 
