@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Anant Kumar
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The program emits the header it parsed, so every packet comes out unchanged. The 4 bytes after
+# the header would show a write past its end.
+packet 0 ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffff 00000000
+expect 0 ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffff 00000000
+
+packet 0 01234567 89abcdef fedcba98 76543210 01234567 89abcdef fedc 00000000
+expect 0 01234567 89abcdef fedcba98 76543210 01234567 89abcdef fedc 00000000
