@@ -7,23 +7,7 @@
 #include "../common/headers.p4"
 #include "../common/util.p4"
 
-// A 24-byte shim puts the IPv4 destination beyond the parser's 32-byte
-// input window on one path, delaying the select on all paths into parse_ipv4.
-header shim_h {
-    bit<48> reserved;
-    ether_type_t ether_type;
-    bit<128> data;
-}
-
-struct headers_t {
-    ethernet_h ethernet;
-    shim_h shim;
-    vlan_tag_h vlan_tag;
-    ipv4_h ipv4;
-    udp_h udp;
-}
-
-parser IngressParser(packet_in pkt, out headers_t hdr, out empty_metadata_t md,
+parser IngressParser(packet_in pkt, out header_t hdr, out empty_metadata_t md,
                      out ingress_intrinsic_metadata_t ig_intr_md) {
     state start {
         pkt.extract(ig_intr_md);
@@ -34,16 +18,6 @@ parser IngressParser(packet_in pkt, out headers_t hdr, out empty_metadata_t md,
     state parse_ethernet {
         pkt.extract(hdr.ethernet);
         transition select(hdr.ethernet.ether_type) {
-            0x88b5: parse_shim;
-            ETHERTYPE_VLAN: parse_vlan;
-            ETHERTYPE_IPV4: parse_ipv4;
-            default: accept;
-        }
-    }
-
-    state parse_shim {
-        pkt.extract(hdr.shim);
-        transition select(hdr.shim.ether_type) {
             ETHERTYPE_VLAN: parse_vlan;
             ETHERTYPE_IPV4: parse_ipv4;
             default: accept;
@@ -109,7 +83,7 @@ parser IngressParser(packet_in pkt, out headers_t hdr, out empty_metadata_t md,
     }
 }
 
-control Ingress(inout headers_t hdr, inout empty_metadata_t md,
+control Ingress(inout header_t hdr, inout empty_metadata_t md,
                 in ingress_intrinsic_metadata_t ig_intr_md,
                 in ingress_intrinsic_metadata_from_parser_t ig_prsr_md,
                 inout ingress_intrinsic_metadata_for_deparser_t ig_dprsr_md,
@@ -123,7 +97,7 @@ control Ingress(inout headers_t hdr, inout empty_metadata_t md,
     }
 }
 
-control IngressDeparser(packet_out pkt, inout headers_t hdr, in empty_metadata_t md,
+control IngressDeparser(packet_out pkt, inout header_t hdr, in empty_metadata_t md,
                         in ingress_intrinsic_metadata_for_deparser_t ig_dprsr_md) {
     apply {
         pkt.emit(hdr);
