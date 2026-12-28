@@ -27,9 +27,7 @@ control C(in U[2] st, in Input src, out bit<8> fromLocal, out bit<8> fromStack, 
         s_0_u_b.setInvalid();
         s_0_u_a.setValid();
         s_0_u_b.setInvalid();
-        s_0_u_a.setValid();
         s_0_u_a.x = 8w1;
-        s_0_u_b.setInvalid();
         fromLocal = get((S){n = 8w3,u_a = s_0_u_a,u_b = s_0_u_b});
         fromStack = get((S){n = 8w1,u_a = st[0].a,u_b = st[0].b});
         fromMember = get((S){u_a = src.choice_a,u_b = src.choice_b,n = 8w2});
