@@ -44,6 +44,7 @@ set (GTEST_UNITTEST_SOURCES
   gtest/midend_def_use.cpp
   gtest/midend_pass.cpp
   gtest/midend_test.cpp
+  gtest/frontend_def_use.cpp
   gtest/frontend_test.cpp
   gtest/opeq_test.cpp
   gtest/parser_source_mapping.cpp
