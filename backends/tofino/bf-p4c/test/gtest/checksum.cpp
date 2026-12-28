@@ -445,6 +445,15 @@ TEST_F(JBayBackendTest, MergeChecksummedContainerSlices) {
         EXPECT_EQ(ref->range->lo, 0);
         EXPECT_EQ(ref->range->hi, 31);
     }
+
+    // The last five bits occupy [27..31] in network order.
+    auto partial = Parde::Lowered::lowerFields(phv, clotInfo, {fields.back()}, true);
+    ASSERT_EQ(partial.first.size(), 1u);
+    const auto *ref = partial.first.at(0);
+    EXPECT_TRUE(ref->container == container);
+    ASSERT_TRUE(ref->range.has_value());
+    EXPECT_EQ(ref->range->lo, 27);
+    EXPECT_EQ(ref->range->hi, 31);
 }
 
 }  // namespace P4::Test

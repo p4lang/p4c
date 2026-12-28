@@ -183,7 +183,6 @@ std::pair<IR::Vector<IR::BFN::ContainerRef>, std::vector<Clot *>> lowerFields(
     std::vector<Clot *> clots;
 
     IR::BFN::ContainerRef *last = nullptr;
-    int lastSliceHi = -1;
     // Perform a left fold over the field sequence and merge contiguous fields
     // which have been placed in the same container into a single container
     // reference.
@@ -228,11 +227,10 @@ std::pair<IR::Vector<IR::BFN::ContainerRef>, std::vector<Clot *>> lowerFields(
 
             if (last && last->container == slice.container()) {
                 auto lastRange = *(last->range);
-                if (lastSliceHi < containerRange.lo) {
+                if (lastRange.hi < containerRange.lo) {
                     LOG5(" - Merging in " << fieldRef->field);
                     last->debug.info.push_back(debugInfoFor(fieldRef, slice));
                     last->range = lastRange.unionWith(containerRange);
-                    lastSliceHi = containerRange.hi;
                     continue;
                 }
             }
@@ -241,13 +239,12 @@ std::pair<IR::Vector<IR::BFN::ContainerRef>, std::vector<Clot *>> lowerFields(
 
             last = new IR::BFN::ContainerRef(slice.container());
             last->range = containerRange;
-            lastSliceHi = containerRange.hi;
             last->debug.info.push_back(debugInfoFor(fieldRef, slice));
             containers.push_back(last);
 
-            if (slice.field()->is_checksummed() && slice.field()->is_solitary()) {
-                // Since the field has a solitary constraint, its is safe to
-                // extend the range till the end of container
+            // Fields cleared together by the parser can share a container.
+            if (slice.field()->is_checksummed() && slice.field()->is_solitary() &&
+                !slice.field()->getSolitaryConstraint().isOnlyClearOnWrite()) {
                 last->range =
                     containerRange.unionWith(nw_bitrange(StartLen(0, slice.container().size())));
             }
