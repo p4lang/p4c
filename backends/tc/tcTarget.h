@@ -17,6 +17,13 @@ namespace P4::TC {
 
 using namespace P4::literals;
 
+/// True when a bit width fits a primitive TC scalar (u8, u16, u32 or u64);
+/// all other widths are held as byte arrays. The scalar type, the target's
+/// emission checks and the cacheable-local check share this predicate.
+inline bool isPrimitiveByteAlignedWidth(unsigned width) {
+    return width <= 16 || (width > 24 && width <= 32) || (width > 56 && width <= 64);
+}
+
 class P4TCTarget : public EBPF::KernelSamplesTarget {
  public:
     explicit P4TCTarget(bool emitTrace) : KernelSamplesTarget(emitTrace, "P4TC"_cs) {}
@@ -54,8 +61,7 @@ class P4TCTarget : public EBPF::KernelSamplesTarget {
     }
 
     bool isPrimitiveByteAligned(int width) const {
-        return (width <= 8 || width <= 16 || (width > 24 && width <= 32) ||
-                (width > 56 && width <= 64));
+        return isPrimitiveByteAlignedWidth(static_cast<unsigned>(width));
     }
 };
 
