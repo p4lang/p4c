@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Sanket Jadhav
+#
+# SPDX-License-Identifier: Apache-2.0
+
+packet 0 01
+expect 2 01 $
+packet 0 02
+expect 1 02 $

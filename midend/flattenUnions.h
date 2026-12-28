@@ -109,9 +109,10 @@ class DoFlattenHeaderUnionStack : public DoFlattenHeaderUnion {
  *                                    | } else {
  *                                    |     u_h1.setInvalid()
  *                                    | }
- *   b) u.h1 = {16W1}                 | This is already transformed into individual element copy
- *                                    | by earlier passes and individual assignment is translated
- *                                    | as same as (a)
+ *   b) u.h1 = {16w1}                 | SetHeaders inserts u.h1.setValid() for whole-header
+ *                                    | assignments, so other elements are set to Invalid.
+ *                                    | Writing a single field (u.h1.data = 1) does not
+ *                                    | change any validity bits.
  *   c) u1.h1 = u2.h1                 | same as a) with my_h1 replaced with u2_h1
  *   d) u1 = u2                       | This is already transformed into individual element copy
  *                                    | by earlier passes and individual assignment is translated
