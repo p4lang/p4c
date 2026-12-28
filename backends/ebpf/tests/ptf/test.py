@@ -65,6 +65,21 @@ class DeparserMetadataEmitPSATest(P4EbpfTest):
         testutils.verify_packet(self, exp_pkt, PORT1)
 
 
+class DeparserUnalignedFieldsPSATest(P4EbpfTest):
+    """Both deparsers write back fields that start and end in the middle of a byte"""
+
+    p4_file_path = PSA_PROGRAMS / "deparser-unaligned-fields.p4"
+
+    def runTest(self):
+        for header in [b"\xff" * 16, bytes.fromhex("0123456789abcdeffedcba9876543210")]:
+            # The payload makes the packet long enough for xdp2tc=head mode and for ptf to compare
+            # it in full.
+            pkt = Ether(dst="00:00:00:00:00:02", src="00:00:00:00:00:01", type=0x88B5)
+            pkt = pkt / (header + bytes(32))
+            testutils.send_packet(self, PORT0, pkt)
+            testutils.verify_packet(self, pkt, PORT1)
+
+
 class EgressOwnTypesPSATest(P4EbpfTest):
     """Egress uses other header and user metadata types than ingress"""
 
