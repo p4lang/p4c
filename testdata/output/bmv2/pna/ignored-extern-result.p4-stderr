@@ -1,0 +1,3 @@
+ignored-extern-result.p4(44): [--Wwarn=unused] warning: 'unused' is unused
+        PNA_MeterColor_t unused = dmeter.execute();
+                         ^^^^^^

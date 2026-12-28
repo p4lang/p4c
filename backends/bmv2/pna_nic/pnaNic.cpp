@@ -79,8 +79,8 @@ void PnaNicBackend::convert(const IR::ToplevelBlock *tlb) {
         new LowerExpressions(typeMap),
         new PassRepeated({new P4::ConstantFolding(typeMap), new P4::StrengthReduction(typeMap)}),
         new P4::TypeChecking(refMap, typeMap),
-        new P4::RemoveComplexExpressions(typeMap,
-                                         new ProcessControls(&structure.pipeline_controls)),
+        new PortableRemoveComplexExpressions(typeMap,
+                                             new ProcessControls(&structure.pipeline_controls)),
         new P4::SimplifyControlFlow(typeMap, true),
         new P4::RemoveAllUnusedDeclarations(P4::RemoveUnusedPolicy()),
         // Converts the DAG into a TREE (at least for expressions)

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The output EtherType shows the color of the third execute() call for the
+# packet: 1 GREEN, 2 YELLOW, 3 RED.
+add metered hdr.ethernet.dst:0x000000000001 set_src(src:0x0000000000aa)
+
+# meter0[0] has a committed burst of two packets and a peak burst of three
+# packets. Both refill by one packet every 100 seconds.
+meter_set_rates cIngress.meter0 0 0.00000001:2 0.00000001:3
+
+# The first two calls use the GREEN tokens, so the third call returns YELLOW.
+packet 0 000000000001 000000000000 0000
+expect 1 000000000001 0000000000aa 0002
+
+# All three calls return RED.
+packet 0 000000000002 000000000000 0000
+expect 1 000000000002 000000000000 0003

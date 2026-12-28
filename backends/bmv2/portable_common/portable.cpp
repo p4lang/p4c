@@ -5,6 +5,8 @@
 
 #include "portable.h"
 
+#include <set>
+
 #include "frontends/common/model.h"
 #include "frontends/p4/cloner.h"
 
@@ -313,6 +315,16 @@ cstring PortableCodeGenerator::convertHashAlgorithm(cstring algo) {
     }
 
     return nullptr;
+}
+
+bool PortableRemoveComplexExpressions::storesIgnoredResult(const P4::ExternMethod *method) const {
+    // The externs whose results ActionConverter converts. Parsers do not support them.
+    static const std::set<cstring> externs = {"DirectMeter"_cs, "Hash"_cs, "Meter"_cs, "Random"_cs,
+                                              "Register"_cs};
+    if (externs.count(method->originalExternType->name))
+        return !isInContext<IR::P4Parser>() &&
+               !method->actualMethodType->returnType->is<IR::Type_Void>();
+    return P4::RemoveComplexExpressions::storesIgnoredResult(method);
 }
 
 ExternConverter_Checksum ExternConverter_Checksum::singleton;

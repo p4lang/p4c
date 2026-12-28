@@ -49,6 +49,16 @@ class PortableCodeGenerator {
     cstring convertHashAlgorithm(cstring algo);
 };
 
+/// ActionConverter needs a destination for the result of the PSA and PNA extern methods, so a call
+/// that ignores the result needs a temporary for it.
+class PortableRemoveComplexExpressions : public P4::RemoveComplexExpressions {
+ public:
+    using P4::RemoveComplexExpressions::RemoveComplexExpressions;
+
+ protected:
+    bool storesIgnoredResult(const P4::ExternMethod *method) const override;
+};
+
 EXTERN_CONVERTER_W_OBJECT_AND_INSTANCE(Checksum)
 EXTERN_CONVERTER_W_OBJECT_AND_INSTANCE(Counter)
 EXTERN_CONVERTER_W_OBJECT_AND_INSTANCE(DirectCounter)

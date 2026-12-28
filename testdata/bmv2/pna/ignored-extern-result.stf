@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+add metered hdr.ethernet.dst:0x000000000001 set_src(src:0x0000000000aa)
+
+packet 0 000000000001 000000000000 0000
+expect 1 000000000001 0000000000aa 0000
+
+packet 0 000000000002 000000000000 0000
+expect 1 000000000002 000000000000 0000
