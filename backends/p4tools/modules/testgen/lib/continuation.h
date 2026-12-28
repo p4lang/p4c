@@ -51,6 +51,12 @@ class Continuation {
         PacketTooShort,
         /// Thrown when the target terminates.
         Abort,
+        /// Thrown when a break statement ends the innermost loop.
+        Break,
+        /// Thrown when an iteration of the innermost loop ends.
+        Continue,
+        /// Thrown when the number of iterations of the innermost loop depends on tainted data.
+        TaintedLoop,
     };
 
     /// A helper function to print the string values of the exception enum. Unfortunately, this
@@ -65,6 +71,9 @@ class Continuation {
             INSERT_ELEMENT(Exception::Reject);
             INSERT_ELEMENT(Exception::Drop);
             INSERT_ELEMENT(Exception::Abort);
+            INSERT_ELEMENT(Exception::Break);
+            INSERT_ELEMENT(Exception::Continue);
+            INSERT_ELEMENT(Exception::TaintedLoop);
 #undef INSERT_ELEMENT
         }
 

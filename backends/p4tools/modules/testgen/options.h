@@ -70,6 +70,9 @@ class TestgenOptions : public AbstractP4cToolOptions {
     // The default is the standard MTU, 1500 bytes.
     int maxPktSize = 12000;
 
+    /// The maximum number of loop iterations on a path, summed over all loops.
+    uint64_t maxLoopIterations = 1000;
+
     /// The minimum permitted packet size, in bits.
     int minPktSize = 0;
 

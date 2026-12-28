@@ -38,6 +38,9 @@ class CmdStepper : public AbstractStepper {
     bool preorder(const IR::BlockStatement *block) override;
     bool preorder(const IR::ExitStatement *e) override;
     bool preorder(const IR::SwitchStatement *switchStatement) override;
+    bool preorder(const IR::ForStatement *forStatement) override;
+    bool preorder(const IR::BreakStatement *breakStatement) override;
+    bool preorder(const IR::ContinueStatement *continueStatement) override;
 
  protected:
     /// Initializes the given state for entry into the given parser.

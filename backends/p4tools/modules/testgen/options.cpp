@@ -58,6 +58,27 @@ TestgenOptions::TestgenOptions()
         "will generate tests until no more paths can be found.");
 
     registerOption(
+        "--max-loop-iterations", "maxLoopIterations",
+        [this](const char *arg) {
+            try {
+                auto limit = std::stoll(arg);
+                if (limit <= 0) {
+                    throw std::invalid_argument("Invalid input.");
+                }
+                maxLoopIterations = limit;
+            } catch (const std::logic_error &) {
+                error(
+                    "Invalid input value %1% for --max-loop-iterations. Expected positive "
+                    "integer.",
+                    arg);
+                return false;
+            }
+            return true;
+        },
+        "Discards paths that run more than this number of loop iterations, summed over all loops "
+        "[default: 1000].");
+
+    registerOption(
         "--stop-metric", "stopMetric",
         [this](const char *arg) {
             stopMetric = cstring(arg).toUpper();
