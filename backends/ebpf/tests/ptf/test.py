@@ -943,6 +943,32 @@ class TernaryTableCachePSATest(P4EbpfTest):
         testutils.verify_packet(self, pkt, PORT1)
 
 
+class PassToKernelStackLargeHeadersPSATest(PassToKernelStackTest):
+    """XDP must send packets to the kernel stack even if the headers do not fit into the headroom"""
+
+    p4_file_path = PSA_PROGRAMS / "pass-to-kernel-large-headers.p4"
+
+    def runTest(self):
+        super().runTest()
+
+        args = {"ip_src": "10.0.0.2", "ip_dst": "20.0.0.15"}
+        exp_pkt = testutils.simple_tcp_packet(
+            eth_src="00:00:00:00:00:02", eth_dst="00:00:00:00:00:aa", ip_ttl=63, **args
+        )
+
+        # The program changes the destination MAC address to the one of the switch
+        pkt = testutils.simple_tcp_packet(eth_dst="00:00:00:00:00:99", **args)
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_packet(self, exp_pkt, PORT1)
+
+        # The program removes the VLAN tag
+        pkt = testutils.simple_tcp_packet(
+            pktlen=104, eth_dst="00:00:00:00:00:01", dl_vlan_enable=True, vlan_vid=7, **args
+        )
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_packet(self, exp_pkt, PORT1)
+
+
 class WideFieldTableSupport(P4EbpfTest):
     """
     Test support for fields wider than 64 bits in tables using IPv6 protocol.

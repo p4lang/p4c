@@ -237,6 +237,9 @@ class XDPIngressPipeline : public EBPFIngressPipeline {
     void emitGlobalMetadataInitializer(CodeBuilder *builder) override;
     void emitTrafficManager(CodeBuilder *builder) override;
 
+ private:
+    void emitSendToKernel(CodeBuilder *builder);
+
     DECLARE_TYPEINFO(XDPIngressPipeline, EBPFIngressPipeline);
 };
 
@@ -271,6 +274,7 @@ class TCTrafficManagerForXDP : public TCIngressPipeline {
     void emit(CodeBuilder *builder) override;
 
  private:
+    void emitSendToKernel(CodeBuilder *builder);
     void emitReadXDP2TCMetadataFromHead(CodeBuilder *builder);
     void emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *builder);
 

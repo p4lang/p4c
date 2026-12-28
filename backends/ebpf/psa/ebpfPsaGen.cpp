@@ -568,12 +568,18 @@ void PSAArchXDP::emitInitializerSection(CodeBuilder *builder) const {
 }
 
 void PSAArchXDP::emitXDP2TCInternalStructures(CodeBuilder *builder) const {
+    // XDP deparses packets for the kernel stack, so that TC needs only struct xdp2tc_base for them.
+    // struct xdp2tc_metadata is for cloned and multicast packets, which TC deparses.
     builder->appendFormat(
-        "struct xdp2tc_metadata {\n"
-        "    struct %v headers;\n"
-        "    struct psa_ingress_output_metadata_t ostd;\n"
-        "    __u32 packetOffsetInBits;\n"
+        "struct xdp2tc_base {\n"
         "    __u16 pkt_ether_type;\n"
+        "    __u16 pass_to_kernel;\n"
+        "} __attribute__((aligned(4)));\n"
+        "struct xdp2tc_metadata {\n"
+        "    struct xdp2tc_base base;\n"
+        "    __u32 packetOffsetInBits;\n"
+        "    struct psa_ingress_output_metadata_t ostd;\n"
+        "    struct %v headers;\n"
         "} __attribute__((aligned(4)));",
         tcIngressForXDP->parser->headerType->to<EBPFStructType>()->name);
     builder->newline();
