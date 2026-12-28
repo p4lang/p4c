@@ -8,7 +8,6 @@
 namespace P4::EBPF {
 
 EBPFTypeFactory *EBPFTypeFactory::instance;
-bool EBPFTypeFactory::isTC;
 
 EBPFType *EBPFTypeFactory::create(const IR::Type *type) {
     CHECK_NULL(type);
@@ -17,11 +16,7 @@ EBPFType *EBPFTypeFactory::create(const IR::Type *type) {
     if (type->is<IR::Type_Boolean>()) {
         result = new EBPFBoolType();
     } else if (auto bt = type->to<IR::Type_Bits>()) {
-        if (EBPFTypeFactory::isTC) {
-            result = new EBPFScalarTypePNA(bt);
-        } else {
-            result = new EBPFScalarType(bt);
-        }
+        result = createScalar(bt);
     } else if (auto st = type->to<IR::Type_StructLike>()) {
         result = new EBPFStructType(st);
     } else if (auto tt = type->to<IR::Type_Typedef>()) {
@@ -51,6 +46,10 @@ EBPFType *EBPFTypeFactory::create(const IR::Type *type) {
     }
 
     return result;
+}
+
+EBPFScalarType *EBPFTypeFactory::createScalar(const IR::Type_Bits *bits) {
+    return new EBPFScalarType(bits);
 }
 
 void EBPFBoolType::declare(CodeBuilder *builder, cstring id, bool asPointer) {
@@ -125,7 +124,7 @@ void EBPFScalarType::declare(CodeBuilder *builder, cstring id, bool asPointer) {
     if (type->variable()) {
         builder->appendFormat("struct { u8 data[%d]; u16 curwidth; } %s", (width + 7) >> 3,
                               id.c_str());
-    } else if (EBPFScalarType::generatesScalar(width)) {
+    } else if (usesScalar()) {
         emit(builder);
         if (asPointer) builder->append("*");
         builder->spc();
@@ -139,7 +138,7 @@ void EBPFScalarType::declare(CodeBuilder *builder, cstring id, bool asPointer) {
 }
 
 void EBPFScalarType::declareInit(CodeBuilder *builder, cstring id, bool asPointer) {
-    if (EBPFScalarType::generatesScalar(width)) {
+    if (usesScalar()) {
         emit(builder);
         if (asPointer) builder->append("*");
         builder->spc();
@@ -154,7 +153,7 @@ void EBPFScalarType::declareInit(CodeBuilder *builder, cstring id, bool asPointe
 }
 
 void EBPFScalarType::emitInitializer(CodeBuilder *builder) {
-    if (generatesScalar(width)) {
+    if (usesScalar()) {
         builder->append("0");
     } else {
         builder->append("{ 0 }");
@@ -382,71 +381,6 @@ void EBPFMethodDeclaration::emit(CodeBuilder *builder) {
     }
     builder->append(");");
     builder->newline();
-}
-
-unsigned EBPFScalarTypePNA::alignment() const {
-    if (width <= 8)
-        return 1;
-    else if (width <= 16)
-        return 2;
-    else if (width <= 24)
-        return 1;  // compiled as u8*
-    else if (width <= 32)
-        return 4;
-    else if (width <= 56)
-        return 1;  // compiled as u8*
-    else if (width <= 64)
-        return 8;
-    else
-        // compiled as u8*
-        return 1;
-}
-
-void EBPFScalarTypePNA::emit(CodeBuilder *builder) {
-    if (!isSigned || !generatesScalar(width)) {
-        EBPFScalarType::emit(builder);
-        return;
-    }
-
-    unsigned scalarWidth = width <= 8 ? 8 : width <= 16 ? 16 : width <= 32 ? 32 : 64;
-    builder->appendFormat("s%u", scalarWidth);
-}
-
-void EBPFScalarTypePNA::declare(CodeBuilder *builder, cstring id, bool asPointer) {
-    if (generatesScalar(width) && isPrimitiveByteAligned == true) {
-        emit(builder);
-        if (asPointer) builder->append("*");
-        builder->spc();
-        builder->append(id);
-    } else {
-        if (asPointer)
-            builder->appendFormat("u8* %s", id.c_str());
-        else
-            builder->appendFormat("u8 %s[%d]", id.c_str(), bytesRequired());
-    }
-}
-
-void EBPFScalarTypePNA::declareInit(CodeBuilder *builder, cstring id, bool asPointer) {
-    if (generatesScalar(width) && isPrimitiveByteAligned == true) {
-        emit(builder);
-        if (asPointer) builder->append("*");
-        builder->spc();
-        id = id + cstring(" = 0");
-        builder->append(id);
-    } else {
-        if (asPointer)
-            builder->appendFormat("u8* %s = NULL", id.c_str());
-        else
-            builder->appendFormat("u8 %s[%d] = {0}", id.c_str(), bytesRequired());
-    }
-}
-
-void EBPFScalarTypePNA::emitInitializer(CodeBuilder *builder) {
-    if (generatesScalar(width) && isPrimitiveByteAligned == true) {
-        builder->append("0");
-    } else {
-        builder->append("{ 0 }");
-    }
 }
 
 }  // namespace P4::EBPF

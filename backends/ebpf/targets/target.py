@@ -96,10 +96,12 @@ class EBPFTarget:
         args += f"P4FILE={self.options.p4filename} "
         # location of the P4 compiler
         args += f"P4C={self.compiler}"
-        p4_args = " ".join(map(str, argv))
-        if p4_args:
-            # Remaining arguments
-            args += f' P4ARGS="{p4_args}" '
+        args = args.split()
+        if argv:
+            # Pass the remaining arguments as a single make variable. In a string, the
+            # quotes would not survive the split on spaces, so make would get each extra
+            # flag as an option of its own.
+            args.append("P4ARGS=" + " ".join(map(str, argv)))
         out, returncode = testutils.exec_process(args)
         if returncode != testutils.SUCCESS:
             testutils.log.error("Failed to compile the P4 program.")
