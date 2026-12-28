@@ -1142,8 +1142,7 @@ class MatcherAllocator : public Visitor {
                 if (have_common_transition(def_set, their_defs) ||
                     overlap(graph, they, their_defs, group, def_set)) {
                     for (const auto &reg : their_regs) {
-                        if (is_scratch_register(reg))
-                            used_regs.insert(get_match_register(reg));
+                        if (is_scratch_register(reg)) used_regs.insert(get_match_register(reg));
                     }
                 }
 
@@ -1151,13 +1150,11 @@ class MatcherAllocator : public Visitor {
                 if (allow_scratch_regs) {
                     for (const auto &def : def_set) {
                         if (their_defs.count(def.first)) continue;
-                        if (!overlap(graph, group, DefSet{def}, they, their_defs))
-                            continue;
+                        if (!overlap(graph, group, DefSet{def}, they, their_defs)) continue;
 
                         for (const auto &scratch : Device::pardeSpec().scratchRegisters()) {
                             for (const auto &reg : their_regs) {
-                                if (get_match_register(scratch) == reg)
-                                    used_regs.insert(scratch);
+                                if (get_match_register(scratch) == reg) used_regs.insert(scratch);
                             }
                         }
                         break;
