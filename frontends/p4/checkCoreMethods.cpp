@@ -25,11 +25,8 @@ void DoCheckCoreMethods::checkEmitType(const IR::Expression *emit, const IR::Typ
     }
 
     if (auto list = type->to<IR::Type_BaseList>()) {
-        for (auto f : list->components) {
-            auto ftype = typeMap->getTypeType(f, true);
-            if (ftype == nullptr) continue;
-            checkEmitType(emit, ftype);
-        }
+        // The components are canonical types. An inferred nested list may have no type-map entry.
+        for (auto component : list->components) checkEmitType(emit, component);
         return;
     }
 
