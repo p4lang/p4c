@@ -129,6 +129,19 @@ void P4ParserDriver::addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &
     }
 }
 
+void P4ParserDriver::addStatements(const IR::IndexedVector<IR::StatOrDecl> &stmts) {
+    BUG_CHECK(!scopes.empty(), "No active scope for statement");
+    if (auto *bs = scopes.back()->to<IR::BlockStatement>()) {
+        bs->components.append(stmts);
+    } else if (auto *ps = scopes.back()->to<IR::ParserState>()) {
+        ps->components.append(stmts);
+    } else if (auto *fs = scopes.back()->to<IR::ForStatement>()) {
+        fs->init.append(stmts);
+    } else {
+        BUG("Unexpected scope %1% for statement", scopes.back());
+    }
+}
+
 void P4ParserDriver::addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo) {
     auto *p = currentScope<IR::P4Parser>();
     p->states.push_back(state);

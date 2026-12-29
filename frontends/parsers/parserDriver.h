@@ -200,6 +200,7 @@ class P4ParserDriver final : public AbstractParserDriver {
     void popScope();
     void declareForwardExtern(cstring name);
     void addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &loc);
+    void addStatements(const IR::IndexedVector<IR::StatOrDecl> &stmt);
     void addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo);
 
     template <typename T>
