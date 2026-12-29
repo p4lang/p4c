@@ -320,17 +320,21 @@ const IR::P4Program *FrontEnd::run(const CompilerOptions &options, const IR::P4P
             new DuplicateActionControlPlaneNameCheck(),
         });
     }
+    // Normalize actions even when optimization is disabled,
+    // since subsequent compiler passes rely on these transformations.
+    passes.addPasses({new InlineActions(&typeMap, *policy)});
+    metricsPassManager.addInlined(passes);
+    passes.addPasses({
+        new LocalizeAllActions(*policy),
+        new UniqueNames(),
+        new UniqueParameters(&typeMap),
+        // Must be done before inlining functions, to allow
+        // function calls used as action arguments to be inlined
+        // in the proper place.
+        new RemoveActionParameters(&typeMap),
+    });
     if (policy->optimize(options)) {
-        passes.addPasses({new InlineActions(&typeMap, *policy)});
-        metricsPassManager.addInlined(passes);
         passes.addPasses({
-            new LocalizeAllActions(*policy),
-            new UniqueNames(),
-            new UniqueParameters(&typeMap),
-            // Must be done before inlining functions, to allow
-            // function calls used as action arguments to be inlined
-            // in the proper place.
-            new RemoveActionParameters(&typeMap),
             new InlineFunctions(&typeMap, *policy),
             new SetHeaders(&typeMap),
             // Check for constants only after inlining

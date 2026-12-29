@@ -39,6 +39,12 @@ if (ENABLE_SANITIZERS)
   set_tests_properties("p4/testdata/core/switch_p4_16.p4" PROPERTIES TIMEOUT 600)
 endif()
 
+set(P4TEST_NO_OPT_TESTS
+  "${P4C_SOURCE_DIR}/testdata/core/no-opt/*.p4")
+
+p4c_add_tests("p4" ${P4TEST_DRIVER}
+  "${P4TEST_NO_OPT_TESTS}" "" "-a '--maxErrorCount 100 -O0'")
+
 if(ENABLE_BMV2)
   set (P4TEST_PARSER_INLINE_TESTS "${P4C_SOURCE_DIR}/testdata/bmv2/v1model/parser-inline/*.p4")
   p4c_add_tests("p4" ${P4TEST_DRIVER} "${P4TEST_PARSER_INLINE_TESTS}" "" "-a '--maxErrorCount 100 --parser-inline-opt'")
