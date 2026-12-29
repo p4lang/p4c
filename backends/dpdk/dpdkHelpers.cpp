@@ -434,8 +434,8 @@ bool ConvertStatementToDpdk::preorder(const IR::AssignmentStatement *a) {
                     auto argSize = e->expr->arguments->size();
                     if (argSize != 1) {
                         ::P4::error(ErrorType::ERR_MODEL,
-                                    "Expected 1 argument for status of ipsec encryption",
-                                    e->object->getName());
+                                    "%1%: Expected 1 argument for status of ipsec encryption",
+                                    e->expr);
                         return false;
                     }
                     auto status = (*e->expr->arguments)[0]->expression;
