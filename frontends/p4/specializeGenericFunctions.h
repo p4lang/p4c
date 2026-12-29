@@ -119,9 +119,11 @@ class SpecializeFunctions : public Transform {
     const IR::Node *postorder(IR::Function *function) override;
     const IR::Node *postorder(IR::MethodCallExpression *) override;
     const IR::Node *insert(const IR::Node *before);
-    const IR::Node *preorder(IR::P4Control *control) override { return insert(control); }
-    const IR::Node *preorder(IR::P4Parser *parser) override { return insert(parser); }
-    const IR::Node *preorder(IR::Function *function) override { return insert(function); }
+    const IR::Node *postorder(IR::P4Control *control) override { return insert(control); }
+    const IR::Node *postorder(IR::P4Parser *parser) override { return insert(parser); }
+    const IR::Node *postorder(IR::P4Action *action) override { return insert(action); }
+    const IR::Node *postorder(IR::Declaration_Instance *decl) override { return insert(decl); }
+    const IR::Node *postorder(IR::Declaration_Constant *decl) override { return insert(decl); }
 };
 
 class SpecializeGenericFunctions : public PassManager {
