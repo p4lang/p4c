@@ -6,6 +6,7 @@
 #include "midend.h"
 
 #include "backends/bmv2/common/check_unsupported.h"
+#include "backends/bmv2/common/helpers.h"
 #include "backends/bmv2/common/v1model.h"
 #include "backends/bmv2/psa_switch/options.h"
 #include "frontends/common/constantFolding.h"
@@ -81,6 +82,67 @@ class PsaEnumOn32Bits : public P4::ChooseEnumRepresentation {
     explicit PsaEnumOn32Bits(cstring filename) : filename(filename) {}
 };
 
+/// Checks the actions that a table with an ActionProfile or ActionSelector can
+/// run without a member. PSA requires NoAction as the default action of such a
+/// table. When a table hits an empty action selector group, BMv2 runs no action,
+/// which is what psa_empty_group_action = NoAction() asks for. Reject any other
+/// action instead of ignoring it, and psa_empty_group_action on a table without
+/// an ActionSelector.
+class CheckTableImplementation : public Inspector {
+    P4::ReferenceMap *refMap;
+    P4::TypeMap *typeMap;
+
+    /// True if the psa_implementation of the table is an extern of this type.
+    bool hasImplementation(const IR::P4Table *table, cstring externName) const {
+        auto impl = table->properties->getProperty("psa_implementation"_cs);
+        if (impl == nullptr) return false;
+        auto ev = impl->value->to<IR::ExpressionValue>();
+        if (ev == nullptr) return false;
+        auto type = typeMap->getType(ev->expression);
+        auto et = type != nullptr ? type->to<IR::Type_Extern>() : nullptr;
+        return et != nullptr && et->name == externName;
+    }
+
+    /// True if the property is NoAction or NoAction().
+    bool isNoAction(const IR::Property *property) const {
+        auto action = getPropertyAction(property, refMap);
+        return action != nullptr && isCoreNoAction(action);
+    }
+
+ public:
+    CheckTableImplementation(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
+        : refMap(refMap), typeMap(typeMap) {
+        setName("CheckTableImplementation");
+    }
+
+    void postorder(const IR::P4Table *table) override {
+        bool hasSelector = hasImplementation(table, "ActionSelector"_cs);
+
+        // The frontend adds default_action = NoAction() if it is omitted.
+        auto defaultAction =
+            table->properties->getProperty(IR::TableProperties::defaultActionPropertyName);
+        if ((hasSelector || hasImplementation(table, "ActionProfile"_cs)) &&
+            defaultAction != nullptr && !isNoAction(defaultAction)) {
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1%: must be the NoAction of core.p4, because %2% has an ActionProfile or "
+                        "ActionSelector",
+                        defaultAction, table);
+        }
+
+        auto emptyGroupAction = table->properties->getProperty("psa_empty_group_action"_cs);
+        if (emptyGroupAction == nullptr) return;
+        if (!hasSelector) {
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1%: requires an ActionSelector as psa_implementation", emptyGroupAction);
+        } else if (!isNoAction(emptyGroupAction)) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: only the NoAction of core.p4 is supported on this target, which runs "
+                        "no action for an empty action selector group",
+                        emptyGroupAction);
+        }
+    }
+};
+
 PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStream)
     : PortableMidEnd(options) {
     auto convertEnums = new P4::ConvertEnums(&typeMap, new PsaEnumOn32Bits("psa.p4"_cs));
@@ -108,6 +170,7 @@ PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStre
             new P4::SimplifyExternMethodCalls(&typeMap),
             new P4::TypeChecking(&refMap, &typeMap),
             new CheckUnsupported(&typeMap),
+            new CheckTableImplementation(&refMap, &typeMap),
             new P4::RemoveMiss(&typeMap),
             new P4::EliminateNewtype(&typeMap),
             new P4::EliminateInvalidHeaders(&typeMap),
@@ -150,6 +213,7 @@ PsaSwitchMidEnd::PsaSwitchMidEnd(CompilerOptions &options, std::ostream *outStre
                 "psa_direct_counter"_cs,
                 "psa_direct_meter"_cs,
                 "psa_idle_timeout"_cs,
+                "psa_empty_group_action"_cs,
                 "size"_cs,
             }),
             new P4::SimplifyControlFlow(&typeMap, true),
