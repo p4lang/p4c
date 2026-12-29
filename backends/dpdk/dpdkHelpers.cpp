@@ -1160,7 +1160,7 @@ bool ConvertStatementToDpdk::preorder(const IR::MethodCallStatement *s) {
                 auto args = a->expr->arguments;
                 if (args->size() > 1) {
                     ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                "Expected at most 1 argument for %1%,"
+                                "Expected at most 1 argument for %1%, "
                                 "provided %2%",
                                 a->method->getName(), args->size());
                 } else {
