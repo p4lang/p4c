@@ -181,22 +181,14 @@ const IR::Node *Predication::preorder(IR::AssignmentStatement *statement) {
     for (auto dependency : dependencies) {
         if (liveAssignments.find(dependency) != liveAssignments.end()) {
             // Save statement's name if it is dependent
-            dependentNames.push_back(Pred::lvalueName(statement->left));
+            dependentNames.insert(Pred::lvalueName(statement->left));
             // remove dependency from liveAssignments to not duplicate
             liveAssignments.erase(dependency);
             depNestingLevel = ifNestingLevel;
         }
     }
     auto statementName = Pred::lvalueName(statement->left);
-    // Set value to true in isStatementDependent map
-    // if the name of a current statement is the same as
-    // the name of any in dependentNames.
-    auto it = std::find(dependentNames.begin(), dependentNames.end(), statementName);
-    if (it != dependentNames.end()) {
-        isStatementDependent[statementName] = true;
-    } else {
-        isStatementDependent[statementName] = false;
-    }
+    isStatementDependent[statementName] = dependentNames.contains(statementName);
     // Push liveAssignments in liveAssigns in adequate order
     // If current statement is dependent, it should be pushed on liveAssigns.
     if (depNestingLevel < ifNestingLevel && isStatementDependent[statementName]) {
