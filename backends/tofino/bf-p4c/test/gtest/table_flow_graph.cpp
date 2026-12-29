@@ -26,6 +26,8 @@
 #include "backends/tofino/bf-p4c/common/header_stack.h"
 #include "backends/tofino/bf-p4c/common/multiple_apply.h"
 #include "backends/tofino/bf-p4c/mau/table_dependency_graph.h"
+#include "backends/tofino/bf-p4c/phv/utils/liverange_opti_utils.h"
+#include "backends/tofino/bf-p4c/phv/utils/utils.h"
 #include "backends/tofino/bf-p4c/test/gtest/tofino_gtest_utils.h"
 #include "gtest/gtest.h"
 #include "ir/ir.h"
@@ -445,6 +447,20 @@ apply {
     EXPECT_EQ(fg.can_reach(t5, t6), false);
     EXPECT_EQ(fg.can_reach(t7, t7), false);
     EXPECT_EQ(fg.can_reach(t3, t7), true);
+
+    // Both added edges are needed to get from t9 to t5 via t10, t6 and t7.
+    const ordered_map<gress_t, FlowGraph> graphs{{INGRESS, fg}};
+    PhvInfo phv;
+    PhvUse uses(phv);
+    PHV::ConcreteAllocation alloc(phv, uses);
+    auto txn = alloc.makeTransaction();
+    txn.addARAedge(INGRESS, t10, t6);
+    EXPECT_TRUE(canFUnitsReachGUnits({t9}, {t5}, graphs, &txn).empty());
+    txn.addARAedge(INGRESS, t7, t5);
+    EXPECT_EQ(canFUnitsReachGUnits({t9}, {t5}, graphs, &txn).size(), 1U);
+    EXPECT_EQ(canFUnitsReachGUnits({t7}, {t7}, graphs, &txn).size(), 1U);
+    EXPECT_TRUE(canFUnitsReachGUnits({t9}, {t11}, graphs, &txn).empty());
+    EXPECT_TRUE(canFUnitsReachGUnits({t9}, {t5}, graphs).empty());
 
     // Test dominators.
     std::map<const IR::MAU::Table *, std::set<const IR::MAU::Table *>> expectedDominators;

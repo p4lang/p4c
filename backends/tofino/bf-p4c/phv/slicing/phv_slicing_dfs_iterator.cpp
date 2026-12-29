@@ -1284,7 +1284,8 @@ void DfsItrContext::iterate(const IterateCb &cb) {
     // to_be_split_i = *after_pre_split;
 
     // start searching.
-    auto res = dfs(cb, to_be_split_i);
+    FailedSearches failed;
+    auto res = dfs(cb, to_be_split_i, failed);
     LOG1("DFS Result: " << res << ", n_steps_since_last_solution: " << n_steps_since_last_solution
                         << ", max_search_steps_per_solution: "
                         << config_i.max_search_steps_per_solution);
@@ -1324,7 +1325,7 @@ void DfsItrContext::iterate(const IterateCb &cb) {
 
         // restart searching.
         n_steps_since_last_solution = 0;
-        dfs(cb, to_be_split_i);
+        dfs(cb, to_be_split_i, failed);
     }
 }
 
@@ -2032,8 +2033,36 @@ bool DfsItrContext::check_duplicate_slicing_plan(const ordered_set<SuperCluster 
     return false;
 }
 
+// Splitting creates new objects. Compare the slices and their grouping in traversal
+// order, since the order breaks ties when we choose the next split.
+DfsItrContext::SearchKey DfsItrContext::search_key(const SuperCluster &sc) const {
+    SearchKey key;
+    auto add_slices = [&](const auto &slices) {
+        key.push_back(slices.size());
+        for (const auto &fs : slices) {
+            key.push_back(fs.field()->id);
+            key.push_back(fs.range().lo);
+            key.push_back(fs.range().hi);
+            auto it = split_decisions_i.find(fs);
+            // Sizes are bits 8, 16 and 32. Zero means no decision for this slice.
+            key.push_back(it == split_decisions_i.end() ? 0 : it->second.sizes.getrange(0, 33));
+        }
+    };
+    key.push_back(sc.slice_lists().size());
+    for (const auto *sl : sc.slice_lists()) add_slices(*sl);
+    for (const auto *rot : sc.clusters()) {
+        key.push_back(rot->clusters().size());
+        for (auto *aligned : rot->clusters()) {
+            key.push_back(static_cast<uint64_t>(aligned->kind()));
+            add_slices(aligned->slices());
+        }
+    }
+    return key;
+}
+
 // return false if iteration should be terminated.
-bool DfsItrContext::dfs(const IterateCb &yield, const ordered_set<SuperCluster *> &unchecked) {
+bool DfsItrContext::dfs(const IterateCb &yield, const ordered_set<SuperCluster *> &unchecked,
+                        FailedSearches &failed) {
     // prune when we reached the limit of steps.
     n_steps_i++;
     if (n_steps_i > config_i.max_search_steps) {
@@ -2081,8 +2110,29 @@ bool DfsItrContext::dfs(const IterateCb &yield, const ordered_set<SuperCluster *
             return true;
         }
         LOG4("found a solution after " << n_steps_i << " steps");
+        failed.found_solution = true;
         n_steps_since_last_solution = 0;
         return yield(std::list<SuperCluster *>(done_i.begin(), done_i.end()));
+    }
+
+    // Only the last unfinished cluster matters until we call yield. Backtracking
+    // and homogeneous slicing also depend on earlier choices, so skip those modes.
+    // Avoid building keys for the common case of a short search.
+    SearchKey key;
+    const int start = n_steps_i;
+    if (start >= 128 && !failed.found_solution && !check_duplicate &&
+        !config_i.smart_backtracking_mode && !config_i.homogeneous_slicing &&
+        to_be_split_i.size() == 1) {
+        key = search_key(*to_be_split_i.front());
+        auto it = failed.steps.find(key);
+        // Charge skipped steps to both limits so that we retry with the same
+        // split choices. If a limit falls inside this subtree, visit it normally.
+        if (it != failed.steps.end() && it->second <= config_i.max_search_steps - n_steps_i &&
+            it->second <= config_i.max_search_steps_per_solution - n_steps_since_last_solution) {
+            n_steps_i += it->second;
+            n_steps_since_last_solution += it->second;
+            return true;
+        }
     }
 
     // search
@@ -2155,7 +2205,7 @@ bool DfsItrContext::dfs(const IterateCb &yield, const ordered_set<SuperCluster *
             });
             ordered_set<SuperCluster *> newly_created;
             newly_created.insert(rst->begin(), rst->end());
-            if (!dfs(yield, newly_created)) {
+            if (!dfs(yield, newly_created, failed)) {
                 LOG5("cannot find a solution");
                 return false;
             }
@@ -2176,6 +2226,12 @@ bool DfsItrContext::dfs(const IterateCb &yield, const ordered_set<SuperCluster *
         } else {
             LOG5("cannot split by " << int(choice));
         }
+    }
+    // We exhausted every choice without reaching a solution or a search limit.
+    const auto bytes = key.capacity() * sizeof(SearchKey::value_type);
+    if (!key.empty() && !failed.found_solution && bytes <= failed.remaining_bytes) {
+        failed.remaining_bytes -= bytes;
+        failed.steps.emplace(std::move(key), n_steps_i - start);
     }
     return true;
 }

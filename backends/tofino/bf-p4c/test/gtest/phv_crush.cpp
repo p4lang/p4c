@@ -19,6 +19,7 @@
 #include <sstream>
 
 #include "backends/tofino/bf-p4c/phv/allocate_phv.h"
+#include "backends/tofino/bf-p4c/phv/slicing/phv_slicing_dfs_iterator.h"
 #include "backends/tofino/bf-p4c/phv/slicing/phv_slicing_split.h"
 #include "backends/tofino/bf-p4c/phv/utils/utils.h"
 #include "backends/tofino/bf-p4c/specs/device.h"
@@ -132,6 +133,65 @@ TEST_F(TofinoPhvCrush, sliceSuperCluster) {
     EXPECT_EQ(5U, res->size());
     EXPECT_EQ(*res->front(), *make_sc(PHV::FieldSlice(f24, StartLen(0, 8))));
     EXPECT_EQ(*res->back(), *make_sc(PHV::FieldSlice(f16, StartLen(8, 8))));
+}
+
+TEST_F(TofinoPhvCrush, ReuseFailedSlicing) {
+    using PHV::Slicing::DfsItrContext;
+    using Lists = ordered_set<const PHV::SuperCluster::SliceList *>;
+    // Reject every completed packing so that the search exhausts all choices.
+    struct RejectPacking : PHV::ActionPackingValidatorInterface {
+        mutable int checks = 0;
+        Result can_pack(const Lists &settled, const Lists &, bool) const override {
+            if (settled.empty()) return Result(Result::Code::OK);
+            ++checks;
+            return Result(Result::Code::BAD);
+        }
+    } action;
+    struct AllowParser : PHV::ParserPackingValidatorInterface {
+        const PHV::v2::AllocError *can_pack(const PHV::v2::FieldSliceAllocStartMap &,
+                                            bool) const override {
+            return nullptr;
+        }
+    } parser;
+    PhvInfo phv;
+    MapFieldToParserStates states(phv);
+    CollectParserInfo info;
+    auto *field = phv.add("ingress::f"_cs, INGRESS, 16, 0, false, false);
+    field->set_exact_containers(true);
+    auto *sc = make_sc(PHV::FieldSlice(field));
+    DfsItrContext ctx(
+        phv, states, info, sc, {}, action, parser, [](const auto &, const auto &) { return false; },
+        [](const auto *) { return true; });
+    ctx.config_i.smart_backtracking_mode = false;
+    ctx.need_to_check_duplicate();
+    ctx.n_steps_i = 128;
+    DfsItrContext::FailedSearches failed;
+    auto search = [&]() {
+        ctx.to_be_split_i.clear();
+        ctx.to_be_split_i.insert(make_sc(PHV::FieldSlice(field)));
+        return ctx.dfs([](auto) { return false; }, ctx.to_be_split_i, failed);
+    };
+    ASSERT_TRUE(search());
+    const int steps = ctx.n_steps_since_last_solution;
+    const int checks = action.checks;
+    ASSERT_GT(checks, 0);
+    ASSERT_TRUE(search());
+    EXPECT_EQ(checks, action.checks);
+    EXPECT_EQ(2 * steps, ctx.n_steps_since_last_solution);
+    EXPECT_EQ(128 + 2 * steps, ctx.n_steps_i);
+
+    // The same slices with a fixed container size are a different search.
+    const auto key = ctx.search_key(*sc);
+    using Constraint = PHV::Slicing::AfterSplitConstraint;
+    ctx.split_decisions_i.emplace(PHV::FieldSlice(field),
+                                  Constraint(Constraint::ConstraintType::EXACT, 16));
+    EXPECT_NE(key, ctx.search_key(*sc));
+    ctx.split_decisions_i.clear();
+
+    // The limit falls inside the cached search. Stop at the same step as a fresh DFS.
+    ctx.config_i.max_search_steps_per_solution = 2 * steps + 1;
+    EXPECT_FALSE(search());
+    EXPECT_EQ(2 * steps + 2, ctx.n_steps_since_last_solution);
 }
 
 TEST_F(TofinoPhvCrush, clusterAlignment) {

@@ -30,10 +30,35 @@ bool hasParserUse(const PHV::UnitSet &doms) {
     return false;
 }
 
-/// @returns all pairs (x, y) where x is an unit in @f_units that can reach the unit y in @g_units.
+namespace {
+bool canReach(const FlowGraph &fg, const IR::MAU::Table *from, const IR::MAU::Table *to,
+              const PHV::Transaction *alloc) {
+    if (fg.can_reach(from, to)) return true;
+    if (!alloc) return false;
+    const auto &edges = alloc->getARAedges();
+    const auto it = edges.find(from->thread());
+    if (it == edges.end()) return false;
+
+    // A path can alternate between the original graph and ARA edges. Use the cached
+    // reachability of the original graph between successive ARA edges.
+    // ordered_set visits newly appended tables once, even if an edge closes a cycle.
+    ordered_set<const IR::MAU::Table *> worklist{from};
+    for (const auto *table : worklist) {
+        for (const auto &[src, destinations] : it->second) {
+            if (table != src && !fg.can_reach(table, src)) continue;
+            for (const auto *dst : destinations) {
+                if (dst == to || fg.can_reach(dst, to)) return true;
+                worklist.insert(dst);
+            }
+        }
+    }
+    return false;
+}
+}  // namespace
+
 ordered_set<std::pair<const IR::BFN::Unit *, const IR::BFN::Unit *>> canFUnitsReachGUnits(
     const PHV::UnitSet &f_units, const PHV::UnitSet &g_units,
-    const ordered_map<gress_t, FlowGraph> &flowGraph) {
+    const ordered_map<gress_t, FlowGraph> &flowGraph, const PHV::Transaction *alloc) {
     ordered_set<std::pair<const IR::BFN::Unit *, const IR::BFN::Unit *>> rv;
     std::optional<gress_t> gress = std::nullopt;
     for (const auto *u1 : f_units) {
@@ -82,7 +107,7 @@ ordered_set<std::pair<const IR::BFN::Unit *, const IR::BFN::Unit *>> canFUnitsRe
             // t2 cannot be nullptr due it being a bug if it is
             // Check if t1 exists
             if (t1 != nullptr) {
-                if (fg.can_reach(t1, t2)) {
+                if (canReach(fg, t1, t2, alloc)) {
                     LOG4("\t\t\t" << t1->name << " can reach " << t2->name);
                     rv.insert(std::make_pair(u1, u2));
                 } else {
@@ -128,15 +153,8 @@ void getTrimmedDominators(PHV::UnitSet &candidates, const BuildDominatorTree &do
     }
 }
 
-/// Update flowgraph with ARA edges
-ordered_map<gress_t, FlowGraph> update_flowgraph(const PHV::UnitSet &g_units,
-                                                 const PHV::UnitSet &f_units,
-                                                 const ordered_map<gress_t, FlowGraph> &flgraphs,
-                                                 const PHV::Transaction &transact,
-                                                 bool &canUseAra) {
-    LOG5("   update_flowgraph() with canUseAra: " << canUseAra);
-
-    ordered_map<gress_t, FlowGraph> new_flowgraphs(flgraphs);
+void addARAEdges(const PHV::UnitSet &g_units, const PHV::UnitSet &f_units,
+                 const PHV::Transaction &transact, bool &canUseAra) {
     // Set of table pairs that will be connected through new control flow edges
     ordered_set<std::pair<const IR::BFN::Unit *, const IR::BFN::Unit *>> new_edges;
     gress_t grs = INGRESS;
@@ -178,21 +196,4 @@ ordered_map<gress_t, FlowGraph> update_flowgraph(const PHV::UnitSet &g_units,
         LOG5("\tAdding ARA edge to transaction ( " << grs << "): " << g_t->name << " --> "
                                                    << f_t->name);
     }
-
-    // Update FlowGraph with ARA edges in transaction
-    for (const auto &map_entry : transact.getARAedges()) {
-        FlowGraph &fg = new_flowgraphs[map_entry.first];
-
-        for (const auto &src2dsts : map_entry.second) {
-            auto *src_tbl = src2dsts.first;
-
-            for (auto *dst_tbl : src2dsts.second) {
-                auto edge_descriptor = fg.add_edge(src_tbl, dst_tbl, "always_run"_cs);
-                LOG5("   Added edge " << edge_descriptor.first << " : " << edge_descriptor.second
-                                      << "(gress: " << map_entry.first << ")");
-            }
-        }
-    }
-
-    return new_flowgraphs;
 }
