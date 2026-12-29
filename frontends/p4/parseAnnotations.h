@@ -111,6 +111,7 @@ namespace P4 {
 class ParseAnnotations : public Modifier {
  public:
     using Modifier::postorder;
+    using Modifier::preorder;
 
     /// A handler returns true when the body of the given annotation is parsed
     /// successfully.
@@ -141,6 +142,7 @@ class ParseAnnotations : public Modifier {
         }
     }
 
+    bool preorder(IR::Node *node) override;
     void postorder(IR::Annotation *annotation) final;
 
     static HandlerMap standardHandlers();

@@ -10,6 +10,7 @@
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/moveDeclarations.h"
+#include "frontends/p4/parseAnnotations.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/parsers/parserDriver.h"
 #include "helpers.h"
@@ -35,6 +36,45 @@ struct P4CFrontend : P4CTest {
 
     PassManager pm;
 };
+
+TEST_F(P4CFrontend, UnknownAnnotationWithUnrelatedEnclosingNoWarn) {
+    auto &options = GTestContext::get().options();
+    options.langVersion = CompilerOptions::FrontendVersion::P4_16;
+    options.doNotPreprocess = true;
+    options.file = P4CTestEnvironment::getProjectRoot() / "testdata/core/issue6239.p4";
+    const auto *program = parseP4File(options);
+    ASSERT_NE(program, nullptr);
+
+    RedirectStderr diagnostics;
+    ASSERT_NE(program->apply(ParseAnnotations(/*warn=*/true)), nullptr);
+    EXPECT_EQ(::P4::errorCount(), 0);
+    EXPECT_EQ(::P4::warningCount(), 1);
+    EXPECT_TRUE(diagnostics.contains("Unknown annotation: unknown_annotation"));
+}
+
+TEST_F(P4CFrontend, UnknownAnnotationsRespectEnclosingNoWarn) {
+    addPasses({new ParseAnnotations(/*warn=*/true)});
+    auto program = P4_SOURCE(R"(
+        @foreign_local("value")
+        @noWarn("unknown")
+        extern Suppressed {
+            Suppressed(@unknown_annotation("value") bit<8> value);
+        }
+        @noWarn("unknown")
+        control SuppressedControl()(@foreign_control("value") bit<8> value) {
+            apply {}
+        }
+        extern Reported {
+            Reported(@unknown_annotation("value") bit<8> first,
+                     @unknown_annotation("value") bit<8> second);
+        }
+    )");
+
+    RedirectStderr diagnostics;
+    ASSERT_NE(parseAndProcess(program), nullptr);
+    EXPECT_EQ(::P4::warningCount(), 1);
+    EXPECT_TRUE(diagnostics.contains("Reported(@unknown_annotation"));
+}
 
 struct P4CFrontendEnumValidation : P4CFrontend {
     P4CFrontendEnumValidation() {
