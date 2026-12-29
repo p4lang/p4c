@@ -1,0 +1,19 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+value_sets {
+  preamble {
+    id: 59779417
+    name: "p.pvs"
+    alias: "pvs"
+  }
+  match {
+    id: 1
+    bitwidth: 32
+    match_type: EXACT
+  }
+  size: 4
+}
