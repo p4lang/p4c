@@ -133,9 +133,14 @@ class P4RuntimeSerializer {
  private:
     P4RuntimeSerializer();
 
-    std::unordered_map<cstring,
-                       std::shared_ptr<const ControlPlaneAPI::P4RuntimeArchHandlerBuilderIface>>
-        archHandlerBuilders{};
+    P4RuntimeAPI generateP4Runtime(const IR::P4Program *program, cstring arch,
+                                   bool entriesRequested);
+
+    struct ArchRegistration {
+        std::shared_ptr<const ControlPlaneAPI::P4RuntimeArchHandlerBuilderIface> builder;
+        bool externsNeedTableEntries;
+    };
+    std::unordered_map<cstring, ArchRegistration> archHandlerBuilders;
 };
 
 /// Calls @ref P4RuntimeSerializer::generateP4Runtime on the @ref
