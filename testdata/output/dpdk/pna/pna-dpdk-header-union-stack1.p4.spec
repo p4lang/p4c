@@ -50,6 +50,7 @@ apply {
 	invalidate h.u0_h2
 	invalidate h.u0_h3
 	PARSERIMPL_START_JOIN :	mov h.u0_h1.data 0x1
+	mov h.u0_h3.data 0x1
 	mov h.h2_0.data 0x1
 	mov h.u0_h1.data 0x1
 	mov h.u0_h2.data 0x1

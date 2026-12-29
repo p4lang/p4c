@@ -49,6 +49,7 @@ parser ParserImpl(packet_in pkt, out H hdr, inout M meta, in pna_main_parser_inp
     }
     state start_join {
         hdr.u1_h1.data = 32w1;
+        hdr.u1_h3.data = 32w1;
         transition last;
     }
     state last {
