@@ -1,0 +1,3 @@
+struct-compare-nonconstant.p4(20): [--Werror=type-error] error: v.a == (bit<8>)1: Cannot evaluate initializer to a compile-time constant
+        const bool r = v.a == 1;
+                       ^^^^^^^^

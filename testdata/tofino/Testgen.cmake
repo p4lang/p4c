@@ -153,12 +153,8 @@ p4tools_add_tests(
 
 include(${CMAKE_CURRENT_LIST_DIR}/TofinoXfail.cmake)
 
-set (P4TOOLS_TESTGEN_TOFINO_T2NA_STF ${P4TOOLS_TESTGEN_TOFINO_T2NA})
-list(REMOVE_ITEM P4TOOLS_TESTGEN_TOFINO_T2NA_STF
-  # This test times out when running on STF.
-)
 p4tools_add_tests(
-  TESTS "${P4TOOLS_TESTGEN_TOFINO_T2NA_STF}"
+  TESTS "${P4TOOLS_TESTGEN_TOFINO_T2NA}"
   TAG "testgen-tofino2" DRIVER ${P4TESTGEN_DRIVER}
   TARGET "tofino2" ARCH "t2na" CTEST_P4C_ARGS "${P416INCLUDES} -Xp4c=--disable-power-check -Xp4c=--disable-parse-depth-limit" RUN_STF TEST_ARGS "-D__TARGET_TOFINO__=2 --test-backend STF --port-ranges 8:71 ${EXTRA_OPTS}"
 )
@@ -189,7 +185,7 @@ include(${CMAKE_CURRENT_LIST_DIR}/Tofino2PTFXfail.cmake)
 
 # These are pathologically slow tests that need extra time.
 # set_tests_properties("testgen-tofino2-ptf/switch_tofino2_y2.p4" PROPERTIES TIMEOUT 6000)
-# set_tests_properties("testgen-tofino2/switch_tofino2_y2.p4" PROPERTIES TIMEOUT 6000)
+set_tests_properties("testgen-tofino2/switch_tofino2_y2.p4" PROPERTIES TIMEOUT 6000)
 # set_tests_properties("testgen-tofino2-ptf/switch_tofino2_y1_mod.p4" PROPERTIES TIMEOUT 6000)
 # set_tests_properties("testgen-tofino2/switch_tofino2_y1_mod.p4" PROPERTIES TIMEOUT 6000)
 
