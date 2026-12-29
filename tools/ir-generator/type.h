@@ -8,6 +8,7 @@
 #ifndef TOOLS_IR_GENERATOR_TYPE_H_
 #define TOOLS_IR_GENERATOR_TYPE_H_
 
+#include <utility>
 #include <vector>
 
 #include "absl/strings/str_cat.h"
@@ -110,8 +111,8 @@ class TemplateInstantiation : public Type {
     const Type *base;
 
     std::vector<const Type *> args;
-    TemplateInstantiation(Util::SourceInfo si, Type *b, const std::vector<const Type *> &a)
-        : Type(si), base(b), args(a) {}
+    TemplateInstantiation(Util::SourceInfo si, Type *b, std::vector<const Type *> a)
+        : Type(si), base(b), args(std::move(a)) {}
     TemplateInstantiation(Util::SourceInfo si, Type *b, Type *a) : Type(si), base(b) {
         args.push_back(a);
     }
@@ -198,7 +199,8 @@ class FunctionType : public Type {
     const Type *ret;
     const std::vector<const Type *> args;
 
-    FunctionType(const Type *ret, const std::vector<const Type *> &args) : ret(ret), args(args) {}
+    FunctionType(const Type *ret, std::vector<const Type *> args)
+        : ret(ret), args(std::move(args)) {}
 
     bool isResolved() const override { return false; }
     const IrClass *resolve(const IrNamespace *ns) const override;

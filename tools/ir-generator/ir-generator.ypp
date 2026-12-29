@@ -27,12 +27,14 @@ limitations under the License.
 
 #include <iostream>
 #include <cerrno>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include "lib/cstring.h"
 #include "lib/source_file.h"
 #include "lib/error.h"
-#include "tools/ir-generator/irclass.h"
+#include "tools/ir-generator/ir-generator.h"
 
 #ifndef YYDEBUG
 #define YYDEBUG 1
@@ -57,6 +59,13 @@ static int yylex();
 
 static Util::InputSources *sources = new Util::InputSources;
 static IrNamespace *current_namespace = LookupScope().resolve(0);
+
+// A midrule action can consume a list before Bison discards it on a parse error.
+static std::vector<const Type *> takeTypes(std::vector<const Type *> *&types) {
+    if (!types) return {};
+    std::unique_ptr<std::vector<const Type *>> list(std::exchange(types, nullptr));
+    return std::move(*list);
+}
 
 %}
 
@@ -99,6 +108,7 @@ static IrNamespace *current_namespace = LookupScope().resolve(0);
 %type<constFieldInit>           constFieldInit
 %type<kind>                     kind
 %type<types>                    parentList nonEmptyParentList type_args optTypeList typeList
+%destructor { delete $$; } <types>
 %type<str>                      name expression optInitializer fieldName methodName body
 %type<lookup>                   lookup_scope
 
@@ -201,7 +211,7 @@ scope
 
 irclass
     : kind scope IDENTIFIER parentList '{'
-      { $<irClass>$ = new IrClass(@3, $2, $1, $3, $4); }
+      { $<irClass>$ = new IrClass(@3, $2, $1, $3, takeTypes($4)); }
       partList '}'
       { $$ = $<irClass>6; }
     ;
@@ -353,7 +363,7 @@ irField
             if (auto mod = $1 & (IrElement::Virtual | IrElement::Explicit))
                 yyerror("%s invalid on field %s", IrElement::modifier(mod), $4.c_str()); }
     | modifiers VARIANT '<' type_args '>' fieldName optInitializer ';'
-          { $$ = new IrVariantField(@6, $4, $6, $7, $1);
+          { $$ = new IrVariantField(@6, takeTypes($4), $6, $7, $1);
             if (auto mod = $1 & (IrElement::Virtual | IrElement::Explicit))
                 yyerror("%s invalid on field %s", IrElement::modifier(mod), $6.c_str()); }
     ;
@@ -386,7 +396,8 @@ nonRefType
     : IDENTIFIER                        { $$ = new NamedType(@1, 0, $1); }
     | lookup_scope IDENTIFIER           { $$ = new NamedType(@2, $1, $2); }
     | lookup_scope OPTIONAL             { $$ = new NamedType(@2, $1, "optional"_cs); }
-    | nonRefType '<' type_args '>'      { $$ = new TemplateInstantiation(@1+@4, $1, *$3); }
+    | nonRefType '<' type_args '>'
+        { $$ = new TemplateInstantiation(@1+@4, $1, takeTypes($3)); }
     | nonRefType '[' INTEGER ']'        { $$ = new ArrayType(@1+@4, $1, atoi($3.c_str())); }
     ;
 
@@ -409,7 +420,7 @@ type_args
 
 type_arg
     : type                              { $$ = $1; }
-    | type '(' optTypeList ')'          { $$ = new FunctionType($1, *$3); }
+    | type '(' optTypeList ')'          { $$ = new FunctionType($1, takeTypes($3)); }
     ;
 
 optTypeList
@@ -485,5 +496,4 @@ IrDefinitions *parse(char** files, int count) {
 
     return errors || ::P4::errorCount() ? nullptr : new IrDefinitions(global);
 }
-
 }  // namespace P4
