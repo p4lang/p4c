@@ -7,13 +7,13 @@ control c() {
 pragma-deprecated.p4(13): [--Wwarn=unused] warning: 'x' is unused
         bit<6> x = wrong();
                ^
-pragma-deprecated.p4(9): [--Wwarn=deprecated] warning: Checksum16: Using deprecated feature Checksum16. Please use verify_checksum/update_checksum instead.
+pragma-deprecated.p4(9): [--Wwarn=deprecated] warning: Checksum16: 'Checksum16' is deprecated. Please use verify_checksum/update_checksum instead.
 Checksum16() instance;
 ^^^^^^^^^^
 pragma-deprecated.p4(2)
 extern Checksum16 {
        ^^^^^^^^^^
-pragma-deprecated.p4(13): [--Wwarn=deprecated] warning: wrong: Using deprecated feature wrong. Please don't use this function.
+pragma-deprecated.p4(13): [--Wwarn=deprecated] warning: wrong: 'wrong' is deprecated. Please don't use this function.
         bit<6> x = wrong();
                    ^^^^^
 pragma-deprecated.p4(7)

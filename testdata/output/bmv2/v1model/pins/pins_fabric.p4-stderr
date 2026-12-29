@@ -61,7 +61,7 @@ pins_fabric.p4(1503): [--Wwarn=unused] warning: table 'acl_pre_ingress_vlan_tabl
 pins_fabric.p4(1532): [--Wwarn=unused] warning: table 'acl_pre_ingress_metadata_table' is unused
   ") table acl_pre_ingress_metadata_table {
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-pins_fabric.p4(621): [--Wwarn=deprecated] warning: set_nexthop: Using deprecated feature set_nexthop. Use set_ip_nexthop instead.
+pins_fabric.p4(621): [--Wwarn=deprecated] warning: set_nexthop: 'set_nexthop' is deprecated. Use set_ip_nexthop instead.
             @proto_id(1) set_nexthop;
                          ^^^^^^^^^^^
 pins_fabric.p4(609)

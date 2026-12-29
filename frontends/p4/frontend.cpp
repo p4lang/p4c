@@ -267,6 +267,7 @@ const IR::P4Program *FrontEnd::run(const CompilerOptions &options, const IR::P4P
             new SpecializeGenericFunctions(&typeMap),
         }),
         new CheckCoreMethods(&typeMap),
+        new DeprecatedFields(&typeMap),
         new StaticAssert(&typeMap, policy->isStaticAssertFinal()),
     });
     metricsPassManager.addUnusedCode(passes, true);

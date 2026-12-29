@@ -1,4 +1,4 @@
-spec-issue1297-string-cat.p4(44): [--Wwarn=deprecated] warning: depr: Using deprecated feature depr. function depr is deprecated
+spec-issue1297-string-cat.p4(44): [--Wwarn=deprecated] warning: depr: 'depr' is deprecated. function depr is deprecated
         depr(4);
         ^^^^
 spec-issue1297-string-cat.p4(11)
