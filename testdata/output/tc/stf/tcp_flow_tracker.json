@@ -1,0 +1,78 @@
+{
+  "schema_version" : "1.0.0",
+  "pipeline_name" : "tcp_flow_tracker",
+  "externs" : [],
+  "tables" : [
+    {
+      "name" : "Ingress/flow_tbl",
+      "id" : 1,
+      "tentries" : 1024,
+      "permissions" : "0x38f6",
+      "nummask" : 8,
+      "keysize" : 96,
+      "keyfields" : [
+        {
+          "id" : 1,
+          "name" : "meta.flow.srcAddr",
+          "type" : "bit32",
+          "match_type" : "exact",
+          "bitwidth" : 32
+        },
+        {
+          "id" : 2,
+          "name" : "meta.flow.dstAddr",
+          "type" : "bit32",
+          "match_type" : "exact",
+          "bitwidth" : 32
+        },
+        {
+          "id" : 3,
+          "name" : "meta.flow.srcPort",
+          "type" : "bit16",
+          "match_type" : "exact",
+          "bitwidth" : 16
+        },
+        {
+          "id" : 4,
+          "name" : "meta.flow.dstPort",
+          "type" : "bit16",
+          "match_type" : "exact",
+          "bitwidth" : 16
+        }
+      ],
+      "actions" : [
+        {
+          "id" : 1,
+          "name" : "Ingress/track",
+          "action_scope" : "TableAndDefault",
+          "annotations" : [],
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "state",
+              "type" : "bit8",
+              "bitwidth" : 8
+            },
+            {
+              "id" : 2,
+              "name" : "direction",
+              "type" : "bit8",
+              "bitwidth" : 8
+            }
+          ],
+          "default_hit_action" : false,
+          "default_miss_action" : false
+        },
+        {
+          "id" : 2,
+          "name" : "Ingress/default_act",
+          "action_scope" : "TableAndDefault",
+          "annotations" : [],
+          "params" : [],
+          "default_hit_action" : false,
+          "default_miss_action" : true
+        }
+      ]
+    }
+  ]
+}
