@@ -1,0 +1,8 @@
+issue1831.p4(7): [--Wwarn=unused] warning: 'foo' is unused
+void foo(int<32> x = true) {
+     ^^^
+issue1831.p4(7): [--Werror=type-error] error: 'true'
+void foo(int<32> x = true) {
+                     ^^^^
+  ---- Actual error:
+  Cannot cast implicitly type 'bool' to type 'int<32>'

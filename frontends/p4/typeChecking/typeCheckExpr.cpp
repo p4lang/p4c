@@ -58,6 +58,23 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Parameter *param) {
     if (param->defaultValue) {
         if (!typeMap->isCompileTimeConstant(param->defaultValue))
             typeError("%1%: expression must be a compile-time constant", param->defaultValue);
+        if (!readOnly) {
+            // A wrong default on a never-called function used to go unnoticed.
+            auto defaultType = getType(param->defaultValue);
+            bool generic = false;
+            forAllMatching<IR::Type_Var>(paramType,
+                                         [&generic](const IR::Type_Var *) { generic = true; });
+            forAllMatching<IR::Type_InfInt>(
+                paramType, [&generic](const IR::Type_InfInt *) { generic = true; });
+            if (defaultType != nullptr)
+                forAllMatching<IR::Type_Var>(defaultType,
+                                             [&generic](const IR::Type_Var *) { generic = true; });
+            if (defaultType != nullptr && !generic) {
+                TypeConstraints constraints(typeMap->getSubstitutions(), typeMap);
+                constraints.addImplicitCastConstraint(param->defaultValue, paramType, defaultType);
+                constraints.solve();
+            }
+        }
     }
 
     setType(getOriginal(), paramType);
