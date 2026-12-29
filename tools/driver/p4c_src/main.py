@@ -12,6 +12,7 @@ import glob
 import os
 import re
 import sys
+from pathlib import Path
 
 import p4c_src
 import p4c_src.config as config
@@ -126,6 +127,25 @@ class PassThroughAction(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         opts = getattr(namespace, self.dest, [])
         setattr(namespace, self.dest, opts + [option_string] + values)
+
+
+def cli(version=None, bin_dir=None):
+    """Set up the driver environment for CMake and Python console scripts."""
+    if version is not None:
+        set_version(version)
+    if bin_dir is None:
+        bin_dir = Path(sys.argv[0]).resolve().parent
+    package = Path(__file__).resolve().parent
+    developer = bin_dir == package.parent
+    artifacts = bin_dir if developer else bin_dir.parent / "share" / "p4c"
+    os.environ.update(
+        P4C_BUILD_TYPE="DEVELOPER" if developer else "INSTALLED",
+        P4C_BIN_DIR=str(bin_dir),
+        P4C_CFG_PATH=str(package),
+        P4C_16_INCLUDE_PATH=str((artifacts / "p4include").resolve()),
+        P4C_14_INCLUDE_PATH=str((artifacts / "p4_14include").resolve()),
+    )
+    main()
 
 
 def main():

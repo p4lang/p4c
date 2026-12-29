@@ -4,42 +4,9 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import os
-import sys
-# p4c is supposed to work in two environments:
-#  - installed mode: in ${prefix}/bin, with artifacts in ${datadir}/p4c/*
-#  - developer mode: in the build dir with artifacts rooted also in the build dir
-install_dir = os.path.abspath(os.path.dirname(os.path.realpath(sys.argv[0])))
-if not os.path.exists(os.path.join(install_dir, 'p4c_src')):
-    # this is the installed configuration
-    build_type = "INSTALLED"
-    artifacts_dir = '@datarootdir@'
-    if artifacts_dir == '${prefix}/share':
-        # datadir based on prefix
-        if '@exec_prefix@' != '${prefix}':
-            bin2prefix = os.path.relpath('@prefix@', '@exec_prefix@/bin')
-        else:
-            bin2prefix = '..'
-        artifacts_dir = os.path.normpath(os.path.join(install_dir, bin2prefix, "share/p4c"))
-    else:
-        # explicit datadir. add package name
-        artifacts_dir = os.path.join(artifacts_dir, 'p4c')
-else:
-    build_type = "DEVELOPER"
-    artifacts_dir = install_dir
+from pathlib import Path
 
-sys.path.insert(1, artifacts_dir)
-os.environ['P4C_BUILD_TYPE'] = build_type
-os.environ['P4C_BIN_DIR'] = install_dir
-os.environ['P4C_CFG_PATH'] = os.path.join(artifacts_dir, "p4c_src")
-os.environ['P4C_16_INCLUDE_PATH'] = os.path.realpath(os.path.join(artifacts_dir, "p4include"))
-# TODO: Remove once SUPPORT_P4_14 is not available anymore.
-os.environ['P4C_14_INCLUDE_PATH'] = os.path.realpath(os.path.join(artifacts_dir, "p4_14include"))
+from p4c_src.main import cli
 
-from p4c_src.main import main
-from p4c_src.main import set_version
-
-set_version("@P4C_VERSION@")
-
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    cli("@P4C_VERSION@", (Path(__file__).resolve().parent / "@P4C_DRIVER_BIN@").resolve())

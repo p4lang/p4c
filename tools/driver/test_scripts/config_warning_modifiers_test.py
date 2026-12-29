@@ -2,14 +2,9 @@
 # SPDX-FileCopyrightText: 2026 The P4 Language Consortium & Devansh Singh
 # SPDX-License-Identifier: Apache-2.0
 
-import sys
 import unittest
-from pathlib import Path
 
-# Add driver source directory to PYTHONPATH
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from p4c_src.driver import BackendDriver  # noqa: E402
+from p4c_src.driver import BackendDriver
 
 
 def run_modifier(driver: BackendDriver, args: list[str], option: str) -> list[str]:
