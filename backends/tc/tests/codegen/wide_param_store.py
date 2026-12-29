@@ -28,8 +28,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+from tc_common import ROOT, includes
 
 SAMPLE = ROOT / 'testdata/tc/tc-wide-param-store.p4'
 ACTION = 'Ingress_restore'
@@ -113,7 +112,7 @@ ANNOTATED_FIELDS = ('net', 'plain')
 # network-annotated source to an unannotated destination, which for a byte
 # array is still the identity copy.
 ANNOTATED_STORES = (
-    ('net', 'hdr->ethernet.plain', 'loadfrom_128(&hdr->ethernet.plain[0])'),
+    ('net', 'hdr->ethernet.plain', '(loadfrom_128(&hdr->ethernet.plain[0]))'),
     ('plain', 'hdr->ethernet.net', '(loadfrom_128(&hdr->ethernet.net[0]))'),
 )
 
@@ -125,17 +124,6 @@ def run(argv, directory, tag):
     if result.returncode:
         raise AssertionError('%s: exit %d: %s' % (tag, result.returncode, result.stderr))
     return result.stdout
-
-
-def includes(directory):
-    found = [
-        '-I' + str(directory),
-        '-I' + str(ROOT / 'backends/tc/runtime/include'),
-        '-I' + str(ROOT / 'backends/ebpf/runtime'),
-    ]
-    if Path('/usr/include/x86_64-linux-gnu').is_dir():
-        found.append('-I/usr/include/x86_64-linux-gnu')
-    return found
 
 
 def compile_units(output, control, parser, tag, directory):

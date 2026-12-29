@@ -29,13 +29,11 @@ import argparse
 import json
 import platform
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+from tc_common import ROOT, bpf_frame, execute
 
 FRAME_LIMIT = 512
 SCOPE = (
@@ -164,7 +162,7 @@ control MainControlImpl(
         drop_packet();
     }
 
-    @tc_acl("CRUS:CRXP") table ipv4_tbl {
+    @tc_acl("CRUS:CRUXP") table ipv4_tbl {
         key = {
             hdr.ipv4.dstAddr : exact @tc_type("ipv4");
             hdr.ipv4.srcAddr : exact;
@@ -176,6 +174,7 @@ control MainControlImpl(
             peer_pair;
             probe;
             dflt_route_drop;
+%(actions_extra)s
         }
         default_action = dflt_route_drop;
         pna_idle_timeout = PNA_IdleTimeout_t.NOTIFY_CONTROL;
@@ -310,6 +309,13 @@ MAC_PAIR_WRITE = re.compile(
     r"storePrimitive64\(\(u8 \*\)&update_act_bpf_val->u\.MainControlImpl_peer_pair\.dmac, 48, "
     r"bpf_htonll\(getPrimitive64\(\(u8 \*\)user_meta->mac_args\.dmac, 48\)\) >> 16\);"
 )
+MAC_PARAM_WRITE_LITERAL = re.compile(
+    r"storePrimitive64\(\(u8 \*\)&update_act_bpf_val->u\.MainControlImpl_peer_mac\.dmac, 48, "
+    r"bpf_htonll\(0x112233445566\) >> 16\);"
+)
+KEY_LITERAL_SWAP = re.compile(r"p4tc_keyed_read_key\.field0 = bpf_htonl\(hdr->ipv4\.srcAddr\);")
+KEY_LITERAL_PLAIN = re.compile(r"p4tc_keyed_read_key\.field1 = hdr->ipv4\.dstAddr;")
+LITERAL_POINTER = re.compile(r"getPrimitive(?:32|64)\(\(u8 \*\)0x")
 NET_METADATA = DEFAULT_KEY + "    peer_net_args_t net_args;\n"
 MAC_METADATA = DEFAULT_KEY + "    peer_mac_args_t mac_args;\n"
 
@@ -490,6 +496,51 @@ CASES = {
         "metadata": MAC_METADATA + "    ExpireTimeProfileId_t profile;\n",
         "apply_extra": "",
     },
+    # A local key struct becomes a struct literal after copy propagation: the
+    # key still takes the values its field names select.
+    "read-struct-literal-key": {
+        "body": """\
+        peer_key_t local_key = {srcAddr = hdr.ipv4.dstAddr, dstAddr = hdr.ipv4.srcAddr};
+        ReadEntryStatus_t status = read_entry_by_key(local_key, "peer", user_meta.peer);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [
+            NO_TOUCH_CALL,
+            READ_STATUSES,
+            READ_PARAMS,
+            KEY_LITERAL_SWAP,
+            KEY_LITERAL_PLAIN,
+        ],
+        "forbids": [UPDATE_CALL, MATCHED_KEY_UPDATE],
+        "touching": 1,
+        "reads": 1,
+        "updates": 0,
+        "member": False,
+        "metadata": DEFAULT_KEY,
+        "apply_extra": "",
+    },
+    # A literal value for a byte-array parameter is a scalar value, not the
+    # address of storage.
+    "write-entry-mac-literal": {
+        "body": """\
+        WriteEntryStatus_t status = write_entry_by_key(
+            user_meta.k, "peer_mac", (peer_mac_args_t){dmac = 48w0x112233445566},
+            user_meta.profile);
+        user_meta.stage = (bit<8>)status;""",
+        "expects": [
+            UPDATE_CALL,
+            KEY_UPDATE_SWAP,
+            MAC_PARAM_WRITE_LITERAL,
+            WRITE_ENTRY_PROFILE,
+            WRITE_ENTRY_STATUSES,
+        ],
+        "forbids": [NO_TOUCH_CALL, MATCHED_KEY_UPDATE, LITERAL_POINTER],
+        "touching": 1,
+        "reads": 0,
+        "updates": 1,
+        "member": True,
+        "metadata": WRITE_METADATA,
+        "apply_extra": "",
+    },
     # The values come from a reordered literal: the copy takes the value the
     # field names, not the one at the field's position.
     "write-entry-mac-reordered": {
@@ -648,14 +699,20 @@ struct bad_net_args_t {
 """,
         "expected": "must be called from an action of the table",
     },
+    "write-noaction": {
+        "body": """\
+        user_meta.k.dstAddr = hdr.ipv4.srcAddr;
+        user_meta.k.srcAddr = hdr.ipv4.dstAddr;
+        WriteEntryStatus_t status = write_entry_by_key(
+            user_meta.k, "NoAction", (no_args_t){}, user_meta.profile);
+        user_meta.stage = (bit<8>)status;""",
+        "metadata": WRITE_METADATA,
+        "extra": "struct no_args_t {}\n",
+        "apply_extra": "",
+        "actions_extra": "            NoAction;\n",
+        "expected": "write_entry_by_key() cannot write the NoAction action",
+    },
 }
-
-
-def execute(argv, directory, tag):
-    result = subprocess.run([str(x) for x in argv], capture_output=True, text=True)
-    (directory / (tag + ".stdout")).write_text(result.stdout)
-    (directory / (tag + ".stderr")).write_text(result.stderr)
-    return result
 
 
 def compile_program(compiler, directory, text, tag="p4"):
@@ -664,48 +721,8 @@ def compile_program(compiler, directory, text, tag="p4"):
         [compiler.resolve(), "-I", ROOT / "p4include", directory / "case.p4", "-o", directory],
         directory,
         tag,
+        expect_success=False,
     )
-
-
-def includes(directory):
-    found = [
-        "-I" + str(directory),
-        "-I" + str(ROOT / "backends/tc/runtime/include"),
-        "-I" + str(ROOT / "backends/ebpf/runtime"),
-    ]
-    if Path("/usr/include/x86_64-linux-gnu").is_dir():
-        found.append("-I/usr/include/x86_64-linux-gnu")
-    return found
-
-
-def bpf_frame(control_c, directory, tag):
-    """Compile one control block to a BPF object; return the entry frame size."""
-    obj = directory / (tag + ".bpf.o")
-    result = execute(
-        [
-            "clang-19",
-            "-O2",
-            "-g",
-            "--target=bpfel",
-            "-mcpu=v3",
-            "-D__KERNEL__",
-            *includes(directory),
-            "-fstack-usage",
-            "-c",
-            control_c,
-            "-o",
-            obj,
-        ],
-        directory,
-        tag,
-    )
-    if result.returncode:
-        raise AssertionError(f"{tag}: {result.returncode}: {result.stderr}")
-    for line in obj.with_suffix(".su").read_text().splitlines():
-        parts = line.split("\t")
-        if len(parts) >= 2 and parts[0].endswith(":tc_ingress_func"):
-            return int(parts[1])
-    return None
 
 
 def check(case, code, header):
@@ -958,6 +975,28 @@ def mutations(case, code):
                 ),
             )
         )
+    if case == "read-struct-literal-key":
+        rows.append(
+            (
+                "the struct literal key takes a value from another field",
+                code.replace(
+                    "p4tc_keyed_read_key.field0 = bpf_htonl(hdr->ipv4.srcAddr);",
+                    "p4tc_keyed_read_key.field0 = bpf_htonl(hdr->ipv4.dstAddr);",
+                    1,
+                ),
+            )
+        )
+    if case == "write-entry-mac-literal":
+        rows.append(
+            (
+                "the literal byte array value is used as a pointer",
+                code.replace(
+                    "bpf_htonll(0x112233445566) >> 16",
+                    "getPrimitive64((u8 *)0x112233445566, 48)",
+                    1,
+                ),
+            )
+        )
     if case == "write-if":
         rows.append(
             (
@@ -998,6 +1037,7 @@ def main():
             "metadata": spec["metadata"],
             "extra": "",
             "apply_extra": spec["apply_extra"],
+            "actions_extra": spec.get("actions_extra", ""),
         }
         result = compile_program(args.compiler, case_dir, text)
         if result.returncode:
@@ -1061,6 +1101,7 @@ def main():
             "metadata": spec["metadata"],
             "extra": spec["extra"],
             "apply_extra": spec["apply_extra"],
+            "actions_extra": spec.get("actions_extra", ""),
         }
         result = compile_program(args.compiler, case_dir, text, "p4-reject-" + name)
         expected = spec["expected"]

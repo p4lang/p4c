@@ -28,12 +28,11 @@ import json
 import platform
 import re
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+from tc_common import ROOT, bpf_frame, execute
+
 SAMPLES = ROOT / "testdata/tc/compiler"
 
 STATEMENT_SAMPLE = "add_entry_1_example"
@@ -178,6 +177,67 @@ ADD_ENTRY_IF_FIXTURE = FIXTURE.replace(
 """,
 )
 
+NAMED_FIXTURE = FIXTURE.replace(
+    "struct main_metadata_t {",
+    "struct named_args_t {\n    bit<48> dmac;\n    bit<48> smac;\n}\n\nstruct main_metadata_t {",
+).replace(
+    FIXTURE[
+        FIXTURE.index("    action next_hop() {") : FIXTURE.index("    action dflt_route_drop()")
+    ],
+    """\
+    action next_hop() {
+        user_meta.create_status = add_entry_if(hdr.ipv4.ttl != 0, "send_nh",
+                (named_args_t){smac = hdr.ethernet.srcAddr, dmac = hdr.ethernet.dstAddr},
+                EXPIRE_TIME_PROFILE_NOW);
+    }
+
+""",
+)
+
+BAD_TYPE_FIXTURE = FIXTURE.replace(
+    FIXTURE[
+        FIXTURE.index("    action next_hop() {") : FIXTURE.index("    action dflt_route_drop()")
+    ],
+    """\
+    action next_hop() {
+        user_meta.create_status = add_entry("send_nh",
+                {hdr.ethernet.etherType, hdr.ethernet.srcAddr},
+                EXPIRE_TIME_PROFILE_NOW);
+    }
+
+""",
+)
+
+WRONG_NAME_FIXTURE = FIXTURE.replace(
+    "struct main_metadata_t {",
+    "struct wrong_args_t {\n    bit<48> first;\n    bit<48> second;\n}\n\nstruct main_metadata_t {",
+).replace(
+    FIXTURE[
+        FIXTURE.index("    action next_hop() {") : FIXTURE.index("    action dflt_route_drop()")
+    ],
+    """\
+    action next_hop() {
+        user_meta.create_status = add_entry("send_nh",
+                (wrong_args_t){first = hdr.ethernet.dstAddr, second = hdr.ethernet.srcAddr},
+                EXPIRE_TIME_PROFILE_NOW);
+    }
+
+""",
+)
+
+ADD_MAC_STORES = (
+    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, "
+    "(bpf_cpu_to_be64(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48) << 16)));",
+    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, "
+    "(ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));",
+)
+NAMED_MAC_STORES = (
+    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, "
+    "(bpf_cpu_to_be64(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48) << 16)));",
+    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, "
+    "(ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));",
+)
+
 MEMBER = re.compile(r"struct p4tc_table_entry_create_bpf_params__local\s+p4tc_create_params;")
 CREATE = re.compile(
     r"int p4tc_create_status = bpf_p4tc_entry_create_on_miss\(skb, update_params, "
@@ -205,54 +265,6 @@ IF_CREATE = re.compile(
 )
 
 
-def execute(argv, directory, tag, expect_success=True):
-    result = subprocess.run([str(x) for x in argv], capture_output=True, text=True)
-    (directory / (tag + ".stdout")).write_text(result.stdout)
-    (directory / (tag + ".stderr")).write_text(result.stderr)
-    if expect_success and result.returncode:
-        raise AssertionError(f"{tag}: exit {result.returncode}: {result.stderr}")
-    return result
-
-
-def includes(directory):
-    found = [
-        "-I" + str(directory),
-        "-I" + str(ROOT / "backends/tc/runtime/include"),
-        "-I" + str(ROOT / "backends/ebpf/runtime"),
-    ]
-    if Path("/usr/include/x86_64-linux-gnu").is_dir():
-        found.append("-I/usr/include/x86_64-linux-gnu")
-    return found
-
-
-def bpf_frame(control_c, directory, tag):
-    """Compile one control block to a BPF object; return the entry frame size."""
-    obj = directory / (tag + ".bpf.o")
-    execute(
-        [
-            "clang-19",
-            "-O2",
-            "-g",
-            "--target=bpfel",
-            "-mcpu=v3",
-            "-D__KERNEL__",
-            *includes(directory),
-            "-fstack-usage",
-            "-c",
-            control_c,
-            "-o",
-            obj,
-        ],
-        directory,
-        tag,
-    )
-    for line in obj.with_suffix(".su").read_text().splitlines():
-        parts = line.split("\t")
-        if len(parts) >= 2 and parts[0].endswith(":tc_ingress_func"):
-            return int(parts[1])
-    return None
-
-
 def normalise(code):
     """Fold the emitted continuation lines into one statement per line."""
     joined = re.sub(r"\n\s+: ", " : ", code)
@@ -273,6 +285,9 @@ def check(code, header):
         problems.append("the status is not mapped from the kfunc's result")
     if "bpf_p4tc_entry_create_on_miss" not in code:
         problems.append("the control block creates no entry")
+    for store in ADD_MAC_STORES:
+        if store not in code:
+            problems.append("the learned MAC store is not byte-ordered: %s" % store)
     return problems
 
 
@@ -292,6 +307,9 @@ def conditional_problems(code, header):
             "the create is not guarded by its condition with "
             "ADD_ENTRY_NOT_DONE as the other branch"
         )
+    for store in ADD_MAC_STORES:
+        if store not in code:
+            problems.append("the conditional learned MAC store is not byte-ordered: %s" % store)
     return problems
 
 
@@ -440,6 +458,66 @@ def main():
     elif conditional_frame > FRAME_LIMIT:
         problems.append("the conditional entry function uses a %d-byte frame" % conditional_frame)
 
+    # A named literal selects each value by its source name, even when the
+    # front end renamed the action parameters and the literal reordered them.
+    (output / "named.p4").write_text(NAMED_FIXTURE)
+    execute(
+        [args.compiler.resolve(), "-I", ROOT / "p4include", output / "named.p4", "-o", output],
+        output,
+        "p4-named",
+    )
+    named_code = (output / "named_control_blocks.c").read_text()
+    for store in NAMED_MAC_STORES:
+        if store not in named_code:
+            problems.append("named argument was not bound by name: %s" % store)
+    named_frame = bpf_frame(output / "named_control_blocks.c", output, "named")
+    if named_frame is None:
+        problems.append("the named control block has no tc_ingress_func")
+    elif named_frame > FRAME_LIMIT:
+        problems.append("the named entry function uses a %d-byte frame" % named_frame)
+
+    rejects = []
+    for tag, fixture, expected in (
+        (
+            "bad-type",
+            BAD_TYPE_FIXTURE,
+            "action_params value for parameter dmac of action send_nh has type bit<16>, "
+            "but the parameter has type bit<48>",
+        ),
+        (
+            "wrong-name",
+            WRONG_NAME_FIXTURE,
+            "action_params does not name the parameter dmac of action send_nh",
+        ),
+    ):
+        case_dir = output / ("reject-" + tag)
+        case_dir.mkdir(exist_ok=True)
+        (case_dir / "case.p4").write_text(fixture)
+        result = execute(
+            [
+                args.compiler.resolve(),
+                "-I",
+                ROOT / "p4include",
+                case_dir / "case.p4",
+                "-o",
+                case_dir,
+            ],
+            case_dir,
+            "p4-" + tag,
+            expect_success=False,
+        )
+        refused = result.returncode != 0 and expected in result.stderr
+        rejects.append(
+            {
+                "case": tag,
+                "refused": refused,
+                "expected": expected,
+                "diagnostic": result.stderr.strip().splitlines()[:1],
+            }
+        )
+        if not refused:
+            problems.append("%s: %r was not refused with the expected diagnostic" % (tag, fixture))
+
     def reject(rows, problems_of, given_header, tag):
         """Compile each mutant whose text still passes, and collect the verdicts."""
         rejected = []
@@ -475,7 +553,11 @@ def main():
     record = {
         "status": (
             "pass"
-            if not problems and rejected and all(row["rejected"] for row in rejected)
+            if not problems
+            and rejected
+            and all(row["rejected"] for row in rejected)
+            and rejects
+            and all(row["refused"] for row in rejects)
             else "fail"
         ),
         "scope": SCOPE,
@@ -483,6 +565,8 @@ def main():
         "frame_bytes": frame,
         "frame_limit": FRAME_LIMIT,
         "conditional_frame_bytes": conditional_frame,
+        "named_frame_bytes": named_frame,
+        "rejects": rejects,
         "problems": problems,
         "mutations": rejected,
     }

@@ -3554,6 +3554,45 @@ static bool sameType(P4::TypeMap *typeMap, const IR::Type *left, const IR::Type 
     return typeMap->equivalent(left, right);
 }
 
+/* Unnamed struct literals start out as tuples; EliminateTuples turns them
+ * into a generated tuple_N struct whose fields are f0, f1, ... .  Such a
+ * literal has no field names to bind by, so its values are positional. */
+static bool isGeneratedTupleStruct(const IR::Type_StructLike *st) {
+    if (st == nullptr || !st->name.originalName.startsWith("tuple_")) return false;
+    for (auto *field : st->fields) {
+        cstring name = field->name.originalName;
+        if (name.size() < 2 || name.c_str()[0] != 'f') return false;
+        for (size_t i = 1; i < name.size(); ++i)
+            if (name.c_str()[i] < '0' || name.c_str()[i] > '9') return false;
+    }
+    return true;
+}
+
+/* A named struct literal may have had its fields or the action's parameters
+ * renamed by an earlier pass; their original/external names are what the
+ * caller wrote. */
+static const IR::NamedExpression *findNamedComponent(const IR::StructExpression *expr,
+                                                     const IR::ID &fieldName,
+                                                     cstring externalName) {
+    if (expr == nullptr) return nullptr;
+    for (auto *component : expr->components) {
+        cstring name = component->name.name;
+        cstring original = component->name.originalName;
+        if (name == fieldName.name || original == fieldName.name ||
+            name == fieldName.originalName || original == fieldName.originalName ||
+            (!externalName.isNullOrEmpty() && (name == externalName || original == externalName)))
+            return component;
+    }
+    return nullptr;
+}
+
+/* A value held in a byte array needs getPrimitive/storePrimitive to move
+ * through a numeric scalar; a literal or computed scalar expression is
+ * already that scalar and must not be cast to a pointer. */
+static bool isStoredFieldExpression(const IR::Expression *expr) {
+    return expr != nullptr && (expr->is<IR::Member>() || expr->is<IR::PathExpression>());
+}
+
 const IR::P4Action *ControlBodyTranslatorPNA::GetTableAction(cstring actionName) {
     for (auto a : table->actionList->actionList) {
         auto adecl = control->program->refMap->getDeclaration(a->getPath(), true);
@@ -3580,6 +3619,7 @@ cstring ControlBodyTranslatorPNA::KeyElementName(const IR::KeyElement *key) {
  * byte-swap expresses on the loaded value shifted into the significant end. */
 void ControlBodyTranslatorPNA::emitEntryFieldCopy(const EBPF::EBPFScalarType *scalar,
                                                   cstring srcOrder, cstring dstOrder,
+                                                  bool srcIsStorage,
                                                   const std::function<void()> &emitDst,
                                                   const std::function<void()> &emitSrc) {
     auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
@@ -3628,19 +3668,36 @@ void ControlBodyTranslatorPNA::emitEntryFieldCopy(const EBPF::EBPFScalarType *sc
     emitDst();
     builder->appendFormat(", %d, ", impl);
     if (swap.isNullOrEmpty()) {
-        builder->appendFormat("%v((u8 *)", getPrimitive);
-        emitSrc();
-        builder->appendFormat(", %d)", impl);
+        if (srcIsStorage) {
+            builder->appendFormat("%v((u8 *)", getPrimitive);
+            emitSrc();
+            builder->appendFormat(", %d)", impl);
+        } else {
+            emitSrc();
+        }
     } else if (dstOrder == "HOST") {
-        builder->appendFormat("%v(%v((u8 *)", swap, getPrimitive);
-        emitSrc();
-        builder->appendFormat(", %d)", impl);
+        builder->appendFormat("%v(", swap);
+        if (srcIsStorage) {
+            builder->appendFormat("%v((u8 *)", getPrimitive);
+            emitSrc();
+            builder->appendFormat(", %d)", impl);
+        } else {
+            builder->append("(");
+            emitSrc();
+            builder->append(")");
+        }
         if (shift != 0) builder->appendFormat(" << %d", shift);
         builder->append(")");
     } else {
-        builder->appendFormat("%v(%v((u8 *)", swap, getPrimitive);
-        emitSrc();
-        builder->appendFormat(", %d))", impl);
+        builder->appendFormat("%v(", swap);
+        if (srcIsStorage) {
+            builder->appendFormat("%v((u8 *)", getPrimitive);
+            emitSrc();
+            builder->appendFormat(", %d)", impl);
+        } else {
+            emitSrc();
+        }
+        builder->append(")");
         if (shift != 0) builder->appendFormat(" >> %d", shift);
     }
     builder->append(")");
@@ -3727,14 +3784,31 @@ void ControlBodyTranslatorPNA::emitKeyFromStruct(cstring keyname, const IR::Expr
         }
         EBPF::EBPFScalarType *scalar =
             ebpfType->is<EBPF::EBPFScalarType>() ? ebpfType->to<EBPF::EBPFScalarType>() : nullptr;
-        /* A key expression cannot name an action parameter, so the table's codeGen loses no
-         * substitution here. */
+        auto structExpr = keyExpr->to<IR::StructExpression>();
+        const IR::Expression *keyComponentExpr = nullptr;
+        if (structExpr != nullptr) {
+            auto component = findNamedComponent(structExpr, sf->name, sf->externalName());
+            if (component == nullptr) {
+                ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                            "the key literal does not name the key member %1% of table %2%",
+                            sf->name, table->instanceName);
+                return;
+            }
+            keyComponentExpr = component->expression;
+        }
+        bool srcIsStorage = structExpr == nullptr || isStoredFieldExpression(keyComponentExpr);
+        /* A named struct literal carries the value in the field the name
+         * selects, not at the field's type-order position. */
         emitEntryFieldCopy(
-            scalar, isDefnBigEndian, isKeyBigEndian,
+            scalar, isDefnBigEndian, isKeyBigEndian, srcIsStorage,
             [&]() { builder->appendFormat("%v.%v", keyname, fieldName); },
             [&]() {
-                table->codeGen->visit(keyExpr);
-                builder->appendFormat(".%v", sf->externalName());
+                if (structExpr != nullptr) {
+                    visit(keyComponentExpr);
+                } else {
+                    table->codeGen->visit(keyExpr);
+                    builder->appendFormat(".%v", sf->externalName());
+                }
             });
         ++index;
     }
@@ -3845,7 +3919,7 @@ void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
                           ? et->to<EBPF::EBPFScalarType>()
                           : nullptr;
         emitEntryFieldCopy(
-            scalar, paramOrder, callerOrder,
+            scalar, paramOrder, callerOrder, true,
             [&]() {
                 visit(actionParams);
                 builder->appendFormat(".%v", sf->externalName());
@@ -3940,6 +4014,14 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
                                                    const IR::Expression *keyExpr,
                                                    const IR::Expression *actionParams,
                                                    const IR::Expression *expireTimeProfileId) {
+    /* Action id 0 is NoAction in the table's action id space, and the kernel
+     * treats a zero action id as an expiry-only update. */
+    if (action->name.originalName == "NoAction") {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                    "write_entry_by_key() cannot write the NoAction action: the kernel "
+                    "uses action id 0 for an expiry-only update");
+        return;
+    }
     /* A mirrors action_name's parameters in order, as for the read. */
     auto paramsType = typeMap->getType(actionParams, true);
     auto structType = paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
@@ -4040,17 +4122,28 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
             auto scalar = et != nullptr && et->is<EBPF::EBPFScalarType>()
                               ? et->to<EBPF::EBPFScalarType>()
                               : nullptr;
+            const IR::Expression *valueExpr = nullptr;
+            if (structExpr != nullptr) {
+                auto component = findNamedComponent(structExpr, sf->name, sf->externalName());
+                if (component == nullptr) {
+                    ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                                "the action parameter literal does not name member %1%", sf->name);
+                    return;
+                }
+                valueExpr = component->expression;
+            }
+            bool srcIsStorage = structExpr == nullptr || isStoredFieldExpression(valueExpr);
             emitEntryFieldCopy(
-                scalar, callerOrder, paramOrder,
+                scalar, callerOrder, paramOrder, srcIsStorage,
                 [&]() {
                     builder->appendFormat("update_act_bpf_val->u.%v.%v", actionStructName,
                                           parameter->externalName());
                 },
                 [&]() {
                     if (structExpr != nullptr) {
-                        /* The components are in source order; the value is
-                         * the one the field names. */
-                        visit(structExpr->getField(sf->name)->expression);
+                        /* The value is the one the field name selects, not
+                         * necessarily the one at that field's position. */
+                        visit(valueExpr);
                     } else {
                         visit(actionParams);
                         builder->appendFormat(".%v", sf->externalName());
@@ -4141,13 +4234,67 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
 
         if (actionParams->is<IR::StructExpression>()) {
             auto paramList = action->getParameters();
-            auto components = actionParams->to<IR::StructExpression>()->components;
+            auto literal = actionParams->to<IR::StructExpression>();
+            auto components = literal->components;
             if (paramList->parameters.size() != components.size()) {
                 ::P4::error(ErrorType::ERR_UNEXPECTED,
                             "Action params in add_entry should be same as no of action "
                             "parameters. %1%",
                             actionParams);
                 return;
+            }
+            auto paramsType = typeMap->getType(actionParams, true);
+            auto paramsStructType =
+                paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
+            bool positional = isGeneratedTupleStruct(paramsStructType);
+            std::vector<const IR::Expression *> values(paramList->parameters.size(), nullptr);
+            if (positional) {
+                for (size_t index = 0; index < components.size(); index++)
+                    values[index] = components.at(index)->expression;
+            } else {
+                std::vector<bool> matched(components.size(), false);
+                for (size_t index = 0; index < paramList->parameters.size(); index++) {
+                    auto param = paramList->getParameter(index);
+                    const IR::NamedExpression *found = nullptr;
+                    size_t foundIndex = 0;
+                    for (size_t ci = 0; ci < components.size(); ci++) {
+                        auto component = components.at(ci);
+                        cstring name = component->name.name;
+                        cstring original = component->name.originalName;
+                        cstring external = param->externalName();
+                        if (name == external || original == external ||
+                            name == param->name.originalName ||
+                            original == param->name.originalName || name == param->name.name ||
+                            original == param->name.name) {
+                            if (found != nullptr) {
+                                ::P4::error(ErrorType::ERR_UNEXPECTED,
+                                            "action_params names parameter %1% of action %2% more "
+                                            "than once",
+                                            param->externalName(), actionName);
+                                return;
+                            }
+                            found = component;
+                            foundIndex = ci;
+                        }
+                    }
+                    if (found == nullptr) {
+                        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                                    "action_params does not name the parameter %1% of "
+                                    "action %2%",
+                                    param->externalName(), actionName);
+                        return;
+                    }
+                    matched[foundIndex] = true;
+                    values[index] = found->expression;
+                }
+                for (size_t ci = 0; ci < components.size(); ci++) {
+                    if (!matched[ci]) {
+                        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                                    "action_params member %1% is not a parameter of action %2%",
+                                    components.at(ci)->name.originalName, actionName);
+                        return;
+                    }
+                }
             }
             if (paramList->parameters.size() != 0) {
                 builder->emitIndent();
@@ -4157,7 +4304,7 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
                     table->valueTypeName.c_str(), table->valueTypeName.c_str());
                 builder->newline();
                 cstring actionExtName = EBPF::EBPFObject::externalName(action);
-                for (size_t index = 0; index < components.size(); index++) {
+                for (size_t index = 0; index < paramList->parameters.size(); index++) {
                     auto param = paramList->getParameter(index);
                     if (param->direction != IR::Direction::None) {
                         ::P4::error(ErrorType::ERR_UNEXPECTED,
@@ -4165,17 +4312,20 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
                                     "directionless. %1%",
                                     actionName);
                     }
+                    auto valuetype = typeMap->getType(param, true);
+                    auto valueType = typeMap->getType(values[index], true);
+                    if (!sameType(typeMap, valuetype, valueType)) {
+                        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                                    "action_params value for parameter %1% of action %2% has "
+                                    "type %3%, but the parameter has type %4%",
+                                    param->externalName(), actionName, valueType, valuetype);
+                        return;
+                    }
                     builder->emitIndent();
                     cstring value =
                         "update_act_bpf_val->u."_cs + actionExtName + "."_cs + param->toString();
-                    auto valuetype = typeMap->getType(param, true);
-                    /* A named literal names each value; an unnamed one is
-                     * positional. */
-                    auto named = actionParams->to<IR::StructExpression>()->getField(param->name);
-                    emitTCAssignmentEndianessConversion(
-                        valuetype, nullptr,
-                        named != nullptr ? named->expression : components.at(index)->expression,
-                        value);
+                    emitTCAssignmentEndianessConversion(valuetype, nullptr, values[index], value,
+                                                        param);
                     builder->endOfStatement();
                     builder->newline();
                 }

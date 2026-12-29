@@ -542,7 +542,7 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
      * type are checked. */
     static cstring KeyElementName(const IR::KeyElement *key);
     void emitEntryFieldCopy(const EBPF::EBPFScalarType *scalar, cstring srcOrder, cstring dstOrder,
-                            const std::function<void()> &emitDst,
+                            bool srcIsStorage, const std::function<void()> &emitDst,
                             const std::function<void()> &emitSrc);
     /* Emit the declaration and filling of a key struct of the enclosing
      * table's key type from a value of the caller's key struct type. */

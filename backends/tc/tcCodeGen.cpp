@@ -38,7 +38,7 @@ void PnaCodeGenInspector::emitAndConvertByteOrder(const IR::Expression *expr, cs
     unsigned shift = loadSize - widthToEmit;
     builder->appendFormat("%v(", emit);
     getBitAlignment(expr);
-    if (shift != 0 && byte_order == "HOST") builder->appendFormat(" << %d", shift);
+    if (shift != 0) builder->appendFormat(" << %d", shift);
     builder->append(")");
 }
 
@@ -124,7 +124,8 @@ void PnaCodeGenInspector::requireWideAssign(unsigned bits) {
 void PnaCodeGenInspector::emitTCAssignmentEndianessConversion(const IR::Type *ltype,
                                                               const IR::Expression *lexpr,
                                                               const IR::Expression *rexpr,
-                                                              cstring lpath) {
+                                                              cstring lpath,
+                                                              const IR::Parameter *lparam) {
     bool needsBitAlignment = storeBitAlignment(ltype, lexpr, lpath);
     /* A destination wider than 64 bits is held as a byte array, so it cannot
      * take an assignment; assign_*() copies the read-out value into it. */
@@ -159,6 +160,8 @@ void PnaCodeGenInspector::emitTCAssignmentEndianessConversion(const IR::Type *lt
     cstring lByteOrder = "HOST"_cs, rByteOrder = "HOST"_cs;
     if (lexpr) {
         lByteOrder = b->getByteOrder(typeMap, action, lexpr);
+    } else if (lparam) {
+        lByteOrder = b->getByteOrderFromAnnotation(lparam);
     }
     if (rexpr) {
         rByteOrder = b->getByteOrder(typeMap, action, rexpr);
