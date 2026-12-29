@@ -35,7 +35,7 @@ class FinalState {
     Model finalModel;
 
     /// The final program trace.
-    std::vector<std::reference_wrapper<const TraceEvent>> trace;
+    std::vector<IR::Ptr<TraceEvent>> trace;
 
     /// If the calculated payload size (the size of the symbolic packet size variable minus the size
     /// of the input packet) is not negative, create a randomly sized payload and add the variable
@@ -68,7 +68,7 @@ class FinalState {
     [[nodiscard]] const ExecutionState *getExecutionState() const;
 
     /// @returns the computed traces of this final state.
-    [[nodiscard]] const std::vector<std::reference_wrapper<const TraceEvent>> *getTraces() const;
+    [[nodiscard]] const std::vector<IR::Ptr<TraceEvent>> *getTraces() const;
 
     /// @returns the list of visited nodes of this state.
     [[nodiscard]] const P4::Coverage::CoverageSet &getVisited() const;

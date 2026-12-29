@@ -7,6 +7,7 @@
 #ifndef BACKENDS_P4TOOLS_MODULES_SMITH_CORE_TARGET_H_
 #define BACKENDS_P4TOOLS_MODULES_SMITH_CORE_TARGET_H_
 
+#include <memory>
 #include <ostream>
 #include <string>
 
@@ -37,7 +38,7 @@ class SmithTarget : public CompilerTarget {
     [[nodiscard]] virtual ParserGenerator &parserGenerator() const = 0;
     [[nodiscard]] virtual TableGenerator &tableGenerator() const = 0;
 
-    [[nodiscard]] ICompileContext *makeContext() const override;
+    [[nodiscard]] std::unique_ptr<ICompileContext> makeContext() const override;
 
  protected:
     explicit SmithTarget(const std::string &deviceName, const std::string &archName);

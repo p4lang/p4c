@@ -9,6 +9,7 @@
 
 #include <cstdlib>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -77,7 +78,7 @@ class Target {
                                                             bool forceTaint) const;
 
     /// Initializes the global target device and architecture to @deviceName and @archName.
-    /// Returns 0 on success. If initialization fails, returns -1.
+    /// Returns the compilation context on success or std::nullopt on failure.
     static std::optional<std::unique_ptr<ICompileContext>> initializeTarget(
         std::string_view toolName, const std::vector<const char *> &args);
     static std::optional<std::unique_ptr<ICompileContext>> initializeTarget(
@@ -89,7 +90,7 @@ class Target {
     Target(std::string_view toolName, const std::string &deviceName, const std::string &archName);
 
     /// @returns a new compilation context for the compiler.
-    [[nodiscard]] virtual ICompileContext *makeContext() const = 0;
+    [[nodiscard]] virtual std::unique_ptr<ICompileContext> makeContext() const = 0;
 
     /// @returns the target instance for the given tool and active target, as selected by @init.
     //

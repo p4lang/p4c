@@ -64,16 +64,16 @@ class MethodInstance : public InstanceBase {
     }
 
  public:
-    const IR::MethodCallExpression *expr;
+    IR::Ptr<IR::MethodCallExpression> expr;
     /** Declaration of object that method is applied to.
         May be null for plain functions. */
-    const IR::IDeclaration *object;
+    IR::Ptr<IR::IDeclaration> object;
     /** The type of the *original* called method,
         without instantiated type parameters. */
-    const IR::Type_MethodBase *originalMethodType;
+    IR::Ptr<IR::Type_MethodBase> originalMethodType;
     /** Type of called method,
         with instantiated type parameters. */
-    const IR::Type_MethodBase *actualMethodType;
+    IR::Ptr<IR::Type_MethodBase> actualMethodType;
     virtual bool isApply() const { return false; }
 
     /** A pointer returned by `to<T>()` is valid only as long as the resolved
@@ -132,7 +132,7 @@ class ApplyMethod final : public MethodInstance {
     friend class MethodInstance;
 
  public:
-    const IR::IApply *applyObject;
+    IR::Ptr<IR::IApply> applyObject;
     bool isApply() const override { return true; }
     bool isTableApply() const { return object->is<IR::P4Table>(); }
 
@@ -153,7 +153,7 @@ class ExternCall : public MethodInstance {
     }
 
  public:
-    const IR::Method *method;
+    IR::Ptr<IR::Method> method;
 
     DECLARE_TYPEINFO(ExternCall, MethodInstance);
 };
@@ -173,8 +173,8 @@ class ExternMethod final : public ExternCall {
     friend class MethodInstance;
 
  public:
-    const IR::Type_Extern *originalExternType;  // type of object method is applied to
-    const IR::Type_Extern *actualExternType;    // with type variables substituted
+    IR::Ptr<IR::Type_Extern> originalExternType;  // type of object method is applied to
+    IR::Ptr<IR::Type_Extern> actualExternType;    // with type variables substituted
 
     /// Set of IR::Method and IR::Function objects that may be called by this method.
     // If this method is abstract, will consist of (just) the concrete implementation,
@@ -212,10 +212,10 @@ class ActionCall final : public MethodInstance {
     friend class MethodInstance;
 
  public:
-    const IR::P4Action *action;
+    IR::Ptr<IR::P4Action> action;
     /// Generate a version of the action where the parameters in the
     /// substitution have been replaced with the arguments.
-    const IR::P4Action *specialize(const DeclarationLookup *refMap) const;
+    IR::Ptr<IR::P4Action> specialize(const DeclarationLookup *refMap) const;
 
     DECLARE_TYPEINFO(ActionCall, MethodInstance);
 };
@@ -237,7 +237,7 @@ class FunctionCall final : public MethodInstance {
     friend class MethodInstance;
 
  public:
-    const IR::Function *function;
+    IR::Ptr<IR::Function> function;
 
     DECLARE_TYPEINFO(FunctionCall, MethodInstance);
 };
@@ -262,7 +262,7 @@ class BuiltInMethod final : public MethodInstance {
 
  public:
     const IR::ID name;
-    const IR::Expression *appliedTo;  // object is an expression
+    IR::Ptr<IR::Expression> appliedTo;  // object is an expression
 
     DECLARE_TYPEINFO(BuiltInMethod, MethodInstance);
 };
@@ -282,9 +282,9 @@ class ConstructorCall : public InstanceBase {
     }
 
  public:
-    const IR::ConstructorCallExpression *cce = nullptr;
-    const IR::Vector<IR::Type> *typeArguments = nullptr;
-    const IR::ParameterList *constructorParameters = nullptr;
+    IR::Ptr<IR::ConstructorCallExpression> cce;
+    IR::Ptr<IR::Vector<IR::Type>> typeArguments;
+    IR::Ptr<IR::ParameterList> constructorParameters;
     static std::unique_ptr<ConstructorCall> resolve(const IR::ConstructorCallExpression *cce,
                                                     const DeclarationLookup *refMap,
                                                     TypeMap *typeMap);
@@ -302,8 +302,8 @@ class ExternConstructorCall : public ConstructorCall {
     friend class ConstructorCall;
 
  public:
-    const IR::Type_Extern *type;    // actual extern declaration in program IR
-    const IR::Method *constructor;  // that is being invoked
+    IR::Ptr<IR::Type_Extern> type;    // actual extern declaration in program IR
+    IR::Ptr<IR::Method> constructor;  // that is being invoked
 
     DECLARE_TYPEINFO(ExternConstructorCall, ConstructorCall);
 };
@@ -319,7 +319,7 @@ class ContainerConstructorCall : public ConstructorCall {
     friend class ConstructorCall;
 
  public:
-    const IR::IContainer *container;  // actual container in program IR
+    IR::Ptr<IR::IContainer> container;  // actual container in program IR
 
     DECLARE_TYPEINFO(ContainerConstructorCall, ConstructorCall);
 };
@@ -342,11 +342,11 @@ class Instantiation : public InstanceBase {
         constructorArguments = instance->arguments;
     }
 
-    const IR::Declaration_Instance *instance;
-    const IR::Vector<IR::Type> *typeArguments;
-    const IR::Vector<IR::Argument> *constructorArguments;
-    const IR::ParameterList *constructorParameters = nullptr;
-    const IR::TypeParameters *typeParameters = nullptr;
+    IR::Ptr<IR::Declaration_Instance> instance;
+    IR::Ptr<IR::Vector<IR::Type>> typeArguments;
+    IR::Ptr<IR::Vector<IR::Argument>> constructorArguments;
+    IR::Ptr<IR::ParameterList> constructorParameters;
+    IR::Ptr<IR::TypeParameters> typeParameters;
 
     static std::unique_ptr<Instantiation> resolve(const IR::Declaration_Instance *instance,
                                                   DeclarationLookup *refMap, TypeMap *typeMap);
@@ -365,7 +365,7 @@ class ExternInstantiation : public Instantiation {
         typeParameters = type->typeParameters;
         substitute();
     }
-    const IR::Type_Extern *type;
+    IR::Ptr<IR::Type_Extern> type;
 
     DECLARE_TYPEINFO(ExternInstantiation, Instantiation);
 };
@@ -379,7 +379,7 @@ class PackageInstantiation : public Instantiation {
         typeParameters = package->typeParameters;
         substitute();
     }
-    const IR::Type_Package *package;
+    IR::Ptr<IR::Type_Package> package;
 
     DECLARE_TYPEINFO(PackageInstantiation, Instantiation);
 };
@@ -393,7 +393,7 @@ class ParserInstantiation : public Instantiation {
         constructorParameters = parser->getConstructorParameters();
         substitute();
     }
-    const IR::P4Parser *parser;
+    IR::Ptr<IR::P4Parser> parser;
 
     DECLARE_TYPEINFO(ParserInstantiation, Instantiation);
 };
@@ -407,7 +407,7 @@ class ControlInstantiation : public Instantiation {
         constructorParameters = control->getConstructorParameters();
         substitute();
     }
-    const IR::P4Control *control;
+    IR::Ptr<IR::P4Control> control;
 
     DECLARE_TYPEINFO(ControlInstantiation, Instantiation);
 };

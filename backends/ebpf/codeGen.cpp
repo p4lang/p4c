@@ -226,7 +226,7 @@ bool CodeGenInspector::preorder(const IR::Member *expression) {
 }
 
 bool CodeGenInspector::preorder(const IR::PathExpression *expression) {
-    if (auto *decl = refMap->getDeclaration(expression->path)) {
+    if (auto decl = refMap->getDeclaration(expression->path)) {
         if (auto *local = ::P4::get(substitution, decl->to<IR::Parameter>())) {
             builder->append(local->name);
             return false;

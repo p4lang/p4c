@@ -39,6 +39,16 @@ if (ENABLE_SANITIZERS)
   set_tests_properties("p4/testdata/core/switch_p4_16.p4" PROPERTIES TIMEOUT 600)
 endif()
 
+if(ENABLE_SANITIZERS AND NOT ENABLE_GC)
+  # Check for leaks during compilation, JSON round trips and P4Runtime serialization.
+  foreach(sample IN ITEMS core/action-synth core/complex core/specIssue884
+                          core/predication_issue_1 core/forloop7 shared/psa/psa-predication-loop-empty-body)
+    if(TEST "p4/testdata/${sample}.p4")
+      set_property(TEST "p4/testdata/${sample}.p4" APPEND PROPERTY LABELS memory-leak)
+    endif()
+  endforeach()
+endif()
+
 if(ENABLE_BMV2)
   set (P4TEST_PARSER_INLINE_TESTS "${P4C_SOURCE_DIR}/testdata/bmv2/v1model/parser-inline/*.p4")
   p4c_add_tests("p4" ${P4TEST_DRIVER} "${P4TEST_PARSER_INLINE_TESTS}" "" "-a '--maxErrorCount 100 --parser-inline-opt'")

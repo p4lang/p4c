@@ -7,6 +7,7 @@
 #ifndef BACKENDS_P4TOOLS_MODULES_TESTGEN_CORE_TARGET_H_
 #define BACKENDS_P4TOOLS_MODULES_TESTGEN_CORE_TARGET_H_
 
+#include <memory>
 #include <string>
 
 #include "backends/p4tools/common/compiler/compiler_target.h"
@@ -79,9 +80,9 @@ class TestgenTarget : public CompilerTarget {
     explicit TestgenTarget(const std::string &deviceName, const std::string &archName);
 
     CompilerResultOrError runCompilerImpl(const CompilerOptions &options,
-                                          const IR::P4Program *program) const override;
+                                          IR::Ptr<IR::P4Program> program) const override;
 
-    [[nodiscard]] ICompileContext *makeContext() const override;
+    [[nodiscard]] std::unique_ptr<ICompileContext> makeContext() const override;
 };
 
 }  // namespace P4::P4Tools::P4Testgen

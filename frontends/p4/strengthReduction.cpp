@@ -368,9 +368,7 @@ const IR::Node *DoStrengthReduction::postorder(IR::Mux *expr) {
         return new IR::LNot(expr->srcInfo, expr->type, expr->e0);
     else if (const auto *lnot = expr->e0->to<IR::LNot>()) {
         expr->e0 = lnot->expr;
-        const auto *tmp = expr->e1;
-        expr->e1 = expr->e2;
-        expr->e2 = tmp;
+        std::swap(expr->e1, expr->e2);
         return expr;
     } else if (!hasSideEffects(expr) && expr->e1->equiv(*expr->e2))
         return expr->e1;
@@ -561,15 +559,15 @@ const IR::Node *DoStrengthReduction::postorder(IR::PlusSlice *expr) {
         // Widen both operands to max(w1, w2) + 1 bits so the sum is well-typed
         // even when widths differ and cannot wrap around to a smaller offset.
         // Preserve left-to-right evaluation order: `sh` is evaluated before `idx`.
-        auto *sumType = IR::Type_Bits::get(maxWidth + 1);
-        const IR::Expression *shiftAmt = sh->right;
-        const IR::Expression *sliceIdx = expr->e1;
+        auto sumType = IR::Type_Bits::get(maxWidth + 1);
+        auto shiftAmt = sh->right;
+        auto sliceIdx = expr->e1;
         if (shiftAmt->type != sumType)
             shiftAmt = new IR::Cast(shiftAmt->srcInfo, sumType, shiftAmt);
         if (sliceIdx->type != sumType)
             sliceIdx = new IR::Cast(sliceIdx->srcInfo, sumType, sliceIdx);
-        expr->e0 = sh->left;
         expr->e1 = new IR::Add(sh->srcInfo, sumType, shiftAmt, sliceIdx);
+        expr->e0 = sh->left;
     }
     // Keep left shifts: the slice may include zero-filled bits, which cannot be
     // represented by subtracting the shift amount from an unsigned offset.

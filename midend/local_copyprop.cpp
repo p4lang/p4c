@@ -337,8 +337,8 @@ IR::Expression *DoLocalCopyPropagation::preorder(IR::Expression *exp) {
     return exp;
 }
 
-const IR::Expression *DoLocalCopyPropagation::copyprop_name(cstring name,
-                                                            const Util::SourceInfo &srcInfo) {
+IR::Ptr<IR::Expression> DoLocalCopyPropagation::copyprop_name(cstring name,
+                                                              const Util::SourceInfo &srcInfo) {
     if (!name) return nullptr;
     if (inferForTable) {
         const Visitor::Context *ctxt = nullptr;
@@ -389,14 +389,14 @@ const IR::Expression *DoLocalCopyPropagation::copyprop_name(cstring name,
 
 const IR::Expression *DoLocalCopyPropagation::postorder(IR::PathExpression *path) {
     auto rv = copyprop_name(path->path->name, path->srcInfo);
-    return rv ? rv : path;
+    return rv ? guardReturn(rv) : path;
 }
 
 const IR::Expression *DoLocalCopyPropagation::preorder(IR::Member *member) {
     visitAgain();
     if (auto name = expr_name(member)) {
         prune();
-        if (auto rv = copyprop_name(name, member->srcInfo)) return rv;
+        if (auto rv = copyprop_name(name, member->srcInfo)) return guardReturn(rv);
     }
     return member;
 }
@@ -405,7 +405,7 @@ const IR::Expression *DoLocalCopyPropagation::preorder(IR::ArrayIndex *arr) {
     visitAgain();
     if (auto name = expr_name(arr)) {
         prune();
-        if (auto rv = copyprop_name(name, arr->srcInfo)) return rv;
+        if (auto rv = copyprop_name(name, arr->srcInfo)) return guardReturn(rv);
     }
     return arr;
 }
@@ -498,12 +498,12 @@ IR::ForStatement *DoLocalCopyPropagation::preorder(IR::ForStatement *s) {
     s->apply(LoopPrepass(*this), getContext());
     ControlFlowVisitor::SaveGlobal outer(*this, "-BREAK-"_cs, "-CONTINUE-"_cs);
     visit(s->condition, "condition");
-    auto &after_cond = flow_clone();
+    IR::MutablePtr<ControlFlowVisitor> after_cond = &flow_clone();
     visit(s->body, "body");
     flow_merge_global_from("-CONTINUE-"_cs);
     visit(s->updates, "updates");
     flow_merge_global_from("-BREAK-"_cs);
-    flow_merge(after_cond);
+    flow_merge(*after_cond);
     prune();
     return s;
 }
@@ -513,19 +513,19 @@ IR::ForInStatement *DoLocalCopyPropagation::preorder(IR::ForInStatement *s) {
     visit(s->collection, "collection", 2);
     s->apply(LoopPrepass(*this), getContext());
     ControlFlowVisitor::SaveGlobal outer(*this, "-BREAK-"_cs, "-CONTINUE-"_cs);
-    auto &before_loop = flow_clone();
+    IR::MutablePtr<ControlFlowVisitor> before_loop = &flow_clone();
     visit(s->ref, "ref", 1);
     visit(s->body, "body", 3);
     flow_merge_global_from("-CONTINUE-"_cs);
     flow_merge_global_from("-BREAK-"_cs);
-    flow_merge(before_loop);
+    flow_merge(*before_loop);
     prune();
     return s;
 }
 
 bool isAsync(const IR::Vector<IR::Method> methods, cstring callee, cstring caller) {
     if (callee.startsWith(".")) callee = callee.substr(1);
-    for (auto *m : methods) {
+    for (const IR::Method *m : methods) {
         if (m->name != callee) continue;
         auto sync = m->getAnnotation(IR::Annotation::synchronousAnnotation);
         if (!sync) return true;
@@ -924,11 +924,11 @@ const IR::P4Parser *DoLocalCopyPropagation::postorder(IR::P4Parser *parser) {
     working = true;
     LOG2("DoLocalCopyPropagation working on parser " << parser->name);
     visit(parser->parserLocals, "parserLocals");  // visit these again with working==true
-    for (auto *state : parser->states) apply_function(&(*states)[state->name]);
-    auto *rv = parser->apply(ElimDead(*this), getChildContext());
+    for (const IR::ParserState *state : parser->states) apply_function(&(*states)[state->name]);
+    auto rv = parser->apply(ElimDead(*this), getChildContext());
     working = false;
     available.clear();
-    return rv;
+    return guardReturn(rv);
 }
 
 IR::ParserState *DoLocalCopyPropagation::preorder(IR::ParserState *state) {
