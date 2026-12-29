@@ -46,21 +46,6 @@ class IHasWidth : public ICastable {
     DECLARE_TYPEINFO(IHasWidth);
 };
 
-class EBPFTypeFactory {
- protected:
-    const P4::TypeMap *typeMap;
-    explicit EBPFTypeFactory(const P4::TypeMap *typeMap) : typeMap(typeMap) { CHECK_NULL(typeMap); }
-
- public:
-    static EBPFTypeFactory *instance;
-    static bool isTC;
-    static void createFactory(const P4::TypeMap *typeMap, bool TC) {
-        EBPFTypeFactory::instance = new EBPFTypeFactory(typeMap);
-        EBPFTypeFactory::isTC = TC;
-    }
-    virtual EBPFType *create(const IR::Type *type);
-};
-
 class EBPFBoolType : public EBPFType, public IHasWidth {
  public:
     EBPFBoolType() : EBPFType(IR::Type_Boolean::get()) {}
@@ -116,6 +101,12 @@ class EBPFScalarType : public EBPFType, public IHasWidth {
     // True if this width is small enough to store in a machine scalar
     static bool generatesScalar(unsigned width) { return width <= 64; }
 
+ protected:
+    /// Whether declarations of this type use a C scalar or a byte array.
+    /// A backend can narrow the widths it treats as scalars.
+    virtual bool usesScalar() const { return generatesScalar(width); }
+
+ public:
     DECLARE_TYPEINFO(EBPFScalarType, EBPFType, IHasWidth);
 };
 
@@ -203,6 +194,23 @@ class EBPFErrorType : public EBPFType, public EBPF::IHasWidth {
     DECLARE_TYPEINFO(EBPFErrorType, EBPFType, IHasWidth);
 };
 
+class EBPFTypeFactory {
+ protected:
+    const P4::TypeMap *typeMap;
+    explicit EBPFTypeFactory(const P4::TypeMap *typeMap) : typeMap(typeMap) { CHECK_NULL(typeMap); }
+
+    /// Build the type for a bit<>/int<> declaration. A backend whose scalar
+    /// representation differs overrides this and reuses the rest of create().
+    virtual EBPFScalarType *createScalar(const IR::Type_Bits *bits);
+
+ public:
+    static EBPFTypeFactory *instance;
+    static void createFactory(const P4::TypeMap *typeMap) {
+        EBPFTypeFactory::instance = new EBPFTypeFactory(typeMap);
+    }
+    virtual EBPFType *create(const IR::Type *type);
+};
+
 /// Methods are function signatures.
 class EBPFMethodDeclaration : public EBPFObject {
  private:
@@ -216,21 +224,6 @@ class EBPFMethodDeclaration : public EBPFObject {
     void emit(CodeBuilder *builder);
 
     DECLARE_TYPEINFO(EBPFMethodDeclaration, EBPFObject);
-};
-
-class EBPFScalarTypePNA : public EBPFScalarType {
-    bool isPrimitiveByteAligned = false;
-
- public:
-    explicit EBPFScalarTypePNA(const IR::Type_Bits *bits) : EBPFScalarType(bits) {
-        isPrimitiveByteAligned = (width <= 8 || width <= 16 || (width > 24 && width <= 32) ||
-                                  (width > 56 && width <= 64));
-    }
-    unsigned alignment() const;
-    void emit(CodeBuilder *builder) override;
-    void declare(CodeBuilder *builder, cstring id, bool asPointer) override;
-    void declareInit(CodeBuilder *builder, cstring id, bool asPointer) override;
-    void emitInitializer(CodeBuilder *builder) override;
 };
 
 }  // namespace P4::EBPF
