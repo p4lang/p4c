@@ -8,6 +8,7 @@
 #define LIB_ERROR_MESSAGE_H_
 
 #include <cstring>
+#include <optional>
 #include <vector>
 
 #include "lib/source_file.h"
@@ -34,6 +35,9 @@ struct ErrorMessage {
     std::string message;                           /// Particular formatted message
     std::vector<Util::SourceInfo> locations = {};  /// Relevant source locations for this error
     std::string suffix;                            /// Used by errorWithSuffix
+    /// Original catalog code, or no value for diagnostics reported only by name.
+    /// This extends ErrorMessage's layout; binary backend plugins must be rebuilt.
+    std::optional<int> diagnosticCode;
 
     ErrorMessage() {}
     // Invoked from backwards compatible error_helper

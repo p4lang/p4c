@@ -396,6 +396,7 @@ class BMv2StfLexer(STFLexer):
             "REGISTER_READ",
             "REGISTER_WRITE",
             "REGISTER_RESET",
+            "PVS_ADD",
             "METER_GET_RATES",
             "METER_SET_RATES",
             "METER_ARRAY_SET_RATES",
@@ -441,6 +442,7 @@ class BMv2StfLexer(STFLexer):
 #           | REGISTER_READ qualified_name number
 #           | REGISTER_WRITE qualified_name number number
 #           | REGISTER_RESET qualified_name
+#           | PVS_ADD qualified_name number
 #           | METER_GET_RATES qualified_name number
 #           | METER_SET_RATES qualified_name number meter_rate
 #           | METER_ARRAY_SET_RATES qualified_name meter_rate
@@ -535,6 +537,10 @@ class Bmv2StfParser(STFParser):
         "direct_cmd : REGISTER_RESET qualified_name"
         p[0] = (p[1].lower(), p[2])
 
+    def p_direct_cmd_pvs_add(self, p):
+        "direct_cmd : PVS_ADD qualified_name number"
+        p[0] = (p[1].lower(), p[2], p[3])
+
     def p_direct_cmd_meter_get_rates(self, p):
         "direct_cmd : METER_GET_RATES qualified_name number"
         p[0] = (p[1].lower(), p[2], p[3])
@@ -626,6 +632,7 @@ class RunBMV2(object):
             "register_read",
             "register_write",
             "register_reset",
+            "pvs_add",
             "meter_get_rates",
             "meter_set_rates",
             "meter_array_set_rates",
