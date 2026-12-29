@@ -43,6 +43,10 @@ class ResolutionContext : virtual public Visitor, public DeclarationLookup {
     mutable absl::flat_hash_map<const IR::INamespace *, NamespaceDeclsByName, Util::Hash>
         namespaceDeclNames;
 
+    mutable const IR::P4Program *matchKindProgram = nullptr;
+    using MatchKindScopes = absl::InlinedVector<const IR::Declaration_MatchKind *, 1>;
+    mutable absl::flat_hash_map<cstring, MatchKindScopes, Util::Hash> matchKindScopes;
+
  protected:
     // Note that all errors have been merged by the parser into
     // a single error { } namespace.

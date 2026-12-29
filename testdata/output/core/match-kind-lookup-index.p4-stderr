@@ -1,0 +1,3 @@
+match-kind-lookup-index.p4(6): [--Wwarn=unused] warning: 'precedingDeclaration' is unused
+const bit<32> precedingDeclaration = 42;
+              ^^^^^^^^^^^^^^^^^^^^

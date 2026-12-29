@@ -161,12 +161,26 @@ std::vector<const IR::IDeclaration *> ResolutionContext::lookup(const IR::INames
 
 std::vector<const IR::IDeclaration *> ResolutionContext::lookupMatchKind(const IR::ID &name) const {
     LOG2("Resolving " << name << " as match kind");
-    if (const auto *global = findOrigCtxt<IR::P4Program>()) {
+    const auto *global = findOrigCtxt<IR::P4Program>();
+    if (global == nullptr) return {};
+    if (matchKindProgram != global) {
+        matchKindScopes.clear();
         for (const auto *obj : global->objects) {
-            if (const auto *match_kind = obj->to<IR::Declaration_MatchKind>()) {
-                auto rv = lookup(match_kind, name, ResolutionType::Any);
-                if (!rv.empty()) return rv;
+            if (const auto *scope = obj->to<IR::Declaration_MatchKind>()) {
+                for (const auto *decl : getDeclarations(scope)) {
+                    auto &scopes = matchKindScopes[decl->getName().name];
+                    if (scopes.empty() || scopes.back() != scope) scopes.push_back(scope);
+                }
             }
+        }
+        matchKindProgram = global;
+    }
+
+    auto scopes = matchKindScopes.find(name.name);
+    if (scopes != matchKindScopes.end()) {
+        for (const auto *scope : scopes->second) {
+            auto rv = lookup(scope, name, ResolutionType::Any);
+            if (!rv.empty()) return rv;
         }
     }
     return {};
