@@ -25,7 +25,6 @@ namespace P4 {
 namespace P4V1 {
 
 class StatefulAluConverter : public ExternConverter {
-    bool has_stateful_alu = false;
     struct reg_info {
         const IR::Register *reg = nullptr;
         const IR::Type::Bits *utype = nullptr;  // salu alu type
