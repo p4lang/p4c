@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Mojatatu Networks
+#
+# SPDX-License-Identifier: Apache-2.0
+# Keyed entry access across two flows.
+
+# Learn key 10 with value 22.
+packet 0 01 0000000a 00000000 00000016 00000000 00
+expect 0 01 0000000a 00000000 00000016 00000000 0a
+
+# Opposite-direction packet for key 20 inspects key 10, reads 22 and writes 77.
+packet 0 02 00000014 0000000a 0000004d 00000000 00
+expect 0 02 00000014 0000000a 00000016 00000000 14
+
+# A packet that hits key 10 observes the written value 77.
+packet 0 03 0000000a 00000000 00000000 00000000 00
+expect 0 03 0000000a 00000000 0000004d 00000000 01

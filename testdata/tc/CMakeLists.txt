@@ -120,7 +120,8 @@ add_stf_test(varbit_pop      varbit_pop     varbit_pop InternetChecksum)
 add_stf_test(varbit_reflect  varbit_reflect varbit_reflect)
 
 foreach(program mac_comparisons array_comparisons signed24_comparisons
-                signed_scalar_comparisons const_range)
+                signed_scalar_comparisons const_range keyed_entry_acl
+                keyed_entry_acl_denied)
   add_stf_test(${program} ${program} ${program})
 endforeach()
 
