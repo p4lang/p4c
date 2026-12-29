@@ -175,10 +175,10 @@ std::unique_ptr<JsonData> JsonData::parse(std::istream &in, bool strict) {
     std::unique_ptr<JsonData> json;
     if (strict && !in.good()) throw JsonData::error("unreadable JSON input", lastpos(in));
     while (in) {
-        char ch = 0;
+        char ch = 0, tmp;
         jsonCharacter(in, ch, strict);
         std::streamoff start = lastpos(in);
-        switch (ch) {
+        switch (ch & 0xff) {
             case '{': {
                 string_map<std::unique_ptr<JsonData>> obj;
                 do {
@@ -343,8 +343,47 @@ std::unique_ptr<JsonData> JsonData::parse(std::istream &in, bool strict) {
                 json = std::make_unique<JsonNull>();
                 json->start = start;
                 json->finish = lastpos(in);
-                return json;
+            case 0xc2:
+                in >> ch;
+                if ((ch & 0xff) == 0xa0) continue;  // UTF-8 NBSP
+                in.unget();
+                goto failure;
+            case 0xe2:
+                in >> tmp;
+                if ((tmp & 0xff) == 0x80) {
+                    in >> tmp;
+                    if ((tmp & 0xff) == 0x80 || (tmp & 0xff) == 0x81 || (tmp & 0xff) == 0x82 ||
+                        (tmp & 0xff) == 0x83 || (tmp & 0xff) == 0x87 || (tmp & 0xff) == 0x88 ||
+                        (tmp & 0xff) == 0x89 || (tmp & 0xff) == 0x8a || (tmp & 0xff) == 0xaf)
+                        continue;  // various UTF-8 spaces
+                    in.unget();
+                } else if ((tmp & 0xff) == 0x81) {
+                    in >> tmp;
+                    if ((tmp & 0xff) == 0xa0) continue;  // UTF-8 word joiner
+                    in.unget();
+                }
+                in.unget();
+                goto failure;
+            case 0xe3:
+                in >> tmp;
+                if ((tmp & 0xff) == 0x80) {
+                    in >> tmp;
+                    if ((tmp & 0xff) == 0x80) continue;  // ideographic space
+                    in.unget();
+                }
+                in.unget();
+                goto failure;
+            case 0xef:
+                in >> tmp;
+                if ((tmp & 0xff) == 0xbb) {
+                    in >> tmp;
+                    if ((tmp & 0xff) == 0xbf) continue;  // BOM
+                    in.unget();
+                }
+                in.unget();
+                goto failure;
             default:
+            failure:
                 if (strict) {
                     if (isalpha(static_cast<unsigned char>(ch)) || ch == '_') {
                         auto tok = token(in);
@@ -353,6 +392,15 @@ std::unique_ptr<JsonData> JsonData::parse(std::istream &in, bool strict) {
                     } else {
                         std::string msg = "Unexpected character '";
                         msg += ch;
+                        while ((ch & 0xc0) == 0xc0) {
+                            in >> tmp;
+                            if ((tmp & 0xc0) != 0x80) {
+                                in.unget();
+                                break;
+                            }
+                            msg += tmp;
+                            ch <<= 1;
+                        }
                         msg += '\'';
                         throw JsonData::error(msg, start);
                     }
