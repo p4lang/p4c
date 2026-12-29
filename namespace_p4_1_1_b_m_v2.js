@@ -5,6 +5,7 @@ var namespace_p4_1_1_b_m_v2 =
     [ "Backend", "class_p4_1_1_b_m_v2_1_1_backend.html", null ],
     [ "BMV2Options", "class_p4_1_1_b_m_v2_1_1_b_m_v2_options.html", "class_p4_1_1_b_m_v2_1_1_b_m_v2_options" ],
     [ "CFG", "class_p4_1_1_b_m_v2_1_1_c_f_g.html", "class_p4_1_1_b_m_v2_1_1_c_f_g" ],
+    [ "CheckTableImplementation", "class_p4_1_1_b_m_v2_1_1_check_table_implementation.html", null ],
     [ "CheckUnsupported", "class_p4_1_1_b_m_v2_1_1_check_unsupported.html", null ],
     [ "ControlConverter", "class_p4_1_1_b_m_v2_1_1_control_converter.html", "class_p4_1_1_b_m_v2_1_1_control_converter" ],
     [ "ConversionContext", "struct_p4_1_1_b_m_v2_1_1_conversion_context.html", "struct_p4_1_1_b_m_v2_1_1_conversion_context" ],
@@ -55,5 +56,6 @@ var namespace_p4_1_1_b_m_v2 =
     [ "V1ModelProperties", "class_p4_1_1_b_m_v2_1_1_v1_model_properties.html", null ],
     [ "V1ProgramStructure", "class_p4_1_1_b_m_v2_1_1_v1_program_structure.html", null ],
     [ "SelectorInput", "namespace_p4_1_1_b_m_v2.html#af21b22f8dbe7e58d8f7e1711f61f310a", null ],
-    [ "convertToList", "namespace_p4_1_1_b_m_v2.html#af717ee1924b291e4da83cb5e5b016ff9", null ]
+    [ "convertToList", "namespace_p4_1_1_b_m_v2.html#af717ee1924b291e4da83cb5e5b016ff9", null ],
+    [ "getPropertyAction", "namespace_p4_1_1_b_m_v2.html#ae5616d3f9ee630e0923bf70b0df1ad9a", null ]
 ];

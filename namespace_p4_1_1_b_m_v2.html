@@ -152,6 +152,8 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_b_m_v2_1_1_c_f_g.html">CFG</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_b_m_v2_1_1_check_table_implementation.html">CheckTableImplementation</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_b_m_v2_1_1_check_unsupported.html">CheckUnsupported</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_p4_1_1_b_m_v2_1_1_control_converter.html">ControlConverter</a></td></tr>
@@ -315,30 +317,38 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:af717ee1924b291e4da83cb5e5b016ff9" id="r_af717ee1924b291e4da83cb5e5b016ff9"><td class="memItemLeft" align="right" valign="top">const IR::ListExpression *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af717ee1924b291e4da83cb5e5b016ff9">convertToList</a> (const IR::Expression *expr, <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap)</td></tr>
-<tr class="memdesc:af717ee1924b291e4da83cb5e5b016ff9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Converts expr into a ListExpression or returns nullptr if not possible.  <br /></td></tr>
-<tr class="separator:af717ee1924b291e4da83cb5e5b016ff9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae5616d3f9ee630e0923bf70b0df1ad9a" id="r_ae5616d3f9ee630e0923bf70b0df1ad9a"><td class="memItemLeft" align="right" valign="top">const IR::P4Action *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae5616d3f9ee630e0923bf70b0df1ad9a">getPropertyAction</a> (const IR::Property *property, const <a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *refMap)</td></tr>
+<tr class="separator:ae5616d3f9ee630e0923bf70b0df1ad9a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr><td colspan="2"><div class="groupHeader">(".NoAction") is accepted as well: it behaves like NoAction.</div></td></tr>
+<tr><td colspan="2"><div class="groupText"><p>True for the NoAction of core.p4. The frontend copies it into each control under the control-plane name "NoAction"; a NoAction declared in a control has the name of the control as a prefix. An empty action annotated with </p>
+</div></td></tr>
+<tr class="memitem:a2dde7e81373db8ca4f512eeda27cf487" id="r_a2dde7e81373db8ca4f512eeda27cf487"><td class="memItemLeft" align="right" valign="top"><a id="a2dde7e81373db8ca4f512eeda27cf487" name="a2dde7e81373db8ca4f512eeda27cf487"></a>
+<a class="el" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>nodeName</b> (const <a class="el" href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_node.html">CFG::Node</a> *node)</td></tr>
+<tr class="separator:a2dde7e81373db8ca4f512eeda27cf487"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aec147cc08137983d8da341a939be9b8c" id="r_aec147cc08137983d8da341a939be9b8c"><td class="memItemLeft" align="right" valign="top"><a id="aec147cc08137983d8da341a939be9b8c" name="aec147cc08137983d8da341a939be9b8c"></a>
 <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkArrayField</b> (<a class="el" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a> *parent, <a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
 <tr class="separator:aec147cc08137983d8da341a939be9b8c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a30a569bfb692e368eaf60806b8682b67" id="r_a30a569bfb692e368eaf60806b8682b67"><td class="memItemLeft" align="right" valign="top"><a id="a30a569bfb692e368eaf60806b8682b67" name="a30a569bfb692e368eaf60806b8682b67"></a>
 <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkParameters</b> (<a class="el" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a> *object)</td></tr>
 <tr class="separator:a30a569bfb692e368eaf60806b8682b67"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae4c5e40f43381835e791a671c8c5976c" id="r_ae4c5e40f43381835e791a671c8c5976c"><td class="memItemLeft" align="right" valign="top"><a id="ae4c5e40f43381835e791a671c8c5976c" name="ae4c5e40f43381835e791a671c8c5976c"></a>
-<a class="el" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkPrimitive</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
-<tr class="separator:ae4c5e40f43381835e791a671c8c5976c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab79c1df64446a76628bb164fdf8aad0b" id="r_ab79c1df64446a76628bb164fdf8aad0b"><td class="memItemLeft" align="right" valign="top"><a id="ab79c1df64446a76628bb164fdf8aad0b" name="ab79c1df64446a76628bb164fdf8aad0b"></a>
 <a class="el" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkPrimitive</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name, <a class="el" href="class_p4_1_1_util_1_1_json_array.html">Util::JsonArray</a> *appendTo)</td></tr>
 <tr class="separator:ab79c1df64446a76628bb164fdf8aad0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af3268127b8f08f5e77b641d81e1ea172" id="r_af3268127b8f08f5e77b641d81e1ea172"><td class="memItemLeft" align="right" valign="top"><a id="af3268127b8f08f5e77b641d81e1ea172" name="af3268127b8f08f5e77b641d81e1ea172"></a>
-unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>nextId</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> group)</td></tr>
-<tr class="separator:af3268127b8f08f5e77b641d81e1ea172"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2dde7e81373db8ca4f512eeda27cf487" id="r_a2dde7e81373db8ca4f512eeda27cf487"><td class="memItemLeft" align="right" valign="top"><a id="a2dde7e81373db8ca4f512eeda27cf487" name="a2dde7e81373db8ca4f512eeda27cf487"></a>
-<a class="el" href="class_p4_1_1_util_1_1_i_json.html">Util::IJson</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>nodeName</b> (const <a class="el" href="class_p4_1_1_b_m_v2_1_1_c_f_g_1_1_node.html">CFG::Node</a> *node)</td></tr>
-<tr class="separator:a2dde7e81373db8ca4f512eeda27cf487"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae4c5e40f43381835e791a671c8c5976c" id="r_ae4c5e40f43381835e791a671c8c5976c"><td class="memItemLeft" align="right" valign="top"><a id="ae4c5e40f43381835e791a671c8c5976c" name="ae4c5e40f43381835e791a671c8c5976c"></a>
+<a class="el" href="class_p4_1_1_util_1_1_json_object.html">Util::JsonObject</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>mkPrimitive</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> name)</td></tr>
+<tr class="separator:ae4c5e40f43381835e791a671c8c5976c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adcf0159771b6abf1620e61611417f7bb" id="r_adcf0159771b6abf1620e61611417f7bb"><td class="memItemLeft" align="right" valign="top"><a id="adcf0159771b6abf1620e61611417f7bb" name="adcf0159771b6abf1620e61611417f7bb"></a>
 <a class="el" href="class_p4_1_1cstring.html">cstring</a>&#160;</td><td class="memItemRight" valign="bottom"><b>stringRepr</b> (big_int value, unsigned bytes)</td></tr>
 <tr class="separator:adcf0159771b6abf1620e61611417f7bb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af3268127b8f08f5e77b641d81e1ea172" id="r_af3268127b8f08f5e77b641d81e1ea172"><td class="memItemLeft" align="right" valign="top"><a id="af3268127b8f08f5e77b641d81e1ea172" name="af3268127b8f08f5e77b641d81e1ea172"></a>
+unsigned&#160;</td><td class="memItemRight" valign="bottom"><b>nextId</b> (<a class="el" href="class_p4_1_1cstring.html">cstring</a> group)</td></tr>
+<tr class="separator:af3268127b8f08f5e77b641d81e1ea172"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af717ee1924b291e4da83cb5e5b016ff9" id="r_af717ee1924b291e4da83cb5e5b016ff9"><td class="memItemLeft" align="right" valign="top">const IR::ListExpression *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af717ee1924b291e4da83cb5e5b016ff9">convertToList</a> (const IR::Expression *expr, <a class="el" href="class_p4_1_1_type_map.html">P4::TypeMap</a> *typeMap)</td></tr>
+<tr class="memdesc:af717ee1924b291e4da83cb5e5b016ff9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Converts expr into a ListExpression or returns nullptr if not possible.  <br /></td></tr>
+<tr class="separator:af717ee1924b291e4da83cb5e5b016ff9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a23410cb1ae1415af7fa3d8d7e2536307" id="r_a23410cb1ae1415af7fa3d8d7e2536307"><td class="memItemLeft" align="right" valign="top"><a id="a23410cb1ae1415af7fa3d8d7e2536307" name="a23410cb1ae1415af7fa3d8d7e2536307"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>isCoreNoAction</b> (const IR::P4Action *action)</td></tr>
+<tr class="separator:a23410cb1ae1415af7fa3d8d7e2536307"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -450,6 +460,36 @@ offsetToTargetLabelId</td>
 
 <p>Converts expr into a ListExpression or returns nullptr if not possible. </p>
 <p>Converts expr into a ListExpression or returns nullptr if not possible </p>
+
+</div>
+</div>
+<a id="ae5616d3f9ee630e0923bf70b0df1ad9a" name="ae5616d3f9ee630e0923bf70b0df1ad9a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae5616d3f9ee630e0923bf70b0df1ad9a">&#9670;&#160;</a></span>getPropertyAction()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const IR::P4Action * P4::BMV2::getPropertyAction </td>
+          <td>(</td>
+          <td class="paramtype">const IR::Property *</td>          <td class="paramname"><span class="paramname"><em>property</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="class_p4_1_1_reference_map.html">P4::ReferenceMap</a> *</td>          <td class="paramname"><span class="paramname"><em>refMap</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>The action that an action-valued table property, such as default_action, names: <code>a</code> or <code>a(args)</code>; nullptr otherwise. </p>
 
 </div>
 </div>

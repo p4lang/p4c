@@ -1,5 +1,7 @@
 var NAVTREEINDEX32 =
 {
+"functions_func_j.html":[13,3,1,9],
+"functions_func_k.html":[13,3,1,10],
 "functions_func_l.html":[13,3,1,11],
 "functions_func_m.html":[13,3,1,12],
 "functions_func_n.html":[13,3,1,13],
@@ -209,8 +211,9 @@ var NAVTREEINDEX32 =
 "namespace_p4.html#afbe06846156e654f97b8a43a27862a4a":[12,0,14,588],
 "namespace_p4.html#afe1ef4bd2d0d3ac1b220571d2f6e56d8":[12,0,14,625],
 "namespace_p4_1_1_b_m_v2.html":[12,0,14,0],
-"namespace_p4_1_1_b_m_v2.html#af21b22f8dbe7e58d8f7e1711f61f310a":[12,0,14,0,54],
-"namespace_p4_1_1_b_m_v2.html#af717ee1924b291e4da83cb5e5b016ff9":[12,0,14,0,55],
+"namespace_p4_1_1_b_m_v2.html#ae5616d3f9ee630e0923bf70b0df1ad9a":[12,0,14,0,57],
+"namespace_p4_1_1_b_m_v2.html#af21b22f8dbe7e58d8f7e1711f61f310a":[12,0,14,0,55],
+"namespace_p4_1_1_b_m_v2.html#af717ee1924b291e4da83cb5e5b016ff9":[12,0,14,0,56],
 "namespace_p4_1_1_control_plane_a_p_i.html#a04e7eb56b2dd0e30834ceb42550de9ae":[12,0,14,1,23],
 "namespace_p4_1_1_control_plane_a_p_i.html#a059738b15f291eb6d4db04b72f15814d":[12,0,14,1,46],
 "namespace_p4_1_1_control_plane_a_p_i.html#a09d18c9e4bb8674f7dd6a439da654ffd":[12,0,14,1,30],
@@ -246,8 +249,5 @@ var NAVTREEINDEX32 =
 "namespace_p4_1_1_control_plane_a_p_i.html#ad50267eae5e8bc0c3d4a3755dbeb2b21":[12,0,14,1,27],
 "namespace_p4_1_1_control_plane_a_p_i.html#adc881ccac5169c0850b2a1b2eb7104ac":[12,0,14,1,31],
 "namespace_p4_1_1_control_plane_a_p_i.html#ae065222c302bb12660b965c029c18dd5":[12,0,14,1,32],
-"namespace_p4_1_1_control_plane_a_p_i.html#aeb1008e676298dbd6870647500721ca0":[12,0,14,1,37],
-"namespace_p4_1_1_control_plane_a_p_i.html#aeb51d823ef466e4156e69abb6ba7b1c5":[12,0,14,1,26],
-"namespace_p4_1_1_control_plane_a_p_i.html#aef5d60b8c0bfef502ecaeaeca67c9c87":[12,0,14,1,54],
-"namespace_p4_1_1_control_plane_a_p_i.html#af21cdb3d53e36a146da603ea6611eb2d":[12,0,14,1,57]
+"namespace_p4_1_1_control_plane_a_p_i.html#aeb1008e676298dbd6870647500721ca0":[12,0,14,1,37]
 };

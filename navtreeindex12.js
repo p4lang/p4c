@@ -1,5 +1,7 @@
 var NAVTREEINDEX12 =
 {
+"class_p4_1_1_extern_method.html":[13,0,12,207],
+"class_p4_1_1_extern_method.html#a35cd59502e1e7502250e9d4535d60795":[12,0,14,194,0],
 "class_p4_1_1_extern_method.html#a35cd59502e1e7502250e9d4535d60795":[13,0,12,207,0],
 "class_p4_1_1_external_objects_metric_pass.html":[12,0,14,188],
 "class_p4_1_1_external_objects_metric_pass.html":[13,0,12,201],
@@ -247,7 +249,5 @@ var NAVTREEINDEX12 =
 "class_p4_1_1_key_side_effect.html":[13,0,12,310],
 "class_p4_1_1_l_t_bit_matrix.html":[12,0,14,306],
 "class_p4_1_1_l_t_bit_matrix.html":[13,0,12,319],
-"class_p4_1_1_lines_of_code_metric_pass.html":[12,0,14,298],
-"class_p4_1_1_lines_of_code_metric_pass.html":[13,0,12,311],
-"class_p4_1_1_local_copy_propagation.html":[12,0,14,300]
+"class_p4_1_1_lines_of_code_metric_pass.html":[12,0,14,298]
 };

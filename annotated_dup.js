@@ -506,6 +506,7 @@ var annotated_dup =
         [ "Backend", "class_p4_1_1_b_m_v2_1_1_backend.html", null ],
         [ "BMV2Options", "class_p4_1_1_b_m_v2_1_1_b_m_v2_options.html", "class_p4_1_1_b_m_v2_1_1_b_m_v2_options" ],
         [ "CFG", "class_p4_1_1_b_m_v2_1_1_c_f_g.html", "class_p4_1_1_b_m_v2_1_1_c_f_g" ],
+        [ "CheckTableImplementation", "class_p4_1_1_b_m_v2_1_1_check_table_implementation.html", null ],
         [ "CheckUnsupported", "class_p4_1_1_b_m_v2_1_1_check_unsupported.html", null ],
         [ "ControlConverter", "class_p4_1_1_b_m_v2_1_1_control_converter.html", "class_p4_1_1_b_m_v2_1_1_control_converter" ],
         [ "ConversionContext", "struct_p4_1_1_b_m_v2_1_1_conversion_context.html", "struct_p4_1_1_b_m_v2_1_1_conversion_context" ],

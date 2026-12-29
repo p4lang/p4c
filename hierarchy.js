@@ -2947,6 +2947,7 @@ var hierarchy =
         [ "P4::AnalyzeParser", "class_p4_1_1_analyze_parser.html", null ],
         [ "P4::ApplyOptionsPragmas", "class_p4_1_1_apply_options_pragmas.html", null ],
         [ "P4::BMV2::ActionConverter", "class_p4_1_1_b_m_v2_1_1_action_converter.html", null ],
+        [ "P4::BMV2::CheckTableImplementation", "class_p4_1_1_b_m_v2_1_1_check_table_implementation.html", null ],
         [ "P4::BMV2::CheckUnsupported", "class_p4_1_1_b_m_v2_1_1_check_unsupported.html", null ],
         [ "P4::BMV2::ControlConverter< arch >", "class_p4_1_1_b_m_v2_1_1_control_converter.html", null ],
         [ "P4::BMV2::ConvertGlobals", "class_p4_1_1_b_m_v2_1_1_convert_globals.html", null ],
