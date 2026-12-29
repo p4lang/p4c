@@ -27,7 +27,7 @@ jobs:
       CMAKE_UNITY_BUILD: ON
       INSTALL_PTF_EBPF_DEPENDENCIES: ON
       BUILD_GENERATOR: Ninja
-      BMV2_REF: b74109e0304ac5e90653638c06c4f5a28efd2d6a
+      BMV2_REF: 0fb32f82abf8efc6bd08f0a7033a2a2eab4a9f15
       PI_REF: f963d0e152377be334ff528fce8ce6871b85455f
     steps:
       - uses: actions/checkout@v7
