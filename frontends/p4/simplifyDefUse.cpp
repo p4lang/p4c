@@ -77,11 +77,10 @@ class HasUses {
     void add(const ProgramPoints *points) {
         for (auto e : *points) {
             // skips overwritten slice statements
-            if (tracker.overwrites(e)) continue;
-            addUse(e);
+            if (!tracker.overwrites(e)) addUse(e);
         }
     }
-    // An output is read as a whole, so a slice write is used even while another slice is tracked.
+    // No slice filter here: the .next in 'h.s.next.x[3:0] = 2' may reject while a slice is tracked.
     void addOutputs(const ProgramPoints *points) {
         for (auto e : *points) addUse(e);
     }
