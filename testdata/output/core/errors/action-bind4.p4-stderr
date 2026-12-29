@@ -1,0 +1,42 @@
+action-bind4.p4(39): [--Werror=type-error] error: y: argument does not match declaration in actions list: x
+        my_action = a(y, 0); // error: different variable
+                      ^
+action-bind4.p4(40)
+        actions = { a(x); }
+                      ^
+action-bind4.p4(44): [--Werror=type-error] error: 1 ++ y ++ 0: argument does not match declaration in actions list: 1 ++ y ++ 0
+        my_action = wide(4w1 ++ y ++ 12w0); // error: different widths
+                         ^^^^^^^^^^^^^^^^
+action-bind4.p4(43)
+        actions = { wide(8w1 ++ y ++ 8w0); }
+                         ^^^^^^^^^^^^^^^
+action-bind4.p4(31): [--Werror=type-error] error: b: parameter should be assigned in call with_default()
+    action with_default(in bit<8> b = 2) {
+                                  ^
+action-bind4.p4(48)
+        my_actions = { with_default(1), with_default() }; // error: no argument in the second call
+                                        ^^^^^^^^^^^^^^
+action-bind4.p4(52): [--Werror=type-error] error: f(x, (bit<8>)1): argument does not match declaration in actions list: f(x)
+        my_actions = { value(f(x, 1)), value(g(x)) }; // error: different functions
+                             ^^^^^^^
+action-bind4.p4(51)
+        actions = { value(f(x)); }
+                          ^^^^
+action-bind4.p4(52): [--Werror=type-error] error: g(x): argument does not match declaration in actions list: f(x)
+        my_actions = { value(f(x, 1)), value(g(x)) }; // error: different functions
+                                             ^^^^
+action-bind4.p4(51)
+        actions = { value(f(x)); }
+                          ^^^^
+action-bind4.p4(56): [--Werror=type-error] error: h({ b = x }): argument does not match declaration in actions list: h({ b = x })
+        my_action = value(h((S2){ b = x })); // error: different structs
+                          ^^^^^^^^^^^^^^^^
+action-bind4.p4(55)
+        actions = { value(h((S1){ b = x })); }
+                          ^^^^^^^^^^^^^^^^
+action-bind4.p4(60): [--Werror=type-error] error: h({}): argument does not match declaration in actions list: h({})
+        my_action = value(h((list<bit<16>>){})); // error: different lists
+                          ^^^^^^^^^^^^^^^^^^^^
+action-bind4.p4(59)
+        actions = { value(h((list<bit<8>>){})); }
+                          ^^^^^^^^^^^^^^^^^^^

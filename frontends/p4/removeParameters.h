@@ -129,6 +129,37 @@ class DoRemoveActionParameters : public Transform {
     ActionInvocation *getInvocations() { return invocations; }
 };
 
+/**
+ * Checks the action calls in target-specific table properties, for example
+ *
+ * \code{.cpp}
+ *    table t {
+ *        actions = { a(1); }
+ *        psa_empty_group_action = a(2, port);  // error, must be a(1, port)
+ *    }
+ * \endcode
+ *
+ * RemoveActionParameters uses the arguments that the action list binds and removes
+ * the corresponding arguments from these calls, so they must be the same.
+ * TypeInference does the same check for default_action and the entries.
+ *
+ * @pre This pass must run after the first TypeInference, which inserts casts, and
+ *      before passes that change identical arguments in different ways, such as
+ *      DefaultArguments and RemoveDontcareArgs.
+ */
+class CheckBoundActionArguments : public Inspector, public ResolutionContext {
+    const TypeMap *typeMap;
+
+    void checkCall(const IR::ActionList *actions, const IR::MethodCallExpression *call);
+
+ public:
+    explicit CheckBoundActionArguments(const TypeMap *typeMap) : typeMap(typeMap) {
+        CHECK_NULL(typeMap);
+        setName("CheckBoundActionArguments");
+    }
+    bool preorder(const IR::P4Table *table) override;
+};
+
 class RemoveActionParameters : public PassManager {
  public:
     explicit RemoveActionParameters(TypeMap *typeMap, TypeChecking *typeChecking = nullptr);

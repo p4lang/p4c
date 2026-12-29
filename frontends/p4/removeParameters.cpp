@@ -10,6 +10,7 @@
 #include "frontends/p4/moveDeclarations.h"
 #include "frontends/p4/sideEffects.h"
 #include "frontends/p4/tableApply.h"
+#include "frontends/p4/typeChecking/syntacticEquivalence.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 
 namespace P4 {
@@ -71,6 +72,49 @@ class RemoveMethodCallArguments : public Transform {
     }
 };
 }  // namespace
+
+void CheckBoundActionArguments::checkCall(const IR::ActionList *actions,
+                                          const IR::MethodCallExpression *call) {
+    auto type = typeMap->getType(call->method);
+    if (type == nullptr || !type->is<IR::Type_Action>()) return;
+    auto path = call->method->checkedTo<IR::PathExpression>()->path;
+    auto element = actions->getDeclaration(path->name);
+    // A target-specific property may call an action that is not in the list.
+    if (element == nullptr || getDeclaration(element->getPath()) != getDeclaration(path)) return;
+
+    auto listCall = element->expression->checkedTo<IR::MethodCallExpression>();
+    auto action = getDeclaration(path, true)->checkedTo<IR::P4Action>();
+    SameExpression se(this, typeMap);
+    ParameterSubstitution bound, given;
+    bound.populate(action->parameters, listCall->arguments);
+    given.populate(action->parameters, call->arguments);
+    for (auto param : bound.getParametersInArgumentOrder()) {
+        auto listArg = bound.lookup(param);
+        auto arg = given.lookup(param);
+        if (arg == nullptr) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR, "%1%: parameter should be assigned in call %2%",
+                        param, call);
+        } else if (!se.sameExpression(arg->expression, listArg->expression)) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "%1%: argument does not match declaration in actions list: %2%", arg,
+                        listArg);
+        }
+    }
+}
+
+bool CheckBoundActionArguments::preorder(const IR::P4Table *table) {
+    auto actions = table->getActionList();
+    if (actions == nullptr) return false;
+    for (auto property : table->properties->properties) {
+        if (property->name == IR::TableProperties::defaultActionPropertyName ||
+            property->value->is<IR::ActionList>() || property->value->is<IR::EntriesList>())
+            continue;
+        forAllMatching<IR::MethodCallExpression>(
+            property->value,
+            [&](const IR::MethodCallExpression *call) { checkCall(actions, call); });
+    }
+    return false;
+}
 
 void FindActionParameters::postorder(const IR::ActionListElement *element) {
     auto path = element->getPath();

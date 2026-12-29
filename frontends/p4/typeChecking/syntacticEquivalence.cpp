@@ -24,8 +24,10 @@ bool SameExpression::sameExpressions(const IR::Vector<IR::Expression> *left,
 bool SameExpression::sameExpressions(const IR::Vector<IR::Argument> *left,
                                      const IR::Vector<IR::Argument> *right) const {
     if (left->size() != right->size()) return false;
-    for (unsigned i = 0; i < left->size(); i++)
+    for (unsigned i = 0; i < left->size(); i++) {
+        if (left->at(i)->name != right->at(i)->name) return false;
         if (!sameExpression(left->at(i)->expression, right->at(i)->expression)) return false;
+    }
     return true;
 }
 
@@ -51,7 +53,9 @@ bool SameExpression::sameExpression(const IR::Expression *left, const IR::Expres
         return sameExpression(lt->e0, rt->e0) && sameExpression(lt->e1, rt->e1) &&
                sameExpression(lt->e2, rt->e2);
     } else if (auto lc = left->to<IR::Constant>()) {
-        return lc->value == right->to<IR::Constant>()->value;
+        auto rc = right->to<IR::Constant>();
+        // The width matters, for example, in a concatenation.
+        return lc->value == rc->value && lc->type->equiv(*rc->type);
     } else if (left->is<IR::Literal>()) {
         return *left == *right;
     } else if (auto lp = left->to<IR::PathExpression>()) {
@@ -62,12 +66,24 @@ bool SameExpression::sameExpression(const IR::Expression *left, const IR::Expres
         auto lt = tn->typeName;
         auto rt = right->to<IR::TypeNameExpression>()->typeName;
         return sameType(lt, rt);
-    } else if (auto ll = left->to<IR::ListExpression>()) {
-        auto rl = right->to<IR::ListExpression>();
+    } else if (auto ll = left->to<IR::BaseListExpression>()) {
+        auto rl = right->to<IR::BaseListExpression>();
+        // The elements do not show the type of an empty P4 list or array.
+        if (!left->is<IR::ListExpression>() &&
+            !typeMap->equivalent(typeMap->getType(left, true), typeMap->getType(right, true)))
+            return false;
         return sameExpressions(&ll->components, &rl->components);
     } else if (auto lm = left->to<IR::MethodCallExpression>()) {
         auto rm = right->to<IR::MethodCallExpression>();
-        if (!sameExpression(lm->method, rm->method)) return false;
+        auto lp = lm->method->to<IR::PathExpression>();
+        auto rp = rm->method->to<IR::PathExpression>();
+        if (lp && rp) {
+            // This is a call of a function. All functions are global, and the arguments, which are
+            // compared below, select one of the overloaded functions with this name.
+            if (lp->path->name != rp->path->name) return false;
+        } else if (!sameExpression(lm->method, rm->method)) {
+            return false;
+        }
         if (lm->typeArguments->size() != rm->typeArguments->size()) return false;
         for (unsigned i = 0; i < lm->typeArguments->size(); i++)
             if (!sameType(lm->typeArguments->at(i), rm->typeArguments->at(i))) return false;
@@ -88,6 +104,8 @@ bool SameExpression::sameExpression(const IR::Expression *left, const IR::Expres
             if (!sameExpression(lne->expression, rne->to<IR::NamedExpression>()->expression))
                 return false;
         }
+        return true;
+    } else if (left->is<IR::DefaultExpression>() || left->is<IR::Dots>()) {
         return true;
     } else if (left->is<IR::Invalid>()) {
         // Both sides passed type checking; a bare {#} has no type or operands to compare.

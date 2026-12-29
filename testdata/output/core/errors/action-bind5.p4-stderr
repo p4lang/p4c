@@ -1,0 +1,6 @@
+action-bind5.p4(17): [--Werror=type-error] error: f(j = x, i = y): argument does not match declaration in actions list: f(i = x, j = y)
+        default_action = a(f(j = x, i = y), 0); // error: i and j are swapped
+                           ^^^^^^^^^^^^^^^
+action-bind5.p4(16)
+        actions = { a(f(i = x, j = y)); }
+                      ^^^^^^^^^^^^^^^
