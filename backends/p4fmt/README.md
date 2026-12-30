@@ -43,62 +43,116 @@ Sample Usage:
     ./build/p4fmtsample.p4
     ./build/p4fmt sample.p4 -o out.p4
 
-## Rejecting fallback
+## Source preservation
+
+p4fmt reads original source without running the C preprocessor. It parses it
+with the compiler parser and prints it with the `P4::ToP4` IR printer. It then
+applies the printer's whitespace to the original tokens.
+
+p4fmt may change whitespace: spaces, indentation and line breaks. It must preserve:
+
+- Token spelling and order.
+- Numeric literals as written, including letter case and leading zeros, like `16w0x00AB`.
+- Parentheses and semicolons, including redundant ones.
+- Comments, `@pragma` lines and preprocessing directives.
+- All branches of conditional compilation.
+
+When the printer would change a token, p4fmt falls back.
+
+Line numbers may change. So may the names p4c derives from them, such as the names of
+synthesized actions.
+
+## Preprocessing requirements
+
+p4c runs the C preprocessor before it parses, so whitespace can change the meaning of a
+program. The formatted file must preprocess to the same tokens as the original, wherever
+a macro is defined: in the file, in a header or on the command line. The known exceptions
+are listed under Limitations.
+
+Three sources define how the preprocessor behaves:
+
+- [P4-16](https://github.com/p4lang/p4-spec/blob/0370191bea5d26cd17c3ed25a6849d2df306b56b/p4-16/spec/P4-16-spec.adoc#L1076-L1093)
+  says compilers should support `#define` without arguments, `#undef`, `#include`, the
+  conditional directives and the removal of backslash-newline. Macros with arguments are
+  optional. p4c accepts them.
+- [C11](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf) defines how these
+  constructs behave. The tables cite its sections.
+- p4c runs the system preprocessor, `cpp` or `cc -E`, with
+  [these flags](https://github.com/p4lang/p4c/blob/9d653affc41cef92c12b18373675fc8a60e3619e/frontends/common/parser_options.cpp#L445-L460).
+  The next section lists the GCC and Clang behavior that p4fmt relies on.
+
+| C11 reference | Construct | Required p4fmt behavior |
+|---|---|---|
+| §5.1.1.2 | Line splicing | Fall back on backslash-newline sequences. |
+| §6.4.8 | Preprocessing numbers | Preserve token boundaries. `0xe+V` stays one number and `0xe + V` stays three tokens. |
+| §6.10.3 ¶11 | Directives within macro arguments | Fall back. |
+| §6.10.3.2 | Stringification (`#`) | Preserve whitespace within potential macro arguments. |
+| §6.10.3.3 | Token concatenation (`##`) | Preserve preprocessing directives verbatim. |
+| §6.10.8.1 | `__LINE__` | Fall back on explicit occurrences. |
+
+A directive is a line whose first token is `#` (C11 §6.10 ¶2). Potential macro arguments
+are a parenthesized list that follows an identifier, as in `STR(a+b)`, and a list that
+follows such a list, as in `SELECT(0)(a+b)`. Any identifier can name a macro, including a
+keyword like `if`, so conditions and parameter lists count too. p4fmt treats a few more
+lists this way than C requires: a list that follows `>` or `>>` and, for the rule on
+directives, a list that follows any `)`.
+
+## GCC and Clang behavior
+
+With the flags p4c passes, GCC and Clang both behave as follows:
+
+| GCC and Clang | C11 | Required p4fmt behavior |
+|---|---|---|
+| Whitespace between a backslash and the end of the line does not prevent splicing. | §5.1.1.2 splices only when the new-line follows immediately. | Fall back in this case too. |
+| Trigraphs are not replaced. | §5.2.1.1 replaces them. | Treat trigraphs as ordinary text. |
+| An unmatched single or double quote is accepted. No macro is expanded from it to the end of the line. | §6.4 ¶3 leaves the behavior undefined. | Fall back. |
+
+GCC also splices when a NUL character follows the backslash. p4fmt falls back there too.
+
+P4 and the preprocessor read quotes differently. A
+[P4-16 string literal](https://github.com/p4lang/p4-spec/blob/0370191bea5d26cd17c3ed25a6849d2df306b56b/p4-16/spec/P4-16-spec.adoc#L1243-L1249)
+is an arbitrary sequence of 8-bit characters, so it can span lines. GCC and Clang end it
+at the end of its line. C11 §6.4.4.4 reads a single quote as the start of a character
+constant, and P4 has none. p4fmt falls back on a string literal that spans lines and on a
+single quote outside strings and comments.
+
+## Fallback
+
+Fallback applies to the entire input file. By default, p4fmt returns the original input
+unchanged. With `--fail-on-fallback`, it reports the filename and the reason, returns a
+nonzero exit status, emits no output and leaves an existing `-o` file untouched.
+`checkfmt` accepts the same option.
 
     ./build/p4fmt --fail-on-fallback input.p4
 
-By default, unsupported input is returned unchanged. With `--fail-on-fallback`,
-p4fmt instead exits unsuccessfully and reports the filename and reason, including
-incomplete tokens or an unsuccessful source-preservation check. No output is emitted and an existing `-o`
-file is left untouched. `checkfmt` accepts the same option.
+p4fmt falls back when:
+
+- a rule in the sections above requires it,
+- a string or comment is unterminated,
+- a character other than printable ASCII and whitespace stands outside strings and comments,
+- `#`, `##` or a backslash stands outside directives, strings and comments (the P4 token
+  `{#}` is allowed),
+- the compiler cannot parse or print the input without preprocessing, or
+- the printer changes a token or joins two tokens, for example by dropping redundant
+  parentheses or by printing `> >` as `>>`.
 
 Already-formatted files, empty files, and supported comment-only files still
 succeed. This option detects fallback, not whether the output changed.
 
-## Source preservation
+## Limitations
 
-p4fmt reads original source without running the C preprocessor. It parses it
-with the compiler parser and prints it with the `P4::ToP4` IR printer. The result
-keeps every token, comment and directive line of the input. If that is not
-possible, the whole input is preserved, or p4fmt fails with `--fail-on-fallback`.
+p4fmt does not expand macros or resolve includes. Semantic preservation cannot be
+guaranteed when macro expansion introduces additional whitespace-sensitive constructs.
+p4fmt does not detect these cases, so `--fail-on-fallback` does not report them.
+Examples include indirect uses of `__LINE__` and macros that introduce unmatched
+parentheses:
 
-## What p4fmt may change
+    #define L __LI##NE__
+    #define OPEN STR(1
 
-p4fmt changes only whitespace: spaces, indentation and line breaks. These stay as written:
-
-- Tokens. Numbers keep their case and leading zeros, like `16w0x00AB`. Extra parentheses
-  and semicolons stay too.
-- Comments, `@pragma` lines and `#` lines, in every branch of an `#if`.
-
-Line numbers can change, and so can the names p4c builds from them.
-
-### Whitespace and the preprocessor
-
-p4c runs the C preprocessor before it parses, and accepts macros with arguments, which are
-[optional in P4-16](https://github.com/p4lang/p4-spec/blob/0370191bea5d26cd17c3ed25a6849d2df306b56b/p4-16/spec/P4-16-spec.adoc#L1076-L1093).
-So whitespace can change what a program means. p4fmt follows the C11 rules, plus what GCC
-and Clang do with [p4c's flags](https://github.com/p4lang/p4c/blob/main/frontends/common/parser_options.cpp):
-
-- A string may span lines. The preprocessor still ends it at each line end, so it expands
-  no macros between the closing quote and the end of that line.
-- An unmatched single quote and unknown `#` lines are accepted.
-- A backslash joins two lines even with spaces after it.
-- Trigraphs are off.
-
-| Why whitespace matters | Example | What p4fmt does |
-|---|---|---|
-| `#x` copies an argument into a string, spaces included | `STR(a+b)` | Keeps the spacing inside `name(...)`. Any name can be a macro, even a keyword, so this includes conditions and parameter lists |
-| A number takes in the text right after it | `0xe+V` | Never adds or removes a space there |
-| An open quote hides the rest of its line | `b") T x = N;` | Keeps the rest of that line |
-| `__LINE__` depends on line breaks | `x = __LINE__;` | Returns the file unchanged |
-| A backslash joins two lines | `x = \` | Returns the file unchanged |
-| A `#` line inside macro arguments is undefined in C | `STR(` then `#ifdef A` | Returns the file unchanged |
-
-p4fmt does not expand macros, and it cannot see those from headers or `-D`. Two kinds can
-still change the program:
-
-- a macro from a header or `-D` that uses `__LINE__`
-- a macro that opens a parenthesis and does not close it, like `#define OPEN STR(1`
+GCC expands macros on a `#` line that is not a directive, and a call that starts there can
+take its arguments from the next line, as with `#vendor SELECT(0)` followed by `(a+b)`.
+p4fmt does not preserve the whitespace of those arguments. p4c itself skips such a line.
 
 ## Reference Checker for P4Fmt
 
