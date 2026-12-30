@@ -1308,6 +1308,10 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Cast *expression) {
             typeError("%1%: Illegal cast from %2% to %3%", expression, sourceType->toString(),
                       castType->toString());
     }
+    if (castType->is<IR::Type_InfInt>() && !isCompileTimeConstant(expression->expr)) {
+        typeError("%1%: Only compile-time known values can be cast to int", expression->expr);
+        return expression;
+    }
     setType(expression, castType);
     setType(getOriginal(), castType);
     if (isCompileTimeConstant(expression->expr)) {
