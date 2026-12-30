@@ -1,4 +1,4 @@
-loop3-err.p4(42):syntax error, unexpected IN
+loop3-err.p4(42): [--Werror=expected] error: i: loop variable needs a type, as in 'for (bit<8> i in 1..6)'
         for (i in
-               ^^
+             ^
 [--Werror=overlimit] error: 1 errors encountered, aborting compilation
