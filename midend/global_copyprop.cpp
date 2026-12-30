@@ -67,6 +67,31 @@ void checkParametersForMap(const MethodInstance *mi, GlobalCopyPropValues *vars)
     }
 }
 
+/** remove all the vars that might be modified by the code visited from the `vars` map
+ */
+class RemoveModifiedValues : public Inspector {
+    ReferenceMap *refMap;
+    TypeMap *typeMap;
+    GlobalCopyPropValues *vars;
+
+    bool preorder(const IR::BaseAssignmentStatement *stat) override {
+        if ((*vars)[GlobalCopyProp::lValueName(stat->left)] == nullptr ||
+            !(stat->right->equiv(*((*vars)[GlobalCopyProp::lValueName(stat->left)]))))
+            removeVarsContaining(vars, GlobalCopyProp::lValueName(stat->left));
+        return true;
+    }
+    bool preorder(const IR::MethodCallExpression *mc) override {
+        auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
+        checkParametersForMap(mi.get(), vars);
+        if (auto aCall = mi->to<ActionCall>()) visit(aCall->action->body);
+        return true;
+    }
+
+ public:
+    RemoveModifiedValues(ReferenceMap *rM, TypeMap *tM, GlobalCopyPropValues *v)
+        : refMap(rM), typeMap(tM), vars(v) {}
+};
+
 bool FindVariableValues::preorder(const IR::P4Control *ctrl) {
     LOG2("FindVariableValues working on control: " << ctrl->name);
     working = true;
@@ -130,6 +155,9 @@ bool FindVariableValues::preorder(const IR::SwitchStatement *stat) {
 // Loops are treated like ifs, as the body may run multiple times or may not run
 bool FindVariableValues::preorder(const IR::ForStatement *stat) {
     visit(stat->init, "init");
+    // An action called in the body is recorded once but runs on every iteration.
+    stat->body->apply(RemoveModifiedValues(refMap, typeMap, &vars));
+    stat->updates.apply(RemoveModifiedValues(refMap, typeMap, &vars));
     GlobalCopyPropValues copyOfVars(vars);
     visit(stat->condition, "condition");
     visit(stat->body, "body");
@@ -143,6 +171,7 @@ bool FindVariableValues::preorder(const IR::ForStatement *stat) {
 bool FindVariableValues::preorder(const IR::ForInStatement *stat) {
     GlobalCopyPropValues copyOfVars(vars);
     removeVarsContaining(&vars, stat->ref->path->name);
+    stat->body->apply(RemoveModifiedValues(refMap, typeMap, &vars));
     visit(stat->body, "body");
     compareValuesInMaps(&copyOfVars, &vars);
     vars = copyOfVars;
@@ -316,30 +345,6 @@ IR::IfStatement *DoGlobalCopyPropagation::preorder(IR::IfStatement *stat) {
 
     return stat;
 }
-
-/** remove all the vars that might be modified by the code visited from the `vars` map
- */
-class RemoveModifiedValues : public Inspector {
-    ReferenceMap *refMap;
-    TypeMap *typeMap;
-    GlobalCopyPropValues *vars;
-
-    bool preorder(const IR::BaseAssignmentStatement *stat) override {
-        if ((*vars)[GlobalCopyProp::lValueName(stat->left)] == nullptr ||
-            !(stat->right->equiv(*((*vars)[GlobalCopyProp::lValueName(stat->left)]))))
-            removeVarsContaining(vars, GlobalCopyProp::lValueName(stat->left));
-        return true;
-    }
-    bool preorder(const IR::MethodCallExpression *mc) override {
-        auto mi = MethodInstance::resolve(mc, refMap, typeMap, true);
-        checkParametersForMap(mi.get(), vars);
-        return true;
-    }
-
- public:
-    RemoveModifiedValues(ReferenceMap *rM, TypeMap *tM, GlobalCopyPropValues *v)
-        : refMap(rM), typeMap(tM), vars(v) {}
-};
 
 IR::ForStatement *DoGlobalCopyPropagation::preorder(IR::ForStatement *stat) {
     if (!performRewrite) return stat;
