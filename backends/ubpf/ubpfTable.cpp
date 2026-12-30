@@ -5,6 +5,7 @@
 
 #include "ubpfTable.h"
 
+#include "backends/ebpf/ebpfTable.h"
 #include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/enumInstance.h"
 #include "frontends/p4/methodInstance.h"
@@ -17,20 +18,15 @@ namespace P4::UBPF {
 
 namespace {
 
-class UbpfActionTranslationVisitor : public EBPF::CodeGenInspector {
+class UbpfActionTranslationVisitor : public EBPF::ActionTranslationVisitor {
  protected:
-    const UBPFProgram *program;
-    const IR::P4Action *action;
-    cstring valueName;
+    const UBPFProgram *ubpfProgram;
 
  public:
     UbpfActionTranslationVisitor(cstring valueName, const UBPFProgram *program)
         : EBPF::CodeGenInspector(program->refMap, program->typeMap),
-          program(program),
-          action(nullptr),
-          valueName(valueName) {
-        CHECK_NULL(program);
-    }
+          EBPF::ActionTranslationVisitor(valueName, program),
+          ubpfProgram(program) {}
 
     bool preorder(const IR::Member *expression) override {
         cstring name = ""_cs;
@@ -40,7 +36,7 @@ class UbpfActionTranslationVisitor : public EBPF::CodeGenInspector {
         auto ei = P4::EnumInstance::resolve(expression, typeMap);
         if (ei == nullptr) {
             visit(expression->expr);
-            if (name == program->stdMetadataVar) {
+            if (name == ubpfProgram->stdMetadataVar) {
                 builder->append("->");
             } else {
                 builder->append(".");
@@ -50,43 +46,23 @@ class UbpfActionTranslationVisitor : public EBPF::CodeGenInspector {
         return false;
     }
 
-    bool preorder(const IR::PathExpression *expression) override {
-        auto decl = program->refMap->getDeclaration(expression->path, true);
-        if (decl->is<IR::Parameter>()) {
-            auto param = decl->to<IR::Parameter>();
-            bool isParam = action->parameters->getParameter(param->name) == param;
-            if (isParam) {
-                builder->append(valueName);
-                builder->append("->u.");
-                cstring name = EBPF::EBPFObject::externalName(action);
-                builder->append(name);
-                builder->append(".");
-                builder->append(expression->path->toString());  // original name
-                return false;
-            }
-        }
-
-        visit(expression->path);
-        return false;
-    }
-
     bool preorder(const IR::MethodCallExpression *expression) override {
         auto mi = P4::MethodInstance::resolve(expression, refMap, typeMap);
         auto ef = mi->to<P4::ExternFunction>();
         if (ef != nullptr) {
-            if (ef->method->name.name == program->model.drop.name) {
-                builder->appendFormat("%v = false", program->control->passVariable);
+            if (ef->method->name.name == ubpfProgram->model.drop.name) {
+                builder->appendFormat("%v = false", ubpfProgram->control->passVariable);
                 return false;
-            } else if (ef->method->name.name == program->model.pass.name) {
-                builder->appendFormat("%v = true", program->control->passVariable);
+            } else if (ef->method->name.name == ubpfProgram->model.pass.name) {
+                builder->appendFormat("%v = true", ubpfProgram->control->passVariable);
                 return false;
-            } else if (ef->method->name.name == program->model.ubpf_time_get_ns.name) {
+            } else if (ef->method->name.name == ubpfProgram->model.ubpf_time_get_ns.name) {
                 builder->emitIndent();
-                builder->append(program->model.ubpf_time_get_ns.name + "()");
+                builder->append(ubpfProgram->model.ubpf_time_get_ns.name + "()");
                 return false;
             }
         }
-        program->control->codeGen->preorder(expression);
+        ubpfProgram->control->codeGen->preorder(expression);
         return false;
     }
 
