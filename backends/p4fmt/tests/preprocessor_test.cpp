@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include "backends/p4fmt/preprocessor.h"
-
 #include <unistd.h>
 
 #include <gtest/gtest.h>
@@ -13,7 +11,9 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -30,6 +30,13 @@ using Macros = std::vector<std::pair<std::string, std::string>>;
 
 /// Where a macro is defined. p4fmt only sees the first one.
 enum class DefinedIn { File, Header, CommandLine };
+
+/// True for a line the preprocessor adds to name the file and line, like # 1 "test.p4".
+bool isLineMarker(std::string_view line) {
+    if (line.substr(0, 2) != "# ") return false;
+    const auto end = line.find_first_not_of("0123456789", 2);
+    return end != std::string_view::npos && end > 2 && line.substr(end, 2) == " \"";
+}
 
 class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
  protected:
@@ -60,13 +67,15 @@ class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
         }
         EXPECT_EQ(::P4::errorCount(), 0U) << "the preprocessor failed";
 
-        const FormatTokens tokens(output);
-        const auto lineMarkers = scanDirectives(tokens);
-        auto marker = lineMarkers.begin();
+        // Only line markers are dropped, so pragma lines and other # lines are compared too.
+        std::string kept;
+        std::istringstream lines(output);
+        for (std::string line; std::getline(lines, line);) {
+            if (!isLineMarker(line)) kept += line + "\n";
+        }
+        const FormatTokens tokens(kept);
         std::string result;
         for (const auto &token : tokens.tokens) {
-            while (marker != lineMarkers.end() && marker->end <= token.begin) ++marker;
-            if (marker != lineMarkers.end() && marker->begin <= token.begin) continue;
             if (token.kind != FormatTokens::Kind::Token) continue;
             if (!result.empty()) result += ' ';
             result += tokens.spelling(token);
@@ -153,6 +162,16 @@ TEST_P(P4FmtPreprocessor, RestOfTheLineAfterAnOpenQuote) {
     EXPECT_EQ(format({{"N", "2"}}, "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n",
                      "@ doc ( it ' s ) const bit < 8 > x = 1 ; const bit < 8 > y = N ;"),
               "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n");
+}
+
+TEST_P(P4FmtPreprocessor, PragmaAndDirectiveLines) {
+    // An unknown # line and an @pragma line both reach p4c with N expanded.
+    EXPECT_EQ(format({{"N", "2"}}, "#vendor N\nconst bit<8>  x=N;\n",
+                     "# vendor 2 const bit < 8 > x = 2 ;"),
+              "#vendor N\nconst bit<8> x = N;\n");
+    // ToP4 prints this annotation as @size(N), so the file comes back unchanged.
+    const std::string pragma = "@pragma size N\nconst bit<8>  x=N;\n";
+    EXPECT_EQ(format({{"N", "2"}}, pragma, "@pragma size 2 const bit < 8 > x = 2 ;"), pragma);
 }
 
 TEST_P(P4FmtPreprocessor, ReturnedUnchanged) {
