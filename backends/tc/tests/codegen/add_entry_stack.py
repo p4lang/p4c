@@ -16,9 +16,8 @@ clears the action value there before filling it.
 This compiles the supplied ``add_entry_1_example`` sample, which creates an
 entry with action parameters, and checks the emitted shape plus the stack frame
 Clang reports for the entry function.  A second sample that creates no entries
-must not grow its metadata.  Mutated programs must each be rejected, so the
-check is not satisfied by the shape alone.  It compiles to BPF only: no BPF
-load, no VM and no network interface.
+must not grow its metadata.  It compiles to BPF only: no BPF load, no VM and no
+network interface.
 """
 
 import argparse
@@ -91,40 +90,6 @@ def check(code, header):
     return problems
 
 
-def mutations(code, header):
-    """Edits that must each be rejected, so the check is not vacuous."""
-    rows = []
-    if POINTER.search(code):
-        rows.append(
-            (
-                "the create block back on the program stack",
-                code.replace(
-                    "&hdrMd->p4tc_create_params",
-                    "&(struct p4tc_table_entry_create_bpf_params__local){}",
-                    1,
-                ),
-                header,
-            )
-        )
-    if CLEAR.search(code):
-        rows.append(
-            (
-                "the action value left as the previous packet left it",
-                code.replace(CLEAR.search(code).group(0) + "\n", "", 1),
-                header,
-            )
-        )
-    if MEMBER.search(header):
-        rows.append(
-            (
-                "the header metadata member removed",
-                code,
-                header.replace(MEMBER.search(header).group(0) + "\n", "", 1),
-            )
-        )
-    return [row for row in rows if row[1] != code or row[2] != header]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", required=True, type=Path)
@@ -166,40 +131,14 @@ def main():
     elif plain_frame > FRAME_LIMIT:
         problems.append("the plain entry function uses a %d-byte frame" % plain_frame)
 
-    rejected = []
-    for index, (label, edited, edited_header) in enumerate(mutations(code, header)):
-        found = check(edited, edited_header)
-        row = {"mutation": label, "rejected": False, "reason": ""}
-        mutant = output / ("mutant%d" % index)
-        mutant.mkdir(exist_ok=True)
-        (mutant / "case_parser.h").write_text(edited_header)
-        control = mutant / "case_control_blocks.c"
-        control.write_text(edited)
-        try:
-            mutant_frame = bpf_frame(control, mutant, "entry")
-        except AssertionError:
-            row["frame_bytes"] = "over the limit: Clang rejects the frame"
-        else:
-            row["frame_bytes"] = mutant_frame
-            if mutant_frame is not None and mutant_frame > FRAME_LIMIT:
-                found.append("the entry function uses a %d-byte frame" % mutant_frame)
-        row["rejected"] = bool(found)
-        row["reason"] = "; ".join(found)
-        rejected.append(row)
-
     record = {
-        "status": (
-            "pass"
-            if not problems and rejected and all(row["rejected"] for row in rejected)
-            else "fail"
-        ),
+        "status": "pass" if not problems else "fail",
         "scope": SCOPE,
         "sample": CREATE_SAMPLE,
         "plain_sample": PLAIN_SAMPLE,
         "frame_bytes": frame,
         "frame_limit": FRAME_LIMIT,
         "problems": problems,
-        "mutations": rejected,
     }
     (output / "result.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))

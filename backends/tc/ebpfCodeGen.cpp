@@ -3398,24 +3398,41 @@ bool ControlBodyTranslatorPNA::IsTableAddOnMiss(const IR::P4Table *table) {
     return false;
 }
 
-const IR::P4Action *ControlBodyTranslatorPNA::GetAddOnMissHitAction(cstring actionName) {
+const IR::P4Action *ControlBodyTranslatorPNA::FindTableAction(cstring actionName,
+                                                              cstring externName, bool addOnMiss) {
     for (auto a : table->actionList->actionList) {
         auto adecl = control->program->refMap->getDeclaration(a->getPath(), true);
         auto action = adecl->getNode()->to<IR::P4Action>();
-        if (action->name.originalName == actionName) {
-            if (a->getAnnotation("defaultonly"_cs)) {
+        if (action->name.originalName != actionName) continue;
+        if (a->getAnnotation("defaultonly"_cs)) {
+            if (addOnMiss)
                 ::P4::error(ErrorType::ERR_UNEXPECTED,
-                            "add_entry hit action %1% cannot be annotated with defaultonly.",
+                            "%1% hit action %2% cannot be annotated with defaultonly.", externName,
                             actionName);
-            }
-            return action;
+            else
+                ::P4::error(ErrorType::ERR_UNEXPECTED,
+                            "%1% action %2% cannot be annotated with defaultonly.", externName,
+                            actionName);
+            return nullptr;
         }
+        return action;
     }
-    ::P4::error(ErrorType::ERR_UNEXPECTED,
-                "add_entry extern can only be applied for one of the hit action of table "
-                "%1%. %2% is not hit action of table.",
-                table->instanceName, actionName);
+    if (addOnMiss)
+        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                    "%1% extern can only be applied for one of the hit action of table "
+                    "%2%. %3% is not hit action of table.",
+                    externName, table->instanceName, actionName);
+    else
+        ::P4::error(ErrorType::ERR_UNEXPECTED,
+                    "%1% is not an action of table %2%, so no entry of that table can "
+                    "carry it.",
+                    actionName, table->instanceName);
     return nullptr;
+}
+
+const IR::P4Action *ControlBodyTranslatorPNA::GetAddOnMissHitAction(cstring actionName,
+                                                                    cstring externName) {
+    return FindTableAction(actionName, externName, true);
 }
 
 void ControlBodyTranslatorPNA::ValidateAddOnMissMissAction(const IR::P4Action *act,
@@ -3558,12 +3575,12 @@ static bool sameType(P4::TypeMap *typeMap, const IR::Type *left, const IR::Type 
  * into a generated tuple_N struct whose fields are f0, f1, ... .  Such a
  * literal has no field names to bind by, so its values are positional. */
 static bool isGeneratedTupleStruct(const IR::Type_StructLike *st) {
-    if (st == nullptr || !st->name.originalName.startsWith("tuple_")) return false;
+    if (st == nullptr || st->srcInfo.isValid()) return false;
+    if (!st->name.originalName.startsWith("tuple_")) return false;
+    unsigned index = 0;
     for (auto *field : st->fields) {
-        cstring name = field->name.originalName;
-        if (name.size() < 2 || name.c_str()[0] != 'f') return false;
-        for (size_t i = 1; i < name.size(); ++i)
-            if (name.c_str()[i] < '0' || name.c_str()[i] > '9') return false;
+        cstring expected = "f"_cs + Util::toString(index++);
+        if (field->name.originalName != expected) return false;
     }
     return true;
 }
@@ -3593,17 +3610,39 @@ static bool isStoredFieldExpression(const IR::Expression *expr) {
     return expr != nullptr && (expr->is<IR::Member>() || expr->is<IR::PathExpression>());
 }
 
-const IR::P4Action *ControlBodyTranslatorPNA::GetTableAction(cstring actionName) {
-    for (auto a : table->actionList->actionList) {
-        auto adecl = control->program->refMap->getDeclaration(a->getPath(), true);
-        auto action = adecl->getNode()->to<IR::P4Action>();
-        if (action->name.originalName == actionName) return action;
+/* A named action-parameter struct must declare its members in the action's
+ * parameter order, with the same names and types.  P4 lets an initializer
+ * reorder the members, so the literal is mapped by name afterwards. */
+static bool validateActionParamsStruct(P4::TypeMap *typeMap, const IR::P4Action *action,
+                                       const IR::Type_StructLike *structType, cstring callName,
+                                       const IR::Expression *actionParams) {
+    auto parameters = action->getParameters();
+    if (structType->fields.size() != parameters->parameters.size()) {
+        ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                    "%1%: the action parameters have %2% member(s) but action %3% has "
+                    "%4% parameter(s)",
+                    actionParams, structType->fields.size(), action->name,
+                    parameters->parameters.size());
+        return false;
     }
-    ::P4::error(ErrorType::ERR_UNEXPECTED,
-                "%1% is not an action of table %2%, so no entry of that table can "
-                "carry it.",
-                actionName, table->instanceName);
-    return nullptr;
+    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
+        auto sf = structType->fields.at(i);
+        auto parameter = parameters->parameters.at(i);
+        if (sf->name.originalName != parameter->name.originalName ||
+            !sameType(typeMap, sf->type, parameter->type)) {
+            ::P4::error(ErrorType::ERR_TYPE_ERROR,
+                        "the action parameters of %1% must match the parameters of %2% by "
+                        "name and type; member %3% does not match parameter %4%",
+                        callName, action->name, sf->name, parameter->name);
+            return false;
+        }
+    }
+    return true;
+}
+
+const IR::P4Action *ControlBodyTranslatorPNA::GetTableAction(cstring actionName,
+                                                             cstring externName) {
+    return FindTableAction(actionName, externName, false);
 }
 
 cstring ControlBodyTranslatorPNA::KeyElementName(const IR::KeyElement *key) {
@@ -3677,16 +3716,17 @@ void ControlBodyTranslatorPNA::emitEntryFieldCopy(const EBPF::EBPFScalarType *sc
         }
     } else if (dstOrder == "HOST") {
         builder->appendFormat("%v(", swap);
+        if (shift != 0) builder->append("(u64)(");
         if (srcIsStorage) {
             builder->appendFormat("%v((u8 *)", getPrimitive);
             emitSrc();
             builder->appendFormat(", %d)", impl);
         } else {
-            builder->append("(");
+            if (shift == 0) builder->append("(");
             emitSrc();
-            builder->append(")");
+            if (shift == 0) builder->append(")");
         }
-        if (shift != 0) builder->appendFormat(" << %d", shift);
+        if (shift != 0) builder->appendFormat(") << %d", shift);
         builder->append(")");
     } else {
         builder->appendFormat("%v(", swap);
@@ -3798,9 +3838,17 @@ void ControlBodyTranslatorPNA::emitKeyFromStruct(cstring keyname, const IR::Expr
         }
         bool srcIsStorage = structExpr == nullptr || isStoredFieldExpression(keyComponentExpr);
         /* A named struct literal carries the value in the field the name
-         * selects, not at the field's type-order position. */
+         * selects, not at the field's type-order position.  For such a value
+         * the source byte order is the encoding of the expression actually
+         * written; a struct variable's member carries the encoding its
+         * declaration gave that member. */
+        cstring srcOrder = isDefnBigEndian;
+        if (structExpr != nullptr) {
+            srcOrder =
+                tcTarget->getByteOrder(typeMap, findContext<IR::P4Action>(), keyComponentExpr);
+        }
         emitEntryFieldCopy(
-            scalar, isDefnBigEndian, isKeyBigEndian, srcIsStorage,
+            scalar, srcOrder, isKeyBigEndian, srcIsStorage,
             [&]() { builder->appendFormat("%v.%v", keyname, fieldName); },
             [&]() {
                 if (structExpr != nullptr) {
@@ -3817,13 +3865,6 @@ void ControlBodyTranslatorPNA::emitKeyFromStruct(cstring keyname, const IR::Expr
 void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
                                                   const IR::Expression *keyExpr,
                                                   const IR::Expression *actionParams) {
-    if (keyedEntryResult == nullptr) {
-        ::P4::error(ErrorType::ERR_UNSUPPORTED,
-                    "the result of read_entry_by_key() must be used; a read has no "
-                    "effect of its own");
-        return;
-    }
-
     /* A mirrors action_name's parameters in order. */
     auto paramsType = typeMap->getType(actionParams, true);
     auto structType = paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
@@ -3834,27 +3875,9 @@ void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
                     actionParams);
         return;
     }
-    if (structType->fields.size() != parameters->parameters.size()) {
-        ::P4::error(ErrorType::ERR_TYPE_ERROR,
-                    "%1%: the action parameters have %2% member(s) but action %3% has "
-                    "%4% parameter(s)",
-                    actionParams, structType->fields.size(), action->name,
-                    parameters->parameters.size());
+    if (!validateActionParamsStruct(typeMap, action, structType, "read_entry_by_key()"_cs,
+                                    actionParams))
         return;
-    }
-    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
-        auto sf = structType->fields.at(i);
-        auto parameter = parameters->parameters.at(i);
-        if (sf->name.originalName != parameter->name.originalName ||
-            !sameType(typeMap, sf->type, parameter->type)) {
-            ::P4::error(ErrorType::ERR_TYPE_ERROR,
-                        "the action parameters of read_entry_by_key() must match the "
-                        "parameters of %1% by name and type; member %2% does not match "
-                        "parameter %3%",
-                        action->name, sf->name, parameter->name);
-            return;
-        }
-    }
 
     auto controlName = control->controlBlock->getName().originalName;
     auto tableName = table->instanceName.substr(controlName.size() + 1);
@@ -3885,20 +3908,24 @@ void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
         "sizeof(p4tc_keyed_read_key))",
         table->valueTypeName.c_str(), table->valueTypeName.c_str());
     builder->endOfStatement(true);
-    builder->emitIndent();
-    visit(keyedEntryResult);
-    builder->append(" = P4TC_READ_ENTRY_NOT_FOUND");
-    builder->endOfStatement(true);
+    if (keyedEntryResult != nullptr) {
+        builder->emitIndent();
+        visit(keyedEntryResult);
+        builder->append(" = P4TC_READ_ENTRY_NOT_FOUND");
+        builder->endOfStatement(true);
+    }
     builder->emitIndent();
     builder->append("if (p4tc_keyed_read_value != NULL) ");
     builder->blockStart();
     builder->emitIndent();
     builder->appendFormat("if (p4tc_keyed_read_value->action == %v) ", actionIdName);
     builder->blockStart();
-    builder->emitIndent();
-    visit(keyedEntryResult);
-    builder->append(" = P4TC_READ_ENTRY_SUCCESS");
-    builder->endOfStatement(true);
+    if (keyedEntryResult != nullptr) {
+        builder->emitIndent();
+        visit(keyedEntryResult);
+        builder->append(" = P4TC_READ_ENTRY_SUCCESS");
+        builder->endOfStatement(true);
+    }
     auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
     for (size_t i = 0; i < parameters->parameters.size(); ++i) {
         auto sf = structType->fields.at(i);
@@ -3930,14 +3957,16 @@ void ControlBodyTranslatorPNA::emitReadEntryByKey(const IR::P4Action *action,
             });
     }
     builder->blockEnd(true);
-    builder->emitIndent();
-    builder->append("else ");
-    builder->blockStart();
-    builder->emitIndent();
-    visit(keyedEntryResult);
-    builder->append(" = P4TC_READ_ENTRY_ACTION_MISMATCH");
-    builder->endOfStatement(true);
-    builder->blockEnd(true);
+    if (keyedEntryResult != nullptr) {
+        builder->emitIndent();
+        builder->append("else ");
+        builder->blockStart();
+        builder->emitIndent();
+        visit(keyedEntryResult);
+        builder->append(" = P4TC_READ_ENTRY_ACTION_MISMATCH");
+        builder->endOfStatement(true);
+        builder->blockEnd(true);
+    }
     builder->blockEnd(true);
     builder->blockEnd(true);
 }
@@ -4032,27 +4061,9 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
                     actionParams);
         return;
     }
-    if (structType->fields.size() != parameters->parameters.size()) {
-        ::P4::error(ErrorType::ERR_TYPE_ERROR,
-                    "%1%: the action parameters have %2% member(s) but action %3% has "
-                    "%4% parameter(s)",
-                    actionParams, structType->fields.size(), action->name,
-                    parameters->parameters.size());
+    if (!validateActionParamsStruct(typeMap, action, structType, "write_entry_by_key()"_cs,
+                                    actionParams))
         return;
-    }
-    for (size_t i = 0; i < parameters->parameters.size(); ++i) {
-        auto sf = structType->fields.at(i);
-        auto parameter = parameters->parameters.at(i);
-        if (sf->name.originalName != parameter->name.originalName ||
-            !sameType(typeMap, sf->type, parameter->type)) {
-            ::P4::error(ErrorType::ERR_TYPE_ERROR,
-                        "the action parameters of write_entry_by_key() must match the "
-                        "parameters of %1% by name and type; member %2% does not match "
-                        "parameter %3%",
-                        action->name, sf->name, parameter->name);
-            return;
-        }
-    }
 
     auto controlName = control->controlBlock->getName().originalName;
     auto tableName = table->instanceName.substr(controlName.size() + 1);
@@ -4109,19 +4120,14 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
             auto parameter = parameters->parameters.at(i);
             /* Reject a caller member whose encoding differs from the parameter's. */
             cstring paramOrder = tcTarget->getByteOrderFromAnnotation(parameter);
-            cstring callerOrder = tcTarget->getByteOrderFromAnnotation(sf);
-            if (sf->getAnnotation("tc_type"_cs) != nullptr && callerOrder != paramOrder) {
+            cstring declaredOrder = tcTarget->getByteOrderFromAnnotation(sf);
+            if (sf->getAnnotation("tc_type"_cs) != nullptr && declaredOrder != paramOrder) {
                 ::P4::error(ErrorType::ERR_TYPE_ERROR,
                             "the action parameters of write_entry_by_key() must hold the "
                             "encoding that parameter %1% declares; member %2% does not",
                             parameter->name, sf->name);
                 return;
             }
-            auto ptype = typeMap->getType(parameter, true);
-            auto et = ptype == nullptr ? nullptr : EBPF::EBPFTypeFactory::instance->create(ptype);
-            auto scalar = et != nullptr && et->is<EBPF::EBPFScalarType>()
-                              ? et->to<EBPF::EBPFScalarType>()
-                              : nullptr;
             const IR::Expression *valueExpr = nullptr;
             if (structExpr != nullptr) {
                 auto component = findNamedComponent(structExpr, sf->name, sf->externalName());
@@ -4132,6 +4138,16 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
                 }
                 valueExpr = component->expression;
             }
+            cstring callerOrder = declaredOrder;
+            if (structExpr != nullptr) {
+                callerOrder =
+                    tcTarget->getByteOrder(typeMap, findContext<IR::P4Action>(), valueExpr);
+            }
+            auto ptype = typeMap->getType(parameter, true);
+            auto et = ptype == nullptr ? nullptr : EBPF::EBPFTypeFactory::instance->create(ptype);
+            auto scalar = et != nullptr && et->is<EBPF::EBPFScalarType>()
+                              ? et->to<EBPF::EBPFScalarType>()
+                              : nullptr;
             bool srcIsStorage = structExpr == nullptr || isStoredFieldExpression(valueExpr);
             emitEntryFieldCopy(
                 scalar, callerOrder, paramOrder, srcIsStorage,
@@ -4189,10 +4205,10 @@ void ControlBodyTranslatorPNA::emitWriteEntryByKey(const IR::P4Action *action,
 
 void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expression *actionParams,
                                             const IR::Expression *expireTimeProfileId,
-                                            bool scopeOpened) {
+                                            cstring externName, bool scopeOpened) {
     auto controlName = control->controlBlock->getName().originalName;
 
-    if (auto action = GetAddOnMissHitAction(actionName)) {
+    if (auto action = GetAddOnMissHitAction(actionName, externName)) {
         /* Every call gets its own scope so declarations do not collide. */
         if (!scopeOpened) {
             builder->emitIndent();
@@ -4247,6 +4263,24 @@ void ControlBodyTranslatorPNA::emitAddEntry(cstring actionName, const IR::Expres
             auto paramsStructType =
                 paramsType == nullptr ? nullptr : paramsType->to<IR::Type_StructLike>();
             bool positional = isGeneratedTupleStruct(paramsStructType);
+            if (positional) {
+                /* A positional list lowered to a tuple struct names its fields
+                 * f0, f1, ... and keeps the components in that order.  A named
+                 * literal whose type only spells the same way must still bind
+                 * by name. */
+                for (size_t index = 0; index < components.size(); index++) {
+                    cstring componentName = components.at(index)->name.name;
+                    if (!componentName.isNullOrEmpty() &&
+                        componentName != paramsStructType->fields.at(index)->name.name) {
+                        positional = false;
+                        break;
+                    }
+                }
+            }
+            if (!positional && paramsStructType != nullptr &&
+                !validateActionParamsStruct(typeMap, action, paramsStructType, externName,
+                                            actionParams))
+                return;
             std::vector<const IR::Expression *> values(paramList->parameters.size(), nullptr);
             if (positional) {
                 for (size_t index = 0; index < components.size(); index++)
@@ -4475,7 +4509,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                         "read_entry_by_key(): the action name must be a string literal");
             return;
         }
-        auto action = GetTableAction(actionName->value);
+        auto action = GetTableAction(actionName->value, "read_entry_by_key()"_cs);
         if (action == nullptr) return;
         emitReadEntryByKey(action, arguments->at(0)->expression, arguments->at(2)->expression);
         return;
@@ -4541,7 +4575,7 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
                         "write_entry_by_key(): the action name must be a string literal");
             return;
         }
-        auto action = GetTableAction(actionName->value);
+        auto action = GetTableAction(actionName->value, "write_entry_by_key()"_cs);
         if (action == nullptr) return;
         emitWriteEntryByKey(action, arguments->at(0)->expression, arguments->at(2)->expression,
                             arguments->at(3)->expression);
@@ -4577,7 +4611,8 @@ void ControlBodyTranslatorPNA::processFunction(const P4::ExternFunction *functio
         }
         if (conditional) beginExternCondition(arguments->at(0)->expression);
         emitAddEntry(actionName->value, arguments->at(first + 1)->expression,
-                     arguments->at(first + 2)->expression, conditional);
+                     arguments->at(first + 2)->expression,
+                     conditional ? "add_entry_if()"_cs : "add_entry()"_cs, conditional);
         if (conditional) {
             builder->blockEnd(true);
             if (addEntryResult != nullptr) {
@@ -5017,38 +5052,6 @@ bool ControlBodyTranslatorPNA::preorder(const IR::AssignmentStatement *a) {
         }
     }
     auto ltype = typeMap->getType(a->left);
-    if (ltype) {
-        auto et = EBPF::EBPFTypeFactory::instance->create(ltype);
-        if (et->is<EBPF::EBPFScalarType>()) {
-            auto bits = et->to<EBPF::EBPFScalarType>()->implementationWidthInBits();
-            auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
-            bool primitive = tcTarget->isPrimitiveByteAligned(bits);
-            if (!primitive) {
-                if (bits <= 32) {
-                    builder->appendFormat("storePrimitive32((u8 *)&");
-                } else if (bits <= 64) {
-                    builder->appendFormat("storePrimitive64((u8 *)&");
-                } else {
-                    builder->appendFormat("assign_%u(&", bits);
-                }
-                visit(a->left);
-                builder->append("[0], ");
-                if (bits <= 64) {
-                    cstring getPrimitive = bits < 32 ? "getPrimitive32"_cs : "getPrimitive64"_cs;
-
-                    builder->appendFormat("%v, %v((u8 *)(", bits, getPrimitive);
-                    visit(a->right);
-                    builder->appendFormat("), %v)", bits);
-                } else {
-                    visitHostOrder(a->right);
-                }
-
-                builder->append(");");
-                return (false);
-            }
-        }
-    }
-
     builder->emitIndent();
     emitTCAssignmentEndianessConversion(ltype, a->left, a->right, nullptr);
     builder->endOfStatement();

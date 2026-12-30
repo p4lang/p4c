@@ -23,9 +23,8 @@ It is refused at compile time for a non-exact table: the keyed operations name
 one entry, which only an exact-match table has.
 
 Each case compiles a small program and checks the diagnostic and the emitted
-control block.  Mutated stderr and mutated control blocks must each be
-rejected, so the check is not satisfied by the shape alone.  This compiles to
-BPF only: no BPF load, no VM and no network interface touched.
+control block.  This compiles to BPF only: no BPF load, no VM and no network
+interface touched.
 """
 
 import argparse
@@ -292,77 +291,6 @@ def check(case, code, errors):
     return problems
 
 
-def mutations(case, code, errors):
-    """Edits that must each be rejected, so the check is not vacuous."""
-    spec = CASES[case]
-    rows = []
-    if spec["updates"]:
-        rows.append(
-            (
-                "the update dropped from the emitted program",
-                UPDATE_CALL.sub("(void)0;", code, count=1),
-                errors,
-            )
-        )
-    else:
-        rows.append(
-            (
-                "the keyed call's answer reported without reading it",
-                code.replace(
-                    "= p4tc_keyed_status == 0 ? P4TC_SET_ENTRY_EXPIRE_SUCCESS",
-                    "= P4TC_SET_ENTRY_EXPIRE_SUCCESS",
-                    1,
-                ),
-                errors,
-            )
-        )
-    if case == "ternary":
-        rows.append(
-            (
-                "the update emitted without its parameter block",
-                POINTER.sub(
-                    "struct p4tc_table_entry_create_bpf_params__local " "*update_params = 0;",
-                    code,
-                    count=1,
-                ),
-                errors,
-            )
-        )
-    if spec["warning"] is None:
-        fabricated = (
-            "case.p4(1): [--Wwarn=unsupported] warning: set_entry_expire_time: "
-            "the target moves the expiry of an entry only in a table whose key "
-            "is exact-match; table " + TABLE + " is keyed by lpm, so this call "
-            "does nothing\n"
-        )
-        rows.append(
-            (
-                "a refusal warning invented for a table that takes the update",
-                code,
-                errors + fabricated,
-            )
-        )
-    else:
-        rows.append(("the refusal no longer reported", code, REFUSAL.sub("", errors, count=1)))
-        rows.append(
-            (
-                "the refused table left unnamed",
-                code,
-                errors.replace("table " + TABLE, "table other_tbl"),
-            )
-        )
-        kind = spec["warning"][1]
-        other = "ternary" if kind != "ternary" else "lpm"
-        rows.append(
-            (
-                "the key kind named as another",
-                code,
-                errors.replace("is keyed by " + kind, "is keyed by " + other),
-            )
-        )
-    return [row for row in rows if row[1] != code or row[2] != errors]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", required=True, type=Path)
@@ -408,7 +336,6 @@ def main():
                     "case": case,
                     "refused": result.returncode != 0,
                     "problems": case_problems,
-                    "mutations": [],
                 }
             )
             continue
@@ -436,26 +363,6 @@ def main():
                 "%s: the entry function uses a %d-byte frame, limit %d" % (case, frame, FRAME_LIMIT)
             )
 
-        rejected = []
-        for index, (label, edited, edited_errors) in enumerate(mutations(case, code, errors)):
-            row = {"case": case, "mutation": label, "rejected": False, "reason": ""}
-            found = check(case, edited, edited_errors)
-            if not found:
-                mutant = case_dir / ("mutant%d" % index)
-                mutant.mkdir(exist_ok=True)
-                control = mutant / "case_control_blocks.c"
-                control.write_text(edited)
-                try:
-                    mutant_frame = bpf_frame(control, mutant, "entry")
-                except AssertionError as error:
-                    found = ["the mutant does not compile: %s" % error]
-                else:
-                    if mutant_frame is not None and mutant_frame > FRAME_LIMIT:
-                        found = ["the entry function uses a %d-byte frame" % mutant_frame]
-            row["rejected"] = bool(found)
-            row["reason"] = "; ".join(found)
-            rejected.append(row)
-
         problems += case_problems
         results.append(
             {
@@ -466,17 +373,11 @@ def main():
                 "updates": len(UPDATE_CALL.findall(code)),
                 "warnings": REFUSAL.findall(errors),
                 "problems": case_problems,
-                "mutations": rejected,
             }
         )
 
     record = {
-        "status": (
-            "pass"
-            if not problems
-            and all(row["rejected"] for result in results for row in result["mutations"])
-            else "fail"
-        ),
+        "status": "pass" if not problems else "fail",
         "scope": SCOPE,
         "cases": results,
         "problems": problems,

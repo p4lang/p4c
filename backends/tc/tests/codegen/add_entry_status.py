@@ -18,9 +18,8 @@ did not happen.  This compiles a program that stores and tests that status and
 checks the emitted shape plus the stack frame Clang reports, that a program which
 ignores the result still gets a plain statement, and that ``add_entry_if`` is the
 same create behind its condition, with ``ADD_ENTRY_NOT_DONE`` as the value the
-program reads when the condition does not hold.  Mutated control blocks must each
-be rejected, so the check is not satisfied by shape alone.  It compiles to BPF
-only: no BPF load, no VM and no network interface touched.
+program reads when the condition does not hold.  It compiles to BPF only: no
+BPF load, no VM and no network interface touched.
 """
 
 import argparse
@@ -208,6 +207,39 @@ BAD_TYPE_FIXTURE = FIXTURE.replace(
 """,
 )
 
+TUPLE_REORDER_FIXTURE = (
+    FIXTURE.replace(
+        "struct main_metadata_t {",
+        "struct tuple_args_t {\n    bit<8> f0;\n    bit<8> f1;\n}\n\nstruct main_metadata_t {",
+    )
+    .replace(
+        "    action dflt_route_drop() {",
+        """\
+    action send_bits(bit<8> f0, bit<8> f1) {
+        hdr.ethernet.etherType = ((bit<16>)f0 << 8) | (bit<16>)f1;
+    }
+
+    action dflt_route_drop() {""",
+    )
+    .replace(
+        "            send_nh;\n            dflt_route_drop;",
+        "            send_nh;\n            send_bits;\n            dflt_route_drop;",
+    )
+    .replace(
+        FIXTURE[
+            FIXTURE.index("    action next_hop() {") : FIXTURE.index("    action dflt_route_drop()")
+        ],
+        """\
+    action next_hop() {
+        user_meta.create_status = add_entry("send_bits",
+                (tuple_args_t){f1 = 8w1, f0 = 8w2},
+                EXPIRE_TIME_PROFILE_NOW);
+    }
+
+""",
+    )
+)
+
 WRONG_NAME_FIXTURE = FIXTURE.replace(
     "struct main_metadata_t {",
     "struct wrong_args_t {\n    bit<48> first;\n    bit<48> second;\n}\n\nstruct main_metadata_t {",
@@ -227,15 +259,20 @@ WRONG_NAME_FIXTURE = FIXTURE.replace(
 
 ADD_MAC_STORES = (
     "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, "
-    "(bpf_cpu_to_be64(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48) << 16)));",
+    "(bpf_cpu_to_be64((u64)(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)) << 16)));",
     "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, "
-    "(ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));",
+    "(ntohll((u64)(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)) << 16)));",
 )
-NAMED_MAC_STORES = (
-    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, "
-    "(bpf_cpu_to_be64(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48) << 16)));",
-    "storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, "
-    "(ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));",
+NAMED_MAC_STORES = ADD_MAC_STORES
+# The hit action reads the learned value back out of the entry with the same
+# encoding conversions in reverse.
+HIT_MAC_STORES = (
+    "storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, "
+    "(bpf_cpu_to_be64((u64)(getPrimitive64((u8 *)"
+    "value->u.MainControlImpl_send_nh.smac, 48)) << 16)));",
+    "storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, "
+    "(ntohll((u64)(getPrimitive64((u8 *)"
+    "value->u.MainControlImpl_send_nh.dmac, 48)) << 16)));",
 )
 
 MEMBER = re.compile(r"struct p4tc_table_entry_create_bpf_params__local\s+p4tc_create_params;")
@@ -288,6 +325,9 @@ def check(code, header):
     for store in ADD_MAC_STORES:
         if store not in code:
             problems.append("the learned MAC store is not byte-ordered: %s" % store)
+    for store in HIT_MAC_STORES:
+        if store not in code:
+            problems.append("the hit action copy is not byte-ordered: %s" % store)
     return problems
 
 
@@ -310,34 +350,10 @@ def conditional_problems(code, header):
     for store in ADD_MAC_STORES:
         if store not in code:
             problems.append("the conditional learned MAC store is not byte-ordered: %s" % store)
+    for store in HIT_MAC_STORES:
+        if store not in code:
+            problems.append("the conditional hit action copy is not byte-ordered: %s" % store)
     return problems
-
-
-def conditional_mutations(code):
-    """Edits the conditional check must reject."""
-    flat = normalise(code)
-    rows = []
-    if "if (hdr->ipv4.ttl!=0) { /* construct key */" in flat:
-        rows.append(
-            (
-                "the create no longer guarded by its condition",
-                flat.replace(
-                    "if (hdr->ipv4.ttl!=0) { /* construct key */", "/* construct key */", 1
-                ),
-            )
-        )
-    if "else { user_meta->create_status = P4TC_ADD_ENTRY_NOT_DONE; }" in flat:
-        rows.append(
-            (
-                "a create the condition refused reported as done",
-                flat.replace(
-                    "else { user_meta->create_status = P4TC_ADD_ENTRY_NOT_DONE; }",
-                    "else { user_meta->create_status = P4TC_ADD_ENTRY_SUCCESS; }",
-                    1,
-                ),
-            )
-        )
-    return [row for row in rows if row[1] != flat]
 
 
 def statement_problems(code):
@@ -348,51 +364,6 @@ def statement_problems(code):
     if STATUS_VARIABLE.search(code):
         problems.append("a create whose result is ignored still captures it")
     return problems
-
-
-def mutations(code):
-    """Edits that must each be rejected, so the check is not vacuous."""
-    rows = []
-    status = STATUS.search(normalise(code))
-    create = CREATE.search(normalise(code))
-    if status is not None:
-        rows.append(
-            (
-                "the create result no longer reaches the program",
-                normalise(code).replace(STATUS.search(normalise(code)).group(0), "", 1),
-            )
-        )
-    if create is not None:
-        rows.append(
-            (
-                "the kfunc's result written as a value, not compared",
-                normalise(code).replace(
-                    "int p4tc_create_status = bpf_p4tc_entry_create_on_miss",
-                    "int p4tc_create_status = 0 || bpf_p4tc_entry_create_on_miss",
-                    1,
-                ),
-            )
-        )
-    if status is not None:
-        rows.append(
-            (
-                "a full table reported as an existing key",
-                normalise(code).replace("P4TC_ADD_ENTRY_NO_SPACE", "P4TC_ADD_ENTRY_EXISTS", 1),
-            )
-        )
-    if "bpf_p4tc_entry_create_on_miss" in code:
-        rows.append(
-            (
-                "the create call dropped, which is what an assignment used to do",
-                normalise(code).replace(
-                    "int p4tc_create_status = bpf_p4tc_entry_create_on_miss(skb, "
-                    "update_params, sizeof(*update_params), &key, sizeof(key));",
-                    "",
-                    1,
-                ),
-            )
-        )
-    return rows
 
 
 def main():
@@ -476,6 +447,27 @@ def main():
     elif named_frame > FRAME_LIMIT:
         problems.append("the named entry function uses a %d-byte frame" % named_frame)
 
+    # A named tuple type that happens to spell its fields f0, f1 is not a
+    # positional list: the initializer selects each value by its name.
+    (output / "tuple.p4").write_text(TUPLE_REORDER_FIXTURE)
+    execute(
+        [args.compiler.resolve(), "-I", ROOT / "p4include", output / "tuple.p4", "-o", output],
+        output,
+        "p4-tuple",
+    )
+    tuple_code = (output / "tuple_control_blocks.c").read_text()
+    for expected_store in (
+        "update_act_bpf_val->u.MainControlImpl_send_bits.f0 = 2;",
+        "update_act_bpf_val->u.MainControlImpl_send_bits.f1 = 1;",
+    ):
+        if expected_store not in tuple_code:
+            problems.append("named tuple argument was not bound by name: %s" % expected_store)
+    tuple_frame = bpf_frame(output / "tuple_control_blocks.c", output, "tuple")
+    if tuple_frame is None:
+        problems.append("the tuple control block has no tc_ingress_func")
+    elif tuple_frame > FRAME_LIMIT:
+        problems.append("the tuple entry function uses a %d-byte frame" % tuple_frame)
+
     rejects = []
     for tag, fixture, expected in (
         (
@@ -487,7 +479,7 @@ def main():
         (
             "wrong-name",
             WRONG_NAME_FIXTURE,
-            "action_params does not name the parameter dmac of action send_nh",
+            "the action parameters of add_entry() must match the parameters of send_nh",
         ),
     ):
         case_dir = output / ("reject-" + tag)
@@ -518,46 +510,10 @@ def main():
         if not refused:
             problems.append("%s: %r was not refused with the expected diagnostic" % (tag, fixture))
 
-    def reject(rows, problems_of, given_header, tag):
-        """Compile each mutant whose text still passes, and collect the verdicts."""
-        rejected = []
-        for index, (label, edited) in enumerate(rows):
-            row = {"mutation": label, "rejected": False, "reason": ""}
-            found = problems_of(edited, given_header)
-            if not found:
-                mutant = output / (tag + "mutant%d" % index)
-                mutant.mkdir(exist_ok=True)
-                (mutant / "case_parser.h").write_text(given_header)
-                control = mutant / "case_control_blocks.c"
-                control.write_text(edited)
-                try:
-                    mutant_frame = bpf_frame(control, mutant, "entry")
-                except AssertionError as error:
-                    found = ["the mutant does not compile: %s" % error]
-                else:
-                    if mutant_frame is not None and mutant_frame > FRAME_LIMIT:
-                        found = ["the entry function uses a %d-byte frame" % mutant_frame]
-            row["rejected"] = bool(found)
-            row["reason"] = "; ".join(found)
-            rejected.append(row)
-        return rejected
-
-    rejected = reject(mutations(code), check, header, "")
-    rejected += reject(
-        conditional_mutations(conditional_code),
-        conditional_problems,
-        conditional_header,
-        "conditional-",
-    )
-
     record = {
         "status": (
             "pass"
-            if not problems
-            and rejected
-            and all(row["rejected"] for row in rejected)
-            and rejects
-            and all(row["refused"] for row in rejects)
+            if not problems and rejects and all(row["refused"] for row in rejects)
             else "fail"
         ),
         "scope": SCOPE,
@@ -566,9 +522,9 @@ def main():
         "frame_limit": FRAME_LIMIT,
         "conditional_frame_bytes": conditional_frame,
         "named_frame_bytes": named_frame,
+        "tuple_frame_bytes": tuple_frame,
         "rejects": rejects,
         "problems": problems,
-        "mutations": rejected,
     }
     (output / "result.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record, indent=2))

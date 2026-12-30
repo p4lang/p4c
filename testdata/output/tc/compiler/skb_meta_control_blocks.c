@@ -106,8 +106,8 @@ if (/* hdr->ipv4.isValid() */
                                     /* skb_set_meta() */
                                     bpf_p4tc_skb_meta_set(skb,&sa->set,sizeof(sa->set));
                                     tmp_5 = bpf_p4tc_skb_get_tstamp(skb, &sa->get);
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)((u64)(tmp_5 & 281474976710655u) ^ ntohll(getPrimitive64((u8 *)value->u.ingress_send_nh.srcMac, 48) << 16)), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(value->u.ingress_send_nh.dstMac), 48));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, ((u64)(tmp_5 & 281474976710655u) ^ ntohll((u64)(getPrimitive64((u8 *)value->u.ingress_send_nh.srcMac, 48)) << 16)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (ntohll((u64)(getPrimitive64((u8 *)value->u.ingress_send_nh.dstMac, 48)) << 16)));
                                     /* send_to_port(value->u.ingress_send_nh.port) */
                                     compiler_meta__->drop = false;
                                     send_to_port(value->u.ingress_send_nh.port);

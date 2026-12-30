@@ -64,6 +64,13 @@ static __always_inline int process(struct __sk_buff *skb, struct headers_t *hdr,
         u8 rs_0;
         u8 ws_0;
         u8 es_0;
+        struct learn_params_t params_1;
+        __builtin_memset((void *) &params_1, 0, sizeof(struct learn_params_t ));
+        struct learn_params_t params_2;
+        __builtin_memset((void *) &params_2, 0, sizeof(struct learn_params_t ));
+        u8 rs_1;
+        u8 ws_1;
+        u8 es_1;
         u8 tmp = 0;
         {
 /* keyed_tbl_0.apply() */
@@ -202,7 +209,110 @@ if (hdr->pkt.op==2) {
                                                                                 hdr->pkt.tag = 20;
                                                                                 hdr->pkt.value = params_0.value;
                                                                                 hdr->pkt.status = bpf_htonl((u64)(rs_0) | ((u64)(ws_0) << 8) | ((u64)(es_0) << 16));
-                                    }                                }
+                                    }
+                                    else {
+if (hdr->pkt.op==5) {
+/* read_entry_by_key({10}, ""learn"", params_1) */
+                                            {
+                                                struct p4tc_table_entry_act_bpf_params__local p4tc_keyed_read_params = {
+                                                    .pipeid = p4tc_filter_fields.pipeid,
+                                                    .tblid = 1
+                                                };
+                                                struct Ingress_keyed_tbl_key p4tc_keyed_read_key;
+                                                __builtin_memset(&p4tc_keyed_read_key, 0, sizeof(p4tc_keyed_read_key));
+                                                p4tc_keyed_read_key.keysz = 32;
+                                                p4tc_keyed_read_key.field0 = bpf_htonl(10);
+                                                struct Ingress_keyed_tbl_value *p4tc_keyed_read_value = (struct Ingress_keyed_tbl_value *)bpf_p4tc_tbl_read_no_touch(skb, &p4tc_keyed_read_params, sizeof(p4tc_keyed_read_params), &p4tc_keyed_read_key, sizeof(p4tc_keyed_read_key));
+                                                if (p4tc_keyed_read_value != NULL) {
+                                                    if (p4tc_keyed_read_value->action == INGRESS_KEYED_TBL_ACT_INGRESS_LEARN) {
+                                                        params_1.value = p4tc_keyed_read_value->u.Ingress_learn.value;
+                                                    }
+                                                }
+                                            }
+;
+                                                                                        hdr->pkt.tag = 50;
+                                                                                        hdr->pkt.value = params_1.value;
+                                                                                        hdr->pkt.status = bpf_htonl(0);
+                                        }
+                                        else {
+if (hdr->pkt.op==4) {
+                                                {
+                                                    struct p4tc_table_entry_act_bpf_params__local p4tc_keyed_read_params = {
+                                                        .pipeid = p4tc_filter_fields.pipeid,
+                                                        .tblid = 1
+                                                    };
+                                                    struct Ingress_keyed_tbl_key p4tc_keyed_read_key;
+                                                    __builtin_memset(&p4tc_keyed_read_key, 0, sizeof(p4tc_keyed_read_key));
+                                                    p4tc_keyed_read_key.keysz = 32;
+                                                    p4tc_keyed_read_key.field0 = bpf_htonl(10);
+                                                    struct Ingress_keyed_tbl_value *p4tc_keyed_read_value = (struct Ingress_keyed_tbl_value *)bpf_p4tc_tbl_read_no_touch(skb, &p4tc_keyed_read_params, sizeof(p4tc_keyed_read_params), &p4tc_keyed_read_key, sizeof(p4tc_keyed_read_key));
+                                                    rs_1 = P4TC_READ_ENTRY_NOT_FOUND;
+                                                    if (p4tc_keyed_read_value != NULL) {
+                                                        if (p4tc_keyed_read_value->action == INGRESS_KEYED_TBL_ACT_INGRESS_LEARN) {
+                                                            rs_1 = P4TC_READ_ENTRY_SUCCESS;
+                                                            params_2.value = p4tc_keyed_read_value->u.Ingress_learn.value;
+                                                        }
+                                                        else {
+                                                            rs_1 = P4TC_READ_ENTRY_ACTION_MISMATCH;
+                                                        }
+                                                    }
+                                                }
+
+                                                                                                {
+                                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                                    update_params->pipeid = p4tc_filter_fields.pipeid;
+                                                    update_params->handle = p4tc_filter_fields.handle;
+                                                    update_params->classid = p4tc_filter_fields.classid;
+                                                    update_params->chain = p4tc_filter_fields.chain;
+                                                    update_params->proto = p4tc_filter_fields.proto;
+                                                    update_params->prio = p4tc_filter_fields.prio;
+                                                    update_params->tblid = 1;
+                                                    update_params->profile_id = 2;
+                                                    struct Ingress_keyed_tbl_key p4tc_keyed_write_key;
+                                                    __builtin_memset(&p4tc_keyed_write_key, 0, sizeof(p4tc_keyed_write_key));
+                                                    p4tc_keyed_write_key.keysz = 32;
+                                                    p4tc_keyed_write_key.field0 = bpf_htonl(10);
+                                                    struct Ingress_keyed_tbl_value *update_act_bpf_val = (struct Ingress_keyed_tbl_value*) &update_params->act_bpf;
+                                                    update_act_bpf_val->u.Ingress_learn.value = bpf_htonl((((u64)(bpf_ntohl(hdr->pkt.value)) + (u64)(1ULL)) & 4294967295ULL));
+                                                    update_act_bpf_val->action = INGRESS_KEYED_TBL_ACT_INGRESS_LEARN;
+                                                    int p4tc_keyed_status = bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &p4tc_keyed_write_key, sizeof(p4tc_keyed_write_key));
+                                                    ws_1 = p4tc_keyed_status == 0 ? P4TC_WRITE_ENTRY_SUCCESS
+                                                    : p4tc_keyed_status == -ENOENT ? P4TC_WRITE_ENTRY_NOT_FOUND
+                                                    : p4tc_keyed_status == -EPERM ? P4TC_WRITE_ENTRY_NOT_PERMITTED
+                                                    : p4tc_keyed_status == -ENOSPC ? P4TC_WRITE_ENTRY_NO_INSTANCE
+                                                    : P4TC_WRITE_ENTRY_ERROR;
+                                                }
+
+                                                                                                {
+                                                    struct p4tc_table_entry_create_bpf_params__local *update_params = &hdrMd->p4tc_create_params;
+                                                    __builtin_memset(&update_params->act_bpf, 0, sizeof(update_params->act_bpf));
+                                                    update_params->pipeid = p4tc_filter_fields.pipeid;
+                                                    update_params->handle = p4tc_filter_fields.handle;
+                                                    update_params->classid = p4tc_filter_fields.classid;
+                                                    update_params->chain = p4tc_filter_fields.chain;
+                                                    update_params->proto = p4tc_filter_fields.proto;
+                                                    update_params->prio = p4tc_filter_fields.prio;
+                                                    update_params->tblid = 1;
+                                                    update_params->profile_id = 2;
+                                                    struct Ingress_keyed_tbl_key p4tc_keyed_update_key;
+                                                    __builtin_memset(&p4tc_keyed_update_key, 0, sizeof(p4tc_keyed_update_key));
+                                                    p4tc_keyed_update_key.keysz = 32;
+                                                    p4tc_keyed_update_key.field0 = bpf_htonl(10);
+                                                    int p4tc_keyed_status = bpf_p4tc_entry_update(skb, update_params, sizeof(*update_params), &p4tc_keyed_update_key, sizeof(p4tc_keyed_update_key));
+                                                    es_1 = p4tc_keyed_status == 0 ? P4TC_SET_ENTRY_EXPIRE_SUCCESS
+                                                    : p4tc_keyed_status == -ENOENT ? P4TC_SET_ENTRY_EXPIRE_NOT_FOUND
+                                                    : p4tc_keyed_status == -EINVAL ? P4TC_SET_ENTRY_EXPIRE_NOT_DYNAMIC
+                                                    : p4tc_keyed_status == -EPERM ? P4TC_SET_ENTRY_EXPIRE_NOT_PERMITTED
+                                                    : P4TC_SET_ENTRY_EXPIRE_ERROR;
+                                                }
+
+                                                                                                hdr->pkt.tag = 40;
+                                                                                                hdr->pkt.value = params_2.value;
+                                                                                                hdr->pkt.status = bpf_htonl((u64)(rs_1) | ((u64)(ws_1) << 8) | ((u64)(es_1) << 16));
+                                            }                                        }
+                                    }
+                                }
 
                             }
                             break;

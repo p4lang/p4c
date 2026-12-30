@@ -37,8 +37,13 @@ void PnaCodeGenInspector::emitAndConvertByteOrder(const IR::Expression *expr, cs
     }
     unsigned shift = loadSize - widthToEmit;
     builder->appendFormat("%v(", emit);
-    getBitAlignment(expr);
-    if (shift != 0) builder->appendFormat(" << %d", shift);
+    if (shift != 0) {
+        builder->append("(u64)(");
+        getBitAlignment(expr);
+        builder->appendFormat(") << %d", shift);
+    } else {
+        getBitAlignment(expr);
+    }
     builder->append(")");
 }
 

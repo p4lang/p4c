@@ -209,6 +209,7 @@ control Ingress(
         }
 
         flow_tbl.apply();
+        hdr.ipv4.diffserv = meta.state;
         send_to_port(istd.input_port);
     }
 }

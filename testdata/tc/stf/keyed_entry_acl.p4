@@ -73,6 +73,24 @@ control Ingress(
             hdr.pkt.tag = 8w20;
             hdr.pkt.value = params.value;
             hdr.pkt.status = (bit<32>)rs | ((bit<32>)ws << 8) | ((bit<32>)es << 16);
+        } else if (hdr.pkt.op == 8w5) {
+            /* The ignored status still updates the out parameter. */
+            key_t k = {key = 32w10};
+            learn_params_t params = {value = 32w0};
+            read_entry_by_key(k, "learn", params);
+            hdr.pkt.tag = 8w50;
+            hdr.pkt.value = params.value;
+            hdr.pkt.status = 32w0;
+        } else if (hdr.pkt.op == 8w4) {
+            key_t k = {key = 32w10};
+            learn_params_t params = {value = 32w0};
+            ReadEntryStatus_t rs = read_entry_by_key(k, "learn", params);
+            WriteEntryStatus_t ws = write_entry_by_key(
+                k, "learn", (learn_params_t){value = hdr.pkt.value + 32w1}, PROFILE_NOW);
+            SetEntryExpireStatus_t es = set_entry_expire_time_by_key(k, PROFILE_NOW);
+            hdr.pkt.tag = 8w40;
+            hdr.pkt.value = params.value;
+            hdr.pkt.status = (bit<32>)rs | ((bit<32>)ws << 8) | ((bit<32>)es << 16);
         }
     }
 

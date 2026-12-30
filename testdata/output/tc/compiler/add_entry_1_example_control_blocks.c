@@ -110,8 +110,8 @@ if (/* hdr->ipv4.isValid() */
                                         update_params->tblid = 1;
                                         update_params->profile_id = 2;
                                         struct MainControlImpl_ipv4_tbl_1_value *update_act_bpf_val = (struct MainControlImpl_ipv4_tbl_1_value*) &update_params->act_bpf;
-                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, (bpf_cpu_to_be64(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48) << 16)));
-                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, (ntohll(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48) << 16)));
+                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.dmac, 48, (bpf_cpu_to_be64((u64)(getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)) << 16)));
+                                        storePrimitive64((u8 *)&update_act_bpf_val->u.MainControlImpl_send_nh.smac, 48, (ntohll((u64)(getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)) << 16)));
                                         update_act_bpf_val->action = MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_SEND_NH;
                                         bpf_p4tc_entry_create_on_miss(skb, update_params, sizeof(*update_params), &key, sizeof(key));
                                     }
@@ -120,8 +120,8 @@ if (/* hdr->ipv4.isValid() */
                                 break;
                             case MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_SEND_NH: 
                                 {
-storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(value->u.MainControlImpl_send_nh.smac), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(value->u.MainControlImpl_send_nh.dmac), 48));
+                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (bpf_cpu_to_be64((u64)(getPrimitive64((u8 *)value->u.MainControlImpl_send_nh.smac, 48)) << 16)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (ntohll((u64)(getPrimitive64((u8 *)value->u.MainControlImpl_send_nh.dmac, 48)) << 16)));
                                 }
                                 break;
                             case MAINCONTROLIMPL_IPV4_TBL_1_ACT_MAINCONTROLIMPL_DFLT_ROUTE_DROP: 

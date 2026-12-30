@@ -121,7 +121,7 @@ add_stf_test(varbit_reflect  varbit_reflect varbit_reflect)
 
 foreach(program mac_comparisons array_comparisons signed24_comparisons
                 signed_scalar_comparisons const_range keyed_entry_acl
-                keyed_entry_acl_denied tcp_flow_tracker)
+                keyed_entry_acl_denied tcp_flow_tracker add_entry_hit keyed_entry_mac)
   add_stf_test(${program} ${program} ${program})
 endforeach()
 

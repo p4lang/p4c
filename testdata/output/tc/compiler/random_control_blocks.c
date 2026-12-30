@@ -94,8 +94,8 @@ static __always_inline int process(struct __sk_buff *skb, struct headers_t *hdr,
                     switch (value->action) {
                         case MAIN_NH_TABLE_ACT_MAIN_SEND_NH: 
                             {
-storePrimitive64((u8 *)&hdr->eth.srcAddr[0], 48, getPrimitive64((u8 *)(value->u.Main_send_nh.smac), 48));
-                                storePrimitive64((u8 *)&hdr->eth.dstAddr[0], 48, getPrimitive64((u8 *)(value->u.Main_send_nh.dmac), 48));
+                                storePrimitive64((u8 *)&hdr->eth.srcAddr, 48, (getPrimitive64((u8 *)value->u.Main_send_nh.smac, 48)));
+                                                                storePrimitive64((u8 *)&hdr->eth.dstAddr, 48, (getPrimitive64((u8 *)value->u.Main_send_nh.dmac, 48)));
                                                                 hdr->rand.f3 = /* r3_0.read() */
 (256u + (bpf_get_prandom_u32() & 0x3u));
                                 /* send_to_port(value->u.Main_send_nh.port_id) */

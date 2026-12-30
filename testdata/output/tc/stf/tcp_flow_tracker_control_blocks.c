@@ -258,6 +258,7 @@ if (hdr->ipv4.srcAddr<hdr->ipv4.dstAddr || (hdr->ipv4.srcAddr==hdr->ipv4.dstAddr
                     }
                 }
 ;
+                                hdr->ipv4.diffserv = meta->state;
                 /* send_to_port(skb->ifindex) */
                 compiler_meta__->drop = false;
                 send_to_port(skb->ifindex);

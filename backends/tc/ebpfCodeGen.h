@@ -526,7 +526,8 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     void processMethod(const P4::ExternMethod *method) override;
     bool preorder(const IR::Member *) override;
     bool IsTableAddOnMiss(const IR::P4Table *table);
-    const IR::P4Action *GetAddOnMissHitAction(cstring actionName);
+    const IR::P4Action *FindTableAction(cstring actionName, cstring externName, bool addOnMiss);
+    const IR::P4Action *GetAddOnMissHitAction(cstring actionName, cstring externName);
     void ValidateAddOnMissMissAction(const IR::P4Action *act, cstring externName);
     /* Emit "if (<condition>) {" for a conditional extern call. */
     void beginExternCondition(const IR::Expression *condition);
@@ -535,7 +536,7 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     void warnNonExactExpireTime(const P4::ExternFunction *call);
     /* The action of the enclosing table that actionName names, or nullptr after
      * reporting why no action answers to that name. */
-    const IR::P4Action *GetTableAction(cstring actionName);
+    const IR::P4Action *GetTableAction(cstring actionName, cstring externName);
     /* The name a table key element is known by, for the structural match a
      * keyed extern's key argument must satisfy. Empty when the element is an
      * expression that has no field name, in which case only its position and
@@ -566,7 +567,8 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     /* Emit the create that add_entry and add_entry_if share. scopeOpened says a
      * block around the create's declarations is already open. */
     void emitAddEntry(cstring actionName, const IR::Expression *actionParams,
-                      const IR::Expression *expireTimeProfileId, bool scopeOpened);
+                      const IR::Expression *expireTimeProfileId, cstring externName,
+                      bool scopeOpened);
     bool arithCommon(const IR::Operation_Binary *, const char *, const char *);
     bool sarithCommon(const IR::Operation_Binary *, const char *);
     bool preorder(const IR::Concat *) override;

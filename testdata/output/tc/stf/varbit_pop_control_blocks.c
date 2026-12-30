@@ -88,9 +88,9 @@ static __always_inline int process(struct __sk_buff *skb, struct my_ingress_head
                     switch (value->action) {
                         case INGRESS_NH_TABLE_ACT_INGRESS_REFLECT: 
                             {
-storePrimitive64((u8 *)&tmp_mac_0[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_mac_0), 48));
+                                storePrimitive64((u8 *)&tmp_mac_0, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_mac_0, 48)));
                                                                 hdr->ipv4.totalLen = (((u64)(hdr->ipv4.totalLen) - (u64)(hdr->udp.len)) & 65535ULL);
                                                                 hdr->ipv4.protocol = 253;
                                 /* hdr->udp.setInvalid() */

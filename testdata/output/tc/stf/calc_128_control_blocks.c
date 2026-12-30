@@ -105,10 +105,10 @@ if (/* hdr->p4calc.isValid() */
                         switch (value->action) {
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_ADD: 
                                 {
-assign_128(&hdr->p4calc.res[0], add_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], add_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
@@ -116,10 +116,10 @@ assign_128(&hdr->p4calc.res[0], add_128(loadfrom_128(&hdr->p4calc.operand_a[0]),
                                 break;
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_SUB: 
                                 {
-assign_128(&hdr->p4calc.res[0], sub_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], sub_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
@@ -127,10 +127,10 @@ assign_128(&hdr->p4calc.res[0], sub_128(loadfrom_128(&hdr->p4calc.operand_a[0]),
                                 break;
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_MUL: 
                                 {
-assign_128(&hdr->p4calc.res[0], mul_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], mul_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
@@ -138,10 +138,10 @@ assign_128(&hdr->p4calc.res[0], mul_128(loadfrom_128(&hdr->p4calc.operand_a[0]),
                                 break;
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_AND: 
                                 {
-assign_128(&hdr->p4calc.res[0], bitand_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], bitand_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
@@ -149,10 +149,10 @@ assign_128(&hdr->p4calc.res[0], bitand_128(loadfrom_128(&hdr->p4calc.operand_a[0
                                 break;
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_OR: 
                                 {
-assign_128(&hdr->p4calc.res[0], bitor_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], bitor_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
@@ -160,10 +160,10 @@ assign_128(&hdr->p4calc.res[0], bitor_128(loadfrom_128(&hdr->p4calc.operand_a[0]
                                 break;
                             case MAINCONTROLIMPL_CALCULATE_ACT_MAINCONTROLIMPL_OPERATION_XOR: 
                                 {
-assign_128(&hdr->p4calc.res[0], bitxor_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
-                                    storePrimitive64((u8 *)&tmp_5[0], 48, getPrimitive64((u8 *)(hdr->ethernet.dstAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.dstAddr[0], 48, getPrimitive64((u8 *)(hdr->ethernet.srcAddr), 48));
-                                    storePrimitive64((u8 *)&hdr->ethernet.srcAddr[0], 48, getPrimitive64((u8 *)(tmp_5), 48));
+                                    assign_128(&hdr->p4calc.res[0], bitxor_128(loadfrom_128(&hdr->p4calc.operand_a[0]), loadfrom_128(&hdr->p4calc.operand_b[0])));
+                                                                        storePrimitive64((u8 *)&tmp_5, 48, (getPrimitive64((u8 *)hdr->ethernet.dstAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.dstAddr, 48, (getPrimitive64((u8 *)hdr->ethernet.srcAddr, 48)));
+                                                                        storePrimitive64((u8 *)&hdr->ethernet.srcAddr, 48, (getPrimitive64((u8 *)tmp_5, 48)));
                                     /* send_to_port(skb->ifindex) */
                                     compiler_meta__->drop = false;
                                     send_to_port(skb->ifindex);
