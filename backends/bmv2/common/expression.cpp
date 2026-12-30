@@ -120,21 +120,22 @@ void ExpressionConverter::postorder(const IR::MethodCallExpression *expression) 
             auto result = new Util::JsonObject();
             auto l = get(bim->appliedTo);
             if (!l) return;
-            if (type->is<IR::Type_HeaderUnion>()) {
+            const bool isUnion = type->is<IR::Type_HeaderUnion>();
+            const auto *operand = l->to<Util::JsonObject>();
+            const auto *kind = operand ? operand->get("type") : nullptr;
+            if (isUnion || (kind && kind->as<Util::JsonValue>() == "expression")) {
+                // A computed header has no static name for the $valid$ field.
                 result->emplace("type", "expression");
                 auto e = new Util::JsonObject();
                 result->emplace("value", e);
-                e->emplace("op", "valid_union");
+                e->emplace("op", isUnion ? "valid_union" : "valid");
                 e->emplace("left", Util::JsonValue::null);
                 e->emplace("right", l);
             } else {
                 // Treat this as appliedTo.$valid$
                 result->emplace("type", "field");
                 auto e = mkArrayField(result, "value"_cs);
-                if (l->is<Util::JsonObject>())
-                    e->append(l->to<Util::JsonObject>()->get("value"));
-                else
-                    e->append(l);
+                e->append(operand ? operand->get("value") : l);
                 e->append(V1ModelProperties::validField);
                 if (!simpleExpressionsOnly && !leftValue) {
                     // This is set when converting table keys;
@@ -383,13 +384,19 @@ void ExpressionConverter::postorder(const IR::Member *expression) {
                 result->emplace("value"_cs, a);
             }
         } else if (parentType->is<IR::Type_Array>() &&
-                   expression->member == IR::Type_Array::lastIndex) {
-            auto l = get(expression->expr);
-            if (!l) return;
+                   (expression->member == IR::Type_Array::lastIndex ||
+                    (expression->member == IR::Type_Array::last && type->is<IR::Type_Header>()))) {
+            const bool lastHeader = expression->member == IR::Type_Array::last;
+            if (lastHeader) {
+                // For stack.last.field the parent emits stack_field directly from the stack.
+                const auto *parent = getParent<IR::Member>();
+                if (parent && type->checkedTo<IR::Type_Header>()->getField(parent->member)) return;
+                usesLastHeader = true;
+            }
             result->emplace("type", "expression");
             auto e = new Util::JsonObject();
             result->emplace("value", e);
-            e->emplace("op", "last_stack_index");
+            e->emplace("op", lastHeader ? "last_header_stack" : "last_stack_index");
             e->emplace("left", Util::JsonValue::null);
             e->emplace("right", l);
         } else {

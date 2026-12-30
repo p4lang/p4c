@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# One header, with bos clear.
+packet 0 40123456aabbccddeeff001122334455
+expect 0 40123456aabbccddeeff001122334455
+
+# Only the second header has bos set. The copy must use that header.
+packet 0 01123456aabbccddeeff001122334455
+expect 1 01123456aabbccddeeff001122334455
+
+# Copying from an empty stack sets parser_error and leaves the packet unconsumed.
+packet 0 00123456aabbccddeeff001122334455
+expect 2 00123456aabbccddeeff001122334455

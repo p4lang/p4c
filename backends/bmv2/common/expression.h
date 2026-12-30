@@ -71,6 +71,8 @@ class ExpressionConverter : public Inspector {
     /// If this is 'true' we fail to convert complex expressions.
     /// This is used for table key expressions, for example.
     bool simpleExpressionsOnly;
+    /// True if the emitted JSON requires BMv2's last_header_stack operation.
+    bool usesLastHeader = false;
 
     /// Non-null if the expression refers to a parameter from the enclosing control
     const IR::Parameter *enclosingParamReference(const IR::Expression *expression);

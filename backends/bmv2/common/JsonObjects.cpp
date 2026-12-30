@@ -4,6 +4,8 @@
 
 #include "JsonObjects.h"
 
+#include <algorithm>
+
 #include "helpers.h"
 #include "lib/json.h"
 
@@ -11,6 +13,7 @@ namespace P4::BMV2 {
 
 const int JSON_MAJOR_VERSION = 2;
 const int JSON_MINOR_VERSION = 23;
+const int LAST_HEADER_STACK_MINOR_VERSION = 25;
 
 JsonObjects::JsonObjects() {
     toplevel = new Util::JsonObject();
@@ -80,12 +83,11 @@ Util::JsonArray *JsonObjects::create_parameters(Util::JsonObject *object) {
 
 void JsonObjects::add_program_info(const cstring &name) { toplevel->emplace("program", name); }
 
-void JsonObjects::add_meta_info() {
-    static constexpr int version_major = JSON_MAJOR_VERSION;
-    static constexpr int version_minor = JSON_MINOR_VERSION;
+void JsonObjects::add_meta_info(bool usesLastHeader) {
     auto version = insert_array_field(meta, "version"_cs);
-    version->append(version_major);
-    version->append(version_minor);
+    version->append(JSON_MAJOR_VERSION);
+    version->append(usesLastHeader ? std::max(JSON_MINOR_VERSION, LAST_HEADER_STACK_MINOR_VERSION)
+                                   : JSON_MINOR_VERSION);
     meta->emplace("compiler", "https://github.com/p4lang/p4c");
     toplevel->emplace("__meta__", meta);
 }

@@ -22,7 +22,7 @@ struct metadata {
 }
 
 struct headers {
-    elem[100] stack;
+    elem[2] stack;
 }
 
 /*************************************************************************
@@ -35,7 +35,25 @@ parser MyParser(packet_in packet,
                 inout standard_metadata_t standard_metadata) {
 
     state start {
+        transition select(packet.lookahead<bit<8>>()) {
+            0: copy_last;
+            1: extract_first;
+            default: extract_last;
+        }
+    }
+
+    state extract_first {
         packet.extract(hdr.stack.next);
+        transition extract_last;
+    }
+
+    state extract_last {
+        packet.extract(hdr.stack.next);
+        verify(hdr.stack.last.isValid(), error.NoMatch);
+        transition copy_last;
+    }
+
+    state copy_last {
         meta.temp = hdr.stack.last;
         transition accept;
     }
@@ -58,7 +76,15 @@ control MyIngress(inout headers hdr,
                   inout metadata meta,
                   inout standard_metadata_t standard_metadata) {
 
-    apply { }
+    apply {
+        if (standard_metadata.parser_error == error.NoError) {
+            standard_metadata.egress_spec = (bit<9>) meta.temp.bos;
+        } else if (standard_metadata.parser_error == error.StackOutOfBounds) {
+            standard_metadata.egress_spec = 2;
+        } else {
+            mark_to_drop(standard_metadata);
+        }
+    }
 }
 
 /*************************************************************************
