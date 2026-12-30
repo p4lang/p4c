@@ -99,30 +99,6 @@ p4tools_add_xfail_reason(
     issue2900.p4
 )
 
-# Testgen assumes it can prefill add-on-miss tables through the control plane.
-# This target does not support that optional capability. Testing learned hits
-# requires packet sequences that create entries through the data plane.
-# PNA permits targets to reject control-plane modification of these tables,
-# so the rejected INSERTs are not evidence of a runtime bug. Testgen must
-# respect add_on_miss and track learned state; shared_expr_stepper.cpp currently
-# treats add_entry as a successful no-op.
-# pna-dpdk-add_on_miss1 is not listed: its ten generated cases passed in CI
-# without reaching the unsupported inserts. That does not cover all its paths.
-p4tools_add_xfail_reason(
-    "testgen-p4c-pna-ptf"
-    "Error adding table entry with table_name: .*table_type: 2048"
-    pna-add-on-miss.p4
-    pna-add_on_miss_action_name.p4
-    pna-dpdk-add_on_miss0.p4
-    pna-dpdk-table-key-consolidation-learner-1.p4
-    pna-dpdk-table-key-consolidation-learner-3.p4
-    pna-dpdk-table-key-consolidation-learner-4.p4
-    pna-dpdk-table-key-consolidation-learner-5.p4
-    pna-dpdk-table-key-consolidation-learner-6.p4
-    pna-dpdk-table-key-consolidation-learner-7.p4
-    pna-dpdk-table-key-use-annon.p4
-)
-
 # Compiler: crashes with a null expression while compiling the original P4
 # programs for packet testing. These are not generated-packet mismatches.
 p4tools_add_xfail_reason(

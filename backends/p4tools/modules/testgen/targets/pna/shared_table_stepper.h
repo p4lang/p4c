@@ -24,6 +24,9 @@ class SharedPnaTableStepper : public TableStepper {
     /// Check whether the table has an action profile implementation.
     bool checkForActionProfile();
 
+    /// Check whether the table sets add_on_miss, which means that the data plane adds its entries.
+    bool isAddOnMissTable();
+
     /// Check whether the table has an action selector implementation.
     bool checkForActionSelector();
 

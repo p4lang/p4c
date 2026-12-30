@@ -254,6 +254,16 @@ void SharedPnaTableStepper::evalTableActionSelector(
     }
 }
 
+bool SharedPnaTableStepper::isAddOnMissTable() {
+    const auto *property = table->properties->getProperty("add_on_miss");
+    if (property == nullptr) {
+        return false;
+    }
+    const auto *value = property->value->to<IR::ExpressionValue>();
+    const auto *literal = value != nullptr ? value->expression->to<IR::BoolLiteral>() : nullptr;
+    return literal != nullptr && literal->value;
+}
+
 bool SharedPnaTableStepper::checkForActionProfile() {
     const auto *impl = table->properties->getProperty("pna_implementation");
     if (impl == nullptr) {
@@ -355,6 +365,19 @@ void SharedPnaTableStepper::checkTargetProperties(
             warning("Key %1% of table %2% is tainted.", keyElement->expression, table);
             return;
         }
+    }
+
+    // Only the data plane can add entries to an add-on-miss table on DPDK. PNA allows targets to
+    // reject such entries from the control plane. A test sends a single packet, so there is no
+    // earlier packet that could have added an entry, and the table always misses.
+    // TODO: Cover learned hits with a preceding packet that adds the entry.
+    if (!properties.tableIsImmutable && isAddOnMissTable()) {
+        warning(
+            "Table %1%: The control plane cannot add entries to an add-on-miss table. Only the "
+            "default action is covered.",
+            properties.tableName);
+        SharedPnaProperties.implementaton = TableImplementation::skip;
+        return;
     }
 
     // Check whether the table has an action profile associated with it.
