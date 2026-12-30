@@ -8,6 +8,10 @@
 #ifndef FRONTENDS_P4_DEF_USE_H_
 #define FRONTENDS_P4_DEF_USE_H_
 
+#include <array>
+#include <memory>
+#include <vector>
+
 #include "absl/container/flat_hash_set.h"
 #include "absl/container/inlined_vector.h"
 #include "absl/container/node_hash_set.h"
@@ -90,7 +94,11 @@ class StorageLocation : public IHasDbPrint, public ICastable {
 /** Represents a storage location with a simple type or a tuple type.
     It could be either a scalar variable, or a field of a struct, etc. */
 class BaseLocation : public StorageLocation {
- public:
+    /// Position of this location among the BaseLocations created by its StorageFactory.
+    unsigned denseIndex = 0;
+    friend class StorageFactory;
+
+ protected:
     BaseLocation(const IR::Type *type, cstring name) : StorageLocation(type, name) {
         if (auto tt = type->to<IR::Type_Tuple>())
             BUG_CHECK(tt->getSize() == 0, "%1%: tuples with fields are not base locations", tt);
@@ -105,10 +113,15 @@ class BaseLocation : public StorageLocation {
                           type->is<IR::Type_List>(),
                       "%1%: unexpected type", type);
     }
+
+ public:
     void addValidBits(LocationSet *) const override {}
     void addLastIndexField(LocationSet *) const override {}
     void removeHeaders(LocationSet *result) const override;
     const char *locClass() const override { return "Base"; }
+    /// Dense index of this location: the BaseLocations of one StorageFactory are numbered
+    /// 0, 1, 2, ... in creation order, so the fields of a struct get consecutive indices.
+    unsigned index() const { return denseIndex; }
 
     DECLARE_TYPEINFO(BaseLocation, StorageLocation);
 };
@@ -245,9 +258,12 @@ class ArrayLocation : public IndexedLocation {
 class StorageFactory {
     // FIXME: Allocate StorageLocations from an arena, not global allocator
     mutable std::vector<std::unique_ptr<StorageLocation>> storageLocations;
+    /// Number of BaseLocations created so far; the next one gets this index.
+    mutable unsigned baseLocationCount = 0;
 
     template <class T>
     T *construct(const IR::Type *type, cstring name) const;
+    BaseLocation *constructBase(const IR::Type *type, cstring name) const;
 
     static constexpr std::string_view indexFieldName = "$last_index";
 
@@ -507,24 +523,75 @@ class ProgramPoints : public IHasDbPrint {
 };
 
 /// List of definers for each base storage (at a specific program point).
+///
+/// ComputeWriteSet keeps one Definitions for every program point, and consecutive program
+/// points usually differ in a handful of locations.  Storing each one as a full map made
+/// memory grow as (program points x locations), so the map is stored as a copy-on-write
+/// array indexed by BaseLocation::index() and split into fixed-size chunks:
+///
+///  - copying a Definitions shares all of its storage, in O(1);
+///  - modifying a Definitions copies only the chunk directory and the chunks it touches;
+///  - joins and comparisons skip chunks that both sides share.
+///
+/// Storage that is shared is never modified; it is copied first.  Reference counts can
+/// overestimate the number of owners (e.g. with the garbage collector, destructors do not
+/// run), which only causes extra copies, never incorrect sharing.
 class Definitions : public IHasDbPrint {
+    /// With L locations in the StorageFactory (those of one parser, control or function,
+    /// including the callees analyzed with it), the first write to a shared Definitions copies
+    /// the chunk directory (16 * L / CHUNK_SIZE bytes) and one chunk (16 * CHUNK_SIZE bytes).
+    /// 64 keeps both terms around 1 KB for the few thousand locations of a large control.
+    static constexpr unsigned CHUNK_BITS = 6;
+    static constexpr unsigned CHUNK_SIZE = 1U << CHUNK_BITS;
+
+    static size_t chunkIndex(const BaseLocation *location) {
+        return location->index() >> CHUNK_BITS;
+    }
+    static size_t slotIndex(const BaseLocation *location) {
+        return location->index() & (CHUNK_SIZE - 1);
+    }
+
+    struct Slot {
+        const BaseLocation *location = nullptr;  ///< nullptr if this slot is unused.
+        const ProgramPoints *points = nullptr;   ///< Set if and only if location is set.
+    };
+    struct Chunk {
+        std::array<Slot, CHUNK_SIZE> slots;
+        unsigned size = 0;  ///< Number of used slots; never 0 for a chunk in a Storage.
+    };
+    struct Storage {
+        /// Chunk i holds the locations with chunkIndex() == i; nullptr stands for a chunk
+        /// with no used slots.
+        std::vector<std::shared_ptr<Chunk>> chunks;
+        size_t size = 0;  ///< Number of used slots in all chunks.
+    };
+
     /// Set of program points that have written last to each location
-    /// (conservative approximation).
-    hvec_map<const BaseLocation *, const ProgramPoints *> definitions;
+    /// (conservative approximation).  nullptr if there are no definitions.
+    std::shared_ptr<Storage> storage;
     /// If true the current program point is actually unreachable.
+    /// Not shared: it belongs to this object, not to its storage.
     bool unreachable = false;
+
+    const Chunk *chunkAt(size_t index) const {
+        return storage && index < storage->chunks.size() ? storage->chunks[index].get() : nullptr;
+    }
+    const Slot *findSlot(const BaseLocation *location) const;
+    /// @returns the chunk holding @p location, after unsharing the path to it.
+    Chunk &mutableChunk(const BaseLocation *location);
+    void setPoints(const BaseLocation *location, const ProgramPoints *points);
+    static std::shared_ptr<Chunk> joinChunks(const std::shared_ptr<Chunk> &left,
+                                             const std::shared_ptr<Chunk> &right);
 
  public:
     Definitions() = default;
-    Definitions(const Definitions &other)
-        : definitions(other.definitions), unreachable(other.unreachable) {}
+    /// Shares the storage of @p other, in O(1).
+    Definitions(const Definitions &other) = default;
     Definitions *joinDefinitions(const Definitions *other) const;
     /// Point writes the specified LocationSet.
     Definitions *writes(ProgramPoint point, const LocationSet &locations) const;
     void setDefintion(const BaseLocation *loc, const ProgramPoints *point) {
-        CHECK_NULL(loc);
-        CHECK_NULL(point);
-        definitions[loc] = point;
+        setPoints(loc, point);
     }
     void setDefinition(const StorageLocation *loc, const ProgramPoints *point);
     void setDefinition(const LocationSet &loc, const ProgramPoints *point);
@@ -533,32 +600,20 @@ class Definitions : public IHasDbPrint {
         return this;
     }
     bool isUnreachable() const { return unreachable; }
-    bool hasLocation(const BaseLocation *location) const {
-        return definitions.find(location) != definitions.end();
-    }
+    bool hasLocation(const BaseLocation *location) const { return findSlot(location) != nullptr; }
     const ProgramPoints *getPoints(const BaseLocation *location) const {
-        auto r = ::P4::get(definitions, location);
-        BUG_CHECK(r != nullptr, "no definitions found for %1%", location);
-        return r;
+        const Slot *slot = findSlot(location);
+        BUG_CHECK(slot != nullptr, "no definitions found for %1%", location);
+        return slot->points;
     }
     const ProgramPoints *getPoints(const LocationSet &locations) const;
+    /// Compares the definitions only, not reachability.
     bool operator==(const Definitions &other) const;
-    void dbprint(std::ostream &out) const override {
-        if (unreachable) {
-            out << "  Unreachable" << Log::endl;
-        }
-        if (definitions.empty()) out << "  Empty definitions";
-        bool first = true;
-        for (auto d : definitions) {
-            if (!first) out << Log::endl;
-            out << "  " << *d.first << "=>" << *d.second;
-            first = false;
-        }
-    }
+    void dbprint(std::ostream &out) const override;
     Definitions *cloneDefinitions() const { return new Definitions(*this); }
     void removeLocation(const StorageLocation *loc);
-    bool empty() const { return definitions.empty(); }
-    size_t size() const { return definitions.size(); }
+    bool empty() const { return size() == 0; }
+    size_t size() const { return storage ? storage->size : 0; }
 };
 
 class AllDefinitions : public IHasDbPrint {

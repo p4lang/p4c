@@ -5,6 +5,8 @@
 
 #include "def_use.h"
 
+#include <algorithm>
+
 #include "absl/strings/str_cat.h"
 #include "frontends/p4/methodInstance.h"
 #include "frontends/p4/tableApply.h"
@@ -29,6 +31,12 @@ T *StorageFactory::construct(const IR::Type *type, cstring name) const {
     return storageLocations.emplace_back(new T(type, name)).get()->template to<T>();
 }
 
+BaseLocation *StorageFactory::constructBase(const IR::Type *type, cstring name) const {
+    auto *result = construct<BaseLocation>(type, name);
+    result->denseIndex = baseLocationCount++;
+    return result;
+}
+
 StorageLocation *StorageFactory::create(const IR::Type *type, cstring name) const {
     if (type->is<IR::Type_Bits>() || type->is<IR::Type_Boolean>() || type->is<IR::Type_Varbits>() ||
         type->is<IR::Type_Enum>() || type->is<IR::Type_SerEnum>() || type->is<IR::Type_Error>() ||
@@ -37,7 +45,7 @@ StorageLocation *StorageFactory::create(const IR::Type *type, cstring name) cons
         type->is<IR::Type_Var>() ||
         // Also for newtype
         type->is<IR::Type_Newtype>())
-        return construct<BaseLocation>(type, name);
+        return constructBase(type, name);
 
     if (auto bl = type->to<IR::Type_BaseList>()) {
         // A tuple with no fields is treated like a base location.
@@ -48,7 +56,7 @@ StorageLocation *StorageFactory::create(const IR::Type *type, cstring name) cons
         // assignments do something: they intialize the value
         // (although it's not clear what an uninitialized value of
         // type empty tuple could be).
-        if (bl->getSize() == 0) return construct<BaseLocation>(type, name);
+        if (bl->getSize() == 0) return constructBase(type, name);
 
         // Tuple and List
         auto *result = construct<TupleLocation>(type, name);
@@ -65,7 +73,7 @@ StorageLocation *StorageFactory::create(const IR::Type *type, cstring name) cons
     if (auto st = type->to<IR::Type_StructLike>()) {
         if (st->is<IR::Type_Struct>() && st->fields.size() == 0)
             // See the comment above about empty tuples
-            return construct<BaseLocation>(type, name);
+            return constructBase(type, name);
         auto *result = construct<StructLocation>(type, name);
 
         // For header unions we will model all of the valid fields
@@ -315,27 +323,131 @@ bool ProgramPoints::operator==(const ProgramPoints &other) const {
     return true;
 }
 
-Definitions *Definitions::joinDefinitions(const Definitions *other) const {
-    auto result = new Definitions();
-    for (auto d : other->definitions) {
-        auto loc = d.first;
-        auto defs = d.second;
-        auto current = ::P4::get(definitions, loc);
-        if (current != nullptr) {
-            auto merged = current->merge(defs);
-            result->definitions.emplace(loc, merged);
+const Definitions::Slot *Definitions::findSlot(const BaseLocation *location) const {
+    CHECK_NULL(location);
+    const Chunk *chunk = chunkAt(chunkIndex(location));
+    if (chunk == nullptr) return nullptr;
+    const Slot &slot = chunk->slots[slotIndex(location)];
+    if (slot.location == nullptr) return nullptr;
+    BUG_CHECK(slot.location == location, "%1%: location from another StorageFactory", location);
+    return &slot;
+}
+
+Definitions::Chunk &Definitions::mutableChunk(const BaseLocation *location) {
+    if (!storage)
+        storage = std::make_shared<Storage>();
+    else if (storage.use_count() > 1)
+        storage = std::make_shared<Storage>(*storage);  // copies chunk pointers only
+
+    const size_t index = chunkIndex(location);
+    if (index >= storage->chunks.size()) storage->chunks.resize(index + 1);
+    auto &chunk = storage->chunks[index];
+    if (!chunk)
+        chunk = std::make_shared<Chunk>();
+    else if (chunk.use_count() > 1)
+        chunk = std::make_shared<Chunk>(*chunk);
+    return *chunk;
+}
+
+void Definitions::setPoints(const BaseLocation *location, const ProgramPoints *points) {
+    CHECK_NULL(location);
+    CHECK_NULL(points);
+    Chunk &chunk = mutableChunk(location);
+    Slot &slot = chunk.slots[slotIndex(location)];
+    if (slot.location == nullptr) {
+        ++chunk.size;
+        ++storage->size;
+    } else {
+        BUG_CHECK(slot.location == location, "%1%: location from another StorageFactory", location);
+    }
+    slot = {location, points};
+}
+
+// Joins two chunks holding the same range of locations.  Returns one of the inputs when the
+// result equals it, so that unchanged chunks stay shared.
+std::shared_ptr<Definitions::Chunk> Definitions::joinChunks(const std::shared_ptr<Chunk> &left,
+                                                            const std::shared_ptr<Chunk> &right) {
+    Chunk joined;
+    bool sameAsLeft = true;
+    bool sameAsRight = true;
+    for (unsigned i = 0; i < CHUNK_SIZE; ++i) {
+        const Slot &l = left->slots[i];
+        const Slot &r = right->slots[i];
+        Slot &j = joined.slots[i];
+        if (r.location == nullptr) {
+            j = l;
+        } else if (l.location == nullptr) {
+            j = r;
         } else {
-            result->definitions.emplace(loc, defs);
+            BUG_CHECK(l.location == r.location, "%1%: location from another StorageFactory",
+                      l.location);
+            j = {l.location, l.points->merge(r.points)};
+        }
+        if (j.location != nullptr) ++joined.size;
+        sameAsLeft &= j.points == l.points;
+        sameAsRight &= j.points == r.points;
+    }
+    if (sameAsLeft) return left;
+    if (sameAsRight) return right;
+    return std::make_shared<Chunk>(joined);
+}
+
+Definitions *Definitions::joinDefinitions(const Definitions *other) const {
+    auto *result = new Definitions();
+    result->unreachable = unreachable && other->unreachable;
+    if (storage == other->storage || other->empty()) {
+        result->storage = storage;
+        return result;
+    }
+    if (empty()) {
+        result->storage = other->storage;
+        return result;
+    }
+
+    // The result usually equals one of the inputs (e.g. at a loop fixpoint), so new storage is
+    // allocated only once the result is known to differ from both.  Until then, the chunks
+    // joined so far are those of an input that is still equal to the result.
+    static const std::shared_ptr<Chunk> NO_CHUNK;
+    const auto &left = storage->chunks;
+    const auto &right = other->storage->chunks;
+    const size_t chunks = std::max(left.size(), right.size());
+    std::shared_ptr<Storage> joined;
+    bool sameAsLeft = true;
+    bool sameAsRight = true;
+    for (size_t i = 0; i < chunks; ++i) {
+        const auto &l = i < left.size() ? left[i] : NO_CHUNK;
+        const auto &r = i < right.size() ? right[i] : NO_CHUNK;
+        std::shared_ptr<Chunk> j;
+        if (l == r || !r)
+            j = l;
+        else if (!l)
+            j = r;
+        else
+            j = joinChunks(l, r);
+        const bool stillLeft = sameAsLeft && j == l;
+        const bool stillRight = sameAsRight && j == r;
+        if (!joined && !stillLeft && !stillRight) {
+            const auto &equal = sameAsLeft ? left : right;  // equals the result before i
+            joined = std::make_shared<Storage>();
+            joined->chunks.reserve(chunks);
+            for (size_t k = 0; k < i; ++k) {
+                joined->chunks.push_back(k < equal.size() ? equal[k] : NO_CHUNK);
+                if (joined->chunks.back()) joined->size += joined->chunks.back()->size;
+            }
+        }
+        sameAsLeft = stillLeft;
+        sameAsRight = stillRight;
+        if (joined) {
+            if (j) joined->size += j->size;
+            joined->chunks.push_back(std::move(j));
         }
     }
-    for (auto d : definitions) {
-        auto loc = d.first;
-        auto defs = d.second;
-        auto current = ::P4::get(other->definitions, loc);
-        if (current == nullptr) result->definitions.emplace(loc, defs);
-        // otherwise have have already done it in the loop above
-    }
-    if (unreachable && other->unreachable) result->setUnreachable();
+    if (sameAsLeft)
+        result->storage = storage;
+    else if (sameAsRight)
+        result->storage = other->storage;
+    else
+        result->storage = std::move(joined);
     return result;
 }
 
@@ -345,15 +457,19 @@ void Definitions::setDefinition(const StorageLocation *location, const ProgramPo
 }
 
 void Definitions::setDefinition(const LocationSet &locations, const ProgramPoints *point) {
-    for (const auto *sl : locations.canonical()) definitions[sl->to<BaseLocation>()] = point;
+    for (const auto *sl : locations.canonical()) setPoints(sl->checkedTo<BaseLocation>(), point);
 }
 
 void Definitions::removeLocation(const StorageLocation *location) {
     LocationSet locset(location);
     for (const auto *sl : locset.canonical()) {
-        auto bl = sl->to<BaseLocation>();
-        auto it = definitions.find(bl);
-        if (it != definitions.end()) definitions.erase(it);
+        const auto *bl = sl->checkedTo<BaseLocation>();
+        if (findSlot(bl) == nullptr) continue;
+        Chunk &chunk = mutableChunk(bl);
+        chunk.slots[slotIndex(bl)] = Slot();
+        --storage->size;
+        // Keep the invariant that a Storage holds no empty chunks.
+        if (--chunk.size == 0) storage->chunks[chunkIndex(bl)].reset();
     }
 }
 
@@ -367,20 +483,52 @@ const ProgramPoints *Definitions::getPoints(const LocationSet &locations) const 
 }
 
 Definitions *Definitions::writes(ProgramPoint point, const LocationSet &locations) const {
-    auto result = new Definitions(*this);
-    auto points = new ProgramPoints(point);
-    for (auto l : locations.canonical()) result->setDefinition(l->to<BaseLocation>(), points);
+    auto *result = new Definitions(*this);
+    const ProgramPoints *points = nullptr;  // allocated only if something is written
+    for (const auto *location : locations.canonical()) {
+        if (points == nullptr) points = new ProgramPoints(point);
+        result->setPoints(location->checkedTo<BaseLocation>(), points);
+    }
     return result;
 }
 
 bool Definitions::operator==(const Definitions &other) const {
-    if (definitions.size() != other.definitions.size()) return false;
-    for (auto d : definitions) {
-        auto od = ::P4::get(other.definitions, d.first);
-        if (od == nullptr) return false;
-        if (!d.second->operator==(*od)) return false;
+    if (storage == other.storage) return true;
+    if (size() != other.size()) return false;
+    if (empty()) return true;
+    const size_t chunks = std::max(storage->chunks.size(), other.storage->chunks.size());
+    for (size_t i = 0; i < chunks; ++i) {
+        const Chunk *mine = chunkAt(i);
+        const Chunk *theirs = other.chunkAt(i);
+        if (mine == theirs) continue;
+        // Chunks in a Storage are never empty, so a missing chunk means a difference.
+        if (mine == nullptr || theirs == nullptr) return false;
+        for (unsigned j = 0; j < CHUNK_SIZE; ++j) {
+            const Slot &a = mine->slots[j];
+            const Slot &b = theirs->slots[j];
+            if (a.location != b.location) return false;
+            if (a.points != b.points && !(*a.points == *b.points)) return false;
+        }
     }
     return true;
+}
+
+void Definitions::dbprint(std::ostream &out) const {
+    if (unreachable) out << "  Unreachable" << Log::endl;
+    if (empty()) {
+        out << "  Empty definitions";
+        return;
+    }
+    bool first = true;
+    for (const auto &chunk : storage->chunks) {
+        if (!chunk) continue;
+        for (const Slot &slot : chunk->slots) {
+            if (slot.location == nullptr) continue;
+            if (!first) out << Log::endl;
+            out << "  " << *slot.location << "=>" << *slot.points;
+            first = false;
+        }
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////
