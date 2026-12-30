@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+packet 0 11121314 15162122 23242526 2728DEAD BEEF
+expect 0 1112AB14 15162122 2324CDCD CDCDDEAD BEEF
