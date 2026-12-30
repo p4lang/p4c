@@ -176,7 +176,11 @@ static bool match(const char *pattern, const char *name) {
             if (pattern == pend) return true;
             continue;
         } else if (*pattern == '[') {
-            const char *end = strchr(pattern + 1, ']');
+            // A ']' immediately after '[' or '[^' belongs to the character class.
+            const char *search = pattern + 1;
+            if (*search == '^') ++search;
+            if (*search == ']') ++search;
+            const char *end = strchr(search, ']');
             if (!end) return false;
             if (*name && matchesClass(pattern + 1, end, *name)) {
                 pattern = end + 1;

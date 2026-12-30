@@ -49,6 +49,17 @@ TEST(DebugSpec, StarBeforeNegatedClass) {
     EXPECT_EQ(1, Log::Detail::fileLogLevel("testProbe123x.cpp"));
 }
 
+TEST(DebugSpec, LeadingClosingBracketIsLiteral) {
+    Log::addDebugSpec("testBracket[]a]:3,testBracket*:1");
+    EXPECT_EQ(3, Log::Detail::fileLogLevel("testBracket].cpp"));
+    EXPECT_EQ(3, Log::Detail::fileLogLevel("testBracketa.cpp"));
+    EXPECT_EQ(1, Log::Detail::fileLogLevel("testBracketb.cpp"));
+
+    Log::addDebugSpec("testNegated[^]]:2,testNegated*:1");
+    EXPECT_EQ(2, Log::Detail::fileLogLevel("testNegatedb.cpp"));
+    EXPECT_EQ(1, Log::Detail::fileLogLevel("testNegated].cpp"));
+}
+
 TEST(DebugSpec, RetryAfterPartialMatch) {
     Log::addDebugSpec("testRetry*ab*[xy]z:4,testRetry*:1");
     EXPECT_EQ(4, Log::Detail::fileLogLevel("testRetryaabxyz.h"));
