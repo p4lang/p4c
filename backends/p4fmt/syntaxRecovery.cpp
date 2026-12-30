@@ -105,10 +105,12 @@ std::optional<std::string_view> SyntaxRecovery::preservationReason(const FormatT
     // Line splicing precedes comment recognition in the C preprocessor. Until
     // logical lines are modeled, preserve even splices inside comments/strings.
     // GCC and Clang also splice with spaces or tabs after the backslash, and before a lone CR.
+    // GCC takes a NUL character after the backslash as whitespace too.
     const std::string_view input(source.source);
+    const std::string_view blank(" \t\f\v\0", 5);
     for (auto pos = input.find('\\'); pos != std::string_view::npos;
          pos = input.find('\\', pos + 1)) {
-        const auto next = input.find_first_not_of(" \t\f\v", pos + 1);
+        const auto next = input.find_first_not_of(blank, pos + 1);
         if (next != std::string_view::npos && (input[next] == '\n' || input[next] == '\r')) {
             return "line splicing is not supported";
         }

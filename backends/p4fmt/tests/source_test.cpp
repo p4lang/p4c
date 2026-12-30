@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <string_view>
 #include <utility>
 
 #include "backends/p4fmt/formatTokens.h"
@@ -60,6 +61,9 @@ TEST(P4FmtSource, PreservesUnsupportedInput) {
                       "\"unterminated", "a = b ## c;\n", "x = __LINE__;\n"}) {
         EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens(text))) << text;
     }
+    // GCC also takes a NUL character after the backslash as whitespace.
+    EXPECT_TRUE(
+        SyntaxRecovery::preserveWholeFile(FormatTokens(std::string_view("// c\\\0\nx;\n", 10))));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("x; // a\\ b\n")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("{#}")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("\"#define X\" /* # */")));
