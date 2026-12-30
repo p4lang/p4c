@@ -106,9 +106,13 @@ stage 2 ingress:
       val: "0xAA"
 )GATEWAY_CFG";
 
+    options.target = NO_TARGET;
+    Phv::test_clear();
+    auto *asmStage = static_cast<AsmStage *>(Section::test_get("stage"));
+    asmStage->reset();
     ASSERT_EQ(asm_parse_string(gateway_str), 0);
 
-    Section::process_all();
+    asmStage->process();
     ASSERT_EQ(error_count, 0);
 
     Target::JBay::mau_regs regs;
@@ -119,7 +123,6 @@ stage 2 ingress:
     }
 
     EXPECT_EQ(regs.rams.match.merge.pred_is_a_brch, 0x01);
-    static_cast<AsmStage *>(Section::test_get("stage"))->reset();
 }
 
 }  // namespace

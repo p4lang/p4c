@@ -20,17 +20,10 @@ SUFFIX = """  full_checksum 4:
     - partial_checksum 4: { pov: H0(11) }
 stage 0 ingress:
   gateway cond-1 0:
-    name: cond-1
     input_xbar:
       exact group 0: { 16: MB1 }
     row: 7
     bus: 0
-    unit: 0
-    match: { 0: MB1 }
-    0x12:
-      next: END
-    miss:
-      next: END
   exact_match lookup 1:
     row: 7
     bus: 0
@@ -38,10 +31,8 @@ stage 0 ingress:
     ways: [ { group: 0, index: 0..9, rams: [ [7, 2] ] } ]
     input_xbar:
       exact group 0: { 0: B0 }
-    match: B0
     format: { match: 0..7, version: 8..11, action: 12..12 }
     hit: [ END ]
-    miss: END
     instruction: lookup(action, $DEFAULT)
     actions:
       noop(1, 1):

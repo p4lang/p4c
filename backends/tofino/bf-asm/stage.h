@@ -184,43 +184,10 @@ class AsmStage : public Section {
     static std::vector<Stage> &stages(gress_t gress) { return singleton_object.pipe; }
 
     // for gtest
-    void reset_stage(Stage &stage) {
-        for (auto &tbl : stage.tables) tbl->all->clear();
-        stage.tables.clear();
-        stage.all_refs.clear();
-        stage.sram_use.clear();
-        stage.sram_search_bus_use.clear();
-        stage.stm_hbus_use.clear();
-        stage.match_result_bus_use.clear();
-        stage.mapram_use.clear();
-        stage.tcam_use.clear();
-        stage.tcam_match_bus_use.clear();
-        stage.tcam_byte_group_use.clear();
-        stage.gw_unit_use.clear();
-        stage.gw_payload_use.clear();
-        stage.logical_id_use.clear();
-        stage.physical_id_use.clear();
-        stage.tcam_id_use.clear();
-        stage.ixbar_use.clear();
-        stage.tcam_ixbar_input.clear();
-        stage.hash_table_use.clear();
-        stage.hash_group_use.clear();
-        stage.hash_dist_use.clear();
-        stage.action_bus_use.clear();
-        stage.action_data_use.clear();
-        stage.meter_bus_use.clear();
-        stage.stats_bus_use.clear();
-        stage.selector_adr_bus_use.clear();
-        stage.overflow_bus_use.clear();
-        stage.idletime_bus_use.clear();
-        stage.imem_addr_use.clear();
-        stage.long_branch_use.clear();
-    }
-
     void reset() {
-        stages_seen[INGRESS].clear();
-        stages_seen[EGRESS].clear();
-        for (auto &stage : pipe) reset_stage(stage);
+        for (auto &seen : stages_seen) seen.clear();
+        if (Table::all) Table::all->clear();
+        pipe.clear();
     }
 };
 

@@ -627,18 +627,18 @@ std::vector<Deparser::ChecksumVal> Deparser::merge_csum_entries(
             merged_entries.emplace(name, new_entry);
         } else {
             auto &rv_entry = merged_entries[name];
+            const int line = entry.val.lineno;
             if (rv_entry.mask & entry.mask)
-                error(entry.lineno, "bytes within %s appear multiple times in checksum %d", name,
-                      id);
+                error(line, "bytes within %s appear multiple times in checksum %d", name, id);
             if (is_hi) {
                 if ((rv_entry.mask & 0xc) && (rv_entry.swap & 2) != (entry.swap & 2))
-                    error(entry.lineno, "incompatible swap values for %s in checksum %d", name, id);
+                    error(line, "incompatible swap values for %s in checksum %d", name, id);
                 rv_entry.mask |= entry.mask & 0xc;
                 rv_entry.swap |= entry.swap & 2;
             }
             if (is_lo) {
                 if ((rv_entry.mask & 0x3) && (rv_entry.swap & 1) != (entry.swap & 1))
-                    error(entry.lineno, "incompatible swap values for %s in checksum %d", name, id);
+                    error(line, "incompatible swap values for %s in checksum %d", name, id);
                 rv_entry.mask |= entry.mask & 0x3;
                 rv_entry.swap |= entry.swap & 1;
             }
@@ -674,7 +674,7 @@ void Deparser::process() {
         for (int i = 0; i < MAX_DEPARSER_CHECKSUM_UNITS; i++)
             for (auto &ent : full_checksum_unit[gress][i].entries) {
                 for (const auto &entry : ent.second) {
-                    if (!entry.check()) error(entry.lineno, "Invalid checksum entry");
+                    if (!entry.check()) error(entry.val.lineno, "Invalid checksum entry");
                 }
                 ent.second = merge_csum_entries(ent.second, i);
             }
@@ -703,7 +703,7 @@ void Deparser::process() {
         if (digest.select.check()) {
             phv_use[digest.type->gress][digest.select->reg.uid] = 1;
             if (digest.select->lo > 0 && !digest.type->can_shift)
-                error(digest.select.lineno, "%s digest selector must be in bottom bits of phv",
+                error(digest.select.val.lineno, "%s digest selector must be in bottom bits of phv",
                       digest.type->name.c_str());
         }
         for (auto &pov : digest.select.pov) {
