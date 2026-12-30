@@ -149,6 +149,9 @@ TEST_P(P4FmtPreprocessor, TextNextToANumber) {
     EXPECT_EQ(format({{"V", "2"}}, "const bit<8>  x=0xe+V;\nconst bit<8>  y=0xf+V;\n",
                      "const bit < 8 > x = 0xe + V ; const bit < 8 > y = 0xf + 2 ;"),
               "const bit<8> x = 0xe+V;\nconst bit<8> y = 0xf + V;\n");
+    // With spaces, 0xe and + are separate tokens for the preprocessor, so V is a macro.
+    EXPECT_EQ(format({{"V", "2"}}, "const bit<8>  z=0xe + V;\n", "const bit < 8 > z = 0xe + 2 ;"),
+              "const bit<8> z = 0xe + V;\n");
 }
 
 TEST_P(P4FmtPreprocessor, QuotesThePreprocessorReadsDifferently) {
