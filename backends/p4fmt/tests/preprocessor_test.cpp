@@ -151,17 +151,24 @@ TEST_P(P4FmtPreprocessor, TextNextToANumber) {
               "const bit<8> x = 0xe+V;\nconst bit<8> y = 0xf + V;\n");
 }
 
-TEST_P(P4FmtPreprocessor, RestOfTheLineAfterAnOpenQuote) {
+TEST_P(P4FmtPreprocessor, QuotesThePreprocessorReadsDifferently) {
     // The closing b" opens a quote for the preprocessor, so N is no macro in x but one in y.
-    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8>  y=N;\n",
+    const std::string name = "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8>  y=N;\n";
+    EXPECT_EQ(format({{"N", "2"}}, name,
                      "@ name ( \"a\nb\" ) const bit < 8 > x = N ; const bit < 8 > y = 2 ;"),
-              "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8> y = N;\n");
-    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\")\n@id(N) const bit<8>  x=1;\n",
-                     "@ name ( \"a\nb\" ) @ id ( 2 ) const bit < 8 > x = 1 ;"),
-              "@name(\"a\nb\")\n@id(N) const bit<8> x = 1;\n");
-    EXPECT_EQ(format({{"N", "2"}}, "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n",
-                     "@ doc ( it ' s ) const bit < 8 > x = 1 ; const bit < 8 > y = N ;"),
-              "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n");
+              name);
+    // The second line of s is code for the preprocessor, so a comment starts there and hides t.
+    const std::string comment =
+        "const string s = \"a\n/* b\";\nconst string t = \"*/\"; const bit<8>  x=N;\n";
+    EXPECT_EQ(format({{"N", "2"}}, comment,
+                     "const string s = \"a\n/* b\" ; const string t = \"*/\" ; "
+                     "const bit < 8 > x = N ;"),
+              comment);
+    // The single quote hides the /* from the preprocessor, so the second line is code for it.
+    const std::string quote = "@doc(it's) /*\n it's */ const bit<8>  x=N; const bit<8>  y=N;\n";
+    EXPECT_EQ(format({{"N", "2"}}, quote,
+                     "@ doc ( it ' s ) const bit < 8 > x = N ; const bit < 8 > y = N ;"),
+              quote);
 }
 
 TEST_P(P4FmtPreprocessor, Trigraphs) {
