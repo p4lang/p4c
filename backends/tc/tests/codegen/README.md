@@ -31,10 +31,15 @@ python3 backends/tc/tests/codegen/run.py \
 ```
 
 Modes are `counter`, `emission`, `parser`, `deparser`, `reject-error`,
-`narrow-cache`, `vlan`, `comparison`, `advance` and `bitfields`. The bitfields fixture
+`narrow-cache`, `vlan`, `comparison`, `advance`, `bitfields`, `unaligned-wide`
+and `zero-width`. The bitfields fixture
 sends frames through a header whose fields start and end inside bytes, including
 fields that straddle a byte, and compares the output
-exactly for a walking one in every bit. The comparison fixture checks
+exactly for a walking one in every bit. The unaligned-wide fixture parses 58 to
+64-bit fields that span nine bytes, inline and in an outlined region, and copies
+each value into a byte-aligned field, so a wrong value cannot cancel out in the
+deparser. The zero-width fixture checks that `bit<0>` fields consume and emit no
+packet bits. The comparison fixture checks
 sub-byte and 24-bit signed fields against negative constants and a `macaddr`
 field against constants. The advance fixture has no guarding `verify`: it
 checks the exact error for unaligned, truncated and wrapping advance counts,
@@ -82,6 +87,11 @@ parser malformed forms it must refuse; that half assumes iproute2's
 bit<128>/IPv6-mask fix, carried by the release the P4TC job clones
 (`master-v17-rc12`), and is turned off with `P4TC_GRAMMAR_EXPECT_FIXED=OFF`
 for a tree that predates it.
+
+The scalar-width check (`p4tc-codegen/scalar-widths`) compiles a header with
+fields on both sides of each boundary at which the tc target switches between
+a primitive scalar and a byte array (16/17, 24/25, 32/33, 56/57 and 64), for
+unsigned and signed fields, and checks the generated C struct declarations.
 
 Each invocation keeps its generated sources, BPF objects, host objects, driver
 output and `result.json`. A failed invocation retains the successful earlier

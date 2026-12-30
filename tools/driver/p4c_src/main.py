@@ -443,8 +443,8 @@ def main():
         dest="inputMetrics",
         help=(
             "Select which code metrics will be collected (comma-separated list). "
-            "Valid options: all, loc, cyclomatic, halstead, unused-code, nesting-depth,"
-            "header-general, header-manipulation, header-modification, match-action,"
+            "Valid options: all, loc, cyclomatic, halstead, unused-code, nesting-depth, "
+            "header-general, header-manipulation, header-modification, match-action, "
             "parser, inlined, extern. "
             "Example: --metrics cyclomatic,halstead"
         ),

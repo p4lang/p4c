@@ -25,6 +25,10 @@ class EBPFDigestPSA : public EBPFObject {
     /// TODO: make it configurable
     int maxDigestQueueSize = 128;
 
+ protected:
+    void emitAddressOfIfNeeded(CodeBuilder *builder, const IR::Expression *elem,
+                               Inspector *codegen) const;
+
  public:
     EBPFType *valueType;
     EBPFDigestPSA(const EBPFProgram *program, const IR::Declaration_Instance *di);

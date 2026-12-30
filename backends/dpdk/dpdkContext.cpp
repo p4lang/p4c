@@ -115,7 +115,7 @@ void DpdkContextGenerator::CollectTablesAndSetAttributes() {
                 int typeArgNum = maxArgNum - 1;
                 if (ed->arguments->size() != maxArgNum) {
                     ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                "%1%: expected %2% arguments, number of counters and type"
+                                "%1%: expected %2% arguments, number of counters and type "
                                 "of counter",
                                 ed, maxArgNum);
                 }

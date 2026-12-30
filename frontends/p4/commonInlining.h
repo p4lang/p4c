@@ -8,6 +8,8 @@
 #ifndef FRONTENDS_P4_COMMONINLINING_H_
 #define FRONTENDS_P4_COMMONINLINING_H_
 
+#include <unordered_map>
+
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #define DEBUG_INLINER 0
 
@@ -94,11 +96,12 @@ class SimpleInlineList {
         // must inline from leaves up
         std::vector<const Callable *> order;
         cg.sort(order);
-        for (auto c : order) {
-            // This is quadratic, but hopefully the call graph is not too large
-            for (auto ci : toInline) {
-                if (ci->caller == c) inlineOrder.push_back(ci);
-            }
+        std::unordered_map<const Callable *, std::vector<CallInfo *>> byCaller;
+        for (auto ci : toInline) byCaller[ci->caller].push_back(ci);
+        for (auto caller : order) {
+            auto it = byCaller.find(caller);
+            if (it != byCaller.end())
+                inlineOrder.insert(inlineOrder.end(), it->second.begin(), it->second.end());
         }
 
         std::reverse(inlineOrder.begin(), inlineOrder.end());

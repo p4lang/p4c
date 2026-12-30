@@ -1,0 +1,36 @@
+#!/bin/bash -x
+
+set -e
+
+: "${TC:="tc"}"
+$TC p4template create pipeline/named_arguments_tables numtables 2
+
+$TC p4template create action/named_arguments_tables/Ingress/sub actid 1 \
+	param x type bit16 \
+	param y type bit16
+$TC p4template update action/named_arguments_tables/Ingress/sub state active
+
+$TC p4template create action/named_arguments_tables/Ingress/hit actid 2 \
+	param p type bit32 \
+	param q type bit32
+$TC p4template update action/named_arguments_tables/Ingress/hit state active
+
+$TC p4template create action/named_arguments_tables/Ingress/miss actid 3
+$TC p4template update action/named_arguments_tables/Ingress/miss state active
+
+$TC p4template create table/named_arguments_tables/Ingress/default_args \
+	tblid 1 \
+	type exact \
+	keysz 16 permissions 0x3da4 tentries 1024 nummasks 1 \
+	table_acts act name named_arguments_tables/Ingress/sub
+$TC p4template update table/named_arguments_tables/Ingress/default_args default_miss_action action named_arguments_tables/Ingress/sub param x 8 y 1
+$TC p4template create table/named_arguments_tables/Ingress/default_args entry hdr.ethernet.kind 0x0 permissions 0x1024 action named_arguments_tables/Ingress/sub param x 9 param y 2
+
+$TC p4template create table/named_arguments_tables/Ingress/add_on_miss_args \
+	tblid 2 \
+	type exact \
+	keysz 48 permissions 0x3de6 tentries 1024 nummasks 1 \
+	table_acts act name named_arguments_tables/Ingress/hit flags tableonly \
+	act name named_arguments_tables/Ingress/miss flags defaultonly
+$TC p4template update table/named_arguments_tables/Ingress/add_on_miss_args default_miss_action action named_arguments_tables/Ingress/miss
+$TC p4template update pipeline/named_arguments_tables state ready

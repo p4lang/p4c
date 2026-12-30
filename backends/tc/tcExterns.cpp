@@ -6,6 +6,7 @@
 #include "tcExterns.h"
 
 #include "ebpfCodeGen.h"
+#include "tcTarget.h"
 
 namespace P4::TC {
 
@@ -304,7 +305,7 @@ void InternetChecksumAlgorithmPNA::updateChecksum(EBPF::CodeBuilder *builder,
 
         cstring field_temp = "_temp"_cs;
         cstring fieldByteOrder = "HOST"_cs;
-        auto tcTarget = dynamic_cast<const EBPF::P4TCTarget *>(builder->target);
+        auto tcTarget = dynamic_cast<const P4TCTarget *>(builder->target);
         fieldByteOrder = tcTarget->getByteOrder(program->typeMap, NULL, field);
         if (fieldByteOrder == "NETWORK"_cs) {
             const char *strToken = field->toString().findlast('.');
@@ -609,7 +610,8 @@ void EBPFDigestPNA::emitPushElement(EBPF::CodeBuilder *builder, const IR::Expres
     emitInitializer(builder);
     builder->newline();
     builder->emitIndent();
-    builder->append("__builtin_memcpy(ext_params.in_params, &");
+    builder->append("__builtin_memcpy(ext_params.in_params, ");
+    emitAddressOfIfNeeded(builder, elem, codegen);
     codegen->visit(elem);
     builder->append(", sizeof(");
     this->valueType->declare(builder, cstring::empty, false);

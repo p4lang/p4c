@@ -21,7 +21,13 @@ static IR::Vector<IR::Argument> *reorder(const ParameterSubstitution &substituti
             // which has some control-plane arguments.
             foundOptional = true;
         } else {
-            BUG_CHECK(!foundOptional, "Not all optional parameters are at the end");
+            if (foundOptional) {
+                ::P4::error(
+                    ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: this target cannot skip an optional parameter before a supplied argument",
+                    arg);
+                break;
+            }
             reordered->push_back(arg);
         }
     }

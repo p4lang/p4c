@@ -5,6 +5,8 @@
 
 #include "inlining.h"
 
+#include <unordered_map>
+
 #include "frontends/common/resolveReferences/resolveReferences.h"
 #include "frontends/p4/callGraph.h"
 #include "frontends/p4/def_use.h"
@@ -351,12 +353,12 @@ void InlineList::analyze() {
     // must inline from leaves up
     std::vector<const IR::IContainer *> order;
     cg.sort(order);
-    for (auto c : order) {
-        // This is quadratic, but hopefully the call graph is not too large
-        for (auto m : inlineMap) {
-            auto inl = m.second;
-            if (inl->caller == c) toInline.push_back(inl);
-        }
+    std::unordered_map<const IR::IContainer *, std::vector<CallInfo *>> byCaller;
+    for (const auto &entry : inlineMap) byCaller[entry.second->caller].push_back(entry.second);
+    for (auto caller : order) {
+        auto it = byCaller.find(caller);
+        if (it != byCaller.end())
+            toInline.insert(toInline.end(), it->second.begin(), it->second.end());
     }
 
     std::reverse(toInline.begin(), toInline.end());

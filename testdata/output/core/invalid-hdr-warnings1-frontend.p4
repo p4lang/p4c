@@ -26,6 +26,7 @@ parser ParserI(packet_in pkt, out H hdr, inout M meta, inout standard_metadata_t
         }
     }
     state next_true {
+        hdr.h1.data = 32w0;
         transition next_join;
     }
     state next_join {

@@ -39,7 +39,8 @@ class ParseTCAnnotations : public P4::ParseAnnotations {
                PARSE_STRING_LITERAL(tc_acl), PARSE_EMPTY(tc_md_write), PARSE_EMPTY(tc_md_read),
                PARSE_EMPTY(tc_md_exec), PARSE_EMPTY(tc_ControlPath), PARSE_EMPTY(tc_key),
                PARSE_EMPTY(tc_data), PARSE_EMPTY(tc_data_scalar), PARSE_EMPTY(tc_init_val),
-               PARSE_EMPTY(tc_numel)}) {}
+               PARSE_EMPTY(tc_numel)},
+              /*warn=*/false, /*errStruct=*/true) {}
 };
 
 }  // namespace P4::TC

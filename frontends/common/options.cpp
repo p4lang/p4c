@@ -84,7 +84,7 @@ CompilerOptions::CompilerOptions(std::string_view defaultMessage) : ParserOption
             p4RuntimeEntriesFile = cstring(arg);
             return true;
         },
-        "Write static table entries as a P4Runtime WriteRequest message"
+        "Write static table entries as a P4Runtime WriteRequest message "
         "to the specified file.\n"
         "[Deprecated; use '--p4runtime-entries-files' instead].");
     registerOption(

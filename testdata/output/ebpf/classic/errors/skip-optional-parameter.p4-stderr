@@ -1,0 +1,6 @@
+skip-optional-parameter.p4(29): [--Werror=target-error] error: c = 32w3: this target cannot skip an optional parameter before a supplied argument
+        f(a = 1, c = 3);
+                 ^
+skip-optional-parameter.p4(30): [--Werror=target-error] error: c = 32w3: this target cannot skip an optional parameter before a supplied argument
+        f(c = 3, a = 1);
+          ^

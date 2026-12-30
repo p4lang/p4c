@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# STF has no commands for action selector groups, so both tables miss.
+# This checks that the compiler converts the tables and that psa_switch
+# loads them.
+packet 0 000000000001 000000000000 0800
+expect 1 000000000001 000000000000 0800

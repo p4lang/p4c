@@ -89,6 +89,8 @@ def build(compiler, directory, mode, flags, prepare=None, extra_sources=()):
         "comparison": "tc-codegen-comparison.p4",
         "advance": "tc-codegen-advance.p4",
         "bitfields": "tc-codegen-bitfields.p4",
+        "unaligned-wide": "tc-codegen-unaligned-wide.p4",
+        "zero-width": "tc-codegen-zero-width.p4",
         "arithmetic": "tc-codegen-arithmetic.p4",
         "deparser-bits": "tc-codegen-deparser-bits.p4",
         "register-init": "tc-register-init.p4",
@@ -272,6 +274,25 @@ def cases(kind, variant="default"):
         patterns = [bytes(length), b"\xff" * length, b"\x5a" * length, bytes(range(1, length + 1))]
         patterns += [(1 << bit).to_bytes(length, "big") for bit in range(length * 8)]
         return [(prefix + pattern, prefix + pattern, []) for pattern in patterns], None
+    if kind == "unaligned-wide":
+        # (offset, width) of the wide field in each nine-byte row of wide_t.
+        fields = [(1, 64), (7, 64), (7, 58), (4, 62)]
+        prefix = ethernet + b"\x88\xb5"
+        length = 9 * len(fields)
+        patterns = [bytes(length), b"\xff" * length, bytes(range(1, length + 1))]
+        patterns += [(1 << bit).to_bytes(length, "big") for bit in range(length * 8)]
+        for pattern in patterns:
+            copies = b""
+            for row, (offset, width) in enumerate(fields):
+                value = int.from_bytes(pattern[9 * row : 9 * row + 9], "big")
+                value = (value >> (72 - offset - width)) & ((1 << width) - 1)
+                copies += value.to_bytes(8, "big")
+            rows.append((prefix + pattern + bytes(len(copies)), prefix + pattern + copies, []))
+        return rows, None
+    if kind == "zero-width":
+        values = [0, 0xFFFF, 0x5AA5] + [1 << bit for bit in range(16)]
+        frames = [ethernet + b"\x88\xb5" + value.to_bytes(2, "big") for value in values]
+        return [(frame, frame, []) for frame in frames], [(3, 0, 128)] * len(frames)
     if kind == "deparser-bits":
         # The deparser stores an unsigned and a signed four-bit field into one
         # byte. -1 in the signed field sets all eight bits, so only a masked
@@ -452,6 +473,8 @@ def main():
             "comparison",
             "advance",
             "bitfields",
+            "unaligned-wide",
+            "zero-width",
             "arithmetic",
         ],
         required=True,
@@ -509,6 +532,11 @@ def main():
     if args.mode == "advance":
         variants["outlined"] = [
             "--tc-outline-parser-range=skip:finish",
+            "--tc-outline-parser-offset-max=1522",
+        ]
+    if args.mode == "unaligned-wide":
+        variants["outlined"] = [
+            "--tc-outline-parser-range=parse_wide:accept",
             "--tc-outline-parser-offset-max=1522",
         ]
     if args.mode == "deparser":

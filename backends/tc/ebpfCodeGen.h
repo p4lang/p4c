@@ -11,6 +11,7 @@
 #include <set>
 
 #include "backend.h"
+#include "tcCodeGen.h"
 #include "tcExterns.h"
 
 namespace P4::TC {
@@ -149,15 +150,20 @@ class TCIngressPipelinePNA : public EBPF::TCIngressPipeline {
     DECLARE_TYPEINFO(TCIngressPipelinePNA, EBPF::TCIngressPipeline);
 };
 
-class PnaStateTranslationVisitor : public EBPF::PsaStateTranslationVisitor {
+class PnaStateTranslationVisitor : public EBPF::PsaStateTranslationVisitor,
+                                   public PnaCodeGenInspector {
  public:
     explicit PnaStateTranslationVisitor(P4::ReferenceMap *refMap, P4::TypeMap *typeMap,
                                         EBPF::EBPFPsaParser *prsr)
-        : EBPF::PsaStateTranslationVisitor(refMap, typeMap, prsr) {}
+        : EBPF::CodeGenInspector(refMap, typeMap),
+          EBPF::PsaStateTranslationVisitor(refMap, typeMap, prsr),
+          PnaCodeGenInspector(refMap, typeMap) {}
 
     bool preorder(const IR::Member *expression) override;
     bool preorder(const IR::ParserState *parserState) override;
     bool preorder(const IR::PathExpression *path) override;
+    /// Emit a PNA-specific member access and return true when handled.
+    bool emitPnaMember(EBPF::CodeBuilder *builder, const IR::Member *m) const;
     mutable bool extractedVarbit = false;
     // Set while the visitor emits the states of an outlining helper. The helper
     // owns a private copy of its region's cached metadata field and of its
@@ -166,16 +172,15 @@ class PnaStateTranslationVisitor : public EBPF::PsaStateTranslationVisitor {
 
  protected:
     unsigned int compileExtractVarbits(const IR::Expression *, const IR::StructField *,
-                                       unsigned int, EBPF::EBPFType *, const char *);
+                                       unsigned int, EBPF::EBPFType *, const IR::Expression *);
     unsigned int compileExtractField(const IR::Expression *, const IR::StructField *, unsigned int,
-                                     EBPF::EBPFType *, const char *);
+                                     EBPF::EBPFType *, const IR::Expression *);
     void compileLookahead(const IR::Expression *destination) override;
     bool preorder(const IR::SelectCase *selectCase) override;
     bool preorder(const IR::SelectExpression *expression) override;
     bool preorder(const IR::AssignmentStatement *statement) override;
     void processMethod(const P4::ExternMethod *method) override;
     void compileExtract(const IR::Expression *dest, const IR::Expression *varsize = 0);
-    char *visit_to_string(const IR::Expression *);
 };
 
 class EBPFPnaParser : public EBPF::EBPFPsaParser {
@@ -271,7 +276,8 @@ class EBPFTablePNA : public EBPF::EBPFTablePSA {
 
 class IngressDeparserPNA;
 
-class DeparserBodyTranslatorPNA : public EBPF::DeparserBodyTranslatorPSA {
+class DeparserBodyTranslatorPNA : public EBPF::DeparserBodyTranslatorPSA,
+                                  public PnaCodeGenInspector {
  public:
     explicit DeparserBodyTranslatorPNA(const IngressDeparserPNA *deparser);
 
@@ -497,7 +503,7 @@ class ConvertToEBPFDeparserPNA : public Inspector {
 
 // Similar to class ControlBodyTranslatorPSA in backends/ebpf/psa/ebpfPsaControl.h
 
-class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator {
+class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaCodeGenInspector {
  public:
     const ConvertToBackendIR *tcIR;
     const EBPF::EBPFTablePSA *table;
@@ -566,7 +572,8 @@ class ActionTranslationVisitorPNA : public EBPF::ActionTranslationVisitor,
 
 // Similar to class DeparserHdrEmitTranslator  in backends/ebpf/ebpfDeparser.h
 
-class DeparserHdrEmitTranslatorPNA : public EBPF::DeparserPrepareBufferTranslator {
+class DeparserHdrEmitTranslatorPNA : public EBPF::DeparserPrepareBufferTranslator,
+                                     public PnaCodeGenInspector {
  protected:
     const EBPF::EBPFDeparser *deparser;
 
@@ -582,7 +589,7 @@ class DeparserHdrEmitTranslatorPNA : public EBPF::DeparserPrepareBufferTranslato
                    unsigned alignment, EBPF::EBPFType *type, bool isMAC);
 };
 
-class SizeScanner : public EBPF::DeparserPrepareBufferTranslator {
+class SizeScanner : public EBPF::DeparserPrepareBufferTranslator, public PnaCodeGenInspector {
  protected:
     const EBPF::EBPFDeparser *deparser;
 

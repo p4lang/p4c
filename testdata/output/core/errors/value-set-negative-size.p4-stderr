@@ -1,0 +1,6 @@
+value-set-negative-size.p4(16): [--Werror=invalid] error: -1: value_set size must not be negative
+    value_set<bit<8>>(-1) literal;
+                       ^
+value-set-negative-size.p4(9): [--Werror=invalid] error: -4: value_set size must not be negative
+const int NEGATIVE_SIZE = -4;
+                           ^
