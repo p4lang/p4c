@@ -169,9 +169,31 @@ bool ExprStepper::resolveMethodCallArguments(const IR::MethodCallExpression *cal
     return true;
 }
 
-bool ExprStepper::stepHeaderStackCall(const IR::MethodCallExpression *call,
-                                      const IR::ArrayIndex *receiver) {
+bool ExprStepper::resolveHeaderStackIndex(const IR::MethodCallExpression *call,
+                                          const IR::ArrayIndex *receiver) {
     const auto *index = receiver->right;
+    const auto *stack = receiver->left;
+    const auto size = stack->type->checkedTo<IR::Type_Array>()->getSize();
+    const auto *constant = index->to<IR::Constant>();
+    if (constant && constant->value >= 0 && constant->value < size) {
+        return true;
+    }
+
+    const auto method = call->method->checkedTo<IR::Member>()->member;
+    // Out-of-range reads are undefined. Writes leave all defined state unchanged.
+    auto outOfRangeReturn = [method]() {
+        if (method == IR::Type_Header::isValid) {
+            return Continuation::Return(
+                ToolsVariables::getTaintExpression(IR::Type_Boolean::get()));
+        }
+        return Continuation::Return();
+    };
+    if (constant) {
+        state.replaceTopBody(outOfRangeReturn());
+        result->emplace_back(state);
+        return false;
+    }
+
     auto withIndex = [call](const IR::Expression *value) {
         return IR::Traversal::apply(call, &IR::MethodCallExpression::method, RTTI::to<IR::Member>,
                                     &IR::Member::expr, RTTI::to<IR::ArrayIndex>,
@@ -183,18 +205,25 @@ bool ExprStepper::stepHeaderStackCall(const IR::MethodCallExpression *call,
         });
     }
 
-    const auto *stack = receiver->left;
-    const auto size = stack->type->checkedTo<IR::Type_Array>()->getSize();
-    const auto *maxIndex = IR::getMaxValueConstant(index->type);
+    const auto maxIndex = IR::getMaxBvVal(index->type);
     if (Taint::hasTaint(index)) {
-        // An undefined index can affect the validity of any reachable stack element.
         const auto *unknown = ToolsVariables::getTaintExpression(IR::Type_Boolean::get());
-        if (call->method->checkedTo<IR::Member>()->member == IR::Type_Header::isValid) {
+        if (method == IR::Type_Header::isValid) {
             return stepSymbolicValue(unknown);
         }
-        for (size_t i = 0; i < size && i <= maxIndex->value; ++i) {
+        const bool makeValid = method == IR::Type_Header::setValid;
+        for (size_t i = 0; i < size && i <= maxIndex; ++i) {
             const auto *element = HSIndexToMember::produceStackIndex(receiver->type, stack, i);
-            state.set(ToolsVariables::getHeaderValidity(element), unknown);
+            const auto validity = ToolsVariables::getHeaderValidity(element);
+            const auto *current = state.get(validity)->to<IR::BoolLiteral>();
+            if (current && current->value == makeValid) {
+                continue;
+            }
+            if (!makeValid) {
+                // A later setValid must not expose fields that may have been invalidated.
+                setHeaderValidity(element, false, state);
+            }
+            state.set(validity, unknown);
         }
         state.replaceTopBody(Continuation::Return());
         result->emplace_back(state);
@@ -202,11 +231,25 @@ bool ExprStepper::stepHeaderStackCall(const IR::MethodCallExpression *call,
     }
 
     // A defined symbolic index selects exactly one element on each feasible path.
-    for (size_t i = 0; i < size && i <= maxIndex->value; ++i) {
+    for (size_t i = 0; i < size && i <= maxIndex; ++i) {
         const auto *value = IR::Constant::get(index->type, i);
         auto &nextState = state.clone();
         nextState.replaceTopBody(Continuation::Return(withIndex(value)));
         result->emplace_back(new IR::Equ(index, value), state, nextState);
+    }
+    // Only compare against the stack size if the index type can represent it.
+    const IR::Expression *outOfRange = nullptr;
+    if (index->type->checkedTo<IR::Type_Bits>()->isSigned) {
+        outOfRange = new IR::Lss(index, IR::Constant::get(index->type, 0));
+    }
+    if (size <= maxIndex) {
+        const IR::Expression *tooLarge = new IR::Geq(index, IR::Constant::get(index->type, size));
+        outOfRange = outOfRange ? new IR::LOr(outOfRange, tooLarge) : tooLarge;
+    }
+    if (outOfRange) {
+        auto &nextState = state.clone();
+        nextState.replaceTopBody(outOfRangeReturn());
+        result->emplace_back(outOfRange, state, nextState);
     }
     return false;
 }
@@ -257,8 +300,8 @@ bool ExprStepper::preorder(const IR::MethodCallExpression *call) {
             if (method->expr->type->is<IR::Type_Header>() ||
                 method->expr->type->is<IR::Type_HeaderUnion>()) {
                 if (const auto *receiver = method->expr->to<IR::ArrayIndex>();
-                    receiver && !receiver->right->is<IR::Constant>()) {
-                    return stepHeaderStackCall(call, receiver);
+                    receiver && !resolveHeaderStackIndex(call, receiver)) {
+                    return false;
                 }
                 auto ref = ToolsVariables::convertReference(method->expr);
                 if (method->member == "isValid") {

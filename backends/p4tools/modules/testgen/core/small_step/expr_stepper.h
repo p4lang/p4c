@@ -213,8 +213,10 @@ class ExprStepper : public AbstractStepper {
     /// @returns false when an argument needs to be resolved, true otherwise.
     bool resolveMethodCallArguments(const IR::MethodCallExpression *call);
 
-    /// Evaluate a header stack index before using the receiver as a state variable.
-    bool stepHeaderStackCall(const IR::MethodCallExpression *call, const IR::ArrayIndex *receiver);
+    /// Return true only when the receiver has an in-range constant index.
+    /// Otherwise, step the call without constructing a state variable for the receiver.
+    bool resolveHeaderStackIndex(const IR::MethodCallExpression *call,
+                                 const IR::ArrayIndex *receiver);
 
     /// Evaluates a call to an extern method. Upon return, the given result will be augmented with
     /// the successor states resulting from evaluating the call.

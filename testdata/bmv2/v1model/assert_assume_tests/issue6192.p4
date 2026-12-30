@@ -13,14 +13,14 @@ struct Headers {
 }
 
 struct Metadata {
-    bit<2> index;
+    bit<3> index;
 }
 
 parser ParserImpl(packet_in pkt, out Headers hdr, inout Metadata meta,
                   inout standard_metadata_t sm) {
     state start {
         // Use a runtime value so constant folding cannot replace the indexed access.
-        meta.index = (bit<2>) sm.ingress_port;
+        meta.index = (bit<3>) sm.ingress_port;
         hdr.hs[meta.index].setValid();
         transition accept;
     }
@@ -28,6 +28,8 @@ parser ParserImpl(packet_in pkt, out Headers hdr, inout Metadata meta,
 
 control IngressImpl(inout Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
     apply {
+        // The reachability test restricts both input and output ports to 4 through 7.
+        sm.egress_spec = sm.ingress_port;
         testgen_assert(hdr.hs[0].isValid() == (meta.index == 0) &&
                        hdr.hs[1].isValid() == (meta.index == 1) &&
                        hdr.hs[2].isValid() == (meta.index == 2) &&
