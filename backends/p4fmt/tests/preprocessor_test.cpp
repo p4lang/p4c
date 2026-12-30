@@ -164,6 +164,15 @@ TEST_P(P4FmtPreprocessor, RestOfTheLineAfterAnOpenQuote) {
               "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n");
 }
 
+TEST_P(P4FmtPreprocessor, Trigraphs) {
+    // The \? keeps the C++ compiler from reading ??/ as a trigraph here.
+    const std::string comment = "// ?\?/\n";
+    // As a trigraph, ??/ would be a backslash and join y to the comment.
+    EXPECT_EQ(format({{"N", "2"}}, "const bit<8>  x=1; " + comment + "const bit<8>  y=N;\n",
+                     "const bit < 8 > x = 1 ; const bit < 8 > y = 2 ;"),
+              "const bit<8> x = 1; " + comment + "const bit<8> y = N;\n");
+}
+
 TEST_P(P4FmtPreprocessor, PragmaAndDirectiveLines) {
     // An unknown # line and an @pragma line both reach p4c with N expanded.
     EXPECT_EQ(format({{"N", "2"}}, "#vendor N\nconst bit<8>  x=N;\n",
