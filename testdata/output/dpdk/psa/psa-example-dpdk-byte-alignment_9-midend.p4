@@ -1,8 +1,9 @@
+#include <core.p4>
+
 error {
     UnhandledIPv4Options,
     BadIPv4HeaderChecksum
 }
-#include <core.p4>
 #include <dpdk/psa.p4>
 
 header ethernet_t {

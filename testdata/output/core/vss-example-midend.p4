@@ -1,9 +1,10 @@
+#include <core.p4>
+
 error {
     IPv4OptionsNotSupported,
     IPv4IncorrectVersion,
     IPv4ChecksumError
 }
-#include <core.p4>
 
 struct InControl {
     bit<4> inputPort;

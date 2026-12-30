@@ -145,8 +145,8 @@ bool ToP4::preorder(const IR::P4Program *program) {
         auto sourceFileOpt = ifSystemFile(a);
         // Errors and match_kinds can come from multiple files.
         // Do not print a system-defined declaration whose members are also all system-defined.
-        if (sourceFileOpt.has_value() &&
-            (a->is<IR::Type_Error>() || a->is<IR::Declaration_MatchKind>())) {
+        const bool merged = a->is<IR::Type_Error>() || a->is<IR::Declaration_MatchKind>();
+        if (sourceFileOpt.has_value() && merged) {
             const bool hasUserDecls = a->checkedTo<IR::ISimpleNamespace>()
                                           ->getDeclarations()
                                           ->where([this](const IR::IDeclaration *e) {
@@ -155,8 +155,7 @@ bool ToP4::preorder(const IR::P4Program *program) {
                                           ->any();
             if (!hasUserDecls) continue;
         }
-        if (!a->is<IR::Type_Error>() && !a->is<IR::Declaration_MatchKind>() &&
-            sourceFileOpt.has_value()) {
+        if (sourceFileOpt.has_value()) {
             /* FIXME -- when including a user header file (sourceFile !=
              * mainFile), do we want to emit an #include of it or not?  Probably
              * not when translating from P4-14, as that would create a P4-16
@@ -191,7 +190,9 @@ bool ToP4::preorder(const IR::P4Program *program) {
                 includesEmitted.emplace(sourceFile);
             }
             first = false;
-            continue;
+            // The parser merges later members into the first declaration. Print the system
+            // include first so that recompiling the user members preserves error numbers.
+            if (!merged) continue;
         }
         if (!first) builder.newline();
         first = false;

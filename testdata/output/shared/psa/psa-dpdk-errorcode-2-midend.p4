@@ -1,7 +1,8 @@
+#include <core.p4>
+
 error {
     InvalidEthernetType
 }
-#include <core.p4>
 #include <bmv2/psa.p4>
 
 header ethernet_t {

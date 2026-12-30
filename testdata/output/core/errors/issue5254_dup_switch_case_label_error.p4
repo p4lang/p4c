@@ -1,8 +1,9 @@
+#include <core.p4>
+
 error {
     Error0,
     Error1
 }
-#include <core.p4>
 
 control C();
 package Pkg(C c);

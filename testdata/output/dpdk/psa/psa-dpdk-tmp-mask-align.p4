@@ -1,7 +1,8 @@
+#include <core.p4>
+
 error {
     InvalidEthernetType
 }
-#include <core.p4>
 #include <dpdk/psa.p4>
 
 typedef bit<48> EthernetAddress;

@@ -1,7 +1,8 @@
+#include <core.p4>
+
 error {
     InvalidHeaderValue
 }
-#include <core.p4>
 #include <ebpf_model.p4>
 
 header test_header {

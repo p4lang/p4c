@@ -1,8 +1,9 @@
+#include <core.p4>
+
 error {
     KindTwo,
     KindThree
 }
-#include <core.p4>
 #include <bmv2/pna.p4>
 
 header TestHeader {
