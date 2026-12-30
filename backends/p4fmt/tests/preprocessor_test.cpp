@@ -48,8 +48,8 @@ class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
         std::ofstream(file, std::ios::binary) << text;
     }
 
-    /// The tokens p4c gets for this text, from its own preprocessor command.
-    std::vector<std::string> preprocess(const std::string &text, const std::string &flags) const {
+    /// The tokens p4c gets for this text from its own preprocessor command, one space apart.
+    std::string preprocess(const std::string &text, const std::string &flags) const {
         P4fmtOptions options;
         options.file = folder / "test.p4";
         options.preprocessor_options = flags;
@@ -63,19 +63,20 @@ class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
         const FormatTokens tokens(output);
         const auto lineMarkers = scanDirectives(tokens);
         auto marker = lineMarkers.begin();
-        std::vector<std::string> result;
+        std::string result;
         for (const auto &token : tokens.tokens) {
             while (marker != lineMarkers.end() && marker->end <= token.begin) ++marker;
             if (marker != lineMarkers.end() && marker->begin <= token.begin) continue;
-            if (token.kind == FormatTokens::Kind::Token)
-                result.emplace_back(tokens.spelling(token));
+            if (token.kind != FormatTokens::Kind::Token) continue;
+            if (!result.empty()) result += ' ';
+            result += tokens.spelling(token);
         }
-        EXPECT_FALSE(result.empty());
         return result;
     }
 
-    /// Formats source and returns the result, after checking that p4c gets the same tokens.
-    std::string format(const Macros &macros, const std::string &source) const {
+    /// Formats source and returns the result. p4c must get these tokens before and after.
+    std::string format(const Macros &macros, const std::string &source,
+                       const std::string &tokens) const {
         std::string definitions;
         std::string flags;
         for (const auto &[name, body] : macros) {
@@ -96,7 +97,8 @@ class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
             ADD_FAILURE() << "no output";
             return "";
         }
-        EXPECT_EQ(preprocess(definitions + source, flags), preprocess(*formatted, flags));
+        EXPECT_EQ(preprocess(definitions + source, flags), tokens);
+        EXPECT_EQ(preprocess(*formatted, flags), tokens);
         EXPECT_EQ(formatted->substr(0, definitions.size()), definitions);
         return formatted->substr(definitions.size());
     }
@@ -104,18 +106,24 @@ class P4FmtPreprocessor : public ::testing::TestWithParam<DefinedIn> {
 
 TEST_P(P4FmtPreprocessor, StringifiedArguments) {
     const Macros macros = {{"STR(x)", "#x"}, {"SELECT(x)", "STR"}, {"LIST(...)", "#__VA_ARGS__"}};
-    EXPECT_EQ(format(macros, "const string  s=STR(a+b);\n"), "const string s = STR(a+b);\n");
-    EXPECT_EQ(format(macros, "const string  s=STR (a+b);\n"), "const string s = STR(a+b);\n");
-    EXPECT_EQ(format(macros, "const string  s=SELECT(0)(a+b);\n"),
+    const std::string tokens = "const string s = \"a+b\" ;";
+    EXPECT_EQ(format(macros, "const string  s=STR(a+b);\n", tokens),
+              "const string s = STR(a+b);\n");
+    EXPECT_EQ(format(macros, "const string  s=STR (a+b);\n", tokens),
+              "const string s = STR(a+b);\n");
+    EXPECT_EQ(format(macros, "const string  s=SELECT(0)(a+b);\n", tokens),
               "const string s = SELECT(0)(a+b);\n");
-    EXPECT_EQ(format(macros, "const string  s=LIST(a,b+c);\n"), "const string s = LIST(a,b+c);\n");
+    EXPECT_EQ(format(macros, "const string  s=LIST(a,b+c);\n", "const string s = \"a,b+c\" ;"),
+              "const string s = LIST(a,b+c);\n");
 }
 
 TEST_P(P4FmtPreprocessor, KeywordAsMacroName) {
     EXPECT_EQ(format({{"if(x)", "if (#x == \"v==1\")"}},
                      "control C(in bit<8> v, out bit<8> o) {\n"
                      "  apply { if(v==1) { o=1; } else { o=2; } }\n"
-                     "}\n"),
+                     "}\n",
+                     "control C ( in bit < 8 > v , out bit < 8 > o ) { apply { "
+                     "if ( \"v==1\" == \"v==1\" ) { o = 1 ; } else { o = 2 ; } } }"),
               "control C(in bit<8> v, out bit<8> o) {\n"
               "    apply {\n"
               "        if (v==1) {\n"
@@ -128,29 +136,37 @@ TEST_P(P4FmtPreprocessor, KeywordAsMacroName) {
 }
 
 TEST_P(P4FmtPreprocessor, TextNextToANumber) {
-    EXPECT_EQ(format({{"V", "2"}}, "const bit<8>  x=0xe+V;\nconst bit<8>  y=0xf+V;\n"),
+    // 0xe+V is one preprocessing number, so V is a macro only in y.
+    EXPECT_EQ(format({{"V", "2"}}, "const bit<8>  x=0xe+V;\nconst bit<8>  y=0xf+V;\n",
+                     "const bit < 8 > x = 0xe + V ; const bit < 8 > y = 0xf + 2 ;"),
               "const bit<8> x = 0xe+V;\nconst bit<8> y = 0xf + V;\n");
 }
 
 TEST_P(P4FmtPreprocessor, RestOfTheLineAfterAnOpenQuote) {
     // The closing b" opens a quote for the preprocessor, so N is no macro in x but one in y.
-    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8>  y=N;\n"),
+    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8>  y=N;\n",
+                     "@ name ( \"a\nb\" ) const bit < 8 > x = N ; const bit < 8 > y = 2 ;"),
               "@name(\"a\nb\") const bit<8>  x=N;\nconst bit<8> y = N;\n");
-    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\")\n@id(N) const bit<8>  x=1;\n"),
+    EXPECT_EQ(format({{"N", "2"}}, "@name(\"a\nb\")\n@id(N) const bit<8>  x=1;\n",
+                     "@ name ( \"a\nb\" ) @ id ( 2 ) const bit < 8 > x = 1 ;"),
               "@name(\"a\nb\")\n@id(N) const bit<8> x = 1;\n");
-    EXPECT_EQ(format({{"N", "2"}}, "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n"),
+    EXPECT_EQ(format({{"N", "2"}}, "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n",
+                     "@ doc ( it ' s ) const bit < 8 > x = 1 ; const bit < 8 > y = N ;"),
               "@doc(it's) const bit<8> x=1; const bit<8> y=N;\n");
 }
 
 TEST_P(P4FmtPreprocessor, ReturnedUnchanged) {
     const Macros macros = {{"STR(x)", "#x"}, {"FEATURE", "1"}};
-    for (const std::string source : {
-             "const bit<8>  x=1; const bit<32>  y=__LINE__;\n",
-             "// c \\  \nconst bit<8>  x=1; const bit<8>  y=2;\nconst bit<8>  z=3;\n",
-             "const string  s=STR(\n#ifdef FEATURE\na+b\n#endif\n);\n",
-         }) {
-        EXPECT_EQ(format(macros, source), source);
-    }
+    // #line gives y the same value wherever the macros are defined.
+    const std::string line = "#line 7\nconst bit<8>  x=1; const bit<32>  y=__LINE__;\n";
+    EXPECT_EQ(format(macros, line, "const bit < 8 > x = 1 ; const bit < 32 > y = 7 ;"), line);
+    // The backslash joins x and y to the comment, even with spaces after it.
+    const std::string splice =
+        "// c \\  \nconst bit<8>  x=1; const bit<8>  y=2;\nconst bit<8>  z=3;\n";
+    EXPECT_EQ(format(macros, splice, "const bit < 8 > z = 3 ;"), splice);
+    // The preprocessor handles the #ifdef inside the arguments of STR.
+    const std::string directive = "const string  s=STR(\n#ifdef FEATURE\na+b\n#endif\n);\n";
+    EXPECT_EQ(format(macros, directive, "const string s = \"a+b\" ;"), directive);
 }
 
 INSTANTIATE_TEST_SUITE_P(Macros, P4FmtPreprocessor,
