@@ -106,12 +106,18 @@ class FindActionParameters : public Inspector, public ResolutionContext {
  *      It must run after the LocalizeActions pass, which
  *      in turn must be run after actions inlining.
  *      It also run after UniqueParameters pass.
- * @post in/inout/out parameters of an action are removed.
+ * @post in/inout/out parameters of an action are removed.  If needsSideEffectOrdering()
+ *       returns true, the side effects of some arguments must still be ordered.
  */
 class DoRemoveActionParameters : public Transform {
     ActionInvocation *invocations;
     TypeMap *typeMap;
     MinimalNameGenerator *nameGen;
+    /// Set when an argument moved into an action body has side effects that
+    /// SideEffectOrdering would split into separate statements.
+    bool orderSideEffects = false;
+
+    void checkSideEffects(const IR::Expression *argument);
 
  public:
     DoRemoveActionParameters(ActionInvocation *invocations, TypeMap *typeMap,
@@ -127,6 +133,7 @@ class DoRemoveActionParameters : public Transform {
     const IR::Node *postorder(IR::ActionListElement *element) override;
     const IR::Node *postorder(IR::MethodCallExpression *expression) override;
     ActionInvocation *getInvocations() { return invocations; }
+    bool needsSideEffectOrdering() const { return orderSideEffects; }
 };
 
 class RemoveActionParameters : public PassManager {

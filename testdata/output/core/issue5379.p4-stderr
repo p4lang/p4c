@@ -1,0 +1,3 @@
+issue5379.p4(17): [--Wwarn=unused] warning: 'v' is unused
+    action a1(in s v) {}
+                   ^

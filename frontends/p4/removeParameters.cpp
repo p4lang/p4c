@@ -135,6 +135,15 @@ class InsertBeforeExits : public Transform {
 
 }  // namespace
 
+void DoRemoveActionParameters::checkSideEffects(const IR::Expression *argument) {
+    SideEffects se(typeMap);
+    se.setCalledBy(this);
+    argument->apply(se, getChildContext());
+    // A single call which is the whole argument is already in the right form.
+    if (se.sideEffectCount > 1 || (se.sideEffectCount == 1 && se.nodeWithSideEffect != argument))
+        orderSideEffects = true;
+}
+
 const IR::Node *DoRemoveActionParameters::postorder(IR::P4Action *action) {
     LOG1("Visiting " << dbp(action));
     BUG_CHECK(getParent<IR::P4Control>() || getParent<IR::P4Program>(),
@@ -175,6 +184,8 @@ const IR::Node *DoRemoveActionParameters::postorder(IR::P4Action *action) {
                 eai.setCalledBy(this);
                 auto argExpr = arg->expression->apply(eai)->to<IR::Expression>();
                 for (auto *d : tempDecls) result->push_back(d);
+                for (auto *a : tempAssigns)
+                    checkSideEffects(a->checkedTo<IR::AssignmentStatement>()->right);
                 body.append(tempAssigns);
 
                 auto left = new IR::PathExpression(p->name);
@@ -186,6 +197,7 @@ const IR::Node *DoRemoveActionParameters::postorder(IR::P4Action *action) {
                 postamble.push_back(assign2);
             } else if (p->direction == IR::Direction::In || p->direction == IR::Direction::None) {
                 auto left = new IR::PathExpression(p->name);
+                checkSideEffects(arg->expression);
                 auto assign = new IR::AssignmentStatement(arg->srcInfo, left, arg->expression);
                 body.push_back(assign);
             } else if (p->direction == IR::Direction::Out) {
@@ -251,8 +263,15 @@ RemoveActionParameters::RemoveActionParameters(TypeMap *typeMap, TypeChecking *t
     auto nameGen = new MinimalNameGenerator();
     passes.emplace_back(new FindActionParameters(typeMap, ai));
     passes.emplace_back(nameGen);
-    passes.emplace_back(new DoRemoveActionParameters(ai, typeMap, nameGen));
+    auto removeParameters = new DoRemoveActionParameters(ai, typeMap, nameGen);
+    passes.emplace_back(removeParameters);
     passes.emplace_back(new ClearTypeMap(typeMap));
+    // SideEffectOrdering skips the arguments in an action list, because they are only
+    // evaluated when the action runs. Now that they are statements in the action body,
+    // their side effects have to be ordered too.
+    passes.emplace_back(
+        new PassIf([removeParameters]() { return removeParameters->needsSideEffectOrdering(); },
+                   {new SideEffectOrdering(typeMap, false)}));
 }
 
 }  // namespace P4
