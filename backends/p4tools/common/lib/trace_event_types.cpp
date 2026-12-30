@@ -13,6 +13,7 @@
 #include "backends/p4tools/common/lib/model.h"
 #include "backends/p4tools/common/lib/symbolic_env.h"
 #include "backends/p4tools/common/lib/taint.h"
+#include "ir/dbprint.h"
 #include "lib/exceptions.h"
 #include "lib/log.h"
 #include "lib/null.h"
@@ -347,5 +348,18 @@ ParserState::ParserState(const IR::ParserState *state) : state(state) {}
 void ParserState::print(std::ostream &os) const { os << "[State] " << state->controlPlaneName(); }
 
 const IR::ParserState *ParserState::getParserState() const { return state; }
+
+/* =============================================================================================
+ *   SelectCase
+ * ============================================================================================= */
+
+SelectCase::SelectCase(const IR::SelectCase *selectCase) : selectCase(selectCase) {}
+
+void SelectCase::print(std::ostream &os) const {
+    // Without a precedence, masks and tuples are printed with a trailing semicolon.
+    int prec = DBPrint::getprec(os);
+    os << "[SelectCase]: " << DBPrint::setprec(DBPrint::Prec_Low) << selectCase->keyset
+       << DBPrint::setprec(prec) << " -> " << selectCase->state->path;
+}
 
 }  // namespace P4::P4Tools::TraceEvents

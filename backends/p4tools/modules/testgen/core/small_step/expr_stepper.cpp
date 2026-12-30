@@ -452,9 +452,7 @@ bool ExprStepper::preorder(const IR::SelectExpression *selectExpression) {
         }
 
         const auto *decl = state.findDecl(selectCase->state)->getNode();
-        std::stringstream caseStream;
-        caseStream << selectCase->keyset << " -> " << selectCase->state->path;
-        nextState.add(*new TraceEvents::GenericDescription("SelectCase"_cs, caseStream.str()));
+        nextState.add(*new TraceEvents::SelectCase(selectCase));
         nextState.replaceTopBody(Continuation::Return(decl));
         // Some path selection strategies depend on looking ahead and collecting potential
         // nodes. If that is the case, apply the CoverableNodesScanner visitor.

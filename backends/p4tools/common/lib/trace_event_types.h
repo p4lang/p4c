@@ -364,6 +364,29 @@ class ParserState : public TraceEvent {
     DECLARE_TYPEINFO(ParserState, TraceEvent);
 };
 
+/* =============================================================================================
+ *   SelectCase
+ * ============================================================================================= */
+
+/// Marks the select case that matched in a parser select expression.
+class SelectCase : public TraceEvent {
+ private:
+    const IR::SelectCase *selectCase;
+
+ public:
+    explicit SelectCase(const IR::SelectCase *selectCase);
+    ~SelectCase() override = default;
+    SelectCase(const SelectCase &) = default;
+    SelectCase(SelectCase &&) = default;
+    SelectCase &operator=(const SelectCase &) = default;
+    SelectCase &operator=(SelectCase &&) = default;
+
+ protected:
+    void print(std::ostream &os) const override;
+
+    DECLARE_TYPEINFO(SelectCase, TraceEvent);
+};
+
 }  // namespace P4::P4Tools::TraceEvents
 
 #endif /* BACKENDS_P4TOOLS_COMMON_LIB_TRACE_EVENT_TYPES_H_ */

@@ -34,10 +34,7 @@ p4tools_add_test_with_args(
   P4TEST "${CMAKE_CURRENT_LIST_DIR}/signed-parser-select-single.p4"
   TAG "testgen-p4c-bmv2-trace" ALIAS "signed-parser-select-single.p4" DRIVER ${P4TESTGEN_DRIVER}
   TARGET "bmv2" ARCH "v1model" TEST_ARGS "-I${P4C_BINARY_DIR}/p4include --test-backend STF ${EXTRA_OPTS} "
-)
-set_tests_properties(
-  "testgen-p4c-bmv2-trace/signed-parser-select-single.p4"
-  PROPERTIES PASS_REGULAR_EXPRESSION "SelectCase.: -1 -> hit.*SelectCase.: 2 &&& -2. -> hit|SelectCase.: 2 &&& -2. -> hit.*SelectCase.: -1 -> hit"
+  EXPECTED_TRACES "[SelectCase]: -1 -> hit" "[SelectCase]: 2 &&& -2 -> hit"
 )
 
 # Protobuf
