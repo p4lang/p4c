@@ -105,10 +105,15 @@ class HSIndexContretizer : public Transform {
     IR::Node *preorder(IR::BlockStatement *blockStatement) override;
     IR::Node *preorder(IR::MethodCallStatement *methodCallStatement) override;
     IR::Node *preorder(IR::P4Control *control) override;
+    IR::Node *preorder(IR::Function *function) override;
+    IR::Node *preorder(IR::P4Action *action) override;
     IR::Node *preorder(IR::P4Parser *parser) override;
     IR::Node *preorder(IR::SwitchStatement *switchStatement) override;
 
  protected:
+    /// Simplifies the body of a function or global action, which has no enclosing control to hold
+    /// the generated variables, and declares them at the start of the body.
+    const IR::BlockStatement *simplifyBody(const IR::BlockStatement *body);
     IR::Node *eliminateArrayIndexes(HSIndexFinder &aiFinder, IR::Statement *statement,
                                     const IR::Expression *expr);
 };
