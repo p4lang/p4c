@@ -577,9 +577,8 @@ bool CmdStepper::preorder(const IR::ForStatement *forStatement) {
     taint.emplace_back(Continuation::PropertyUpdate("inUndefinedState"_cs, true));
     auto collectWrites = [&taint](const IR::Node *node) {
         forAllMatching<IR::Statement>(node, [&taint](const IR::Statement *statement) {
-            if (const auto *assign = statement->to<IR::AssignmentStatement>()) {
-                taint.emplace_back(new IR::AssignmentStatement(assign->left, assign->left));
-            } else if (statement->is<IR::MethodCallStatement>()) {
+            if (statement->is<IR::AssignmentStatement>() ||
+                statement->is<IR::MethodCallStatement>()) {
                 taint.emplace_back(statement);
             }
         });

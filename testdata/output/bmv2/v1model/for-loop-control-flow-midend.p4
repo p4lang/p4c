@@ -7,6 +7,7 @@ header H {
     bit<8> zero;
     bit<8> skipped;
     bit<8> nested;
+    bit<8> wrapped;
     bit<8> index;
     bit<8> unknown_bound;
     bit<8> unknown_break;
@@ -36,8 +37,8 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
     @name("I.i") bit<8> i_0;
     @name("I.i") bit<8> i_1;
     @name("I.j") bit<8> j_0;
-    @name("I.i") bit<8> i_2;
     @name("I.i") bit<8> i_3;
+    @name("I.i") bit<8> i_4;
     @name("I.loops") action loops() {
         h.h.zero = 8w1;
         for (h.h.index = h.h.n | 8w1; h.h.index == 8w0; h.h.index = h.h.index + 8w1) {
@@ -62,14 +63,20 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
             }
             h.h.nested = h.h.nested + 8w16;
         }
+        h.h.wrapped = 8w0;
+        h.h.wrapped = 8w1;
+        h.h.wrapped = 8w2;
+        h.h.wrapped = 8w3;
+        h.h.wrapped = 8w4;
+        h.h.wrapped = 8w5;
         h.h.kept = 8w0;
         h.h.unknown_bound = 8w0;
-        for (i_2 = 8w0; i_2 < h.u.x; i_2 = i_2 + 8w1) {
+        for (i_3 = 8w0; i_3 < h.u.x; i_3 = i_3 + 8w1) {
             h.h.unknown_bound = h.h.unknown_bound + 8w1;
         }
         h.h.unknown_break = 8w0;
-        for (i_3 = 8w0; i_3 < h.h.n & 8w3; i_3 = i_3 + 8w1) {
-            if (h.u.x == i_3) {
+        for (i_4 = 8w0; i_4 < h.h.n & 8w3; i_4 = i_4 + 8w1) {
+            if (h.u.x == i_4) {
                 break;
             } else {
                 h.h.unknown_break = h.h.unknown_break + 8w1;
@@ -77,7 +84,7 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         }
         h.h.kept = 8w1;
     }
-    @hidden action forloopcontrolflow65() {
+    @hidden action forloopcontrolflow71() {
         sm.egress_spec = 9w0;
     }
     @hidden table tbl_loops {
@@ -86,15 +93,15 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
         }
         const default_action = loops();
     }
-    @hidden table tbl_forloopcontrolflow65 {
+    @hidden table tbl_forloopcontrolflow71 {
         actions = {
-            forloopcontrolflow65();
+            forloopcontrolflow71();
         }
-        const default_action = forloopcontrolflow65();
+        const default_action = forloopcontrolflow71();
     }
     apply {
         tbl_loops.apply();
-        tbl_forloopcontrolflow65.apply();
+        tbl_forloopcontrolflow71.apply();
     }
 }
 

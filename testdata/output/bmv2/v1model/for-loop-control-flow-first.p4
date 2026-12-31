@@ -7,6 +7,7 @@ header H {
     bit<8> zero;
     bit<8> skipped;
     bit<8> nested;
+    bit<8> wrapped;
     bit<8> index;
     bit<8> unknown_bound;
     bit<8> unknown_break;
@@ -54,6 +55,10 @@ control I(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
                 h.h.nested = h.h.nested + 8w1;
             }
             h.h.nested = h.h.nested + 8w16;
+        }
+        h.h.wrapped = 8w0;
+        for (bit<3> i = 3w0; i < 3w7; i = i + 3w3) {
+            h.h.wrapped = h.h.wrapped + 8w1;
         }
         h.h.kept = 8w0;
         h.h.unknown_bound = 8w0;
