@@ -367,19 +367,24 @@ $(function(){initNavTree('lib_2map_8h_source.html',''); initResizable(true); });
 <div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span> </div>
 <div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span> <span class="keyword">public</span>:</div>
 <div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>    MapForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) : map(m), key(k) {}</div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>    iterator begin()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.find(key)); }</div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    iterator end()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.end()); }</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>};</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>    iterator begin()<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>        <span class="comment">// find() may return any element with this key, not necessarily the first one</span></div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>        <span class="keyword">auto</span> it = map.lower_bound(key);</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>        <span class="keywordflow">if</span> (it != map.end() &amp;&amp; it-&gt;first != key) it = map.end();</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>        <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, it);</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    }</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>    iterator end()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.end()); }</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>};</div>
 </div>
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span> </div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> M&gt;</div>
-<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span><a class="code hl_class" href="class_p4_1_1_map_for_key.html">MapForKey&lt;M&gt;</a> ValuesForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) {</div>
-<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>    <span class="keywordflow">return</span> <a class="code hl_class" href="class_p4_1_1_map_for_key.html">MapForKey&lt;M&gt;</a>(m, k);</div>
-<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>}</div>
 <div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span> </div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>}  <span class="comment">// namespace P4</span></div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span> </div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span><span class="preprocessor">#endif </span><span class="comment">/* LIB_MAP_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> M&gt;</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span><a class="code hl_class" href="class_p4_1_1_map_for_key.html">MapForKey&lt;M&gt;</a> ValuesForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) {</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>    <span class="keywordflow">return</span> <a class="code hl_class" href="class_p4_1_1_map_for_key.html">MapForKey&lt;M&gt;</a>(m, k);</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>}</div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span> </div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>}  <span class="comment">// namespace P4</span></div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span> </div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span><span class="preprocessor">#endif </span><span class="comment">/* LIB_MAP_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_p4_1_1_iter_keys_html"><div class="ttname"><a href="class_p4_1_1_iter_keys.html">P4::IterKeys</a></div><div class="ttdef"><b>Definition</b> lib/map.h:76</div></div>
 <div class="ttc" id="aclass_p4_1_1_iter_values_html"><div class="ttname"><a href="class_p4_1_1_iter_values.html">P4::IterValues</a></div><div class="ttdef"><b>Definition</b> lib/map.h:137</div></div>
 <div class="ttc" id="aclass_p4_1_1_map_for_key_html"><div class="ttname"><a href="class_p4_1_1_map_for_key.html">P4::MapForKey</a></div><div class="ttdef"><b>Definition</b> lib/map.h:200</div></div>

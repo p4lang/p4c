@@ -373,17 +373,22 @@ $(function(){initNavTree('backends_2tofino_2bf-asm_2map_8h_source.html',''); ini
 <div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span> </div>
 <div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span> <span class="keyword">public</span>:</div>
 <div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>    MapForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) : map(m), key(k) {}</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    iterator begin()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.find(key)); }</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>    iterator end()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.end()); }</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>};</div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    iterator begin()<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>        <span class="comment">// find() may return any element with this key, not necessarily the first one</span></div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>        <span class="keyword">auto</span> it = map.lower_bound(key);</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>        <span class="keywordflow">if</span> (it != map.end() &amp;&amp; it-&gt;first != key) it = map.end();</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>        <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, it);</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>    }</div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>    iterator end()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> iterator(*<span class="keyword">this</span>, map.end()); }</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>};</div>
 </div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span> </div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> M&gt;</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span><a class="code hl_class" href="class_map_for_key.html">MapForKey&lt;M&gt;</a> ValuesForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) {</div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>    <span class="keywordflow">return</span> <a class="code hl_class" href="class_map_for_key.html">MapForKey&lt;M&gt;</a>(m, k);</div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>}</div>
 <div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span> </div>
-<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_TOFINO_BF_ASM_MAP_H_ */</span><span class="preprocessor"></span></div>
+<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> M&gt;</div>
+<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span><a class="code hl_class" href="class_map_for_key.html">MapForKey&lt;M&gt;</a> ValuesForKey(M &amp;m, <span class="keyword">typename</span> M::key_type k) {</div>
+<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>    <span class="keywordflow">return</span> <a class="code hl_class" href="class_map_for_key.html">MapForKey&lt;M&gt;</a>(m, k);</div>
+<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span>}</div>
+<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span> </div>
+<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span><span class="preprocessor">#endif </span><span class="comment">/* BACKENDS_TOFINO_BF_ASM_MAP_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aclass_iter_keys_1_1iterator_html"><div class="ttname"><a href="class_iter_keys_1_1iterator.html">IterKeys::iterator</a></div><div class="ttdef"><b>Definition</b> backends/tofino/bf-asm/map.h:67</div></div>
 <div class="ttc" id="aclass_iter_values_1_1iterator_html"><div class="ttname"><a href="class_iter_values_1_1iterator.html">IterValues::iterator</a></div><div class="ttdef"><b>Definition</b> backends/tofino/bf-asm/map.h:144</div></div>
 <div class="ttc" id="aclass_map_for_key_html"><div class="ttname"><a href="class_map_for_key.html">MapForKey</a></div><div class="ttdef"><b>Definition</b> backends/tofino/bf-asm/map.h:226</div></div>
