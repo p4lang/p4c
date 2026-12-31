@@ -30,8 +30,8 @@ const IR::Node *RemoveAliases::postorder(IR::AssignmentStatement *statement) {
     // DoCopyStructures expands the initializer into field assignments, which leave the
     // headers in tmp invalid, so make the headers that it sets valid, as SetHeaders did
     // for the original assignment.
-    DoSetHeaders(typeMap).generateSetValid(new IR::PathExpression(tmp), statement->right, type,
-                                           result);
+    DoSetHeaders::generateSetValid(typeMap, new IR::PathExpression(tmp), statement->right, type,
+                                   result);
     result.push_back(new IR::AssignmentStatement(statement->srcInfo, new IR::PathExpression(tmp),
                                                  statement->right));
     result.push_back(new IR::AssignmentStatement(statement->srcInfo, statement->left,

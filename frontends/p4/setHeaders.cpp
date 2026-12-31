@@ -7,8 +7,9 @@
 
 namespace P4 {
 
-void DoSetHeaders::generateSetValid(const IR::Expression *dest, const IR::Expression *src,
-                                    const IR::Type *destType, IR::Vector<IR::StatOrDecl> &insert) {
+void DoSetHeaders::generateSetValid(const TypeMap *typeMap, const IR::Expression *dest,
+                                    const IR::Expression *src, const IR::Type *destType,
+                                    IR::Vector<IR::StatOrDecl> &insert) {
     auto structType = destType->to<IR::Type_StructLike>();
     if (structType == nullptr) return;
 
@@ -35,7 +36,7 @@ void DoSetHeaders::generateSetValid(const IR::Expression *dest, const IR::Expres
         for (auto f : structType->fields) {
             auto member = new IR::Member(dest, f->name);
             auto ft = typeMap->getType(f);
-            generateSetValid(member, *it, ft, insert);
+            generateSetValid(typeMap, member, *it, ft, insert);
             ++it;
         }
         return;
@@ -47,14 +48,14 @@ void DoSetHeaders::generateSetValid(const IR::Expression *dest, const IR::Expres
         auto srcMember = si->components.getDeclaration<IR::NamedExpression>(f->name);
         auto ft = typeMap->getType(f);
         CHECK_NULL(srcMember);
-        generateSetValid(member, srcMember->expression, ft, insert);
+        generateSetValid(typeMap, member, srcMember->expression, ft, insert);
     }
 }
 
 const IR::Node *DoSetHeaders::postorder(IR::AssignmentStatement *statement) {
     IR::IndexedVector<IR::StatOrDecl> vec;
     auto destType = typeMap->getType(statement->left, true);
-    generateSetValid(statement->left, statement->right, destType, vec);
+    generateSetValid(typeMap, statement->left, statement->right, destType, vec);
     if (vec.empty()) return statement;
     vec.push_back(statement);
     return new IR::BlockStatement(statement->srcInfo, vec);

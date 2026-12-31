@@ -49,8 +49,9 @@ class DoSetHeaders final : public Transform {
     /// Appends to @p insert a setValid() call for each header in @p dest that @p src
     /// sets from a list or struct expression. Headers that @p src copies keep their
     /// own validity. @p destType is the type of @p dest.
-    void generateSetValid(const IR::Expression *dest, const IR::Expression *src,
-                          const IR::Type *destType, IR::Vector<IR::StatOrDecl> &insert);
+    static void generateSetValid(const TypeMap *typeMap, const IR::Expression *dest,
+                                 const IR::Expression *src, const IR::Type *destType,
+                                 IR::Vector<IR::StatOrDecl> &insert);
     const IR::Node *postorder(IR::AssignmentStatement *assign) override;
 };
 
