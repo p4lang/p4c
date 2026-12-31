@@ -1,0 +1,4 @@
+issue6342.p4(9):syntax error, unexpected INTEGER
+@pragmatic 1
+           ^
+[--Werror=overlimit] error: 1 errors encountered, aborting compilation

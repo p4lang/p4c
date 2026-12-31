@@ -79,10 +79,12 @@ FormatTokens::FormatTokens(std::string_view source) : source(source) {
             while (pos < text.size() && isWord(text[pos])) ++pos;
         } else {
             for (auto op : operators) {
-                if (text.substr(pos, op.size()) == op) {
-                    pos += op.size();
-                    break;
-                }
+                if (text.substr(pos, op.size()) != op) continue;
+                const auto end = pos + op.size();
+                // Do not split a word: @pragmatic is not @pragma followed by "tic".
+                if (isWord(op.back()) && end < text.size() && isWord(text[end])) continue;
+                pos = end;
+                break;
             }
             if (pos == begin) {
                 const auto c = static_cast<unsigned char>(text[pos++]);
