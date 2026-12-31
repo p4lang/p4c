@@ -82,11 +82,12 @@ void AbstractParserDriver::onReadIdentifier(cstring id) { lastIdentifier = id; }
 void AbstractParserDriver::onParseError(const Util::SourceInfo &location,
                                         const std::string &message) {
     static const std::string_view unexpectedIdentifierError = "syntax error, unexpected IDENTIFIER";
+    static const std::string_view unexpectedTypeIdentifierError =
+        "syntax error, unexpected TYPE_IDENTIFIER";
     auto &context = BaseCompileContext::get();
-    if (message == unexpectedIdentifierError) {
+    if (message == unexpectedIdentifierError || message == unexpectedTypeIdentifierError) {
         context.errorReporter().parser_error(
-            location,
-            absl::StrFormat("%s \"%s\"", unexpectedIdentifierError, lastIdentifier.c_str()));
+            location, absl::StrFormat("%s \"%s\"", message, lastIdentifier.c_str()));
     } else {
         context.errorReporter().parser_error(location, message);
     }
@@ -100,12 +101,40 @@ void P4ParserDriver::pushScope(IR::INamespace *ns) {
     scopes.push_back(ns);
 }
 
-void P4ParserDriver::popScope() {
+void P4ParserDriver::popScope(P4Parser::symbol_type &lookahead) {
     BUG_CHECK(!scopes.empty(), "Popping empty parser scope stack");
     if (debugScopes)
         fprintf(stderr, "ParserScope: popping %s\n", scopes.back()->toString().c_str());
     LOG4("ParserScope: popping " << scopes.back());
     scopes.pop_back();
+
+    // if the lookahead symbol was looked up in the scope just ended, it may have been
+    // classified based on a definition in that scope, which might be shadowing a definition
+    // in an enclosing scope that should be used for further parsing.  So re-lookup and
+    // reclassify if it has changed
+    if (lookahead.kind() == P4Parser::symbol_kind::S_IDENTIFIER) {
+        auto name = lookahead.value.as<cstring>();
+        auto kind = lookupIdentifier(name);
+        if (kind == SymbolKind::Type || kind == SymbolKind::TemplateType) {
+            auto token = P4Parser::make_TYPE_IDENTIFIER(name, lookahead.location);
+            lookahead.clear();
+            lookahead.move(token);
+            template_args = kind == SymbolKind::TemplateType;
+        } else {
+            template_args = kind == SymbolKind::TemplateIdentifier;
+        }
+    } else if (lookahead.kind() == P4Parser::symbol_kind::S_TYPE_IDENTIFIER) {
+        auto name = lookahead.value.as<cstring>();
+        auto kind = lookupIdentifier(name);
+        if (kind == SymbolKind::Identifier || kind == SymbolKind::TemplateIdentifier) {
+            auto token = P4Parser::make_IDENTIFIER(name, lookahead.location);
+            lookahead.clear();
+            lookahead.move(token);
+            template_args = kind == SymbolKind::TemplateIdentifier;
+        } else {
+            template_args = kind == SymbolKind::TemplateType;
+        }
+    }
 }
 
 void P4ParserDriver::declareForwardExtern(cstring name) {

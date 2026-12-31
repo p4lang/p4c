@@ -197,7 +197,7 @@ class P4ParserDriver final : public AbstractParserDriver {
     ////////////////////////////////////////////////////////////////////////////
 
     void pushScope(IR::INamespace *ns);
-    void popScope();
+    void popScope(P4Parser::symbol_type &lookahead);
     void declareForwardExtern(cstring name);
     void addStatement(IR::StatOrDecl *stmt, const Util::SourceInfo &loc);
     void addState(const IR::ParserState *state, const Util::SourceInfo &srcInfo);
