@@ -34,7 +34,7 @@ parser InParser(
     hdr.h.f1 = pkt.lookahead<bit<32>>();
     pkt.advance(40);
     hdr.h.f2 = pkt.lookahead<bit<32>>();
-    pkt.advance(32);
+    pkt.advance(40 + (hdr.h.f2 & 8));
     transition accept;
   }
 }
@@ -45,6 +45,17 @@ control SwitchIngress(
     inout standard_metadata_t ig_intr_md) {
 
   apply {
+    if (ig_intr_md.parser_error == error.PacketTooShort) {
+      hdr.h.f1 = 0xFFFFFFFF;
+    }
+    // 12 and 17 bytes fit a lookahead, but not the advance after it. 19 bytes always fit.
+    if (ig_intr_md.packet_length == 12) {
+      hdr.h.f2 = 12;
+    } else if (ig_intr_md.packet_length == 17) {
+      hdr.h.f2 = 17;
+    } else if (ig_intr_md.packet_length == 19) {
+      hdr.h.f2 = 19;
+    }
   }
 }
 
