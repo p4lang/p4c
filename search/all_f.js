@@ -320,7 +320,7 @@ var searchData=
   ['expandunions_317',['expandUnions',['../namespace_p4.html#a8b138ad8687eb7f051738032ab01c8c5',1,'P4::CopyStructuresConfig']]],
   ['expected_20failures_318',['Expected Failures',['..//home/runner/work/p4c/p4c/backends/tofino/bf-asm/README.md#expected-failures',1,'']]],
   ['explain_319',['Explain',['../class_p4_1_1_explain.html',1,'P4']]],
-  ['explode_320',['explode',['../class_p4_1_1_remove_complex_comparisons.html#aa5d4a32b8773c31a4d6b9061df3373af',1,'P4::RemoveComplexComparisons::explode()'],['../struct_p4_1_1_struct_type_replacement.html#ab726ca045e7d9f7708f2ee34cbf01f42',1,'P4::StructTypeReplacement::explode()'],['../class_p4_1_1_complex_values.html#af0e65a2e15aeff14b9979f398cb48feb',1,'P4::ComplexValues::explode()']]],
+  ['explode_320',['explode',['../class_p4_1_1_remove_complex_comparisons.html#aa5d4a32b8773c31a4d6b9061df3373af',1,'P4::RemoveComplexComparisons::explode()'],['../struct_p4_1_1_struct_type_replacement.html#ab726ca045e7d9f7708f2ee34cbf01f42',1,'P4::StructTypeReplacement::explode()'],['../class_p4_1_1_complex_values.html#ab15478b92211d2a611d9f0564d3a38ca',1,'P4::ComplexValues::explode()']]],
   ['exportmetricspass_321',['ExportMetricsPass',['../class_p4_1_1_export_metrics_pass.html',1,'P4']]],
   ['expr_322',['Expr',['../classsolver_1_1symbolic__bitvec_1_1_expr.html',1,'solver::symbolic_bitvec']]],
   ['expression_323',['Expression',['../class_p4_1_1_p4_tools_1_1_trace_events_1_1_expression.html',1,'P4::P4Tools::TraceEvents']]],
