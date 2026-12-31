@@ -28,17 +28,10 @@ namespace P4::P4Tools::P4Testgen {
 FinalState::FinalState(AbstractSolver &solver, const ExecutionState &finalState)
     : solver(solver), state(finalState), finalModel(solver.getSymbolicMapping()) {
     calculatePayload(finalState, finalModel);
-    for (const auto &event : finalState.getTrace()) {
-        trace.emplace_back(*event.get().evaluate(finalModel, true));
-    }
 }
 
 FinalState::FinalState(AbstractSolver &solver, const ExecutionState &finalState, Model model)
-    : solver(solver), state(finalState), finalModel(std::move(model)) {
-    for (const auto &event : finalState.getTrace()) {
-        trace.emplace_back(*event.get().evaluate(finalModel, true));
-    }
-}
+    : solver(solver), state(finalState), finalModel(std::move(model)) {}
 
 void FinalState::calculatePayload(const ExecutionState &executionState, Model &evaluatedModel) {
     const auto &packetBitSizeVar = ExecutionState::getInputPacketSizeVar();
@@ -99,8 +92,12 @@ AbstractSolver &FinalState::getSolver() const { return solver; }
 
 const ExecutionState *FinalState::getExecutionState() const { return &state.get(); }
 
-const std::vector<std::reference_wrapper<const TraceEvent>> *FinalState::getTraces() const {
-    return &trace;
+std::vector<std::reference_wrapper<const TraceEvent>> FinalState::evaluateTraces() const {
+    std::vector<std::reference_wrapper<const TraceEvent>> traces;
+    for (const auto &event : state.get().getTrace()) {
+        traces.emplace_back(*event.get().evaluate(finalModel, true));
+    }
+    return traces;
 }
 
 const P4::Coverage::CoverageSet &FinalState::getVisited() const { return state.get().getVisited(); }
