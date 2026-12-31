@@ -31,6 +31,8 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
     state parse_hdrs {
         pkt.extract(hdr.eth_hdr);
         pkt.extract(hdr.h);
+        // These bits stay in the packet, so they are part of the payload.
+        hdr.h.a = pkt.lookahead<bit<32>>();
         transition accept;
     }
 }

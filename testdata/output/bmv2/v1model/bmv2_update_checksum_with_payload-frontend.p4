@@ -24,6 +24,7 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
     state start {
         pkt.extract<ethernet_t>(hdr.eth_hdr);
         pkt.extract<H>(hdr.h);
+        hdr.h.a = pkt.lookahead<bit<32>>();
         transition accept;
     }
 }

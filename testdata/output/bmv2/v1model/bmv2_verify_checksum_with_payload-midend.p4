@@ -14,51 +14,53 @@ struct headers_t {
 }
 
 struct metadata_t {
+    bit<16> peeked;
 }
 
 parser ParserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     state start {
         packet.extract<ethernet_t>(hdr.ethernet);
+        meta.peeked = packet.lookahead<bit<16>>();
         transition accept;
     }
 }
 
 control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
-    @hidden action bmv2_verify_checksum_with_payload34() {
+    @hidden action bmv2_verify_checksum_with_payload37() {
         mark_to_drop(standard_metadata);
     }
-    @hidden action bmv2_verify_checksum_with_payload38() {
+    @hidden action bmv2_verify_checksum_with_payload41() {
         hdr.ethernet.ethertype = 16w0xbbbb;
     }
-    @hidden action bmv2_verify_checksum_with_payload40() {
+    @hidden action bmv2_verify_checksum_with_payload43() {
         standard_metadata.egress_spec = 9w1;
     }
-    @hidden table tbl_bmv2_verify_checksum_with_payload34 {
+    @hidden table tbl_bmv2_verify_checksum_with_payload37 {
         actions = {
-            bmv2_verify_checksum_with_payload34();
+            bmv2_verify_checksum_with_payload37();
         }
-        const default_action = bmv2_verify_checksum_with_payload34();
+        const default_action = bmv2_verify_checksum_with_payload37();
     }
-    @hidden table tbl_bmv2_verify_checksum_with_payload38 {
+    @hidden table tbl_bmv2_verify_checksum_with_payload41 {
         actions = {
-            bmv2_verify_checksum_with_payload38();
+            bmv2_verify_checksum_with_payload41();
         }
-        const default_action = bmv2_verify_checksum_with_payload38();
+        const default_action = bmv2_verify_checksum_with_payload41();
     }
-    @hidden table tbl_bmv2_verify_checksum_with_payload40 {
+    @hidden table tbl_bmv2_verify_checksum_with_payload43 {
         actions = {
-            bmv2_verify_checksum_with_payload40();
+            bmv2_verify_checksum_with_payload43();
         }
-        const default_action = bmv2_verify_checksum_with_payload40();
+        const default_action = bmv2_verify_checksum_with_payload43();
     }
     apply {
         if (standard_metadata.checksum_error == 1w1) {
-            tbl_bmv2_verify_checksum_with_payload34.apply();
+            tbl_bmv2_verify_checksum_with_payload37.apply();
         } else {
-            if (hdr.ethernet.ethertype == 16w0xaaaa) {
-                tbl_bmv2_verify_checksum_with_payload38.apply();
+            if (hdr.ethernet.ethertype == 16w0xaaaa && meta.peeked == 16w0x1234) {
+                tbl_bmv2_verify_checksum_with_payload41.apply();
             }
-            tbl_bmv2_verify_checksum_with_payload40.apply();
+            tbl_bmv2_verify_checksum_with_payload43.apply();
         }
     }
 }
