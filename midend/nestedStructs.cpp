@@ -101,6 +101,18 @@ const IR::Node *RemoveNestedStructs::postorder(IR::MethodCallExpression *express
     return expression;
 }
 
+const IR::Node *RemoveNestedStructs::postorder(IR::AssignmentStatement *statement) {
+    // The variable on the left was split, but a call can only be assigned to a whole variable.
+    if (statement->left->is<IR::StructExpression>() &&
+        statement->right->is<IR::MethodCallExpression>()) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: functions that return a nested struct (%2%) not supported",
+                    statement->right,
+                    values.typeMap->getType(getOriginal<IR::AssignmentStatement>()->left, true));
+    }
+    return statement;
+}
+
 const IR::Node *RemoveNestedStructs::postorder(IR::PathExpression *expression) {
     LOG3("Visiting " << dbp(getOriginal()));
     auto decl = getDeclaration(expression->path, true);
