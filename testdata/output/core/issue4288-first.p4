@@ -12,4 +12,4 @@ control MyDeparser(packet_out packet)(hdr_t h) {
     }
 }
 
-SimpleArch(MyDeparser({ 8w0 })) main;
+SimpleArch(MyDeparser((hdr_t){f0 = 8w0})) main;

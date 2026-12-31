@@ -323,6 +323,21 @@ bool Evaluator::preorder(const IR::P4ListExpression *list) {
     return false;
 }
 
+bool Evaluator::preorder(const IR::ArrayExpression *array) {
+    LOG2("Evaluating " << array);
+    visit(array->components);
+    IR::Vector<IR::Node> comp;
+    for (auto e : array->components) {
+        if (auto value = getValue(e)) {
+            comp.push_back(value->getNode());
+        } else {
+            return false;
+        }
+    }
+    setValue(array, new IR::ListCompileTimeValue(std::move(comp)));
+    return false;
+}
+
 bool Evaluator::preorder(const IR::StructExpression *se) {
     LOG2("Evaluating " << se);
     visit(se->components);

@@ -1055,6 +1055,32 @@ TypeInferenceBase::containerInstantiation(
     ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
     auto newArgs = cts.convert(constructorArguments, getChildContext());
 
+    if (!isPackage) {
+        // Convert lists to the struct, header or array type of their parameter, like
+        // checkExternConstructor does.  Packages are not inlined and may be generic, so
+        // their arguments stay lists.
+        IR::Vector<IR::Argument> converted;
+        bool changed = false;
+        auto paramIt = params->begin();
+        for (auto arg : *newArgs) {
+            auto param = arg->name ? params->getParameter(arg->name.name) : *paramIt++;
+            auto paramType = getType(param);
+            if (paramType == nullptr) return {nullptr, nullptr};
+            auto concreteType = paramType;
+            if (auto sc = paramType->to<IR::Type_SpecializedCanonical>())
+                concreteType = sc->substituted;
+            auto newExpr = arg->expression;
+            if (concreteType->is<IR::Type_StructLike>() || concreteType->is<IR::Type_Array>())
+                newExpr = assignment(arg, paramType, newExpr);
+            if (newExpr != arg->expression) {
+                arg = new IR::Argument(arg->srcInfo, arg->name, newExpr);
+                changed = true;
+            }
+            converted.push_back(arg);
+        }
+        if (changed) newArgs = new IR::Vector<IR::Argument>(std::move(converted));
+    }
+
     auto returnType = tvs->lookup(rettype);
     BUG_CHECK(returnType != nullptr, "Cannot infer constructor result type %1%", node);
 

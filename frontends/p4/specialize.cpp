@@ -165,10 +165,15 @@ bool FindSpecializations::isSimpleConstant(const IR::Expression *expr) const {
     CHECK_NULL(expr);
     if (expr->is<IR::Constant>()) return true;
     if (expr->is<IR::BoolLiteral>()) return true;
-    if (expr->is<IR::ListExpression>()) {
-        auto list = expr->to<IR::ListExpression>();
+    if (expr->is<IR::ListExpression>() || expr->is<IR::ArrayExpression>()) {
+        auto list = expr->to<IR::BaseListExpression>();
         for (auto e : list->components)
             if (!isSimpleConstant(e)) return false;
+        return true;
+    }
+    if (auto se = expr->to<IR::StructExpression>()) {
+        for (auto e : se->components)
+            if (!isSimpleConstant(e->expression)) return false;
         return true;
     }
     auto ei = EnumInstance::resolve(expr, specMap->typeMap);
