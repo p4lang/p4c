@@ -1280,11 +1280,11 @@ var hierarchy =
     [ "P4::HalfOpenRange< Unit, Order >", "struct_p4_1_1_half_open_range.html", null ],
     [ "P4::HalsteadMetrics", "namespace_p4.html#struct_p4_1_1_halstead_metrics", null ],
     [ "P4::hash_vector_base", "class_p4_1_1hash__vector__base.html", [
+      [ "P4::hvec_map< const BaseLocation *, const ProgramPoints * >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_map< P4::ProgramPoint, P4::Definitions * >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_map< const P4::IR::IDeclaration *, def_info_t >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_map< const P4::IR::Node *, P4::hvec_set< const loc_t * > >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_map< P4::loc_t, const P4::LocationSet * >", "class_p4_1_1hvec__map.html", null ],
-      [ "P4::hvec_map< const P4::BaseLocation *, const P4::ProgramPoints * >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_map< const P4::IR::IDeclaration *, const P4::StorageLocation * >", "class_p4_1_1hvec__map.html", null ],
       [ "P4::hvec_set< const loc_t * >", "class_p4_1_1hvec__set.html", null ],
       [ "P4::hvec_map< KEY, VAL, HASH, PRED, ALLOC >", "class_p4_1_1hvec__map.html", null ],
