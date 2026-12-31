@@ -457,7 +457,7 @@ const ExprStepper::ExternMethodImpls<ExprStepper> ExprStepper::CORE_EXTERN_METHO
                  auto &nextState = stepper.state.clone();
                  nextState.add(*new TraceEvents::Generic("Advance: 0 bits."_cs));
                  nextState.popBody();
-                 stepper.result->emplace_back(nextState);
+                 stepper.result->emplace_back(condInfo.advanceCond, stepper.state, nextState);
              } else {
                  auto &nextState = stepper.state.clone();
                  // Slice from the buffer and append to the packet, if necessary.
