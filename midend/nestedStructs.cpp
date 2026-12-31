@@ -26,7 +26,7 @@ bool ComplexValues::isNestedStruct(const IR::Type *type) const {
 
 template <class T>
 void ComplexValues::explode(std::string_view prefix, const IR::Type_Struct *type, FieldsMap *map,
-                            IR::Vector<T> *result) {
+                            T *result) {
     CHECK_NULL(type);
     for (const auto *f : type->fields) {
         std::string fname = absl::StrCat(prefix, "_", f->name);
@@ -56,7 +56,7 @@ const IR::Node *RemoveNestedStructs::postorder(IR::Declaration_Variable *decl) {
     auto map = new ComplexValues::FieldsMap(type);
     values.values.emplace(getOriginal<IR::Declaration_Variable>(), map);
     if (isInContext<IR::Function>()) {
-        auto result = new IR::Vector<IR::StatOrDecl>();
+        auto result = new IR::IndexedVector<IR::StatOrDecl>();
         values.explode(decl->getName().string_view(), type->to<IR::Type_Struct>(), map, result);
         return result;
     } else {
