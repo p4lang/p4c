@@ -39,8 +39,8 @@ p4tools_add_test_with_args(
 )
 
 p4tools_add_test_with_args(
-  P4TEST "${CMAKE_CURRENT_LIST_DIR}/issue6177.p4"
-  TAG "testgen-p4c-bmv2-assert" ALIAS "issue6177.p4" DRIVER ${P4TESTGEN_DRIVER}
+  P4TEST "${CMAKE_CURRENT_LIST_DIR}/table-entries-priority.p4"
+  TAG "testgen-p4c-bmv2-assert" ALIAS "table-entries-priority.p4" DRIVER ${P4TESTGEN_DRIVER}
   TARGET "bmv2" ARCH "v1model" USE_ASSERT_MODE CHECK_EMPTY
   TEST_ARGS "-I${P4C_BINARY_DIR}/p4include -DCHECK_PRIORITY --test-backend STF --max-tests 10"
 )

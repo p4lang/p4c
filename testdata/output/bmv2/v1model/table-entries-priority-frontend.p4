@@ -49,8 +49,14 @@ control ingress(inout Header_t h, inout Meta_t m, inout standard_metadata_t stan
     @name("ingress.a") action a() {
         standard_meta.egress_spec = 9w0;
     }
+    @name("ingress.a") action a_1() {
+        standard_meta.egress_spec = 9w0;
+    }
     @name("ingress.a_with_control_params") action a_with_control_params(@name("x") bit<9> x) {
         standard_meta.egress_spec = x;
+    }
+    @name("ingress.a_with_control_params") action a_with_control_params_1(@name("x") bit<9> x_1) {
+        standard_meta.egress_spec = x_1;
     }
     @name("ingress.t_ternary") table t_ternary_0 {
         key = {
@@ -63,12 +69,31 @@ control ingress(inout Header_t h, inout Meta_t m, inout standard_metadata_t stan
         default_action = a();
         const entries = {
                         16w0x1111 &&& 16w0xf : a_with_control_params(9w1)@priority(3) ;
-                        16w0x1181 : a_with_control_params(9w2);
+                        16w0x181 &&& 16w0xfff : a_with_control_params(9w2);
                         16w0x1181 &&& 16w0xf00f : a_with_control_params(9w3)@priority(1) ;
         }
     }
+    @name("ingress.t_mixed") table t_mixed_0 {
+        key = {
+            h.h.t: lpm @name("h.h.t");
+            h.h.l: ternary @name("h.h.l");
+        }
+        actions = {
+            a_1();
+            a_with_control_params_1();
+        }
+        default_action = a_1();
+        const entries = {
+                        (16w0x1000 &&& 16w0xf000, 8w0x1 &&& 8w0xf) : a_with_control_params_1(9w1);
+                        (16w0x1180 &&& 16w0xfff0, 8w0x1 &&& 8w0xf) : a_with_control_params_1(9w2);
+        }
+    }
     apply {
-        t_ternary_0.apply();
+        if (h.h.l == 8w0x11) {
+            t_mixed_0.apply();
+        } else {
+            t_ternary_0.apply();
+        }
     }
 }
 

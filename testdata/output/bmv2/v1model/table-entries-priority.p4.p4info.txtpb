@@ -29,6 +29,37 @@ tables {
   is_const_table: true
   has_initial_entries: true
 }
+tables {
+  preamble {
+    id: 38616063
+    name: "ingress.t_mixed"
+    alias: "t_mixed"
+  }
+  match_fields {
+    id: 1
+    name: "h.h.t"
+    bitwidth: 16
+    match_type: LPM
+  }
+  match_fields {
+    id: 2
+    name: "h.h.l"
+    bitwidth: 8
+    match_type: TERNARY
+  }
+  action_refs {
+    id: 21186165
+  }
+  action_refs {
+    id: 17165658
+  }
+  initial_default_action {
+    action_id: 21186165
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
 actions {
   preamble {
     id: 21186165

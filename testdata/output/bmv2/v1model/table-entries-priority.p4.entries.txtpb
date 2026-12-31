@@ -35,8 +35,8 @@ updates {
       match {
         field_id: 1
         ternary {
-          value: "\021\201"
-          mask: "\377\377"
+          value: "\001\201"
+          mask: "\017\377"
         }
       }
       action {
@@ -71,6 +71,72 @@ updates {
           params {
             param_id: 1
             value: "\000\003"
+          }
+        }
+      }
+      priority: 1
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 38616063
+      match {
+        field_id: 1
+        lpm {
+          value: "\020\000"
+          prefix_len: 4
+        }
+      }
+      match {
+        field_id: 2
+        ternary {
+          value: "\001"
+          mask: "\017"
+        }
+      }
+      action {
+        action {
+          action_id: 17165658
+          params {
+            param_id: 1
+            value: "\000\001"
+          }
+        }
+      }
+      priority: 2
+      is_const: true
+    }
+  }
+}
+updates {
+  type: INSERT
+  entity {
+    table_entry {
+      table_id: 38616063
+      match {
+        field_id: 1
+        lpm {
+          value: "\021\200"
+          prefix_len: 12
+        }
+      }
+      match {
+        field_id: 2
+        ternary {
+          value: "\001"
+          mask: "\017"
+        }
+      }
+      action {
+        action {
+          action_id: 17165658
+          params {
+            param_id: 1
+            value: "\000\002"
           }
         }
       }

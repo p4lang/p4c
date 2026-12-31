@@ -63,12 +63,31 @@ control ingress(inout Header_t h, inout Meta_t m, inout standard_metadata_t stan
         default_action = a;
         const entries = {
                         0x1111 &&& 0xf : a_with_control_params(1)@priority(3) ;
-                        0x1181 : a_with_control_params(2);
+                        0x181 &&& 0xfff : a_with_control_params(2);
                         0x1181 &&& 0xf00f : a_with_control_params(3)@priority(1) ;
         }
     }
+    table t_mixed {
+        key = {
+            h.h.t: lpm;
+            h.h.l: ternary;
+        }
+        actions = {
+            a;
+            a_with_control_params;
+        }
+        default_action = a;
+        const entries = {
+                        (0x1000 &&& 0xf000, 0x1 &&& 0xf) : a_with_control_params(1);
+                        (0x1180 &&& 0xfff0, 0x1 &&& 0xf) : a_with_control_params(2);
+        }
+    }
     apply {
-        t_ternary.apply();
+        if (h.h.l == 0x11) {
+            t_mixed.apply();
+        } else {
+            t_ternary.apply();
+        }
     }
 }
 
