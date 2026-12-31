@@ -456,13 +456,8 @@ bool Z3Translator::preorder(const IR::Constant *constant) {
         return false;
     }
 
-    // Handle bit<n> constants.
+    // Handle bit<n> constants. For varbits, width_bits() is the assigned size.
     if (const auto *bits = constant->type->to<IR::Type_Bits>()) {
-        result = solver().mutableContext().bv_val(constant->value.str().c_str(), bits->size);
-        return false;
-    }
-
-    if (const auto *bits = constant->type->to<IR::Extracted_Varbits>()) {
         result =
             solver().mutableContext().bv_val(constant->value.str().c_str(), bits->width_bits());
         return false;
