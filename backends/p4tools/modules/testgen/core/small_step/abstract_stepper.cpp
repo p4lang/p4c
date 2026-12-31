@@ -185,9 +185,7 @@ bool AbstractStepper::stepToStructSubexpr(
         });
 }
 
-bool AbstractStepper::stepGetHeaderValidity(const IR::StateVariable &headerRef) {
-    // The top of the body should be a Return command containing a call to getValid on the given
-    // header ref. Replace this with the variable representing the header ref's validity.
+const IR::Expression *AbstractStepper::getHeaderValidity(const IR::StateVariable &headerRef) const {
     if (const auto *headerUnion = headerRef->type->to<IR::Type_HeaderUnion>()) {
         for (const auto *field : headerUnion->fields) {
             auto *fieldRef = new IR::Member(field->type, headerRef, field->name);
@@ -198,21 +196,15 @@ bool AbstractStepper::stepGetHeaderValidity(const IR::StateVariable &headerRef) 
             const auto *res = value->to<IR::BoolLiteral>();
             BUG_CHECK(res, "%1%: expected a boolean", value);
             if (res->value) {
-                state.replaceTopBody(Continuation::Return(IR::BoolLiteral::get(true)));
-                result->emplace_back(state);
-                return false;
+                return res;
             }
         }
-        state.replaceTopBody(Continuation::Return(IR::BoolLiteral::get(false)));
-        result->emplace_back(state);
-        return false;
+        return IR::BoolLiteral::get(false);
     }
     const auto &variable = ToolsVariables::getHeaderValidity(headerRef);
     BUG_CHECK(state.exists(variable),
               "At this point, the header validity bit %1% should be initialized.", variable);
-    state.replaceTopBody(Continuation::Return(variable));
-    result->emplace_back(state);
-    return false;
+    return state.getSymbolicEnv().get(variable);
 }
 
 namespace {

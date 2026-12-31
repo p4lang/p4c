@@ -96,4 +96,31 @@ V1Switch(parse(), verifyChecksum(), ingress(), egress(), computeChecksum(), depa
     const auto *protobufTest = testList[0]->checkedTo<P4Tools::P4Testgen::Bmv2::ProtobufTest>();
     EXPECT_THAT(protobufTest->getFormattedTest(), ::testing::HasSubstr(R"(input_packet)"));
 }
+
+TEST_F(P4TestgenLibrary, SymbolicStackValidityOnlyBranchesOnOutcome) {
+    auto &options = P4Testgen::TestgenOptions::get();
+    options.target = "bmv2"_cs;
+    options.arch = "v1model"_cs;
+    options.testBackend = "PROTOBUF_IR"_cs;
+    options.testBaseName = "issue6192"_cs;
+    const auto root = P4CTestEnvironment::getProjectRoot();
+    options.preprocessor_options = "-I" + (root / "p4include").string();
+    options.file =
+        (root / "testdata/bmv2/v1model/assert_assume_tests/issue6192-symbolic.p4").string();
+    // A third test would mean that an indexed access forked unnecessarily.
+    options.maxTests = 3;
+
+    auto tests = P4Testgen::Testgen::generateTests(options);
+    ASSERT_TRUE(tests.has_value());
+    ASSERT_EQ(tests->size(), 2U);
+    unsigned forwarded = 0;
+    for (const auto &test : *tests) {
+        const auto *irTest = test->checkedTo<P4Testgen::Bmv2::ProtobufIrTest>();
+        if (irTest->getFormattedTest().find("expected_output_packet") != std::string::npos) {
+            ++forwarded;
+        }
+    }
+    EXPECT_EQ(forwarded, 1U);
+}
+
 }  // namespace P4::P4Tools::Test

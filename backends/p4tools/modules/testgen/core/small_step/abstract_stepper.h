@@ -124,13 +124,8 @@ class AbstractStepper : public Inspector {
         const ExecutionState &state,
         std::function<const Continuation::Command(const IR::StructExpression *)> rebuildCmd);
 
-    /// Transition function for isValid calls.
-    ///
-    /// @param headerRef the header instance whose validity is being queried. Arguments must be
-    ///     either Members or PathExpressions.
-    ///
-    /// @returns false
-    bool stepGetHeaderValidity(const IR::StateVariable &headerRef);
+    /// Return the current validity of a header or header union.
+    const IR::Expression *getHeaderValidity(const IR::StateVariable &headerRef) const;
 
     /// Sets validity for a header if @a expr is a header. if @a expr is a part of a header union
     /// then it sets invalid for other headers in the union. Otherwise it generates an exception.
