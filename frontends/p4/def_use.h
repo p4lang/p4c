@@ -8,6 +8,8 @@
 #ifndef FRONTENDS_P4_DEF_USE_H_
 #define FRONTENDS_P4_DEF_USE_H_
 
+#include <memory>
+
 #include "absl/container/flat_hash_set.h"
 #include "absl/container/inlined_vector.h"
 #include "absl/container/node_hash_set.h"
@@ -513,7 +515,7 @@ class Definitions : public IHasDbPrint {
     using DefinitionMap = hvec_map<const BaseLocation *, const ProgramPoints *>;
     DefinitionMap definitions;
     // A write-free snapshot may share immutable storage until either snapshot is updated.
-    const DefinitionMap *sharedDefinitions = nullptr;
+    std::shared_ptr<const DefinitionMap> sharedDefinitions;
 
     const DefinitionMap &readDefinitions() const {
         return sharedDefinitions ? *sharedDefinitions : definitions;

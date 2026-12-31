@@ -370,7 +370,7 @@ Definitions *Definitions::writes(ProgramPoint point, const LocationSet &location
         auto result = new Definitions();
         result->unreachable = unreachable;
         if (!sharedDefinitions && !definitions.empty()) {
-            sharedDefinitions = new DefinitionMap(std::move(definitions));
+            sharedDefinitions = std::make_shared<const DefinitionMap>(std::move(definitions));
             definitions.clear();
         }
         result->sharedDefinitions = sharedDefinitions;
