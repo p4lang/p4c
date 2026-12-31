@@ -434,8 +434,8 @@ bool ConvertStatementToDpdk::preorder(const IR::AssignmentStatement *a) {
                     auto argSize = e->expr->arguments->size();
                     if (argSize != 1) {
                         ::P4::error(ErrorType::ERR_MODEL,
-                                    "Expected 1 argument for status of ipsec encryption",
-                                    e->object->getName());
+                                    "%1%: Expected 1 argument for status of ipsec encryption",
+                                    e->expr);
                         return false;
                     }
                     auto status = (*e->expr->arguments)[0]->expression;
@@ -1160,7 +1160,7 @@ bool ConvertStatementToDpdk::preorder(const IR::MethodCallStatement *s) {
                 auto args = a->expr->arguments;
                 if (args->size() > 1) {
                     ::P4::error(ErrorType::ERR_UNEXPECTED,
-                                "Expected at most 1 argument for %1%,"
+                                "Expected at most 1 argument for %1%, "
                                 "provided %2%",
                                 a->method->getName(), args->size());
                 } else {

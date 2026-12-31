@@ -437,8 +437,9 @@ Util::IJson *ParserConverter::stateName(IR::ID state) {
     if (state.name == IR::ParserState::accept) {
         return Util::JsonValue::null;
     } else if (state.name == IR::ParserState::reject) {
-        ::P4::warning(ErrorType::WARN_UNSUPPORTED,
-                      "Explicit transition to %1% not supported on this target", state);
+        if (state.srcInfo.isValid())
+            ::P4::warning(ErrorType::WARN_UNSUPPORTED,
+                          "Explicit transition to %1% not supported on this target", state);
         return Util::JsonValue::null;
     } else {
         return new Util::JsonValue(state.name);
@@ -461,7 +462,10 @@ std::vector<Util::IJson *> ParserConverter::convertSelectExpression(
             trans->emplace("mask", Util::JsonValue::null);
             trans->emplace("next_state", stateName(sc->state->path->name));
         } else {
-            if (mask == 0) {
+            // Zero-mask and default keysets both match every value in P4. Keep masked
+            // cases in BMv2's ordered transition list: its separate default fallback
+            // is checked only after that list and can be overwritten by another default.
+            if (sc->keyset->is<IR::DefaultExpression>()) {
                 trans->emplace("type", "default");
                 trans->emplace("value", Util::JsonValue::null);
                 trans->emplace("mask", Util::JsonValue::null);
