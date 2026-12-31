@@ -161,4 +161,79 @@ TEST_F(SimplifyBitwiseTest, SplitWithZero) {
     EXPECT_FALSE(program_string.find(value3) == std::string::npos);
 }
 
+TEST_F(SimplifyBitwiseTest, PlusSliceLowMask) {
+    auto test = createSimplifyBitwiseTestCase(P4_SOURCE(R"(
+        bit<8> idx = (bit<8>)headers.h.f3;
+        headers.h.f1[15:0] = (headers.h.f2[idx+:16] & 0x00ff) | (headers.h.f3[15:0] & 0xff00);
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    CountAssignmentStatements cas;
+    Util::SourceCodeBuilder builder;
+    ToP4 dump(builder, false);
+
+    PassManager quick_midend = {new TypeChecking(&refMap, &typeMap, true), new SimplifyBitwise,
+                                new TypeChecking(&refMap, &typeMap, true), &cas, &dump};
+
+    test->program->apply(quick_midend);
+    EXPECT_EQ(::P4::errorCount(), 0);
+    EXPECT_EQ(3, cas.as_total());
+
+    std::string program_string = builder.toString();
+    EXPECT_NE(program_string.find("headers.h.f2[idx_0+:8]"), std::string::npos);
+    EXPECT_EQ(program_string.find("idx_0[16+:8]"), std::string::npos);
+}
+
+TEST_F(SimplifyBitwiseTest, PlusSliceHighMask) {
+    auto test = createSimplifyBitwiseTestCase(P4_SOURCE(R"(
+        bit<8> idx = (bit<8>)headers.h.f3;
+        headers.h.f1[15:0] = (headers.h.f2[idx+:16] & 0xff00) | (headers.h.f3[15:0] & 0x00ff);
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    CountAssignmentStatements cas;
+    Util::SourceCodeBuilder builder;
+    ToP4 dump(builder, false);
+
+    PassManager quick_midend = {new TypeChecking(&refMap, &typeMap, true), new SimplifyBitwise,
+                                new TypeChecking(&refMap, &typeMap, true), &cas, &dump};
+
+    test->program->apply(quick_midend);
+    EXPECT_EQ(::P4::errorCount(), 0);
+    EXPECT_EQ(3, cas.as_total());
+
+    std::string program_string = builder.toString();
+    EXPECT_NE(program_string.find("headers.h.f2[(bit<9>)idx_0 + 9w8+:8]"), std::string::npos);
+    EXPECT_EQ(program_string.find("idx_0[16 + 8+:8]"), std::string::npos);
+}
+
+TEST_F(SimplifyBitwiseTest, PlusSliceHighMaskMaxWidth) {
+    auto test = createSimplifyBitwiseTestCase(P4_SOURCE(R"(
+        bit<2048> idx = (bit<2048>)headers.h.f3;
+        headers.h.f1[15:0] = (headers.h.f2[idx+:16] & 0xff00) | (headers.h.f3[15:0] & 0x00ff);
+    )"));
+    ASSERT_TRUE(test.has_value());
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    CountAssignmentStatements cas;
+    Util::SourceCodeBuilder builder;
+    ToP4 dump(builder, false);
+
+    PassManager quick_midend = {new TypeChecking(&refMap, &typeMap, true), new SimplifyBitwise,
+                                new TypeChecking(&refMap, &typeMap, true), &cas, &dump};
+
+    test->program->apply(quick_midend);
+    EXPECT_EQ(::P4::errorCount(), 0);
+    EXPECT_EQ(3, cas.as_total());
+
+    std::string program_string = builder.toString();
+    EXPECT_EQ(program_string.find("bit<2049>"), std::string::npos);
+    EXPECT_NE(program_string.find("headers.h.f2[idx_0+:16][15:8]"), std::string::npos);
+}
+
 }  // namespace P4::Test
