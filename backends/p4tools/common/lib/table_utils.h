@@ -64,10 +64,9 @@ void checkTableImmutability(const IR::P4Table &table, TableProperties &propertie
 /// Collects the list of actions contained in the table and filters out @defaultonly actions.
 std::vector<const IR::ActionListElement *> buildTableActionList(const IR::P4Table &table);
 
-/// The function compares the right and left expression.
-/// Returns true if the values are equal or if the left value is more precise.
-/// If the left value is constant entries and the right value
-/// is Mask/Default then priority is given to constants.
+/// Returns true if the left entry has a strictly longer LPM prefix.
+/// Constants use the full key width, masks use their prefix length,
+/// and wildcards have a prefix length of zero.
 /// For more detailed information see
 /// https://github.com/p4lang/behavioral-model/blob/main/docs/simple_switch.md#longest-prefix-match-tables
 /// @param lpmIndex indicates the index of the lpm entry in the list of entries.

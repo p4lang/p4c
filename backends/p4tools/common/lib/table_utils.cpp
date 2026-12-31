@@ -5,6 +5,7 @@
 #include "backends/p4tools/common/lib/table_utils.h"
 
 #include "ir/irutils.h"
+#include "lib/big_int_util.h"
 
 namespace P4::P4Tools::TableUtils {
 
@@ -41,48 +42,32 @@ std::vector<const IR::ActionListElement *> buildTableActionList(const IR::P4Tabl
     return tableActionList;
 }
 
+static unsigned getLpmPrefixLength(const IR::Expression *key) {
+    if (key->is<IR::DefaultExpression>()) {
+        return 0;
+    }
+
+    if (key->is<IR::Constant>()) {
+        return key->type->width_bits();
+    }
+
+    if (const auto *mask = key->to<IR::Mask>()) {
+        const auto *bits = mask->right->checkedTo<IR::Constant>();
+        return P4::bitcount(bits->value & P4::Util::mask(bits->type->width_bits()));
+    }
+
+    BUG("Unsupported LPM key: %1%", key);
+}
+
 bool compareLPMEntries(const IR::Entry *leftIn, const IR::Entry *rightIn, size_t lpmIndex) {
-    // Get the entry key that matches with provided lpm index.
-    // There should only be one and we only need to compare this precision.
     BUG_CHECK(
         lpmIndex < leftIn->keys->components.size() && lpmIndex < rightIn->keys->components.size(),
         "LPM index out of range.");
+
     const auto *left = leftIn->keys->components.at(lpmIndex);
     const auto *right = rightIn->keys->components.at(lpmIndex);
 
-    // The expressions are equivalent, so no need to compare.
-    if (left->equiv(*right)) {
-        return true;
-    }
-
-    // DefaultExpression are least precise.
-    if (left->is<IR::DefaultExpression>()) {
-        return true;
-    }
-    if (right->is<IR::DefaultExpression>()) {
-        return false;
-    }
-    // Constants are implicitly more precise than masks.
-    if (left->is<IR::Constant>() && right->is<IR::Mask>()) {
-        return true;
-    }
-    if (left->is<IR::Mask>() && right->is<IR::Constant>()) {
-        return false;
-    }
-
-    const IR::Constant *leftMaskVal = nullptr;
-    const IR::Constant *rightMaskVal = nullptr;
-    if (const auto *leftMask = left->to<IR::Mask>()) {
-        leftMaskVal = leftMask->right->checkedTo<IR::Constant>();
-        // The other value must be a mask at this point.
-        if (const auto *rightMask = right->checkedTo<IR::Mask>()) {
-            rightMaskVal = rightMask->right->checkedTo<IR::Constant>();
-        }
-        return (leftMaskVal->value) >= (rightMaskVal->value);
-    }
-
-    BUG("Unhandled sort elements type: left: %1% - %2% \n right: %3% - %4% ", left,
-        left->node_type_name(), right, right->node_type_name());
+    return getLpmPrefixLength(left) > getLpmPrefixLength(right);
 }
 
 const IR::PathExpression *getDefaultActionName(const IR::P4Table &table) {
