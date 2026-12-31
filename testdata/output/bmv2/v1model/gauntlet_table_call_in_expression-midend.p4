@@ -102,7 +102,13 @@ control ingress(inout Headers h, inout Meta m, inout standard_metadata_t sm) {
     apply {
         tbl_act.apply();
         if (simple_table_0.apply().hit) {
-            tbl_gauntlet_table_call_in_expression54.apply();
+            if (hasExited) {
+                ;
+            } else {
+                tbl_gauntlet_table_call_in_expression54.apply();
+            }
+        } else if (hasExited) {
+            ;
         } else {
             tbl_gauntlet_table_call_in_expression54_0.apply();
         }
