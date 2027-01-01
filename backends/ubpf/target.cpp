@@ -107,7 +107,7 @@ void UbpfTarget::emitUbpfHelpers(EBPF::CodeBuilder *builder) const {
     builder->newline();
     builder->appendLine(
         "#define write_partial(a, w, s, v) do { *((uint8_t*)a) = ((*((uint8_t*)a)) "
-        "& ~(BPF_MASK(uint8_t, w) << s)) | (v << s) ; } while (0)");
+        "& ~(BPF_MASK(uint8_t, w) << s)) | ((BPF_MASK(uint8_t, w) & (v)) << s) ; } while (0)");
     builder->appendLine(
         "#define write_byte(base, offset, v) do { "
         "*(uint8_t*)((base) + (offset)) = (v); "

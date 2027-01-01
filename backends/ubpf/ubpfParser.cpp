@@ -207,7 +207,6 @@ void UBPFStateTranslationVisitor::compileExtractField(const IR::Expression *expr
             loadSize = 64;
         }
 
-        unsigned shift = loadSize - alignment - widthToExtract;
         builder->emitIndent();
         if (expr) {
             visit(expr);
@@ -216,12 +215,25 @@ void UBPFStateTranslationVisitor::compileExtractField(const IR::Expression *expr
             builder->append("(");
         }
         type->emit(builder);
-        builder->appendFormat(")((%s(%s, BYTES(%s))", helper, program->packetStartVar.c_str(),
-                              program->offsetVar.c_str());
-        if (shift != 0) builder->appendFormat(" >> %d", shift);
-        builder->append(")");
+        builder->appendFormat(")(%s(%s(%s, BYTES(%s))", wordsToRead > 8 ? "(" : "", helper,
+                              program->packetStartVar.c_str(), program->offsetVar.c_str());
+        if (wordsToRead > 8) {
+            // An unaligned field can span nine bytes. Append its bits from the ninth byte.
+            unsigned tailBits = alignment + widthToExtract - loadSize;
+            builder->appendFormat(" << %d) | (load_byte(%s, BYTES(%s) + 8) >> %d))", tailBits,
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  8 - tailBits);
+        } else {
+            unsigned shift = loadSize - alignment - widthToExtract;
+            if (shift != 0) builder->appendFormat(" >> %d", shift);
+            builder->append(")");
+        }
 
-        if (widthToExtract != loadSize) {
+        // A field as wide as its C type needs no mask: the cast truncates. The mask would also be
+        // undefined there, since BPF_MASK(uint32_t, 32) shifts a uint32_t by 32.
+        auto scalarType = type->to<EBPF::EBPFScalarType>();
+        bool fillsCType = scalarType != nullptr && widthToExtract == scalarType->alignment() * 8;
+        if (widthToExtract != loadSize && !fillsCType) {
             builder->append(" & BPF_MASK(");
             type->emit(builder);
             builder->appendFormat(", %d)", widthToExtract);
@@ -231,17 +243,6 @@ void UBPFStateTranslationVisitor::compileExtractField(const IR::Expression *expr
         if (advanceCursor) builder->endOfStatement(true);
     } else {
         // wide values; read all bytes one by one.
-        unsigned shift;
-        if (alignment == 0)
-            shift = 0;
-        else
-            shift = 8 - alignment;
-
-        const char *helper;
-        if (shift == 0)
-            helper = "load_byte";
-        else
-            helper = "load_half";
         auto bt = UBPFTypeFactory::instance->create(IR::Type_Bits::get(8));
         unsigned bytes = ROUNDUP(widthToExtract, 8);
         for (unsigned i = 0; i < bytes; i++) {
@@ -249,14 +250,17 @@ void UBPFStateTranslationVisitor::compileExtractField(const IR::Expression *expr
             visit(expr);
             builder->appendFormat(".%s[%d] = (", field.c_str(), i);
             bt->emit(builder);
-            builder->appendFormat(")((%s(%s, BYTES(%s) + %d) >> %d)", helper,
+            WideFieldByte byte(widthToExtract, alignment, i);
+            unsigned loadSize = byte.offset % 8 + byte.width <= 8 ? 8 : 16;
+            builder->appendFormat(")((%s(%s, BYTES(%s) + %d) >> %d)",
+                                  loadSize == 8 ? "load_byte" : "load_half",
                                   program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                                  bytes - i - 1, shift);
+                                  byte.offset / 8, loadSize - byte.offset % 8 - byte.width);
 
-            if ((i == bytes - 1) && (widthToExtract % 8 != 0)) {
+            if (byte.width < 8) {
                 builder->append(" & BPF_MASK(");
                 bt->emit(builder);
-                builder->appendFormat(", %d)", widthToExtract % 8);
+                builder->appendFormat(", %d)", byte.width);
             }
 
             builder->append(")");

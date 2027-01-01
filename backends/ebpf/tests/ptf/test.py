@@ -29,6 +29,20 @@ class SimpleForwardingPSATest(P4EbpfTest):
         # use default action
         testutils.send_packet(self, PORT0, pkt)
         testutils.verify_packet(self, pkt, PORT1)
+        # A header with fields that start and end in the middle of a byte. Ingress sets its 3-bit
+        # field d from the 8-bit field f, and all other bits must survive both deparsers.
+        for header, exp_header in [
+            (b"\xff" * 16, b"\xff" * 16),
+            (
+                bytes.fromhex("0123456789abcdeffedcba9876543210"),
+                bytes.fromhex("0120c56789abcdeffedcba9876543210"),
+            ),
+        ]:
+            # The payload makes the packet long enough for xdp2tc=head mode and for ptf to compare
+            # it in full.
+            ether = Ether(dst="00:00:00:00:00:02", src="00:00:00:00:00:01", type=0x88B5)
+            testutils.send_packet(self, PORT0, ether / (header + bytes(32)))
+            testutils.verify_packet(self, ether / (exp_header + bytes(32)), PORT1)
         # change default action
         self.table_set_default(table="ingress_tbl_fwd", action=1, data=[DP_PORTS[2]])
         testutils.send_packet(self, PORT0, pkt)
