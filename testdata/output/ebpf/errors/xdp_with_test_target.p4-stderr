@@ -1,0 +1,3 @@
+xdp_with_test_target.p4(41): [--Werror=target-error] error: main: the xdp package is only supported with --target kernel
+xdp(Parser(), Ingress(), Deparser()) main;
+                                     ^^^^
