@@ -11,8 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/multiprecision/cpp_int.hpp>
-
 #include "backends/p4tools/common/lib/constants.h"
 #include "backends/p4tools/common/lib/symbolic_variables.h"
 #include "backends/p4tools/common/lib/trace_event_types.h"
@@ -129,16 +127,14 @@ void Bmv2V1ModelTableStepper::orderTableConstEntries(IR::Vector<IR::Entry> &entr
         return;
     }
 
-    std::vector<std::pair<big_int, const IR::Entry *>> ranked;
+    std::vector<std::pair<int, const IR::Entry *>> ranked;
     ranked.reserve(entries.size());
     for (const auto *entry : entries) {
-        big_int priority = ranked.size() + 1;
+        int priority = static_cast<int>(ranked.size() + 1);
         if (const auto *annotation = entry->getAnnotation("priority"_cs)) {
-            const auto &args = annotation->getExpr();
-            BUG_CHECK(args.size() == 1, "Invalid BMv2 priority annotation on %1%", entry);
-            priority = args.front()->checkedTo<IR::Constant>()->value;
+            priority = annotation->getExpr(0)->checkedTo<IR::Constant>()->asInt();
         }
-        ranked.emplace_back(std::move(priority), entry);
+        ranked.emplace_back(priority, entry);
     }
     std::stable_sort(ranked.begin(), ranked.end(),
                      [](const auto &left, const auto &right) { return left.first < right.first; });
