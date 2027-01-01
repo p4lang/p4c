@@ -3,7 +3,7 @@ var searchData=
   ['failure_0',['failure',['../struct_i_x_bar_1_1failure.html',1,'IXBar::failure'],['../struct_p_h_v_trigger_1_1failure.html',1,'PHVTrigger::failure'],['../struct_rerun_table_placement_trigger_1_1failure.html',1,'RerunTablePlacementTrigger::failure']]],
   ['failures_1',['Expected Failures',['..//home/runner/work/p4c/p4c/backends/tofino/bf-asm/README.md#expected-failures',1,'']]],
   ['faketable_2',['FakeTable',['../class_fake_table.html',1,'']]],
-  ['fallback_3',['Rejecting fallback',['../p4fmt.html#rejecting-fallback',1,'']]],
+  ['fallback_3',['Fallback',['../p4fmt.html#fallback',1,'']]],
   ['false_4',['False',['../classjson_1_1_false.html',1,'json']]],
   ['fdentry_5',['FDEntry',['../struct_deparser_1_1_f_d_entry.html',1,'Deparser']]],
   ['fdstream_6',['FdStream',['../class_p4_1_1_fd_stream.html',1,'P4']]],

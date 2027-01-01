@@ -202,7 +202,7 @@ $(function(){initNavTree('p4testgen.html',''); initResizable(true); });
         </ul>
       </li>
       <li class="level2">
-        <a href="#limitations">Limitations</a>
+        <a href="#limitations-1">Limitations</a>
       </li>
       <li class="level2">
         <a href="#further-reading-1">Further Reading</a>
@@ -335,7 +335,7 @@ Interacting with Test Frameworks</h3>
 Detecting P4 Program Flaws</h3>
 <p>P4Testgen can also be used to detect flaws in P4 program. P4Testgen supplies a strict mode (enabled with the flag <code>--strict</code>), which fails when the interpreter encounters unrecoverable tainted behavior in the program.</p>
 <p>Coverage tracking can also be used to identify dead code in the program. If P4Testgen does not achieve 100% coverage within a reasonable amount of time (say 10k tests or an hour of test generation) one can use the <code>--print-coverage</code> to emit the nodes which can not be covered. Often, P4Testgen simply does have control-plane support for the node, but in many cases the code may simply not executable.</p>
-<h2><a class="anchor" id="limitations"></a>
+<h2><a class="anchor" id="limitations-1"></a>
 Limitations</h2>
 <ul>
 <li>P4Testgen performs functional validation for single-packet inputs only. It does not support tests that require multiple input packets.</li>

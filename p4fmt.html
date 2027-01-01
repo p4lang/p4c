@@ -140,10 +140,24 @@ $(function(){initNavTree('p4fmt.html',''); initResizable(true); });
         <a href="#usage-1">Usage</a>
       </li>
       <li class="level2">
-        <a href="#rejecting-fallback">Rejecting fallback</a>
+        <a href="#source-preservation">Source preservation</a>
       </li>
       <li class="level2">
-        <a href="#source-preservation">Source preservation</a>
+        <a href="#preprocessing-requirements">Preprocessing requirements</a>
+        <ul>
+          <li class="level3">
+            <a href="#potential-macro-arguments">Potential macro arguments</a>
+          </li>
+        </ul>
+      </li>
+      <li class="level2">
+        <a href="#gcc-and-clang-behavior">GCC and Clang behavior</a>
+      </li>
+      <li class="level2">
+        <a href="#fallback">Fallback</a>
+      </li>
+      <li class="level2">
+        <a href="#limitations">Limitations</a>
       </li>
       <li class="level2">
         <a href="#reference-checker-for-p4fmt">Reference Checker for P4Fmt</a>
@@ -173,14 +187,106 @@ Usage</h2>
 </ul>
 <p>Sample Usage: </p><pre class="fragment">./build/p4fmtsample.p4
 ./build/p4fmt sample.p4 -o out.p4
-</pre><h2><a class="anchor" id="rejecting-fallback"></a>
-Rejecting fallback</h2>
-<pre class="fragment">./build/p4fmt --fail-on-fallback input.p4
-</pre><p>By default, unsupported input is returned unchanged. With <code>--fail-on-fallback</code>, p4fmt instead exits unsuccessfully and reports the filename and reason, including incomplete tokens or an unsuccessful source-preservation check. No output is emitted and an existing <code>-o</code> file is left untouched. <code>checkfmt</code> accepts the same option.</p>
-<p>Already-formatted files, empty files, and supported comment-only files still succeed. This option detects fallback, not whether the output changed.</p>
-<h2><a class="anchor" id="source-preservation"></a>
+</pre><h2><a class="anchor" id="source-preservation"></a>
 Source preservation</h2>
-<p>p4fmt reads original source without running the C preprocessor. It parses it with the compiler parser and prints it with the <code>P4::ToP4</code> IR printer. The result keeps every token, comment and directive line of the input. If that is not possible, the whole input is preserved, or p4fmt fails with <code>--fail-on-fallback</code>.</p>
+<p>The current version of <code>p4fmt</code> may change only whitespace, including indentation and line breaks. It must preserve:</p>
+<ul>
+<li>Token spelling and order.</li>
+<li>Numeric literals as written, including capitalization and leading zeros (for example, <code>16w0x00AB</code>).</li>
+<li>Parentheses and semicolons, including redundant ones.</li>
+<li>Comments, <code>@pragma</code> lines, and preprocessing directives.</li>
+<li>All branches of conditional compilation.</li>
+</ul>
+<p>Source preservation takes precedence over layout. <code>p4fmt</code> parses the original source without preprocessing, using the P4 compiler's parser. It applies the whitespace proposed by <code>P4::ToP4</code> to the original tokens where these rules permit. If it cannot satisfy the preservation requirements, it falls back.</p>
+<p>Formatting may change source line numbers and any names that <code>p4c</code> derives from them, including the names of synthesized actions.</p>
+<h2><a class="anchor" id="preprocessing-requirements"></a>
+Preprocessing requirements</h2>
+<p><code>p4c</code> preprocesses the source before parsing. Changes to whitespace can therefore affect program semantics.</p>
+<p>Given the same preprocessing environment, the original and formatted source must produce the same sequence of tokens after preprocessing, excluding preprocessor-generated line markers. This requirement applies whether macros are defined in the source file, in included files, or on the command line. See <a class="el" href="#limitations">Limitations</a> for known exceptions.</p>
+<p>Three sources define how the preprocessor behaves:</p>
+<ul>
+<li><a href="https://github.com/p4lang/p4-spec/blob/0370191bea5d26cd17c3ed25a6849d2df306b56b/p4-16/spec/P4-16-spec.adoc#L1076-L1093">P4-16</a> recommends support for object-like macros (<code>#define</code>), <code>#undef</code>, <code>#include</code>, conditional compilation directives, and backslash-newline splicing. Function-like macros are optional. <code>p4c</code> supports both macro forms.</li>
+<li><a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf">C11</a> specifies the preprocessing semantics referenced in the tables below.</li>
+<li><code>p4c</code> invokes the system preprocessor (<code>cpp</code> or <code>cc -E</code>) with <a href="https://github.com/p4lang/p4c/blob/9d653affc41cef92c12b18373675fc8a60e3619e/frontends/common/parser_options.cpp#L445-L460">these options</a>. See <a class="el" href="#gcc-and-clang-behavior">GCC and Clang behavior</a> for differences from C11.</li>
+</ul>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">C11 reference   </th><th class="markdownTableHeadNone">Construct   </th><th class="markdownTableHeadNone">Required <code>p4fmt</code> behavior    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">§5.1.1.2   </td><td class="markdownTableBodyNone">Line splicing   </td><td class="markdownTableBodyNone">Fall back on backslash-newline sequences.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">§6.4.8   </td><td class="markdownTableBodyNone">Preprocessing numbers   </td><td class="markdownTableBodyNone">Preserve token boundaries. <code>0xe+V</code> is one preprocessing number; <code>0xe + V</code> consists of three preprocessing tokens.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">§6.10.3 ¶11   </td><td class="markdownTableBodyNone">Directives in macro arguments   </td><td class="markdownTableBodyNone">Fall back if a preprocessing directive occurs in a potential macro argument list.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">§6.10.3.2   </td><td class="markdownTableBodyNone">Stringification (<code>#</code>)   </td><td class="markdownTableBodyNone">Preserve whitespace within potential macro argument lists.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">§6.10.3.3   </td><td class="markdownTableBodyNone">Token concatenation (<code>##</code>)   </td><td class="markdownTableBodyNone">Preserve preprocessing directives verbatim.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">§6.10.8.1   </td><td class="markdownTableBodyNone"><code>__LINE__</code>   </td><td class="markdownTableBodyNone">Fall back if the source contains an explicit <code>__LINE__</code> token.   </td></tr>
+</table>
+<p>A preprocessing directive begins with <code>#</code> as the first preprocessing token of a logical line (C11 §6.10 ¶2).</p>
+<h3><a class="anchor" id="potential-macro-arguments"></a>
+Potential macro arguments</h3>
+<p><code>p4fmt</code> treats a parenthesized list as a potential macro argument list in these cases:</p>
+<ul>
+<li>The list follows an identifier, as in <code>STR(a+b)</code>.</li>
+<li>The list follows another potential macro argument list, as in <code>SELECT(0)(a+b)</code>.</li>
+<li>The list follows <code>&gt;</code> or <code>&gt;&gt;</code>.</li>
+</ul>
+<p>The preprocessor treats P4 keywords such as <code>if</code> as identifiers, so these rules also apply to conditions and parameter lists. When checking for directives, <code>p4fmt</code> also considers any parenthesized list that follows <code>)</code>.</p>
+<p>Stringification discards leading and trailing whitespace and replaces each sequence of whitespace between argument tokens with a single space (C11 §6.10.3.2). Given <code>#define STR(x) #x</code>, the preprocessor expands <code>STR(a+b)</code> to <code>"a+b"</code> and <code>STR(a + b)</code> to <code>"a + b"</code>. As a precaution, <code>p4fmt</code> preserves all whitespace within potential macro argument lists.</p>
+<h2><a class="anchor" id="gcc-and-clang-behavior"></a>
+GCC and Clang behavior</h2>
+<p>With the preprocessing options used by <code>p4c</code>, GCC and Clang behave as follows:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">GCC and Clang behavior   </th><th class="markdownTableHeadNone">C11 semantics   </th><th class="markdownTableHeadNone">Required <code>p4fmt</code> behavior    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Whitespace between a backslash and a newline does not prevent line splicing.   </td><td class="markdownTableBodyNone">§5.1.1.2 requires the newline to follow the backslash immediately.   </td><td class="markdownTableBodyNone">Fall back on these sequences.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Trigraphs are not replaced.   </td><td class="markdownTableBodyNone">§5.2.1.1 specifies trigraph replacement.   </td><td class="markdownTableBodyNone">Treat trigraphs as ordinary text.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">An unmatched single or double quote suppresses macro expansion for the rest of the logical line.   </td><td class="markdownTableBodyNone">§6.4 ¶3 leaves the behavior undefined.   </td><td class="markdownTableBodyNone">Fall back.   </td></tr>
+</table>
+<p>GCC also splices lines when NUL characters occur between a backslash and a newline. <code>p4fmt</code> falls back on these sequences.</p>
+<p><code>p4fmt</code> falls back in two cases where P4 and the preprocessor interpret quotes differently:</p>
+<ul>
+<li><b>Multiline string literals.</b> <a href="https://github.com/p4lang/p4-spec/blob/0370191bea5d26cd17c3ed25a6849d2df306b56b/p4-16/spec/P4-16-spec.adoc#L1243-L1249">P4-16 string literals</a> may span multiple lines. GCC and Clang stop looking for the closing quote at the end of the logical line.</li>
+<li><b>Single quotes outside string literals and comments.</b> In C, single quotes delimit character constants (C11 §6.4.4.4). P4 has no character constants.</li>
+</ul>
+<h2><a class="anchor" id="fallback"></a>
+Fallback</h2>
+<p>Fallback applies to the entire input file.</p>
+<ul>
+<li>By default, <code>p4fmt</code> returns the original input unchanged.</li>
+<li>With <code>--fail-on-fallback</code>, <code>p4fmt</code> reports the input filename and the reason for fallback, then exits with a nonzero status. It produces no formatted output and leaves any existing file specified by <code>-o</code> unchanged.</li>
+</ul>
+<p><code>checkfmt</code> also supports <code>--fail-on-fallback</code>. </p><pre class="fragment">./build/p4fmt --fail-on-fallback input.p4
+</pre><p><code>p4fmt</code> falls back if any of the following conditions hold:</p>
+<ul>
+<li>A rule above requires fallback.</li>
+<li>A string literal or block comment is unterminated.</li>
+<li>A character outside a string literal or comment is neither printable ASCII nor ASCII whitespace.</li>
+<li><code>#</code>, <code>##</code>, or a backslash occurs outside directives, string literals, and comments. The P4 token <code>{#}</code> is exempt.</li>
+<li>The compiler cannot parse or print the source without preprocessing.</li>
+<li>The printer changes token spelling, order, or boundaries, for example by removing redundant parentheses or combining <code>&gt; &gt;</code> into <code>&gt;&gt;</code>.</li>
+</ul>
+<p>Successful formatting may leave the input unchanged. For example, already formatted files, empty files, and supported files containing only comments can all pass <code>--fail-on-fallback</code>.</p>
+<h2><a class="anchor" id="limitations"></a>
+Limitations</h2>
+<p><code>p4fmt</code> does not expand macros or resolve includes. It cannot guarantee semantic preservation when macro expansion makes the result depend on whitespace or line numbers. Such changes can go undetected even with <code>--fail-on-fallback</code>.</p>
+<p>For example: </p><pre class="fragment">#define L __LI##NE__
+#define OPEN STR(1
+</pre><ul>
+<li><b>Indirect use of <code>__LINE__</code>.</b> When the preprocessor expands <code>L</code>, <code>##</code> forms the token <code>__LINE__</code>. Rescanning expands that token to the current line number (C11 §6.10.3.3 and §6.10.3.4). Formatting may change this value.</li>
+<li><b>Unmatched parentheses.</b> Expanding <code>OPEN</code> introduces an opening parenthesis. If <code>STR</code> stringifies its argument, whitespace after <code>OPEN</code> in the source can affect the resulting string.</li>
+</ul>
+<p>GCC also expands macros on lines that begin with <code>#</code> but name an unrecognized directive. A macro invocation on such a line can consume arguments from the next line: </p><pre class="fragment">#define STR(x) #x
+#define SELECT(x) STR
+#vendor SELECT(0)
+(a+b)
+</pre><p>GCC expands <code>SELECT(0)</code> to <code>STR</code> and then <code>STR(a+b)</code> to <code>"a+b"</code>. <code>p4fmt</code> may change the whitespace in <code>(a+b)</code> because it does not recognize the list as a macro argument in this context. The P4 compiler's lexer skips the <code>#vendor</code> line.</p>
 <h2><a class="anchor" id="reference-checker-for-p4fmt"></a>
 Reference Checker for P4Fmt</h2>
 <p>Sample Usage: <code>./build/checkfmt --file &lt;p4 source file&gt; --reference-file &lt;p4 reference file&gt;</code> </p>
