@@ -40,6 +40,10 @@ control cIngress(inout headers_t hdr,
     apply {
 	multicast(ostd,
             (MulticastGroup_t) (MulticastGroupUint_t) hdr.ethernet.dstAddr);
+        // A dropped packet is not replicated.
+        if (hdr.ethernet.srcAddr == (EthernetAddress) 9) {
+            ingress_drop(ostd);
+        }
     }
 }
 
