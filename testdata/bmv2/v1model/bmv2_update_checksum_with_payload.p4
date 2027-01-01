@@ -37,8 +37,10 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
 
 control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
     apply {
-        if (h.h.a == 0x00004444) {
+        if (h.h.isValid() && h.h.a == 0x00004444) {
             h.eth_hdr.eth_type = 0xBBBB;
+            // The checksum only covers the payload that is left after truncation.
+            truncate(20);
         }
     }
 }

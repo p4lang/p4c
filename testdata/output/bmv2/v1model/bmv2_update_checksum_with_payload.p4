@@ -33,8 +33,9 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
 
 control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
     apply {
-        if (h.h.a == 0x4444) {
+        if (h.h.isValid() && h.h.a == 0x4444) {
             h.eth_hdr.eth_type = 0xbbbb;
+            truncate(20);
         }
     }
 }

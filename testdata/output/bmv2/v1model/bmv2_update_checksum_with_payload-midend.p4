@@ -31,6 +31,7 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
 control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
     @hidden action bmv2_update_checksum_with_payload41() {
         h.eth_hdr.eth_type = 16w0xbbbb;
+        truncate(32w20);
     }
     @hidden table tbl_bmv2_update_checksum_with_payload41 {
         actions = {
@@ -39,7 +40,7 @@ control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
         const default_action = bmv2_update_checksum_with_payload41();
     }
     apply {
-        if (h.h.a == 32w0x4444) {
+        if (h.h.isValid() && h.h.a == 32w0x4444) {
             tbl_bmv2_update_checksum_with_payload41.apply();
         }
     }

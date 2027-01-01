@@ -39,11 +39,20 @@ control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metad
 control egress(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     apply {
         if (!meta.is_recirculated) {
+            // This should have no effect on the recirculated packet.
+            truncate(16);
             recirculate_preserving_field_list(0);
             meta.is_recirculated = true;
             meta.is_recirculated_without_anno = true;
             hdr.ethernet.src_addr = 0xFFFFFFFFFFFF;
             return;
+        }
+        if (hdr.ethernet.isValid() && hdr.ethernet.ethertype == 0x0800) {
+            random(hdr.ethernet.dst_addr, 0, 0xFFFFFFFFFFFF);
+            // The smallest length is used.
+            truncate(32);
+            truncate(20);
+            truncate(24);
         }
         hdr.ethernet.ethertype = 0xAAAA;
 

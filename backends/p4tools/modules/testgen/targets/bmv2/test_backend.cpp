@@ -22,6 +22,7 @@
 
 #include "backends/p4tools/modules/testgen/core/program_info.h"
 #include "backends/p4tools/modules/testgen/core/symbolic_executor/symbolic_executor.h"
+#include "backends/p4tools/modules/testgen/lib/exceptions.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
 #include "backends/p4tools/modules/testgen/lib/test_backend.h"
 #include "backends/p4tools/modules/testgen/lib/test_object.h"
@@ -33,6 +34,7 @@
 #include "backends/p4tools/modules/testgen/targets/bmv2/test_backend/ptf.h"
 #include "backends/p4tools/modules/testgen/targets/bmv2/test_backend/stf.h"
 #include "backends/p4tools/modules/testgen/targets/bmv2/test_spec.h"
+#include "backends/p4tools/modules/testgen/targets/bmv2/truncate.h"
 
 namespace P4::P4Tools::P4Testgen::Bmv2 {
 
@@ -77,24 +79,18 @@ TestBackEnd::TestInfo Bmv2TestBackend::produceTestInfo(
     const std::vector<std::reference_wrapper<const TraceEvent>> *programTraces) {
     auto testInfo = TestBackEnd::produceTestInfo(executionState, finalModel, outputPacketExpr,
                                                  outputPortExpr, programTraces);
-    // Shorten the output packet and its mask if the program called truncate.
-    if (executionState->hasProperty("truncate_length"_cs)) {
-        const auto *lengthExpr =
-            executionState->getProperty<const IR::Expression *>("truncate_length"_cs);
-        const auto *length = finalModel->evaluate(lengthExpr, true);
-        // The length is in bytes and may not fit into an int once converted to bits.
-        big_int keepBits = IR::getBigIntFromLiteral(length) * 8;
-        int packetBits = testInfo.outputPacket->type->width_bits();
-        if (keepBits < packetBits) {
-            int keep = static_cast<int>(keepBits);
-            int dropBits = packetBits - keep;
-            const auto *newType = IR::Type_Bits::get(keep);
-            testInfo.outputPacket =
-                IR::Constant::get(newType, testInfo.outputPacket->value >> dropBits);
-            testInfo.packetTaintMask =
-                IR::Constant::get(newType, testInfo.packetTaintMask->value >> dropBits);
-        }
+    // A dropped packet has no observable size.
+    if (testInfo.packetIsDropped) {
+        return testInfo;
     }
+    // Shorten the output packet and its mask if the program called truncate.
+    const auto *limitExpr = Truncate::getLimit(*executionState);
+    if (Truncate::isUnknown(limitExpr)) {
+        TESTGEN_UNIMPLEMENTED("truncate with an unpredictable length is not supported.");
+    }
+    auto limit = IR::getBigIntFromLiteral(finalModel->evaluate(limitExpr, true));
+    testInfo.outputPacket = Truncate::takePrefix(testInfo.outputPacket, limit);
+    testInfo.packetTaintMask = Truncate::takePrefix(testInfo.packetTaintMask, limit);
     return testInfo;
 }
 
