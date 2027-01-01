@@ -150,8 +150,12 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
         builder->endOfStatement(true);
 
         EBPF::FieldByteSplit split(widthToEmit, alignment, i);
-        // Fields wider than 64 bits are stored in reverse order.
-        unsigned outputByte = widthToEmit > 64 ? bytes - i - 1 : i;
+        unsigned outputByte = i;
+        if (widthToEmit > 64) {
+            WideFieldByte byte(widthToEmit, alignment, i);
+            split = EBPF::FieldByteSplit(byte.width, byte.offset % 8, 0);
+            outputByte = byte.offset / 8;
+        }
         builder->emitIndent();
         if (split.bitsHere == 8) {  // write whole byte
             builder->appendFormat("write_byte(%s, BYTES(%s) + %d, (%s))",

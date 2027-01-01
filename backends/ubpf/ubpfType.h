@@ -8,6 +8,8 @@
 #ifndef BACKENDS_UBPF_UBPFTYPE_H_
 #define BACKENDS_UBPF_UBPFTYPE_H_
 
+#include <algorithm>
+
 #include "backends/ebpf/ebpfType.h"
 #include "lib/sourceCodeBuilder.h"
 
@@ -24,6 +26,19 @@ class UBPFTypeFactory : public EBPF::EBPFTypeFactory {
     static EBPFTypeFactory *getInstance() { return EBPF::EBPFTypeFactory::instance; }
 
     EBPF::EBPFType *create(const IR::Type *type) override;
+};
+
+/// Position of one byte of a field wider than 64 bits in the packet. Such a field is stored as an
+/// array with the lowest byte first. If its width is not a multiple of 8, the last byte of the
+/// array holds the remaining bits at the bottom.
+struct WideFieldByte {
+    unsigned width;   ///< Number of bits in this byte.
+    unsigned offset;  ///< Offset of these bits in the packet, counted like @p alignment.
+
+    /// @param alignment Offset of the field in bits, from the start of a packet byte.
+    WideFieldByte(unsigned fieldWidth, unsigned alignment, unsigned index)
+        : width(std::min(fieldWidth - 8 * index, 8u)),
+          offset(alignment + fieldWidth - 8 * index - width) {}
 };
 
 class UBPFBoolType : public EBPF::EBPFBoolType {

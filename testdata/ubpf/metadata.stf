@@ -13,3 +13,12 @@ expect 0 001b1700 0130b881 98b7aeb7 86DD4500 00344a6f 40004006 53920a01 98453212
 
 packet 0 00000000 00000000 00000000 00000000 00000000 00010000
 expect 0 00000000 00000000 00000000 00000000 00000000 00010000
+
+# A header with fields wider than 64 bits and one with fields that start and end in the middle of a
+# byte. They come back in the reverse order. Only the 3-bit field d changes, and the 4 bytes at the
+# end would show a write past the headers.
+packet 0 000000000002 000000000001 88B5 ffffffff ffffffff ffffffff ffffffff ffff ffffffff ffffffff ffffffff ffffffff 00000000
+expect 0 000000000002 000000000001 88B5 ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff ffff 00000000
+
+packet 0 000000000002 000000000001 88B5 fedcba98 76543210 0f1e2d3c 4b5a6978 8796 01234567 89abcdef fedcba98 76543210 00000000
+expect 0 000000000002 000000000001 88B5 0120c567 89abcdef fedcba98 76543210 fedcba98 76543210 0f1e2d3c 4b5a6978 8796 00000000
