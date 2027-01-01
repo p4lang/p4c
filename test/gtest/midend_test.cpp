@@ -16,6 +16,7 @@
 #include "midend/convertEnums.h"
 #include "midend/eliminateTuples.h"
 #include "midend/global_copyprop.h"
+#include "midend/removeLeftSlices.h"
 #include "midend/replaceSelectRange.h"
 
 using namespace P4;
@@ -73,6 +74,45 @@ TEST_F(P4CMidend, GlobalCopyPropagationCopyInCopyOut) {
         program = program->apply(TypeChecking(&refMap, &typeMap, true));
         ASSERT_NE(program, nullptr);
         EXPECT_EQ(errorCount(), 0U);
+    }
+}
+
+TEST_F(P4CMidend, RemoveLeftSlicesSignedTarget) {
+    auto program = P4::parseP4String(R"(
+        control C(inout int<8> x, in bit<4> v, in bit<8> full) {
+            apply {
+                x[3:0] = v;
+                x[7:4] = v;
+                x[7:0] = full;
+            }
+        }
+    )");
+    ASSERT_NE(program, nullptr);
+    ASSERT_EQ(errorCount(), 0U);
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    program = program->apply(TypeChecking(&refMap, &typeMap));
+    ASSERT_NE(program, nullptr);
+    ASSERT_EQ(errorCount(), 0U);
+
+    program = program->apply(RemoveLeftSlices(&typeMap));
+    ASSERT_NE(program, nullptr);
+    ASSERT_EQ(errorCount(), 0U);
+
+    program = program->apply(TypeChecking(&refMap, &typeMap, true));
+    ASSERT_NE(program, nullptr);
+    EXPECT_EQ(errorCount(), 0U);
+
+    auto control = program->getDeclsByName("C"_cs)->single()->checkedTo<IR::P4Control>();
+    ASSERT_EQ(control->body->components.size(), 3U);
+    for (const auto *stat : control->body->components) {
+        auto assign = stat->checkedTo<IR::AssignmentStatement>();
+        EXPECT_TRUE(assign->left->is<IR::PathExpression>());
+        auto cast = assign->right->to<IR::Cast>();
+        ASSERT_NE(cast, nullptr);
+        EXPECT_TRUE(cast->destType->is<IR::Type_Bits>());
+        EXPECT_TRUE(cast->destType->to<IR::Type_Bits>()->isSigned);
     }
 }
 
