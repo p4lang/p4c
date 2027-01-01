@@ -229,7 +229,7 @@ void EBPFProgram::emitCommonPreamble(CodeBuilder *builder) {
         "} while (0)");
     builder->appendLine(
         "#define write_partial_ex(a, w, s, v) do { *((u8*)a) = ((*((u8*)a)) "
-        "& ~(EBPF_MASK(u8, w) << s)) | (v << s) ; } while (0)");
+        "& ~(EBPF_MASK(u8, w) << s)) | ((EBPF_MASK(u8, w) & (v)) << s) ; } while (0)");
     builder->appendLine(
         "#define write_byte(base, offset, v) do { "
         "*(u8*)((base) + (offset)) = (v); "

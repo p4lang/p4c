@@ -5,6 +5,7 @@
 
 #include "ubpfDeparser.h"
 
+#include "backends/ebpf/ebpfDeparser.h"
 #include "frontends/p4/methodInstance.h"
 #include "ubpfType.h"
 
@@ -125,7 +126,6 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
         swap = "htonll"_cs;
         loadSize = 64;
     }
-    unsigned bytes = ROUNDUP(widthToEmit, 8);
     unsigned shift =
         widthToEmit < 8 ? (loadSize - alignment - widthToEmit) : (loadSize - widthToEmit);
 
@@ -141,11 +141,6 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
     }
 
     auto program = deparser->program;
-    unsigned bitsInFirstByte = widthToEmit % 8;
-    if (bitsInFirstByte == 0) bitsInFirstByte = 8;
-    unsigned bitsInCurrentByte = bitsInFirstByte;
-    unsigned left = widthToEmit;
-
     for (unsigned i = 0; i < (widthToEmit + 7) / 8; i++) {
         builder->emitIndent();
         builder->appendFormat("%s = ((char*)(&", program->byteVar.c_str());
@@ -153,51 +148,34 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
         builder->appendFormat(".%s))[%d]", field.c_str(), i);
         builder->endOfStatement(true);
 
-        unsigned freeBits = alignment != 0 ? (8 - alignment) : 8;
-        bitsInCurrentByte = left >= 8 ? 8 : left;
-        unsigned bitsToWrite = bitsInCurrentByte > freeBits ? freeBits : bitsInCurrentByte;
-        BUG_CHECK((bitsToWrite > 0) && (bitsToWrite <= 8), "invalid bitsToWrite %d", bitsToWrite);
+        EBPF::FieldByteSplit split(widthToEmit, alignment, i);
+        unsigned outputByte = i;
+        if (widthToEmit > 64) {
+            WideFieldByte byte(widthToEmit, alignment, i);
+            split = EBPF::FieldByteSplit(byte.width, byte.offset % 8, 0);
+            outputByte = byte.offset / 8;
+        }
         builder->emitIndent();
-        if (alignment == 0 && bitsToWrite == 8) {  // write whole byte
-            builder->appendFormat(
-                "write_byte(%s, BYTES(%s) + %d, (%s))", program->packetStartVar.c_str(),
-                program->offsetVar.c_str(),
-                widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                program->byteVar.c_str());
+        if (split.bitsHere == 8) {  // write whole byte
+            builder->appendFormat("write_byte(%s, BYTES(%s) + %d, (%s))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, program->byteVar.c_str());
         } else {  // write partial
-            shift = (8 - alignment - bitsToWrite);
-            builder->appendFormat(
-                "write_partial(%s + BYTES(%s) + %d, %d, %d, (%s >> %d))",
-                program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                bitsToWrite, shift, program->byteVar.c_str(),
-                widthToEmit > freeBits ? alignment == 0 ? shift : alignment : 0);
+            builder->appendFormat("write_partial(%s + BYTES(%s) + %d, %d, %d, (%s >> %d))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, split.bitsHere, split.posHere,
+                                  program->byteVar.c_str(), split.shiftHere);
         }
         builder->endOfStatement(true);
-        left -= bitsToWrite;
-        bitsInCurrentByte -= bitsToWrite;
-        alignment = (alignment + bitsToWrite) % 8;
-        bitsToWrite = (8 - bitsToWrite);
 
-        if (bitsInCurrentByte > 0) {
+        if (split.bitsNext > 0) {
             builder->emitIndent();
-            if (bitsToWrite == 8) {
-                builder->appendFormat(
-                    "write_byte(%s, BYTES(%s) + %d + 1, (%s << %d))",
-                    program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                    widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                    program->byteVar.c_str(), 8 - alignment % 8);
-            } else {
-                builder->appendFormat(
-                    "write_partial(%s + BYTES(%s) + %d + 1, %d, %d, (%s))",
-                    program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                    widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                    bitsToWrite, 8 + alignment - bitsToWrite, program->byteVar.c_str());
-            }
+            builder->appendFormat("write_partial(%s + BYTES(%s) + %d + 1, %d, %d, (%s >> %d))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, split.bitsNext, split.posNext,
+                                  program->byteVar.c_str(), split.shiftNext);
             builder->endOfStatement(true);
-            left -= bitsToWrite;
         }
-        alignment = (alignment + bitsToWrite) % 8;
     }
 
     builder->emitIndent();

@@ -8,8 +8,33 @@ header Ethernet_h {
     bit<16>         etherType;
 }
 
+header Wide_h {
+    bit<3>  prefix;
+    bit<72> a;
+    bit<68> b;
+    bit<1>  tail;
+}
+
+header Unaligned_h {
+    bit<1>  a;
+    bit<9>  b;
+    bit<4>  c;
+    bit<3>  d;
+    bit<12> e;
+    bit<8>  f;
+    bit<6>  g;
+    bit<12> h;
+    bit<10> i;
+    bit<7>  j;
+    bit<3>  k;
+    bit<33> l;
+    bit<20> m;
+}
+
 struct Headers_t {
-    Ethernet_h ethernet;
+    Ethernet_h  ethernet;
+    Wide_h      wide;
+    Unaligned_h unaligned;
 }
 
 struct metadata {
@@ -19,6 +44,14 @@ struct metadata {
 parser prs(packet_in p, out Headers_t headers, inout metadata meta, inout standard_metadata std_meta) {
     state start {
         p.extract<Ethernet_h>(headers.ethernet);
+        transition select(headers.ethernet.etherType) {
+            16w0x88b5: parse_unaligned;
+            default: accept;
+        }
+    }
+    state parse_unaligned {
+        p.extract<Wide_h>(headers.wide);
+        p.extract<Unaligned_h>(headers.unaligned);
         transition accept;
     }
 }
@@ -55,14 +88,20 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         default_action = NoAction_2();
     }
     apply {
-        tbl_0.apply();
-        meta_based_tbl_0.apply();
+        if (headers.unaligned.isValid()) {
+            headers.unaligned.d = (bit<3>)headers.unaligned.f;
+        } else {
+            tbl_0.apply();
+            meta_based_tbl_0.apply();
+        }
     }
 }
 
 control DeparserImpl(packet_out packet, in Headers_t headers) {
     apply {
         packet.emit<Ethernet_h>(headers.ethernet);
+        packet.emit<Unaligned_h>(headers.unaligned);
+        packet.emit<Wide_h>(headers.wide);
     }
 }
 
