@@ -227,6 +227,12 @@ const IR::Node *DoSimplifyExpressions::preorder(IR::Operation_Binary *expression
         CHECK_NULL(expression->left);
         visit(expression->right);
         typeMap->setType(expression, type);
+        if (expression->is<IR::Range>()) {
+            // A range is a set, which cannot be stored in a temporary. Its bounds are now free of
+            // side effects, so it can stay in place.
+            prune();
+            return expression;
+        }
         auto tmp = createTemporary(expression->srcInfo, type);
         auto path = addAssignment(expression->srcInfo, tmp, expression);
         typeMap->setType(path, type);
