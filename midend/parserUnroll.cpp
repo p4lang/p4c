@@ -470,10 +470,10 @@ class ParserSymbolicInterpreter {
         if (sord->is<IR::AssignmentStatement>()) {
             auto ass = sord->to<IR::AssignmentStatement>();
             auto left = ev.evaluate(ass->left, true);
-            errorValue = left;
-            success = reportIfError(state, left);
+            auto right = ev.evaluate(ass->right, false);
+            errorValue = right->is<SymbolicException>() ? right : left;
+            success = reportIfError(state, errorValue);
             if (success) {
-                auto right = ev.evaluate(ass->right, false);
                 errorValue = right;
                 success = reportIfError(state, right);
                 if (success) left->assign(right);
