@@ -27,9 +27,6 @@ testdata/shared/psa/psa-example-dpdk-byte-alignment_4.p4
 p4c_add_xfail_reason("dpdk"
   "Error compiling"
   testdata/dpdk/pna/pna-dpdk-wrong-warning.p4
-  testdata/dpdk/pna/pna-dpdk-invalid-hdr-warnings5.p4
-  testdata/dpdk/pna/pna-dpdk-invalid-hdr-warnings6.p4
-  testdata/dpdk/pna/pna-dpdk-header-union-stack2.p4
   )
 
 p4c_add_xfail_reason("dpdk"

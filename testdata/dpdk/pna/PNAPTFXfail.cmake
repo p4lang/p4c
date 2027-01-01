@@ -123,15 +123,6 @@ p4tools_add_xfail_reason(
     pna-dpdk-table-key-use-annon.p4
 )
 
-# Compiler: crashes with a null expression while compiling the original P4
-# programs for packet testing. These are not generated-packet mismatches.
-p4tools_add_xfail_reason(
-    "testgen-p4c-pna-ptf"
-    "Compiler Bug: .*Null expr"
-    pna-dpdk-header-union-stack2.p4
-    pna-dpdk-invalid-hdr-warnings5.p4
-    pna-dpdk-invalid-hdr-warnings6.p4
-)
 # Compiler: fails to resolve a header type while compiling the original program.
 p4tools_add_xfail_reason(
     "testgen-p4c-pna-ptf"
