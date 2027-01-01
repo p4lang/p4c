@@ -399,6 +399,10 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Type_Typedef *tdecl) {
             return tdecl;
         }
     }
+    if (stype->is<IR::Type_MatchKind>() || stype->is<IR::Type_String>()) {
+        typeError("%1%: cannot be used as the base type of a typedef", tdecl->type);
+        return tdecl;
+    }
     setType(getOriginal(), type);
     setType(tdecl, type);
     return tdecl;

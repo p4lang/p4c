@@ -1,0 +1,12 @@
+issue5256.p4(4): [--Wwarn=unused] warning: 'MatchKind' is unused
+typedef match_kind MatchKind;
+                   ^^^^^^^^^
+issue5256.p4(5): [--Wwarn=unused] warning: 'String' is unused
+typedef string String;
+               ^^^^^^
+issue5256.p4(4): [--Werror=type-error] error: match_kind: cannot be used as the base type of a typedef
+typedef match_kind MatchKind;
+        ^^^^^^^^^^
+issue5256.p4(5): [--Werror=type-error] error: string: cannot be used as the base type of a typedef
+typedef string String;
+        ^^^^^^
