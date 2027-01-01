@@ -242,9 +242,9 @@ std::pair<IR::Vector<IR::BFN::ContainerRef>, std::vector<Clot *>> lowerFields(
             last->debug.info.push_back(debugInfoFor(fieldRef, slice));
             containers.push_back(last);
 
-            if (slice.field()->is_checksummed() && slice.field()->is_solitary()) {
-                // Since the field has a solitary constraint, its is safe to
-                // extend the range till the end of container
+            // Fields cleared together by the parser can share a container.
+            if (slice.field()->is_checksummed() && slice.field()->is_solitary() &&
+                !slice.field()->getSolitaryConstraint().isOnlyClearOnWrite()) {
                 last->range =
                     containerRange.unionWith(nw_bitrange(StartLen(0, slice.container().size())));
             }
