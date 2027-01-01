@@ -1,0 +1,18 @@
+xdp_action_bitmap.p4(103): [--Wwarn=unused] warning: 'tci' is unused
+        bit<16> tci = action_md.pushvlan.tci;
+                ^^^
+xdp_action_bitmap.p4(104): [--Wwarn=unused] warning: 'proto' is unused
+        bit<16> proto = action_md.pushvlan.proto;
+                ^^^^^
+xdp_action_bitmap.p4(109): [--Wwarn=unused] warning: 'dst' is unused
+        bit<32> dst = action_md.settunnel.ip_dst;
+                ^^^
+xdp_action_bitmap.p4(110): [--Wwarn=unused] warning: 'src' is unused
+        bit<32> src = action_md.settunnel.ip_src;
+                ^^^
+xdp_action_bitmap.p4(111): [--Wwarn=unused] warning: 'tun_id' is unused
+        bit<64> tun_id = action_md.settunnel.tun_id;
+                ^^^^^^
+xdp_action_bitmap.p4(112): [--Wwarn=unused] warning: 'flags' is unused
+        bit<16> flags = action_md.settunnel.flags;
+                ^^^^^
