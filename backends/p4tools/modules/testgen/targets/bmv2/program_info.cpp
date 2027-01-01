@@ -146,6 +146,17 @@ std::vector<Continuation::Command> Bmv2V1ModelProgramInfo::processDeclaration(
                            new IR::PathExpression("*standard_metadata"), "egress_port");
         auto *portStmt = new IR::AssignmentStatement(egressPortVar, getTargetOutputPortVar());
         cmds.emplace_back(portStmt);
+        // Recirculated and resubmitted packets enter unicast egress as normal packets.
+        const auto *type = IR::Type_Bits::get(32);
+        const auto *instanceType =
+            new IR::Member(type, new IR::PathExpression("*standard_metadata"), "instance_type");
+        const auto *recirc = IR::Constant::get(type, BMv2Constants::PKT_INSTANCE_TYPE_RECIRC);
+        const auto *resubmit = IR::Constant::get(type, BMv2Constants::PKT_INSTANCE_TYPE_RESUBMIT);
+        const auto *normal = IR::Constant::get(type, BMv2Constants::PKT_INSTANCE_TYPE_NORMAL);
+        const auto *isSecondPass =
+            new IR::LOr(new IR::Equ(instanceType, recirc), new IR::Equ(instanceType, resubmit));
+        cmds.emplace_back(new IR::IfStatement(
+            isSecondPass, new IR::AssignmentStatement(instanceType, normal), nullptr));
 
         /// If the the vector of permitted port ranges is not empty, set the restrictions on the
         /// possible output port.

@@ -5,6 +5,9 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
 #include "test/gtest/helpers.h"
 
 #include "backends/p4tools/modules/testgen/options.h"
@@ -95,5 +98,91 @@ V1Switch(parse(), verifyChecksum(), ingress(), egress(), computeChecksum(), depa
     ASSERT_EQ(testList.size(), 1);
     const auto *protobufTest = testList[0]->checkedTo<P4Tools::P4Testgen::Bmv2::ProtobufTest>();
     EXPECT_THAT(protobufTest->getFormattedTest(), ::testing::HasSubstr(R"(input_packet)"));
+}
+
+TEST_F(P4TestgenLibrary, SecondPassPacketMetadata) {
+    auto source = P4_SOURCE(P4Headers::V1MODEL, R"p4(
+header probe_t {
+    bit<8> length;
+    bit<8> ingress_type;
+    bit<8> egress_type;
+    bit<8> path;
+}
+header tag_t { bit<32> value; }
+struct Headers { probe_t probe; tag_t tag; }
+struct Metadata { @field_list(0) bool second_pass; }
+
+parser parse(packet_in pkt, out Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
+    state start {
+        pkt.extract(hdr.probe);
+        transition accept;
+    }
+}
+control ingress(inout Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
+    apply {
+        if (!meta.second_pass) {
+            // Only recirculation sees the extra four bytes on the next pass.
+            hdr.tag.setValid();
+            hdr.tag.value = 0;
+            if (hdr.probe.path == 0) {
+                meta.second_pass = true;
+                resubmit_preserving_field_list(0);
+            }
+        } else {
+            hdr.probe.length = (bit<8>)sm.packet_length;
+            hdr.probe.ingress_type = (bit<8>)sm.instance_type;
+            // Force both possible input lengths to be explored on each path.
+            if (sm.packet_length == 64 || sm.packet_length == 68) {
+                sm.egress_spec = 1;
+            } else {
+                sm.egress_spec = 2;
+            }
+        }
+    }
+}
+control egress(inout Headers hdr, inout Metadata meta, inout standard_metadata_t sm) {
+    apply {
+        if (!meta.second_pass) {
+            meta.second_pass = true;
+            recirculate_preserving_field_list(0);
+        }
+        hdr.probe.egress_type = (bit<8>)sm.instance_type;
+    }
+}
+control deparse(packet_out pkt, in Headers hdr) {
+    apply { pkt.emit(hdr); }
+}
+control verifyChecksum(inout Headers hdr, inout Metadata meta) { apply {} }
+control computeChecksum(inout Headers hdr, inout Metadata meta) { apply {} }
+V1Switch(parse(), verifyChecksum(), ingress(), egress(), computeChecksum(), deparse()) main;
+)p4");
+
+    auto &options = P4Testgen::TestgenOptions::get();
+    options.target = "bmv2"_cs;
+    options.arch = "v1model"_cs;
+    options.testBackend = "PROTOBUF"_cs;
+    options.testBaseName = "second_pass"_cs;
+    options.minPktSize = 64 * 8;
+    options.maxPktSize = 65 * 8;
+    options.maxTests = 0;
+
+    auto tests = P4Testgen::Testgen::generateTests(source, options);
+    ASSERT_TRUE(tests.has_value());
+    std::vector<std::string> outputs;
+    for (const auto *test : *tests) {
+        outputs.push_back(test->checkedTo<P4Testgen::Bmv2::ProtobufTest>()->getFormattedTest());
+    }
+
+    // The first three output bytes hold length, ingress type and egress type.
+    const auto packet = [](const char *prefix) {
+        return ::testing::HasSubstr(std::string("expected_output_packet {\n  packet: \"") + prefix);
+    };
+    ASSERT_EQ(outputs.size(), 4u);
+    // Resubmit keeps the original length.
+    EXPECT_THAT(outputs, ::testing::Contains(packet(R"(\x40\x06\x00)")));
+    EXPECT_THAT(outputs, ::testing::Contains(packet(R"(\x41\x06\x00)")));
+    // Recirculation includes the four-byte tag.
+    EXPECT_THAT(outputs, ::testing::Contains(packet(R"(\x44\x04\x00)")));
+    EXPECT_THAT(outputs, ::testing::Contains(packet(R"(\x45\x04\x00)")));
 }
 }  // namespace P4::P4Tools::Test
