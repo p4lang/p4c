@@ -103,6 +103,9 @@ class DoCopyStructures : public Transform {
  * tmp = { s.b, s.a };
  * s = tmp;
  *
+ * Headers that the initializer sets in tmp are first made valid with setValid(),
+ * as SetHeaders does for the original assignment.
+ *
  * @pre none
  * @post no structure assignment refers on the RHS to fields that appear in the LHS.
  */
