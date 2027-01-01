@@ -1088,6 +1088,13 @@ const IR::Node *ConvertBinaryOperationTo2Params::postorder(IR::P4Parser *a) {
     return injector.inject_parser(parser, a);
 }
 
+/// True for a header or a stack of headers. Such locals are kept with the headers, and other
+/// locals with the metadata.
+static bool isHeaderOrStack(const IR::Type *type) {
+    if (const auto *array = type->to<IR::Type_Array>()) type = array->elementType;
+    return type->is<IR::Type_Header>();
+}
+
 const IR::Node *CollectLocalVariables::preorder(IR::P4Program *p) {
     for (auto kv : structure->parsers) {
         insert(kv.first + "_parser", &kv.second->parserLocals);
@@ -1113,7 +1120,7 @@ const IR::Node *CollectLocalVariables::postorder(IR::Type_Struct *s) {
         for (auto kv : localsMap) {
             auto dv = kv.first;
             auto type = typeMap->getType(dv, true);
-            if (type->is<IR::Type_Header>()) {
+            if (isHeaderOrStack(type)) {
                 LOG3("Variable: " << dv << std::endl
                                   << " type: " << type << std::endl
                                   << " already added to: " << structure->header_type);
@@ -1138,7 +1145,7 @@ const IR::Node *CollectLocalVariables::postorder(IR::Type_Struct *s) {
         for (auto kv : localsMap) {
             auto dv = kv.first;
             auto type = typeMap->getType(dv, true);
-            if (type->is<IR::Type_Header>()) {
+            if (isHeaderOrStack(type)) {
                 auto sf = new IR::StructField(IR::ID(kv.second), dv->type);
                 LOG2("New field: " << sf << std::endl
                                    << " type: " << type << std::endl
@@ -1159,7 +1166,7 @@ const IR::Node *CollectLocalVariables::postorder(IR::PathExpression *p) {
         if (localsMap.count(decl)) {
             IR::ID name(localsMap.at(decl));
             IR::Member *member;
-            if (typeMap->getType(decl, true)->is<IR::Type_Header>()) {
+            if (isHeaderOrStack(typeMap->getType(decl, true))) {
                 member = new IR::Member(new IR::PathExpression(IR::ID("h")), name);
             } else {
                 member = new IR::Member(new IR::PathExpression(IR::ID("m")), name);
