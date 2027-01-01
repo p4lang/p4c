@@ -239,6 +239,16 @@ cc_test(
 )
 
 cc_test(
+    name = "p4tools_table_utils_test",
+    srcs = ["modules/testgen/test/lib/table_utils.cpp"],
+    deps = [
+        ":common",
+        "//:ir_frontend_midend_control_plane",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
     name = "p4testgen_api_test",
     srcs = [
         "modules/testgen/targets/bmv2/test/testgen_api/api_test.cpp",
