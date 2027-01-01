@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "backends/p4tools/common/lib/gen_eq.h"
 #include "backends/p4tools/common/lib/model.h"
 #include "ir/indexed_vector.h"
 #include "ir/vector.h"
@@ -128,7 +129,8 @@ bool SymbolicEnv::isSymbolicValue(const IR::Node *node) {
                 binary->is<IR::LOr>() || binary->is<IR::BAnd>() || binary->is<IR::BOr>() ||
                 binary->is<IR::BXor>() || binary->is<IR::Shl>() || binary->is<IR::Shr>() ||
                 binary->is<IR::Concat>() || binary->is<IR::Mask>()) &&
-               isSymbolicValue(binary->left) && isSymbolicValue(binary->right);
+               isSymbolicValue(binary->left) && isSymbolicValue(binary->right) &&
+               !GenEq::hasMismatchedVarbitWidths(binary);
     }
     if (const auto *slice = expr->to<IR::AbstractSlice>()) {
         return isSymbolicValue(slice->e0) && isSymbolicValue(slice->e1) &&

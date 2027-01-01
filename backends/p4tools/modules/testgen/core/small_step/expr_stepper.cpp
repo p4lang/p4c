@@ -357,6 +357,12 @@ bool ExprStepper::preorder(const IR::Operation_Binary *binary) {
                              });
     }
 
+    // P4_16 §8.10: varbits with different dynamic widths are never equal.
+    // Resolve this before the solver sees incompatible bit-vector sorts.
+    if (GenEq::hasMismatchedVarbitWidths(binary)) {
+        return stepSymbolicValue(IR::BoolLiteral::get(binary->is<IR::Neq>()));
+    }
+
     // Handle saturating arithmetic expressions by translating them into Mux expressions.
     if (P4::SaturationElim::isSaturationOperation(binary)) {
         state.replaceTopBody(Continuation::Return(P4::SaturationElim::eliminate(binary)));
