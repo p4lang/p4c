@@ -1,0 +1,38 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "ubpf"
+}
+tables {
+  preamble {
+    id: 38168442
+    name: "pipe.tbl"
+    alias: "tbl"
+  }
+  action_refs {
+    id: 19134062
+  }
+  initial_default_action {
+    action_id: 19134062
+    arguments {
+      param_id: 1
+      value: "\n\013\014\r\016\017"
+    }
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 19134062
+    name: "pipe.set_dst"
+    alias: "set_dst"
+  }
+  params {
+    id: 1
+    name: "dst"
+    bitwidth: 48
+  }
+}
+type_info {
+}

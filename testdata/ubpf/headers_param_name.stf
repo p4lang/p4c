@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The action copies dstAddr into srcAddr and sets dstAddr to 0a0b0c0d0e0f.
+
+packet 0 000000000001 000000000002 0800
+expect 0 0a0b0c0d0e0f 000000000001 0800
+
+packet 0 112233445566 778899aabbcc 86dd
+expect 0 0a0b0c0d0e0f 112233445566 86dd
