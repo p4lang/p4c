@@ -30,6 +30,7 @@ from ebpfenv import Bridge
 PARSER = argparse.ArgumentParser()
 PARSER.add_argument("p4c_dir", help="The location of the the compiler source directory")
 PARSER.add_argument("p4_file", help="the p4 file to process")
+PARSER.add_argument("--arch", choices=("pna", "psa"), default="pna")
 PARSER.add_argument(
     "--compiler", type=Path, help="Path to p4c-dpdk (defaults to p4c_dir/build/p4c-dpdk)."
 )
@@ -126,6 +127,7 @@ class Options:
 
     # File that is being compiled.
     p4_file: Path = Path(".")
+    arch: str = "pna"
     # Path to ptf test file that is used.
     testfile: Path = Path(".")
     # Actual location of the test framework.
@@ -253,7 +255,7 @@ class PTFTestEnv:
 
         # Compile the input P4 program using p4c-dpdk.
         testutils.log.info("---------------------- Compile with p4c-dpdk ----------------------")
-        compilation_cmd = f"{self.options.compiler} --arch pna --target dpdk \
+        compilation_cmd = f"{self.options.compiler} --arch {self.options.arch} --target dpdk \
             --p4runtime-files {info_name} \
             --bf-rt-schema {bf_rt_schema} \
             --context {context} \
@@ -440,6 +442,7 @@ def create_options(test_args) -> testutils.Optional[Options]:
     if not p4_file:
         return None
     options.p4_file = Path(p4_file)
+    options.arch = test_args.arch
     testfile = test_args.testfile
     if not testfile:
         testutils.log.info("No test file provided. Checking for file in folder.")

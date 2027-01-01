@@ -11,6 +11,7 @@
 #include "dpdkHelpers.h"
 #include "ir/dbprint.h"
 #include "ir/ir.h"
+#include "lib/big_int_util.h"
 #include "lib/stringify.h"
 
 namespace P4::DPDK {
@@ -279,19 +280,26 @@ void ConvertToDpdkParser::getCondVars(const IR::Expression *sv, const IR::Expres
     if (auto maskexpr = ce->to<IR::Mask>()) {
         auto left = maskexpr->left;
         auto right = maskexpr->right;
-        unsigned value =
-            right->to<IR::Constant>()->asUnsigned() & left->to<IR::Constant>()->asUnsigned();
+        auto maskValue = right->checkedTo<IR::Constant>()->value & Util::mask(width);
+        auto keyValue = left->checkedTo<IR::Constant>()->value & Util::mask(width);
+        auto value = maskValue & keyValue;
         auto tmpDecl = addNewTmpVarToMetadata("tmpMask"_cs, IR::Type_Bits::get(byteAlignedWidth));
         auto tmpMask =
             new IR::Member(new IR::PathExpression(IR::ID("m")), IR::ID(tmpDecl->name.name));
         structure->push_variable(new IR::DpdkDeclaration(tmpDecl));
         add_instr(new IR::DpdkMovStatement(tmpMask, sv));
-        add_instr(new IR::DpdkAndStatement(tmpMask, tmpMask, right));
+        add_instr(new IR::DpdkAndStatement(tmpMask, tmpMask,
+                                           new IR::Constant(IR::Type_Bits::get(width), maskValue)));
         *leftExpr = tmpMask;
         *rightExpr = new IR::Constant(value);
     } else {
         *leftExpr = sv->clone();
-        *rightExpr = ce->clone();
+        if (auto constant = ce->to<IR::Constant>(); constant && constant->value < 0) {
+            auto bits = constant->value & Util::mask(width);
+            *rightExpr = new IR::Constant(IR::Type_Bits::get(width), bits);
+        } else {
+            *rightExpr = ce->clone();
+        }
     }
 }
 

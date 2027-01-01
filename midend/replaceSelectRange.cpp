@@ -48,8 +48,7 @@ static void expandRange(const IR::Range *r, std::vector<const IR::Mask *> *masks
     }
 }
 
-std::vector<const IR::Mask *> *ReplaceSelectRange::rangeToMasks(const IR::Range *r,
-                                                                size_t keyIndex) {
+std::vector<const IR::Mask *> *ReplaceSelectRange::rangeToMasks(const IR::Range *r) {
     auto l = r->left->to<IR::Constant>();
     if (!l) {
         ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
@@ -78,17 +77,12 @@ std::vector<const IR::Mask *> *ReplaceSelectRange::rangeToMasks(const IR::Range 
     auto inType = r->left->type->to<IR::Type_Bits>();
     BUG_CHECK(inType != nullptr, "Range type %1% is not fixed-width integer", r->left->type);
     bool isSigned = inType->isSigned;
-    auto maskType = isSigned ? IR::Type_Bits::get(inType->srcInfo, inType->size, false) : inType;
-
-    if (isSigned) {
-        signedIndicesToReplace.emplace(keyIndex);
-    }
 
     if (isSigned && left < 0 && right >= 0) {
-        expandRange(r, masks, maskType, left, (big_int)-1);
-        expandRange(r, masks, maskType, (big_int)0, right);
+        expandRange(r, masks, inType, left, (big_int)-1);
+        expandRange(r, masks, inType, (big_int)0, right);
     } else {
-        expandRange(r, masks, maskType, left, right);
+        expandRange(r, masks, inType, left, right);
     }
 
     return masks;
@@ -125,34 +119,6 @@ std::vector<IR::Vector<IR::Expression>> ReplaceSelectRange::cartesianAppend(
     return newVecs;
 }
 
-const IR::Node *ReplaceSelectRange::postorder(IR::SelectExpression *e) {
-    BUG_CHECK(!isInContext<IR::SelectExpression>(), "A select nested in select: %1%", e);
-    if (!signedIndicesToReplace.empty()) {
-        IR::Vector<IR::Expression> newSelectList;
-        size_t idx = 0;
-        for (auto *expr : e->select->components) {
-            if (signedIndicesToReplace.count(idx)) {
-                auto eType = expr->type->to<IR::Type_Bits>();
-                BUG_CHECK(eType,
-                          "Cannot handle select on types other then fixed-width integeral "
-                          "types: %1%",
-                          expr->type);
-                auto unsignedType = IR::Type_Bits::get(eType->srcInfo, eType->size, false);
-
-                newSelectList.push_back(new IR::Cast(expr->srcInfo, unsignedType, expr));
-            } else {
-                newSelectList.push_back(expr);
-            }
-            ++idx;
-        }
-        signedIndicesToReplace.clear();
-        return new IR::SelectExpression(e->srcInfo, e->type,
-                                        new IR::ListExpression(e->select->srcInfo, newSelectList),
-                                        e->selectCases);
-    }
-    return e;
-}
-
 const IR::Node *ReplaceSelectRange::postorder(IR::SelectCase *sc) {
     BUG_CHECK(isInContext<IR::SelectExpression>(), "A lone select case not inside select: %1%", sc);
 
@@ -160,7 +126,7 @@ const IR::Node *ReplaceSelectRange::postorder(IR::SelectCase *sc) {
     auto keySet = sc->keyset;
 
     if (auto r = keySet->to<IR::Range>()) {
-        auto masks = rangeToMasks(r, 0);
+        auto masks = rangeToMasks(r);
         if (!masks) return sc;
 
         for (auto mask : *masks) {
@@ -175,17 +141,15 @@ const IR::Node *ReplaceSelectRange::postorder(IR::SelectCase *sc) {
 
         newVectors.push_back(first);
 
-        size_t idx = 0;
         for (auto key : oldList->components) {
             if (auto r = key->to<IR::Range>()) {
-                auto masks = rangeToMasks(r, idx);
+                auto masks = rangeToMasks(r);
                 if (!masks) return sc;
 
                 newVectors = cartesianAppend(newVectors, *masks);
             } else {
                 newVectors = cartesianAppend(newVectors, key);
             }
-            ++idx;
         }
 
         for (auto v : newVectors) {

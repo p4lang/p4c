@@ -32,6 +32,7 @@
 #include "backends/tofino/bf-p4c/parde/parser_loops_info.h"
 #include "backends/tofino/bf-p4c/specs/device.h"
 #include "ir/ir.h"
+#include "lib/big_int_util.h"
 #include "lib/log.h"
 
 namespace BFN {
@@ -1510,6 +1511,14 @@ struct RewriteParserChecksums : public Transform {
     ChecksumInstrMap &checksumInstrMap;
 };
 
+static uintmax_t parserKeyBits(const IR::Constant *constant) {
+    auto width = constant->type->width_bits();
+    if (width == 0) return constant->asUnsigned();
+    BUG_CHECK(width > 0 && width <= static_cast<int>(sizeof(uintmax_t) * 8),
+              "Parser mask %1% exceeds uintmax_t", constant);
+    return static_cast<uintmax_t>(constant->value & Util::mask(width));
+}
+
 static match_t buildListMatch(const IR::Vector<IR::Expression> *list,
                               const IR::Vector<IR::Expression> select) {
     match_t rv;
@@ -1528,13 +1537,13 @@ static match_t buildListMatch(const IR::Vector<IR::Expression> *list,
         mask = ~(mask << width);
         LOG3("el: " << el);
         if (auto k = el->to<IR::Constant>()) {
-            v = k->asUnsigned();
+            v = parserKeyBits(k);
         } else if (auto mval = el->to<IR::Mask>()) {
-            v = mval->right->to<IR::Constant>()->asUnsigned();
+            v = parserKeyBits(mval->right->checkedTo<IR::Constant>());
             rv.word0 |= mask & ~v;
             rv.word1 |= mask & ~v;
             mask &= v;
-            v = mval->left->to<IR::Constant>()->asUnsigned();
+            v = parserKeyBits(mval->left->checkedTo<IR::Constant>());
         } else if (el->is<IR::DefaultExpression>()) {
             mask = v = 0;
         } else {
@@ -1561,10 +1570,10 @@ static match_t buildMatch(int match_size, const IR::Expression *key,
         return match_t::dont_care(match_size);
     else if (auto k = key->to<IR::Constant>()) {
         checkParserMatchBits(key);
-        return match_t(match_size, k->asUnsigned(), ~((~uintmax_t(0)) << match_size));
+        return match_t(match_size, parserKeyBits(k), ~((~uintmax_t(0)) << match_size));
     } else if (auto mask = key->to<IR::Mask>())
-        return match_t(match_size, mask->left->to<IR::Constant>()->asUnsigned(),
-                       mask->right->to<IR::Constant>()->asUnsigned());
+        return match_t(match_size, parserKeyBits(mask->left->checkedTo<IR::Constant>()),
+                       parserKeyBits(mask->right->checkedTo<IR::Constant>()));
     else if (key->is<IR::ListExpression>() || key->is<IR::StructExpression>())
         return buildListMatch(getListExprComponents(*key), selectExprs);
     else
