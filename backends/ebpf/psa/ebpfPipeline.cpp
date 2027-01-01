@@ -480,8 +480,11 @@ void TCIngressPipeline::emitSaveDstMac(CodeBuilder *builder) {
     builder->appendFormat("return %v", dropReturnCode());
     builder->endOfStatement(true);
     builder->blockEnd(true);
+    // Two loads, because one of 8 bytes would not be aligned.
     builder->emitIndent();
-    builder->appendLine("u64 ebpf_origDstMac = load_dword((void *)(long)skb->data, 0) >> 16;");
+    builder->appendLine("u16 ebpf_origDstMacHigh = load_half((void *)(long)skb->data, 0);");
+    builder->emitIndent();
+    builder->appendLine("u32 ebpf_origDstMacLow = load_word((void *)(long)skb->data, 2);");
 }
 
 void TCIngressPipeline::emitGlobalMetadataInitializer(CodeBuilder *builder) {
@@ -608,8 +611,12 @@ void TCIngressPipeline::emitTrafficManager(CodeBuilder *builder) {
     builder->append(
         "if ((void *)(ebpf_eth + 1) <= (void *)(long)skb->data_end && "
         "ebpf_eth->h_proto == skb->protocol && "
-        "load_dword(ebpf_eth, 0) >> 16 == ebpf_origDstMac) ");
+        "load_half(ebpf_eth, 0) == ebpf_origDstMacHigh && "
+        "load_word(ebpf_eth, 2) == ebpf_origDstMacLow) ");
     builder->blockStart();
+    // bpf_redirect() clears the priority too.
+    builder->emitIndent();
+    builder->appendLine("skb->priority = 0;");
     builder->emitIndent();
     builder->appendFormat("return %v", forwardReturnCode());
     builder->endOfStatement(true);
