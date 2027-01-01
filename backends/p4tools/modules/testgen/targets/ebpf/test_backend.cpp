@@ -106,12 +106,12 @@ const TestSpec *EBPFTestBackend::createTestSpec(const ExecutionState *executionS
         const auto *const tableConfig = uninterpretedTableConfig->evaluate(*finalModel, true);
         testSpec->addTestObject("tables"_cs, tableName, tableConfig);
     }
-    // Resolve the conntrack map entry, if the test needs one.
-    const auto conntrackEntries = executionState->getTestObjectCategory("conntrack"_cs);
-    for (const auto &entryPair : conntrackEntries) {
-        const auto *entry = entryPair.second->checkedTo<ConntrackEntry>();
-        testSpec->addTestObject("conntrack"_cs, entryPair.first,
-                                entry->evaluate(*finalModel, true));
+    // Resolve the initial states of the externs.
+    for (const auto &[externName, testObject] :
+         executionState->getTestObjectCategory("extern_inits"_cs)) {
+        const auto *externInit = testObject->checkedTo<ExternInit>();
+        testSpec->addTestObject("extern_inits"_cs, externName,
+                                externInit->evaluate(*finalModel, true));
     }
     return testSpec;
 }

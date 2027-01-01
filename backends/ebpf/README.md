@@ -440,6 +440,10 @@ clang -O2 -include C-EXTERN-FILE.c -target bpf -c OUTPUT.c -o OUTPUT.o
 
   * The C extern function must not access BPF maps that are used to implement P4 tables and defined in the main C program generated from the P4 language.
 
+* Setting the initial state in STF tests:
+
+  * The STF command `extern <NAME>(<FIELD>:<VALUE>, ...)` sets the state of an extern before the first packet is sent. The C file passed with `--extern-file` must define `struct <NAME>_init_args` and the function `void <NAME>_init(struct <NAME>_init_args args)` if `CONTROL_PLANE` is defined. See [extern-conntrack.c](../../testdata/ebpf/classic/extern-conntrack.c) for an example.
+
 <!--!
 \include{doc} "../backends/ebpf/psa/README.md"
 -->

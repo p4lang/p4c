@@ -8,30 +8,18 @@ namespace P4::P4Tools::P4Testgen::EBPF {
 
 using namespace P4::literals;
 
-ConntrackEntry::ConntrackEntry(State state, const IR::Expression *server,
-                               const IR::Expression *srcAddr, const IR::Expression *dstAddr,
-                               const IR::Expression *srcPort, const IR::Expression *dstPort)
-    : state(state),
-      server(server),
-      srcAddr(srcAddr),
-      dstAddr(dstAddr),
-      srcPort(srcPort),
-      dstPort(dstPort) {}
+ExternInit::ExternInit(Arguments arguments) : arguments(std::move(arguments)) {}
 
-ConntrackEntry::State ConntrackEntry::getState() const { return state; }
-const IR::Expression *ConntrackEntry::getServer() const { return server; }
-const IR::Expression *ConntrackEntry::getSrcAddr() const { return srcAddr; }
-const IR::Expression *ConntrackEntry::getDstAddr() const { return dstAddr; }
-const IR::Expression *ConntrackEntry::getSrcPort() const { return srcPort; }
-const IR::Expression *ConntrackEntry::getDstPort() const { return dstPort; }
+const ExternInit::Arguments &ExternInit::getArguments() const { return arguments; }
 
-cstring ConntrackEntry::getObjectName() const { return "ConntrackEntry"_cs; }
+cstring ExternInit::getObjectName() const { return "ExternInit"_cs; }
 
-const ConntrackEntry *ConntrackEntry::evaluate(const Model &model, bool doComplete) const {
-    return new ConntrackEntry(
-        state, model.evaluate(server, doComplete), model.evaluate(srcAddr, doComplete),
-        model.evaluate(dstAddr, doComplete), model.evaluate(srcPort, doComplete),
-        model.evaluate(dstPort, doComplete));
+const ExternInit *ExternInit::evaluate(const Model &model, bool doComplete) const {
+    Arguments evaluatedArguments;
+    for (const auto &[name, value] : arguments) {
+        evaluatedArguments.emplace_back(name, model.evaluate(value, doComplete));
+    }
+    return new ExternInit(std::move(evaluatedArguments));
 }
 
 }  // namespace P4::P4Tools::P4Testgen::EBPF

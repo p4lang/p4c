@@ -35,6 +35,7 @@ class STFLexer:
             "BYTES",
             "CHECK_COUNTER",
             "EXPECT",
+            "EXTERN",
             "NO_PACKET",
             "PACKET",
             "PACKETS",

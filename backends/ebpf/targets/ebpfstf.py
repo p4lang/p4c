@@ -36,19 +36,13 @@ class eBPFCommand(object):
         self.extra = extra
 
 
-def _generate_conntrack_entry(cmd, index):
-    """Generates C code that writes one entry to the map of extern-conntrack.c.
-    The structs mirror connection_id_struct and connInfo in that file."""
-    key = dict(cmd.match)
-    value = dict(cmd.action[1])
-    return f"""struct {{ u32 saddr; u32 daddr; u16 source; u16 dest; }} ct_key{index} = {{
-\t\t{key["saddr"]}, {key["daddr"]}, {key["source"]}, {key["dest"]}}};
-\tstruct {{ u32 state; u32 server; }} ct_value{index} = {{{value["state"]}, {value["server"]}}};
-\ttableFileDescriptor = BPF_OBJ_GET(MAP_PATH "/{cmd.table}");
-\tif (tableFileDescriptor < 0) {{ fprintf(stderr, "map {cmd.table} not loaded\\n"); exit(1); }}
-\tok = BPF_USER_MAP_UPDATE_ELEM(tableFileDescriptor, &ct_key{index}, &ct_value{index}, BPF_ANY);
-\tif (ok != 0) {{ perror("Could not write in {cmd.table}"); exit(1); }}
-\t"""
+def _generate_extern_init(cmd):
+    """Generates a call to the C function that sets the initial state of an extern.
+    The file passed with --extern-file provides the function <extern>_init, which takes
+    a struct <extern>_init_args. The STF arguments are the fields of that struct."""
+    name, args = cmd.action
+    fields = ", ".join(f".{field} = {value}" for field, value in args)
+    return f"{name}_init((struct {name}_init_args){{{fields}}});\n\t"
 
 
 def _generate_control_actions(cmds):
@@ -57,8 +51,8 @@ def _generate_control_actions(cmds):
     been parsed."""
     generated = ""
     for index, cmd in enumerate(cmds):
-        if cmd.action[0] == "conntrack":
-            generated += _generate_conntrack_entry(cmd, index)
+        if cmd.a_type == "extern":
+            generated += _generate_extern_init(cmd)
             continue
         table_name = cmd.table.replace(".", "_")
         key_name = "key_%s%d" % (table_name, index)
@@ -107,16 +101,23 @@ def _generate_control_actions(cmds):
     return generated
 
 
-def create_table_file(actions, tmpdir, file_name):
+def create_table_file(actions, tmpdir, file_name, extern_file=""):
     """Create the control plane file.
     The control commands are provided by the stf parser.
     This generated file is required by ebpf_runtime.c to initialize
     the control plane."""
     err = ""
+    has_externs = any(cmd.a_type == "extern" for cmd in actions)
+    if has_externs and not extern_file:
+        err = "The stf file initializes an extern, but no --extern-file was provided."
+        testutils.log.error(err)
+        return testutils.FAILURE, err
     try:
         with open(tmpdir + "/" + file_name, "w+") as control_file:
             control_file.write('#include "test.h"\n')
             control_file.write("#include <stddef.h>\n\n")
+            if has_externs:
+                control_file.write(f'#include "{extern_file}"\n\n')
             control_file.write("static inline void setup_control_plane() {")
             control_file.write("\n\t")
             control_file.write("int ok;\n\t")
@@ -166,4 +167,7 @@ def parse_stf_file(raw_stf):
         elif stf_entry[0] == "setdefault":
             cmd = eBPFCommand(a_type=stf_entry[0], table=stf_entry[1], action=stf_entry[2])
             cmds.append(cmd)
+        elif stf_entry[0] == "extern":
+            name = stf_entry[1][0]
+            cmds.append(eBPFCommand(a_type=stf_entry[0], table=name, action=stf_entry[1]))
     return input_pkts, cmds, expected
