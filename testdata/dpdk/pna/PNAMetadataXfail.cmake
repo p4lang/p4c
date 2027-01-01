@@ -10,8 +10,15 @@ p4tools_add_xfail_reason(
   "testgen-p4c-pna-metadata"
   "Unknown or unimplemented extern method: recirculate"
   pna-example-pass.p4
+  pna-example-pass-2.p4
   pna-example-pass-3.p4
   pna-example-recirculate.p4
+)
+
+p4tools_add_xfail_reason(
+  "testgen-p4c-pna-metadata"
+  "Unknown or unimplemented extern method: set_entry_expire_time"
+  pna-example-tcp-connection-tracking.p4
 )
 
 p4tools_add_xfail_reason(

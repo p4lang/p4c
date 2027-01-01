@@ -23,6 +23,7 @@
 #include "backends/p4tools/modules/testgen/core/target.h"
 #include "backends/p4tools/modules/testgen/lib/continuation.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
+#include "backends/p4tools/modules/testgen/options.h"
 #include "backends/p4tools/modules/testgen/targets/pna/constants.h"
 #include "backends/p4tools/modules/testgen/targets/pna/dpdk/program_info.h"
 #include "backends/p4tools/modules/testgen/targets/pna/shared_cmd_stepper.h"
@@ -58,15 +59,21 @@ void PnaDpdkCmdStepper::initializeTargetEnvironment(ExecutionState &nextState) c
     // PNA implicitly sets the output port to 0.
     nextState.set(&PnaConstants::OUTPUT_PORT_VAR, IR::Constant::get(thirtytwoBitType, 0));
     // Initialize the direction metadata variables.
+    // The DPDK driver sets the direction to HOST_TO_NET for each port that is not configured as a
+    // network port. The PTF runner does not configure any, so PTF tests only cover this direction.
+    const IR::Expression *direction = &PnaSymbolicVars::DIRECTION;
+    if (TestgenOptions::get().testBackend == "PTF") {
+        direction = IR::Constant::get(thirtytwoBitType, HOST_TO_NET);
+    }
     nextState.set(
         new IR::Member(thirtytwoBitType, new IR::PathExpression("*pre_istd"), "direction"),
-        &PnaSymbolicVars::DIRECTION);
+        direction);
     nextState.set(
         new IR::Member(thirtytwoBitType, new IR::PathExpression("*parser_istd"), "direction"),
-        &PnaSymbolicVars::DIRECTION);
+        direction);
     nextState.set(
         new IR::Member(thirtytwoBitType, new IR::PathExpression("*main_istd"), "direction"),
-        &PnaSymbolicVars::DIRECTION);
+        direction);
 }
 
 std::optional<const Constraint *> PnaDpdkCmdStepper::startParserImpl(
