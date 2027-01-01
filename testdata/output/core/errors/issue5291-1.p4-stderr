@@ -1,0 +1,12 @@
+issue5291-1.p4(14): [--Wwarn=shadow] warning: 'a' shadows 'a'
+        a = 1;
+        ^
+issue5291-1.p4(10)
+    action a() {}
+           ^
+issue5291-1.p4(15): [--Werror=type-error] error: a: Cannot refer to the table property a
+        const default_action = a();
+                               ^
+issue5291-1.p4(14)
+        a = 1;
+        ^
