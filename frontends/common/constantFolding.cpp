@@ -59,6 +59,12 @@ const IR::Expression *DoConstantFolding::getConstant(const IR::Expression *expr)
     if (expr->is<IR::Constant>()) return expr;
     if (expr->is<IR::BoolLiteral>()) return expr;
     if (expr->is<IR::StringLiteral>()) return expr;
+    if (expr->is<IR::InvalidHeader>()) return expr;
+    if (auto array = expr->to<IR::ArrayExpression>()) {
+        for (auto e : array->components)
+            if (getConstant(e) == nullptr) return nullptr;
+        return expr;
+    }
     if (auto list = expr->to<IR::ListExpression>()) {
         for (auto e : list->components)
             if (getConstant(e) == nullptr) return nullptr;
@@ -802,7 +808,9 @@ const IR::Node *DoConstantFolding::postorder(IR::Member *e) {
     }
 
     auto expr = getConstant(e->expr);
-    if (expr == nullptr) return e;
+    // The fields of an invalid header have no value, and an array has no fields.
+    if (expr == nullptr || expr->is<IR::InvalidHeader>() || expr->is<IR::ArrayExpression>())
+        return e;
 
     auto structType = type->to<IR::Type_StructLike>();
     if (structType == nullptr) BUG("Expected a struct type, got %1%", type);
@@ -829,7 +837,6 @@ const IR::Node *DoConstantFolding::postorder(IR::Member *e) {
         return CloneConstants::clone(ne->expression, this);
     }
 
-    if (expr->is<IR::InvalidHeader>() && e->member.name == IR::Type_Header::isValid) return e;
     if (expr->is<IR::InvalidHeaderUnion>() && e->member.name == IR::Type_Header::isValid) return e;
     if (expr->is<IR::Invalid>() && e->member.name == IR::Type_Header::isValid) return e;
 
