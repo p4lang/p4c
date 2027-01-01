@@ -208,6 +208,13 @@ class EgressTrafficManagerRecirculatePSATest(P4EbpfTest):
 class MulticastPSATest(P4EbpfTest):
     p4_file_path = PSA_PROGRAMS / "psa-multicast.p4"
 
+    def setUp(self):
+        # With --xdp, head and meta put the XDP2TC metadata in front of the packet, where these
+        # headers do not fit (#6279).
+        if not self.is_xdp_test() or self.xdp2tc_mode() == "cpumap":
+            self.p4c_additional_args = "-DLARGE_HEADERS"
+        super().setUp()
+
     def runTest(self):
         self.multicast_group_create(group=8)
         self.multicast_group_add_member(group=8, egress_port=DP_PORTS[1])
