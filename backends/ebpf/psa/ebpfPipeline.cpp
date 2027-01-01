@@ -817,7 +817,7 @@ void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromHead(CodeBuilder *builder
     builder->target->emitTraceMessage(
         builder, "Deparser: failed to remove XDP2TC metadata from packet, ret=%d", 1, "ret");
     builder->emitIndent();
-    builder->appendFormat("return %s;", builder->target->abortReturnCode().c_str());
+    builder->appendFormat("return %v;", dropReturnCode());
     builder->newline();
     builder->blockEnd(true);
 }
