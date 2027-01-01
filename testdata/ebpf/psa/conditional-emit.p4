@@ -6,6 +6,7 @@
  */
 
 /// Test for issue #5026: emit inside if-statement in deparser.
+/// The ingress decrements the TTL, so the packet test sees whether the IPv4 header is emitted.
 
 #include <core.p4>
 #include <psa.p4>
@@ -82,6 +83,7 @@ control ingress(inout headers hdr,
 
     apply {
         tbl_fwd.apply();
+        hdr.ipv4.ttl = hdr.ipv4.ttl - 1;
     }
 }
 

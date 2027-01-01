@@ -1077,13 +1077,20 @@ class EmitInIfStatementTest(P4EbpfTest):
     p4_file_path = PSA_PROGRAMS / "conditional-emit.p4"
 
     def runTest(self):
-        # True branch: dstAddr[7:0] == 1, IPv4 header is emitted.
-        pkt = testutils.simple_ip_packet(eth_dst="00:00:00:00:00:01")
+        # True branch: dstAddr[7:0] == 1, IPv4 header is emitted with the TTL decremented. The
+        # program does not update the checksum.
+        pkt = testutils.simple_ip_packet(eth_dst="00:00:00:00:00:01", ip_ttl=64)
+        pkt[IP].chksum = 0x1234
+        exp_pkt = pkt.copy()
+        exp_pkt[IP].ttl = 63
         testutils.send_packet(self, PORT0, pkt)
-        testutils.verify_packet(self, pkt, PORT1)
+        testutils.verify_packet(self, exp_pkt, PORT1)
 
         # False branch: dstAddr[7:0] != 1, IPv4 header is NOT emitted.
         pkt_in = testutils.simple_ip_packet(eth_dst="00:00:00:00:00:02")
-        exp_pkt = Ether(dst="00:00:00:00:00:02", src=pkt_in[Ether].src, type=0x0800)
+        exp_pkt = (
+            Ether(dst=pkt_in[Ether].dst, src=pkt_in[Ether].src, type=pkt_in[Ether].type)
+            / pkt_in[IP].payload
+        )
         testutils.send_packet(self, PORT0, pkt_in)
         testutils.verify_packet(self, exp_pkt, PORT1)
