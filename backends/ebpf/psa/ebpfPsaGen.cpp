@@ -568,8 +568,8 @@ void PSAArchXDP::emitInitializerSection(CodeBuilder *builder) const {
 }
 
 void PSAArchXDP::emitXDP2TCInternalStructures(CodeBuilder *builder) const {
-    // XDP deparses packets for the kernel stack, so that TC needs only struct xdp2tc_base for them.
-    // struct xdp2tc_metadata is for cloned and multicast packets, which TC deparses.
+    // With XDP2TC_HEAD, XDP deparses packets for the kernel stack and passes only xdp2tc_base.
+    // xdp2tc_metadata is for the packets that TC deparses.
     builder->appendFormat(
         "struct xdp2tc_base {\n"
         "    __u16 pkt_ether_type;\n"

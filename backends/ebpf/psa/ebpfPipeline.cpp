@@ -696,13 +696,15 @@ void XDPIngressPipeline::emitGlobalMetadataInitializer(CodeBuilder *builder) {
 
 void XDPIngressPipeline::emitTrafficManager(CodeBuilder *builder) {
     // do not handle multicast and clones; they have been handled earlier by PreDeparser.
-    auto ostd = control->outputStandardMetadata->name;
-    builder->emitIndent();
-    builder->appendFormat("if (!%v.drop && %v.egress_port == 0 && !%v.resubmit) ", ostd, ostd,
-                          ostd);
-    builder->blockStart();
-    emitSendToKernel(builder);
-    builder->blockEnd(true);
+    if (options.xdp2tcMode == XDP2TC_HEAD) {
+        auto ostd = control->outputStandardMetadata->name;
+        builder->emitIndent();
+        builder->appendFormat("if (!%v.drop && %v.egress_port == 0 && !%v.resubmit) ", ostd, ostd,
+                              ostd);
+        builder->blockStart();
+        emitSendToKernel(builder);
+        builder->blockEnd(true);
+    }
 
     cstring portVar = absl::StrFormat("%v.egress_port", control->outputStandardMetadata->name);
     builder->target->emitTraceMessage(builder, "IngressTM: Sending packet out of port %u", 1,
@@ -715,6 +717,7 @@ void XDPIngressPipeline::emitTrafficManager(CodeBuilder *builder) {
 
 /// Passes a deparsed packet up to TCTrafficManagerForXDP, which sends it to the kernel stack.
 /// The packet cannot skip the TC program, so tell the program what to do with it.
+/// Only for XDP2TC_HEAD, where all headers may not fit into the headroom.
 void XDPIngressPipeline::emitSendToKernel(CodeBuilder *builder) {
     builder->target->emitTraceMessage(builder, "IngressTM: Sending packet up to the kernel stack");
     builder->emitIndent();
@@ -729,33 +732,17 @@ void XDPIngressPipeline::emitSendToKernel(CodeBuilder *builder) {
         "            .pkt_ether_type = eth.h_proto,\n"
         "            .pass_to_kernel = 1,\n"
         "        };\n"
-        "        eth.h_proto = bpf_htons(0x0800);\n");
-    if (options.xdp2tcMode == XDP2TC_HEAD) {
-        builder->append(
-            "        if (bpf_xdp_adjust_head(skb, -(int)sizeof(struct xdp2tc_base))) {\n"
-            "            return XDP_ABORTED;\n"
-            "        }\n"
-            "        data = (void *)(long)skb->data;\n"
-            "        data_end = (void *)(long)skb->data_end;\n"
-            "        if (data + sizeof(struct ethhdr) + sizeof(struct xdp2tc_base) > data_end) {\n"
-            "            return XDP_ABORTED;\n"
-            "        }\n"
-            "        *(struct xdp2tc_base *)(data + sizeof(struct ethhdr)) = base;\n");
-    } else if (options.xdp2tcMode == XDP2TC_CPUMAP) {
-        builder->emitIndent();
-        builder->appendFormat("u32 %v = 0;", zeroKey);
-        builder->newline();
-        builder->emitIndent();
-        builder->target->emitTableLookup(builder, "xdp2tc_shared_map"_cs, this->zeroKey,
-                                         "struct xdp2tc_metadata *md"_cs);
-        builder->endOfStatement(true);
-        builder->append(
-            "        if (!md) {\n"
-            "            return XDP_ABORTED;\n"
-            "        }\n"
-            "        md->base = base;\n");
-    }
-    builder->append("        *(struct ethhdr *)data = eth;\n");
+        "        eth.h_proto = bpf_htons(0x0800);\n"
+        "        if (bpf_xdp_adjust_head(skb, -(int)sizeof(struct xdp2tc_base))) {\n"
+        "            return XDP_ABORTED;\n"
+        "        }\n"
+        "        data = (void *)(long)skb->data;\n"
+        "        data_end = (void *)(long)skb->data_end;\n"
+        "        if (data + sizeof(struct ethhdr) + sizeof(struct xdp2tc_base) > data_end) {\n"
+        "            return XDP_ABORTED;\n"
+        "        }\n"
+        "        *(struct xdp2tc_base *)(data + sizeof(struct ethhdr)) = base;\n"
+        "        *(struct ethhdr *)data = eth;\n");
     builder->emitIndent();
     builder->appendFormat("return %v", builder->target->forwardReturnCode());
     builder->endOfStatement(true);
@@ -951,18 +938,6 @@ void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *build
     builder->blockStart();
     builder->appendFormat("return %v;", dropReturnCode());
     builder->newline();
-    builder->blockEnd(true);
-    builder->emitIndent();
-    builder->append("if (md->base.pass_to_kernel) ");
-    builder->blockStart();
-    builder->append(
-        "        struct ethhdr *eth = (void *)(long)skb->data;\n"
-        "        if ((void *)(eth + 1) > (void *)(long)skb->data_end) {\n"
-        "            return TC_ACT_SHOT;\n"
-        "        }\n"
-        "        __u16 pkt_ether_type = md->base.pkt_ether_type;\n"
-        "        eth->h_proto = pkt_ether_type;\n");
-    emitSendToKernel(builder);
     builder->blockEnd(true);
     builder->emitIndent();
 
