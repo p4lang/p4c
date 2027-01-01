@@ -1241,6 +1241,57 @@ TEST_F(P4Runtime, StaticTableEntries) {
     }
 }
 
+TEST_F(P4Runtime, NamedActionArguments) {
+    auto test = createP4RuntimeTestCase(P4_SOURCE(P4Headers::V1MODEL, R"(
+        struct Headers { }
+        struct Metadata { bit<8> k; bit<32> r; }
+
+        parser parse(packet_in p, out Headers h, inout Metadata m,
+                     inout standard_metadata_t sm) {
+            state start { transition accept; } }
+        control verifyChecksum(inout Headers h, inout Metadata m) { apply { } }
+        control egress(inout Headers h, inout Metadata m,
+                        inout standard_metadata_t sm) { apply { } }
+        control computeChecksum(inout Headers h, inout Metadata m) { apply { } }
+        control deparse(packet_out p, in Headers h) { apply { } }
+
+        control ingress(inout Headers h, inout Metadata m,
+                        inout standard_metadata_t sm) {
+            action sub(@id(17) bit<32> x, @id(9) bit<32> y) { m.r = x - y; }
+            table t {
+                key = { m.k : exact; }
+                actions = { sub; }
+                default_action = sub(y = 1, x = 8);
+                const entries = {
+                    0 : sub(y = 1, x = 8);
+                    1 : sub(8, 1);
+                }
+            }
+            apply { t.apply(); }
+        }
+        V1Switch(parse(), verifyChecksum(), ingress(), egress(),
+                 computeChecksum(), deparse()) main;
+    )"));
+
+    ASSERT_TRUE(test);
+    EXPECT_EQ(0U, ::P4::diagnosticCount());
+
+    // x has @id(17) and value 8, y has @id(9) and value 1, however the call is written.
+    auto checkParams = [](const auto &params) {
+        ASSERT_EQ(2, params.size());
+        EXPECT_EQ(17U, params.Get(0).param_id());
+        EXPECT_EQ(std::string("\x00\x00\x00\x08", 4), params.Get(0).value());
+        EXPECT_EQ(9U, params.Get(1).param_id());
+        EXPECT_EQ(std::string("\x00\x00\x00\x01", 4), params.Get(1).value());
+    };
+    const auto *table = findP4RuntimeTable(*test->p4Info, "ingress.t"_cs);
+    ASSERT_TRUE(table != nullptr);
+    checkParams(table->initial_default_action().arguments());
+    ASSERT_EQ(2, test->entries->updates().size());
+    for (const auto &update : test->entries->updates())
+        checkParams(update.entity().table_entry().action().action().params());
+}
+
 TEST_F(P4Runtime, IsConstTable) {
     auto test = createP4RuntimeTestCase(P4_SOURCE(P4Headers::V1MODEL, R"(
         header Header { bit<8> hfA; }

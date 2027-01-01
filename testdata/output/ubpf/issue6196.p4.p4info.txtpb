@@ -17,11 +17,11 @@ tables {
     action_id: 20500607
     arguments {
       param_id: 1
-      value: "\000\000\000\001"
+      value: "\000\000\000\010"
     }
     arguments {
       param_id: 2
-      value: "\000\000\000\010"
+      value: "\000\000\000\001"
     }
   }
   size: 1024
