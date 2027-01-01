@@ -567,7 +567,50 @@ void PSAArchXDP::emitInitializerSection(CodeBuilder *builder) const {
     builder->appendLine("SEC(\"xdp/map-initializer\")");
 }
 
+/// @returns the size and the alignment in bytes of the C type that is generated for @p type.
+static std::pair<unsigned, unsigned> sizeAndAlignment(const IR::Type *type,
+                                                      const P4::TypeMap *typeMap) {
+    type = typeMap->getTypeType(type, true);
+    if (auto array = type->to<IR::Type_Array>()) {
+        auto [size, alignment] = sizeAndAlignment(array->elementType, typeMap);
+        return {size * array->getSize(), alignment};
+    }
+    if (auto strct = type->to<IR::Type_StructLike>()) {
+        unsigned size = 0, alignment = 1;
+        for (auto field : strct->fields) {
+            auto [fieldSize, fieldAlignment] = sizeAndAlignment(field->type, typeMap);
+            size = ROUNDUP(size, fieldAlignment) * fieldAlignment + fieldSize;
+            alignment = std::max(alignment, fieldAlignment);
+        }
+        if (strct->is<IR::Type_Header>()) size += 1;  // ebpf_valid
+        return {ROUNDUP(size, alignment) * alignment, alignment};
+    }
+    unsigned bytes = ROUNDUP(type->width_bits(), 8);
+    if (!EBPFScalarType::generatesScalar(type->width_bits())) return {bytes, 1};
+    unsigned size = 1;
+    while (size < bytes) size *= 2;
+    return {size, size};
+}
+
 void PSAArchXDP::emitXDP2TCInternalStructures(CodeBuilder *builder) const {
+    auto headers = tcIngressForXDP->parser->headerType->to<EBPFStructType>();
+    if (options.xdp2tcMode == XDP2TC_HEAD) {
+        // The metadata is prepended to the packet, but the XDP headroom has only 256 bytes, and the
+        // kernel keeps a struct xdp_frame (40 bytes) in it.
+        const unsigned maxSize = 256 - 40;
+        auto [size, alignment] = sizeAndAlignment(headers->type, tcIngressForXDP->typeMap);
+        // Add the other members of struct xdp2tc_metadata.
+        size = ROUNDUP(ROUNDUP(size, 4) * 4 + 16 + 4 + 2, std::max(alignment, 4U)) *
+               std::max(alignment, 4U);
+        if (size > maxSize) {
+            ::P4::warning(
+                ErrorType::WARN_UNSUPPORTED,
+                "%1%: --xdp2tc=head can pass at most %2% bytes of metadata from XDP to TC, but "
+                "these headers need %3%; cloned packets, multicast packets and packets sent to the "
+                "kernel stack will be dropped, consider --xdp2tc=cpumap",
+                headers->type, maxSize, size);
+        }
+    }
     builder->appendFormat(
         "struct xdp2tc_metadata {\n"
         "    struct %v headers;\n"
@@ -575,7 +618,7 @@ void PSAArchXDP::emitXDP2TCInternalStructures(CodeBuilder *builder) const {
         "    __u32 packetOffsetInBits;\n"
         "    __u16 pkt_ether_type;\n"
         "} __attribute__((aligned(4)));",
-        tcIngressForXDP->parser->headerType->to<EBPFStructType>()->name);
+        headers->name);
     builder->newline();
 }
 

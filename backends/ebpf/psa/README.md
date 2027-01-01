@@ -645,6 +645,7 @@ with some NICs. So far, we have verified the correct behavior with Intel 82599ES
 - `psa_idle_timeout` is not supported yet.
 - DirectCounter and DirectMeter externs are not supported for P4 tables with implementation (ActionProfile or ActionSelector).
 - The `xdp2tc=head` mode works only for packets larger than 34 bytes (the size of Ethernet and IPv4 header).
+- The `xdp2tc=head` mode can pass at most 216 bytes of metadata, which include all headers, from XDP to TC. If the metadata is larger, cloned packets, multicast packets and packets sent to the kernel stack are dropped.
 - `value_set` only supports the exact match type and can only match on a single field in the `select()` expression.
 - The number of entries in ternary tables are limited by the number of unique ternary masks. If a P4 program uses many ternary tables and the `--max-ternary-masks` (default: 128) is set 
   to a high value, the P4 program may not load into the BPF subsystem due to the BPF complexity issue (the 1M instruction limit exceeded). This is the limitation of the current implementation of the TSS algorithm that
