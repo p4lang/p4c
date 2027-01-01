@@ -133,7 +133,8 @@ class HeaderDefinitions : public IHasDbPrint {
         LocationSet result;
         if (auto expr = expression->to<IR::PathExpression>()) {
             auto decl = refMap->getDeclaration(expr->path, true);
-            result.add(definitions->getStorage(decl));
+            // Constructor parameters and constants have no storage; they are always valid.
+            if (auto storage = definitions->getStorage(decl)) result.add(storage);
         } else if (auto expr = expression->to<IR::Member>()) {
             auto base_storage = getStorageLocation(expr->expr);
             for (auto bs : base_storage) {
@@ -796,7 +797,10 @@ class FindUninitialized : public Inspector {
                 auto dst_locations = headerDefs->getStorageLocation(dst);
                 auto src_locations = headerDefs->getStorageLocation(src);
 
-                if (!dst_locations.isEmpty() && !src_locations.isEmpty()) {
+                if (src_locations.isEmpty()) {
+                    for (const auto *storage : dst_locations)
+                        headerDefs->setValueToStorage(storage, TernaryBool::Yes);
+                } else if (!dst_locations.isEmpty()) {
                     const auto *dst_storage = *dst_locations.begin();
                     const auto *src_storage = *src_locations.begin();
 
