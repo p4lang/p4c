@@ -89,6 +89,15 @@ TEST(P4FmtSource, SpliceBeforeCommentRecognition) {
     EXPECT_EQ(logical[3], "+");
 }
 
+TEST(P4FmtSource, PragmaIsAWholeWord) {
+    const FormatTokens pragma("@pragma x");
+    EXPECT_EQ(pragma.logicalSpelling(pragma.tokens[0]), "@pragma");
+
+    const FormatTokens annotation("@pragmatic x");
+    EXPECT_EQ(annotation.logicalSpelling(annotation.tokens[0]), "@");
+    EXPECT_EQ(annotation.logicalSpelling(annotation.tokens[1]), "pragmatic");
+}
+
 TEST(P4FmtSource, EmptyInput) {
     EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens(""), ""), "");
     EXPECT_TRUE(FormatTokens("").tokens.empty());
