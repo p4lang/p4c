@@ -20,7 +20,7 @@ REALS6 = ["fc00::1", "fc00::2"]
 T = "ingress_table_forward_encap_"
 VIP_TABLE = "ingress_table_vip_vip_"
 PROTO = {TCP: 6, UDP: 17}
-ANY_PORT = "0^0"
+ANY_PORT = 0
 ETH = Ether(dst="02:00:00:00:00:01", src="02:00:00:00:00:02")
 
 
@@ -29,11 +29,9 @@ class KatranTest(P4EbpfTest):
     p4info_reference_file_path = "../psa/examples/katran.p4info.txtpb"
 
     def add_vip(self, version, addr, port, proto, vip_num):
-        # The entry with the higher priority wins.
-        priority = 1 if port == ANY_PORT else 2
-        port = port if port == ANY_PORT else "{}^0xffff".format(port)
-        key = [addr, port, PROTO[proto]]
-        self.table_add(VIP_TABLE + version, key=key, action=1, data=[vip_num], priority=priority)
+        self.table_add(
+            VIP_TABLE + version, key=[addr, port, PROTO[proto]], action=1, data=[vip_num]
+        )
 
     def add_reals(self, table, selector, reals, src, vip_num=1):
         gid = self.action_selector_create_empty_group(T + selector)
@@ -117,8 +115,11 @@ class HashUsesClientAddress(KatranTest):
 
 
 class HashUsesDestinationPort(KatranTest):
+    """With VIPs for their exact ports, flows that differ only in the port are spread too."""
+
     def runTest(self):
-        self.add_vip("v4", VIP4, ANY_PORT, TCP, vip_num=1)
+        for i in range(24):
+            self.add_vip("v4", VIP4, 8000 + i, TCP, vip_num=1)
         seen = {self.balanced(v4(dport=8000 + i))[IP].dst for i in range(24)}
         self.assertEqual(seen, set(REALS4))
 
@@ -158,35 +159,49 @@ class VipSelectsServers(KatranTest):
     """Each VIP has its own servers. A VIP is an address, a port and a protocol."""
 
     def runTest(self):
-        self.add_vip("v4", VIP4, 80, TCP, vip_num=2)
-        self.add_vip("v6", VIP6, 80, TCP, vip_num=2)
-        self.add_reals("table_fwd_encap_v4", "as1", ["10.0.0.3"], SRC4, vip_num=2)
-        self.add_reals("table_fwd_encap_v6", "as2", ["fc00::3"], SRC6, vip_num=2)
+        pools = ((TCP, 2, "10.0.0.3", "fc00::3"), (UDP, 3, "10.0.0.4", "fc00::4"))
+        for proto, vip_num, real4, real6 in pools:
+            self.add_vip("v4", VIP4, 80, proto, vip_num)
+            self.add_vip("v6", VIP6, 80, proto, vip_num)
+            self.add_reals("table_fwd_encap_v4", "as1", [real4], SRC4, vip_num)
+            self.add_reals("table_fwd_encap_v6", "as2", [real6], SRC6, vip_num)
         for sport in range(5000, 5008):
-            self.assertEqual(self.balanced(v4(sport=sport, dport=80))[IP].dst, "10.0.0.3")
-            self.assertEqual(self.balanced(v6(sport=sport, dport=80))[IPv6].dst, "fc00::3")
+            for proto, _, real4, real6 in pools:
+                self.assertEqual(self.balanced(v4(proto, sport=sport, dport=80))[IP].dst, real4)
+                self.assertEqual(self.balanced(v6(proto, sport=sport, dport=80))[IPv6].dst, real6)
             self.assertIn(self.balanced(v4(sport=sport))[IP].dst, REALS4)
             self.assertIn(self.balanced(v6(sport=sport))[IPv6].dst, REALS6)
 
 
 class AnyPortVip(KatranTest):
-    """A VIP can accept all ports. A VIP with the exact port goes first, as in lookup_vip."""
+    """A VIP can accept all ports. A VIP with the exact port goes first, as in lookup_vip. Like
+    Katran, the flow then has no destination port, so a client keeps its server on every port."""
 
     def runTest(self):
         self.add_vip("v4", VIP4, ANY_PORT, TCP, vip_num=2)
-        self.add_reals("table_fwd_encap_v4", "as1", ["10.0.0.3"], SRC4, vip_num=2)
-        for dport in (1, 80, 65535):
-            self.assertEqual(self.balanced(v4(dport=dport))[IP].dst, "10.0.0.3")
+        self.add_vip("v6", VIP6, ANY_PORT, UDP, vip_num=2)
+        self.add_reals("table_fwd_encap_v4", "as1", ["10.0.0.3", "10.0.0.4"], SRC4, vip_num=2)
+        self.add_reals("table_fwd_encap_v6", "as2", ["fc00::3", "fc00::4"], SRC6, vip_num=2)
+        for make, layer, outer_len, proto, reals in (
+            (v4, IP, 20, TCP, {"10.0.0.3", "10.0.0.4"}),
+            (v6, IPv6, 40, UDP, {"fc00::3", "fc00::4"}),
+        ):
+            seen = set()
+            for sport in range(5000, 5024):
+                servers = set()
+                for dport in (1, 80, 8000, 8004, 65535):
+                    pkt = Ether(bytes(make(proto, sport=sport, dport=dport)))
+                    o = self.balanced(pkt)[layer]
+                    self.assertEqual(
+                        bytes(o)[outer_len:], bytes(pkt[layer]), "the inner packet changed"
+                    )
+                    servers.add(o.dst)
+                self.assertEqual(
+                    len(servers), 1, "sport {} changed servers: {}".format(sport, servers)
+                )
+                seen |= servers
+            self.assertEqual(seen, reals)
         self.assertIn(self.balanced(v4(dport=443))[IP].dst, REALS4)
-
-
-class VipWithoutServers(KatranTest):
-    """A VIP that has no servers drops its packets, as in Katran."""
-
-    def runTest(self):
-        self.add_vip("v4", VIP4, 80, TCP, vip_num=2)
-        self.assertIsNone(self.send(v4(dport=80)))
-        testutils.verify_no_other_packets(self)
 
 
 class OtherTrafficGoesToKernel(KatranTest):
@@ -232,3 +247,6 @@ class OtherTrafficGoesToKernel(KatranTest):
         self.assertEqual((out[IP].src, out[ICMP].type), (VIP4, 0))
         # The VIP itself is still balanced.
         self.assertIn(self.balanced(v4())[IP].dst, REALS4)
+        # A VIP without servers drops its packets, as in Katran: the kernel answered this one above.
+        self.add_vip("v4", VIP4, 444, TCP, vip_num=2)
+        self.assertIsNone(self.send(other_port), "a packet to a VIP without servers was answered")

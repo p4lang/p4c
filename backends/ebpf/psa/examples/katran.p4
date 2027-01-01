@@ -240,11 +240,12 @@ control table_ingress(inout headers_t hdr,
      }
 }
 
-// Like lookup_vip from balancer_lookups.h
+// Like lookup_vip from balancer_lookups.h. A VIP for all ports has port 0.
 control table_vip(inout headers_t hdr,
-                          inout local_metadata_t local_metadata,
-                          in psa_ingress_input_metadata_t standard_metadata,
-                          inout psa_ingress_output_metadata_t ostd) {
+                  inout local_metadata_t local_metadata,
+                  in psa_ingress_input_metadata_t standard_metadata,
+                  inout psa_ingress_output_metadata_t ostd,
+                  out bool is_vip) {
 
     action set_vip(bit<32> vip_num) {
         local_metadata.vip_num = vip_num;
@@ -255,41 +256,51 @@ control table_vip(inout headers_t hdr,
         send_to_port(ostd, (PortId_t) 0);
     }
 
-    // The port is ternary because a VIP can accept all ports.
     table vip_v4 {
         key = {
             hdr.v_ipv4.dst_addr:         exact;
-            local_metadata.l4_dst_port:  ternary;
+            local_metadata.l4_dst_port:  exact;
             hdr.v_ipv4.protocol:         exact;
         }
         actions = {
             set_vip;
-            pass_to_kernel;
+            @defaultonly NoAction;
         }
-        const default_action = pass_to_kernel();
+        const default_action = NoAction();
         size = MAX_VIPS;
     }
 
     table vip_v6 {
         key = {
             hdr.v_ipv6.dst_addr:         exact;
-            local_metadata.l4_dst_port:  ternary;
+            local_metadata.l4_dst_port:  exact;
             hdr.v_ipv6.next_header:      exact;
         }
         actions = {
             set_vip;
-            pass_to_kernel;
+            @defaultonly NoAction;
         }
-        const default_action = pass_to_kernel();
+        const default_action = NoAction();
         size = MAX_VIPS;
     }
 
     apply {
+        is_vip = false;
         if (hdr.v_ipv4.isValid()) {
-            vip_v4.apply();
+            is_vip = vip_v4.apply().hit;
+            if (!is_vip) {
+                // Like Katran, the flow of a packet to a VIP for all ports has no destination port.
+                local_metadata.l4_dst_port = 0;
+                is_vip = vip_v4.apply().hit;
+            }
         } else if (hdr.v_ipv6.isValid()) {
-            vip_v6.apply();
-        } else {
+            is_vip = vip_v6.apply().hit;
+            if (!is_vip) {
+                local_metadata.l4_dst_port = 0;
+                is_vip = vip_v6.apply().hit;
+            }
+        }
+        if (!is_vip) {
             pass_to_kernel();
         }
     }
@@ -443,8 +454,9 @@ control ingress(inout headers_t hdr,
 
         // Packets to a VIP: select a server by the flow and encapsulate the packet.
         if (ostd.drop) {
-            table_vip.apply(hdr, local_metadata, standard_metadata, ostd);
-            if (ostd.drop) {
+            bool is_vip;
+            table_vip.apply(hdr, local_metadata, standard_metadata, ostd, is_vip);
+            if (is_vip) {
                 table_forward_encap.apply(hdr, local_metadata, standard_metadata, ostd);
             }
         }

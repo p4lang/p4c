@@ -68,7 +68,7 @@ tables {
     id: 2
     name: "local_metadata.l4_dst_port"
     bitwidth: 16
-    match_type: TERNARY
+    match_type: EXACT
   }
   match_fields {
     id: 3
@@ -80,11 +80,13 @@ tables {
     id: 22489934
   }
   action_refs {
-    id: 21279358
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
-  const_default_action_id: 21279358
+  const_default_action_id: 21257015
   initial_default_action {
-    action_id: 21279358
+    action_id: 21257015
   }
   size: 512
 }
@@ -104,7 +106,7 @@ tables {
     id: 2
     name: "local_metadata.l4_dst_port"
     bitwidth: 16
-    match_type: TERNARY
+    match_type: EXACT
   }
   match_fields {
     id: 3
@@ -116,11 +118,13 @@ tables {
     id: 22489934
   }
   action_refs {
-    id: 21279358
+    id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
-  const_default_action_id: 21279358
+  const_default_action_id: 21257015
   initial_default_action {
-    action_id: 21279358
+    action_id: 21257015
   }
   size: 512
 }
