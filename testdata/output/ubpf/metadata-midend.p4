@@ -12,6 +12,10 @@ header Wide_h {
     bit<72> a;
     bit<68> b;
     bit<1>  tail;
+    bit<2>  c;
+    bit<32> d;
+    bit<63> e;
+    bit<7>  f;
 }
 
 header Unaligned_h {
@@ -86,18 +90,30 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         }
         default_action = NoAction_2();
     }
-    @hidden action metadata110() {
+    @hidden action metadata118() {
+        headers.wide.f = 7w0;
+    }
+    @hidden action metadata115() {
         headers.unaligned.d = (bit<3>)headers.unaligned.f;
     }
-    @hidden table tbl_metadata110 {
+    @hidden table tbl_metadata115 {
         actions = {
-            metadata110();
+            metadata115();
         }
-        const default_action = metadata110();
+        const default_action = metadata115();
+    }
+    @hidden table tbl_metadata118 {
+        actions = {
+            metadata118();
+        }
+        const default_action = metadata118();
     }
     apply {
         if (headers.unaligned.isValid()) {
-            tbl_metadata110.apply();
+            tbl_metadata115.apply();
+            if (headers.wide.e == 63w0x7fffffffffffffff) {
+                tbl_metadata118.apply();
+            }
         } else {
             tbl_0.apply();
             meta_based_tbl_0.apply();
@@ -106,19 +122,19 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
 }
 
 control DeparserImpl(packet_out packet, in Headers_t headers) {
-    @hidden action metadata122() {
+    @hidden action metadata131() {
         packet.emit<Ethernet_h>(headers.ethernet);
         packet.emit<Unaligned_h>(headers.unaligned);
         packet.emit<Wide_h>(headers.wide);
     }
-    @hidden table tbl_metadata122 {
+    @hidden table tbl_metadata131 {
         actions = {
-            metadata122();
+            metadata131();
         }
-        const default_action = metadata122();
+        const default_action = metadata131();
     }
     apply {
-        tbl_metadata122.apply();
+        tbl_metadata131.apply();
     }
 }
 

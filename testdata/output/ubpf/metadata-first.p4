@@ -13,6 +13,10 @@ header Wide_h {
     bit<72> a;
     bit<68> b;
     bit<1>  tail;
+    bit<2>  c;
+    bit<32> d;
+    bit<63> e;
+    bit<7>  f;
 }
 
 header Unaligned_h {
@@ -86,6 +90,9 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
     apply {
         if (headers.unaligned.isValid()) {
             headers.unaligned.d = (bit<3>)headers.unaligned.f;
+            if (headers.wide.e == 63w0x7fffffffffffffff) {
+                headers.wide.f = 7w0;
+            }
         } else {
             tbl.apply();
             meta_based_tbl.apply();

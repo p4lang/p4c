@@ -19,13 +19,18 @@ header Ethernet_h
     bit<16> etherType;
 }
 
-// Fields wider than 64 bits. The comments give the bit offset of each field.
+// Fields wider than 64 bits, and unaligned ones that the parser cannot read with one load and mask.
+// The comments give the bit offset of each field.
 header Wide_h
 {
     bit<3>  prefix;  //   0
     bit<72> a;       //   3
     bit<68> b;       //  75, not a multiple of 8 bits wide
     bit<1>  tail;    // 143
+    bit<2>  c;       // 144
+    bit<32> d;       // 146, as wide as its C type
+    bit<63> e;       // 178, in nine bytes
+    bit<7>  f;       // 241
 }
 
 // Fields that start and end in the middle of a byte.
@@ -108,6 +113,10 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         if (headers.unaligned.isValid()) {
             // The cast keeps only the last 3 bits of f.
             headers.unaligned.d = (bit<3>) headers.unaligned.f;
+            // Only true if e does not contain a bit of the field before it.
+            if (headers.wide.e == 0x7fffffffffffffff) {
+                headers.wide.f = 0;
+            }
         } else {
             // A packet without a matching entry leaves the program here, without the deparser.
             tbl.apply();
