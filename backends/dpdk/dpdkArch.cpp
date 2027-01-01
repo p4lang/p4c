@@ -2805,6 +2805,42 @@ bool ElimHeaderCopy::isHeader(const IR::Expression *e) {
 }
 
 const IR::Node *ElimHeaderCopy::preorder(IR::AssignmentStatement *as) {
+    // A header initialized from a list of values is valid, so only the values are copied.
+    // Local headers are left alone, since replacementMap may turn them into another header.
+    const auto *values = as->right->to<IR::StructExpression>();
+    if (values && isHeader(as->left) && !as->left->is<IR::PathExpression>()) {
+        IR::IndexedVector<IR::StatOrDecl> components;
+        auto method = new IR::Member(as->left->srcInfo, as->left, IR::Type_Header::setValid);
+        typeMap->setType(method, new IR::Type_Method(IR::Type_Void::get(), new IR::ParameterList(),
+                                                     IR::Type_Header::setValid));
+        auto call = new IR::MethodCallExpression(as->left->srcInfo, method);
+        components.push_back(new IR::MethodCallStatement(call->srcInfo, call));
+        // Values that may read the header are saved first, since the copies overwrite its fields.
+        const auto *type = typeMap->getType(as->left)->to<IR::Type_Header>();
+        auto mayReadHeader = [this, type](const IR::Expression *value) {
+            bool found = false;
+            forAllMatching<IR::Member>(value, [&](const IR::Member *m) {
+                const auto *from = typeMap->getType(m->expr);
+                const auto *header = from ? from->to<IR::Type_Header>() : nullptr;
+                if (header && header->name == type->name) found = true;
+            });
+            return found;
+        };
+        IR::IndexedVector<IR::StatOrDecl> copies;
+        for (const auto *field : values->components) {
+            const auto *value = field->expression;
+            if (mayReadHeader(value)) {
+                auto tmp = new IR::Declaration_Variable(refMap->newName("tmp"),
+                                                        type->getField(field->name)->type, value);
+                components.push_back(tmp);
+                value = new IR::PathExpression(tmp->name);
+            }
+            copies.push_back(new IR::AssignmentStatement(
+                as->srcInfo, new IR::Member(as->left, field->name), value));
+        }
+        components.append(copies);
+        return new IR::BlockStatement(as->srcInfo, components);
+    }
     if (isHeader(as->left) && isHeader(as->right)) {
         if (auto path = as->left->to<IR::PathExpression>()) {
             replacementMap.insert(

@@ -836,6 +836,16 @@ const IR::Node *DoConstantFolding::postorder(IR::Member *e) {
     BUG("Unexpected initializer: %1%", expr);
 }
 
+const IR::Node *DoConstantFolding::postorder(IR::MethodCallExpression *e) {
+    if (!typesKnown || getParent<IR::MethodCallStatement>()) return e;
+    auto method = e->method->to<IR::Member>();
+    if (!method || method->member != IR::Type_Header::isValid) return e;
+    if (method->expr->is<IR::InvalidHeader>()) return new IR::BoolLiteral(e->srcInfo, false);
+    if (method->expr->is<IR::StructExpression>() && getConstant(method->expr))
+        return new IR::BoolLiteral(e->srcInfo, true);
+    return e;
+}
+
 const IR::Node *DoConstantFolding::postorder(IR::Concat *e) {
     auto eleft = getConstant(e->left);
     auto eright = getConstant(e->right);

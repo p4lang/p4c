@@ -53,3 +53,10 @@ p4tools_add_xfail_reason(
   "testgen-p4c-pna-metadata"
   "Internal error: Can not shift by a negative value."
 )
+
+# Testgen: no support for header literals in an array.
+p4tools_add_xfail_reason(
+  "testgen-p4c-pna-metadata"
+  "unexpected struct type"
+  pna-dpdk-issue5560.p4
+)

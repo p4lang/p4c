@@ -162,6 +162,7 @@ class DoConstantFolding : public Transform, public ResolutionContext {
     const IR::Node *postorder(IR::Shr *e) override;
     const IR::Node *postorder(IR::Concat *e) override;
     const IR::Node *postorder(IR::Member *e) override;
+    const IR::Node *postorder(IR::MethodCallExpression *e) override;
     const IR::Node *postorder(IR::Cast *e) override;
     const IR::Node *postorder(IR::Mux *e) override;
     const IR::Node *postorder(IR::Type_Bits *type) override;

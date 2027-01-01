@@ -166,3 +166,10 @@ p4tools_add_xfail_reason(
     "Expected packet was not received on device 0, port 0."
     pna-dpdk-leq-lor.p4
 )
+
+# Testgen: no support for header literals in an array.
+p4tools_add_xfail_reason(
+    "testgen-p4c-pna-ptf"
+    "unexpected struct type"
+    pna-dpdk-issue5560.p4
+)

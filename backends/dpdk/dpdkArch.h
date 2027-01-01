@@ -1162,6 +1162,7 @@ class CollectErrors : public Inspector {
  *
  */
 class ElimHeaderCopy : public Transform {
+    P4::ReferenceMap *refMap;
     P4::TypeMap *typeMap;
     /// It's for populating replacement map by keeping temporary header name as key
     /// and source of assignment statement as value.
@@ -1174,7 +1175,8 @@ class ElimHeaderCopy : public Transform {
     ordered_map<cstring, const IR::Member *> replacementMap;
 
  public:
-    explicit ElimHeaderCopy(P4::TypeMap *typeMap) : typeMap{typeMap} {}
+    ElimHeaderCopy(P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
+        : refMap{refMap}, typeMap{typeMap} {}
     bool isHeader(const IR::Expression *e);
     const IR::Node *preorder(IR::AssignmentStatement *as) override;
     const IR::Node *preorder(IR::MethodCallStatement *mcs) override;
@@ -1188,7 +1190,7 @@ class EliminateHeaderCopy : public PassManager {
         passes.push_back(new P4::ResolveReferences(refMap));
         passes.push_back(new P4::TypeInference(typeMap, false));
         passes.push_back(new P4::TypeChecking(refMap, typeMap, true));
-        passes.push_back(new ElimHeaderCopy(typeMap));
+        passes.push_back(new ElimHeaderCopy(refMap, typeMap));
     }
 };
 
