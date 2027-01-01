@@ -3,10 +3,15 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
 
+#include "frontends/common/options.h"
 #include "frontends/common/parser_options.h"
 #include "lib/error_reporter.h"
+#include "lib/fdstream.h"
 #include "test/gtest/helpers.h"
 
 namespace P4::Test {
@@ -102,6 +107,33 @@ TEST_F(DiagnosticOptions, MaxErrorCountAcceptsValidValue) {
     const char *argv[] = {"test", "--maxErrorCount=10"};
     EXPECT_NE(nullptr, options.process(2, const_cast<char *const *>(argv)));
     EXPECT_EQ(10u, GTestContext::get().errorReporter().getMaxErrorCount());
+}
+
+class PreprocessorOptions : public DiagnosticOptions {};
+
+// Values with spaces, quotes, or `$` must reach the preprocessor unchanged.
+TEST_F(PreprocessorOptions, SpecialCharactersArePreserved) {
+    const auto dir = std::filesystem::path(::testing::TempDir()) / "p4c it's a $HOME test";
+    const auto input = dir / "input file.p4";
+    std::filesystem::create_directories(dir / "include dir");
+    std::ofstream(dir / "include dir" / "header.p4") << "header_found\n";
+    std::ofstream(input) << "#include \"header.p4\"\nSUM STR\n";
+
+    CompilerOptions options;
+    const std::string include = "-I" + (dir / "include dir").string();
+    const char *argv[] = {"test", include.c_str(), "-DSUM=1 + 1", "-DSTR=\"it's $HOME\"",
+                          input.c_str()};
+    ASSERT_NE(nullptr, options.process(std::size(argv), const_cast<char *const *>(argv)));
+    options.setInputFile();
+    auto result = options.preprocess();
+    ASSERT_TRUE(result.has_value());
+    std::stringstream output;
+    FdStream stream(result->get());
+    output << stream.rdbuf();
+    std::filesystem::remove_all(dir);
+
+    EXPECT_NE(std::string::npos, output.str().find("header_found")) << output.str();
+    EXPECT_NE(std::string::npos, output.str().find("1 + 1 \"it's $HOME\"")) << output.str();
 }
 
 }  // namespace P4::Test

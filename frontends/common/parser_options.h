@@ -13,6 +13,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <set>
+#include <string>
+#include <string_view>
 
 #include "../p4/metrics/metricsStructure.h"
 #include "ir/configuration.h"
@@ -88,6 +90,8 @@ class ParserOptions : public Util::Options {
     bool optimizeParserInlining = false;
     /// Expect that the only remaining argument is the input file.
     void setInputFile();
+    /// Quotes @p arg for the shell that runs the preprocessor, if it needs quoting.
+    static std::string shellQuote(std::string_view arg);
     /// Return target specific include path.
     const char *getIncludePath() const override;
     /// Returns the output of the preprocessor.
