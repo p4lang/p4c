@@ -88,10 +88,11 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         default_action = NoAction_2();
     }
     apply {
-        tbl_0.apply();
-        meta_based_tbl_0.apply();
         if (headers.unaligned.isValid()) {
             headers.unaligned.d = (bit<3>)headers.unaligned.f;
+        } else {
+            tbl_0.apply();
+            meta_based_tbl_0.apply();
         }
     }
 }

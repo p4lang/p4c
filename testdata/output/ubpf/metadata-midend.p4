@@ -86,38 +86,39 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         }
         default_action = NoAction_2();
     }
-    @hidden action metadata112() {
+    @hidden action metadata110() {
         headers.unaligned.d = (bit<3>)headers.unaligned.f;
     }
-    @hidden table tbl_metadata112 {
+    @hidden table tbl_metadata110 {
         actions = {
-            metadata112();
+            metadata110();
         }
-        const default_action = metadata112();
+        const default_action = metadata110();
     }
     apply {
-        tbl_0.apply();
-        meta_based_tbl_0.apply();
         if (headers.unaligned.isValid()) {
-            tbl_metadata112.apply();
+            tbl_metadata110.apply();
+        } else {
+            tbl_0.apply();
+            meta_based_tbl_0.apply();
         }
     }
 }
 
 control DeparserImpl(packet_out packet, in Headers_t headers) {
-    @hidden action metadata120() {
+    @hidden action metadata122() {
         packet.emit<Ethernet_h>(headers.ethernet);
         packet.emit<Unaligned_h>(headers.unaligned);
         packet.emit<Wide_h>(headers.wide);
     }
-    @hidden table tbl_metadata120 {
+    @hidden table tbl_metadata122 {
         actions = {
-            metadata120();
+            metadata122();
         }
-        const default_action = metadata120();
+        const default_action = metadata122();
     }
     apply {
-        tbl_metadata120.apply();
+        tbl_metadata122.apply();
     }
 }
 

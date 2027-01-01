@@ -105,11 +105,13 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
     }
 
     apply {
-        tbl.apply();
-        meta_based_tbl.apply();
         if (headers.unaligned.isValid()) {
             // The cast keeps only the last 3 bits of f.
             headers.unaligned.d = (bit<3>) headers.unaligned.f;
+        } else {
+            // A packet without a matching entry leaves the program here, without the deparser.
+            tbl.apply();
+            meta_based_tbl.apply();
         }
     }
 
