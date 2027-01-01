@@ -7,6 +7,7 @@
 # other GPL modules, please change the license to Apache-2.0.
 
 import random
+import zlib
 
 from common import *
 from scapy.layers.inet import IP, UDP
@@ -97,15 +98,21 @@ class HashInActionPSATest(P4EbpfTest):
         testutils.verify_packet_any_port(self, exp_pkt, PTF_PORTS)
 
 
-@xdp2tc_head_not_supported
 class HashCRC32PSATest(P4EbpfTest):
     p4_file_path = PSA_PROGRAMS / "hash-crc32.p4"
 
     def runTest(self):
-        pkt = Ether() / "1234567890000"
-        exp_pkt = Ether() / bytes.fromhex("313233343536373839 cbf43926")
+        # Fields of every whole-byte width from 8 to 128 bits. The high bits are set in half of the
+        # bytes, and no two bytes are the same.
+        data = bytes((i * 59 + 129) % 256 for i in range(36 + 100))
+        small_crc = zlib.crc32(data[:36]).to_bytes(4, "big")
+        wide_crc = zlib.crc32(data[36:]).to_bytes(4, "big")
+        pkt = Ether() / (b"1234567890000" + data + bytes(8))
+        exp_pkt = Ether() / (
+            bytes.fromhex("313233343536373839 cbf43926") + data + small_crc + wide_crc
+        )
         testutils.send_packet(self, PORT0, pkt)
-        testutils.verify_packet_any_port(self, exp_pkt, PTF_PORTS)
+        testutils.verify_packet(self, exp_pkt, PORT1)
 
 
 @xdp2tc_head_not_supported

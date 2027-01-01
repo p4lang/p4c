@@ -125,6 +125,10 @@ void EBPFPipeline::emitCPUMAPInitializers(CodeBuilder *builder) {
     builder->appendFormat("return %v;", dropReturnCode());
     builder->newline();
     builder->emitIndent();
+    // The kernel aligns map values to 8 bytes, but clang does not know that. Without this hint,
+    // clang copies wide fields byte by byte.
+    builder->appendLine("hdrMd = __builtin_assume_aligned(hdrMd, __alignof__(*hdrMd));");
+    builder->emitIndent();
     builder->appendLine("__builtin_memset(hdrMd, 0, sizeof(struct hdr_md));");
 }
 
