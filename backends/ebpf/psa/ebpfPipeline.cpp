@@ -802,37 +802,9 @@ void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromHead(CodeBuilder *builder
         "(char *) data_end) {\n"
         "        return TC_ACT_SHOT;\n"
         "    }\n");
-    builder->emitIndent();
-    builder->appendLine("struct xdp2tc_metadata xdp2tc_md = {};");
-    builder->emitIndent();
-    builder->appendFormat(
-        "bpf_skb_load_bytes(%s, sizeof(struct ethhdr), &xdp2tc_md, "
-        "sizeof(struct xdp2tc_metadata))",
-        model.CPacketName.str());
-    builder->endOfStatement(true);
-    builder->emitIndent();
-    builder->append(
-        "    __u16 *ether_type = (__u16 *) ((void *) (long)skb->data + 12);\n"
-        "    if ((void *) ((__u16 *) ether_type + 1) > "
-        "    (void *) (long) skb->data_end) {\n"
-        "        return TC_ACT_SHOT;\n"
-        "    }\n"
-        "    *ether_type = xdp2tc_md.pkt_ether_type;\n");
-    builder->emitIndent();
-    builder->appendFormat("struct psa_ingress_output_metadata_t %v = xdp2tc_md.ostd;",
-                          control->outputStandardMetadata->name);
-    builder->newline();
-
-    builder->emitIndent();
-    emitLocalHeaderInstancesAsPointers(builder);
-
-    builder->emitIndent();
-    builder->appendFormat("%v = &(xdp2tc_md.headers);", parser->headers->name);
-    builder->newline();
-
-    builder->emitIndent();
-    builder->appendFormat("%s = (u8*)%s + BYTES(xdp2tc_md.packetOffsetInBits);",
-                          headerStartVar.c_str(), packetStartVar.c_str());
+    // The metadata holds all headers and may not fit on the BPF stack, so load it from the packet
+    // into the per-CPU map and read it from there, as in cpumap mode.
+    emitReadXDP2TCMetadataFromCPUMAP(builder, true);
 
     builder->newline();
     builder->emitIndent();
@@ -850,32 +822,47 @@ void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromHead(CodeBuilder *builder
     builder->blockEnd(true);
 }
 
-void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *builder) {
+void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *builder,
+                                                              bool loadFromPacket) {
+    // A P4 declaration can have the same name.
+    cstring md = refMap->newName("md");
     builder->emitIndent();
     builder->target->emitTableLookup(builder, "xdp2tc_shared_map"_cs, this->zeroKey,
-                                     "struct xdp2tc_metadata *md"_cs);
+                                     "struct xdp2tc_metadata *"_cs + md);
     builder->endOfStatement(true);
     builder->emitIndent();
-    builder->append("if (!md) ");
+    builder->appendFormat("if (!%v) ", md);
     builder->blockStart();
     builder->appendFormat("return %v;", dropReturnCode());
     builder->newline();
     builder->blockEnd(true);
+    if (loadFromPacket) {
+        builder->emitIndent();
+        builder->appendFormat(
+            "if (bpf_skb_load_bytes(%s, sizeof(struct ethhdr), %v, "
+            "sizeof(struct xdp2tc_metadata))) ",
+            model.CPacketName.str(), md);
+        builder->blockStart();
+        builder->emitIndent();
+        builder->appendFormat("return %v;", dropReturnCode());
+        builder->newline();
+        builder->blockEnd(true);
+    }
     builder->emitIndent();
 
     builder->emitIndent();
     emitLocalHeaderInstancesAsPointers(builder);
     builder->emitIndent();
-    builder->appendFormat("%v = &(md->headers);", parser->headers->name);
+    builder->appendFormat("%v = &(%v->headers);", parser->headers->name, md);
     builder->newline();
 
     builder->emitIndent();
-    builder->appendFormat("struct psa_ingress_output_metadata_t %v = md->ostd;",
-                          this->control->outputStandardMetadata->name);
+    builder->appendFormat("struct psa_ingress_output_metadata_t %v = %v->ostd;",
+                          this->control->outputStandardMetadata->name, md);
     builder->newline();
     builder->emitIndent();
-    builder->appendFormat("%v = (u8*)%v + BYTES(md->packetOffsetInBits);", headerStartVar,
-                          packetStartVar);
+    builder->appendFormat("%v = (u8*)%v + BYTES(%v->packetOffsetInBits);", headerStartVar,
+                          packetStartVar, md);
 
     builder->emitIndent();
     builder->append(
@@ -883,8 +870,8 @@ void TCTrafficManagerForXDP::emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *build
         "    if ((void *) ((__u16 *) ether_type + 1) > "
         "    (void *) (long) skb->data_end) {\n"
         "        return TC_ACT_SHOT;\n"
-        "    }\n"
-        "    *ether_type = md->pkt_ether_type;\n");
+        "    }\n");
+    builder->appendFormat("    *ether_type = %v->pkt_ether_type;\n", md);
 
     builder->emitIndent();
 }

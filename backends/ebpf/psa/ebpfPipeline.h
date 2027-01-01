@@ -272,7 +272,8 @@ class TCTrafficManagerForXDP : public TCIngressPipeline {
 
  private:
     void emitReadXDP2TCMetadataFromHead(CodeBuilder *builder);
-    void emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *builder);
+    /// With loadFromPacket, first loads the metadata from the packet into the per-CPU map.
+    void emitReadXDP2TCMetadataFromCPUMAP(CodeBuilder *builder, bool loadFromPacket = false);
 
     DECLARE_TYPEINFO(TCTrafficManagerForXDP, TCIngressPipeline);
 };
