@@ -15,6 +15,28 @@ header crc_t {
     bit<32> f4;
 
     bit<32> crc;
+
+    // Fields of every whole-byte width from 8 to 128 bits. Fields of up to 64 bits are in host byte
+    // order and wider ones in network byte order, so the CRC32 code handles them separately.
+    bit<8> f8;
+    bit<16> f16;
+    bit<24> f24;
+    bit<32> f32;
+    bit<40> f40;
+    bit<48> f48;
+    bit<56> f56;
+    bit<64> f64;
+    bit<72> f72;
+    bit<80> f80;
+    bit<88> f88;
+    bit<96> f96;
+    bit<104> f104;
+    bit<112> f112;
+    bit<120> f120;
+    bit<128> f128;
+
+    bit<32> small_crc;
+    bit<32> wide_crc;
 }
 
 header clone_i2e_metadata_t {
@@ -64,6 +86,14 @@ control ingress(inout headers hdr,
         send_to_port(ostd, (PortId_t) PORT1);
 
         hdr.crc.crc = h.get_hash({hdr.crc.f1, hdr.crc.f2, hdr.crc.f3, hdr.crc.f4});
+        hdr.crc.small_crc = h.get_hash({
+            hdr.crc.f8, hdr.crc.f16, hdr.crc.f24, hdr.crc.f32,
+            hdr.crc.f40, hdr.crc.f48, hdr.crc.f56, hdr.crc.f64
+        });
+        hdr.crc.wide_crc = h.get_hash({
+            hdr.crc.f72, hdr.crc.f80, hdr.crc.f88, hdr.crc.f96,
+            hdr.crc.f104, hdr.crc.f112, hdr.crc.f120, hdr.crc.f128
+        });
     }
 }
 
