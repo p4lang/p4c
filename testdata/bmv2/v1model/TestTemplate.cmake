@@ -79,6 +79,21 @@ function(validate_protobuf_ir testcontent testfolder)
   set(${testcontent} "${${testcontent}}" PARENT_SCOPE)
 endfunction(validate_protobuf_ir)
 
+# Append commands to check that traces are in both the console output and the generated STF tests.
+# Arguments:
+#   - testcontent is the name of the variable to append the script to.
+#   - testfolder is target folder of the test. The console output is in ${testfolder}.log.
+#   - The remaining arguments are the expected traces.
+function(check_traces testcontent testfolder)
+  foreach(trace IN LISTS ARGN)
+    string(APPEND ${testcontent}
+      "grep -F -- '${trace}' ${testfolder}.log\n"
+      "grep -rF --include='*.stf' -- '${trace}' ${testfolder}\n"
+    )
+  endforeach()
+  set(${testcontent} "${${testcontent}}" PARENT_SCOPE)
+endfunction(check_traces)
+
 
 # Add a single test to the testsuite.
 # Arguments:
@@ -94,6 +109,7 @@ endfunction(validate_protobuf_ir)
 #   - ENABLE_RUNNER is the flag to  execute BMv2 on the generated tests.
 #   - VALIDATE_PROTOBUF is the flag to check whether the generated Protobuf tests are valid.
 #   - VALIDATE_PROTOBUF_IR checks whether the generated Protobuf IR tests are valid.
+#   - EXPECTED_TRACES is a list of traces that the console output and the STF tests must contain.
 #   - TEST_ARGS is a list of arguments to pass to the test
 #   - CMAKE_ARGS are additional arguments to pass to the test
 #
@@ -104,7 +120,7 @@ function(p4tools_add_test_with_args)
   # Parse arguments.
   set(options ENABLE_RUNNER VALIDATE_PROTOBUF VALIDATE_PROTOBUF_IR P416_PTF USE_ASSERT_MODE DISABLE_ASSUME_MODE CHECK_EMPTY)
   set(oneValueArgs TAG DRIVER ALIAS P4TEST TARGET ARCH)
-  set(multiValueArgs TEST_ARGS CMAKE_ARGS)
+  set(multiValueArgs TEST_ARGS CMAKE_ARGS EXPECTED_TRACES)
   cmake_parse_arguments(
     TOOLS_BMV2_TESTS "${options}" "${oneValueArgs}"
     "${multiValueArgs}" ${ARGN}
@@ -138,9 +154,18 @@ function(p4tools_add_test_with_args)
     set(test_args "${test_args} --disable-assumption-mode")
   endif()
 
+  if(TOOLS_BMV2_TESTS_EXPECTED_TRACES)
+    # The driver is piped into tee below, but its exit code must still count.
+    string(APPEND __testcontent "set -o pipefail\n")
+  endif()
   string(APPEND __testcontent "${driver} --target ${target} --arch ${arch} "
-    "${test_args} --out-dir ${__testfolder} \"$@\" ${p4test}\n"
+    "${test_args} --out-dir ${__testfolder} \"$@\" ${p4test}"
   )
+  if(TOOLS_BMV2_TESTS_EXPECTED_TRACES)
+    # Keep the console output for check_traces.
+    string(APPEND __testcontent " 2>&1 | tee ${__testfolder}.log")
+  endif()
+  string(APPEND __testcontent "\n")
 
   if(${TOOLS_BMV2_TESTS_USE_ASSERT_MODE} OR ${TOOLS_BMV2_TESTS_DISABLE_ASSUME_MODE})
     # Check whether the folder is empty.
@@ -164,6 +189,9 @@ function(p4tools_add_test_with_args)
     endif()
     if(${TOOLS_BMV2_TESTS_VALIDATE_PROTOBUF_IR})
       validate_protobuf_ir(__testcontent ${__testfolder})
+    endif()
+    if(TOOLS_BMV2_TESTS_EXPECTED_TRACES)
+      check_traces(__testcontent ${__testfolder} ${TOOLS_BMV2_TESTS_EXPECTED_TRACES})
     endif()
   endif()
 
