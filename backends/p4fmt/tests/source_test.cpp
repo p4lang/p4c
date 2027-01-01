@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <string_view>
 #include <utility>
 
 #include "backends/p4fmt/formatTokens.h"
@@ -60,6 +61,9 @@ TEST(P4FmtSource, PreservesUnsupportedInput) {
                       "\"unterminated", "a = b ## c;\n", "x = __LINE__;\n"}) {
         EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens(text))) << text;
     }
+    // GCC also takes a NUL character after the backslash as whitespace.
+    EXPECT_TRUE(
+        SyntaxRecovery::preserveWholeFile(FormatTokens(std::string_view("// c\\\0\nx;\n", 10))));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("x; // a\\ b\n")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("{#}")));
     EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(FormatTokens("\"#define X\" /* # */")));
@@ -156,23 +160,15 @@ TEST(P4FmtSource, KeepsSpacingInsideMacroArguments) {
         "x = (bit<8>)(a + b);\n");
 }
 
-TEST(P4FmtSource, KeepsLinesAfterAnOpenQuote) {
-    // cpp ends a quote at the line end, so it sees no macro names after the closing b".
-    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("@name(\"a\nb\") T x=1; T y=N;\n  T z=N;\n"),
-                                        "@name(\"a\nb\") T x = 1;\nT y = N;\nT z = N;\n"),
-              "@name(\"a\nb\") T x=1; T y=N;\nT z = N;\n");
-    // Joining the lines would hide N.
-    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("@name(\"a\nb\")\n@id(N) T x=1;\n"),
-                                        "@name(\"a\nb\") @id(N) T x = 1;\n"),
-              "@name(\"a\nb\")\n@id(N) T x = 1;\n");
-    // A lone quote in an annotation does the same.
-    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("@doc(it's) T x=1; T y=N;\n"),
-                                        "@doc(it's) T x = 1;\nT y = N;\n"),
-              "@doc(it's) T x=1; T y=N;\n");
-    // A string that ends on its own line hides nothing.
-    EXPECT_EQ(SyntaxRecovery::reconcile(FormatTokens("@name(\"a b\") T x=1; T y=N;\n"),
-                                        "@name(\"a b\") T x = 1;\nT y = N;\n"),
-              "@name(\"a b\") T x = 1;\nT y = N;\n");
+TEST(P4FmtSource, PreservesQuotesThePreprocessorReadsDifferently) {
+    // cpp ends a string at the line end, so it reads the next line of a longer one as code.
+    EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens("@name(\"a\nb\") T x=N;\n")));
+    // cpp reads a single quote as the start of a character constant.
+    EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens("@doc(it's) T x=N;\n")));
+    EXPECT_TRUE(SyntaxRecovery::preserveWholeFile(FormatTokens("@doc(a ')' b) T x=N;\n")));
+    // Inside a string or a comment, both read a quote the same way.
+    EXPECT_FALSE(SyntaxRecovery::preserveWholeFile(
+        FormatTokens("@name(\"it's\") /* it's \" */ T x=N; // it's\n")));
 }
 
 TEST(P4FmtSource, PreservesDirectivesInsideMacroArguments) {

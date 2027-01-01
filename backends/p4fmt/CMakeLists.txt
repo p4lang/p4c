@@ -63,4 +63,11 @@ if (ENABLE_GTESTS)
     add_executable(p4fmt-source-tests tests/source_test.cpp formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
     target_link_libraries(p4fmt-source-tests PRIVATE GTest::gtest_main)
     add_test(NAME p4fmt-source-tokens COMMAND p4fmt-source-tests)
+
+    # Runs p4c's preprocessor command on the text before and after formatting.
+    add_executable(p4fmt-preprocessor-tests tests/preprocessor_test.cpp p4fmt.cpp options.cpp
+                   formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
+    target_link_libraries(p4fmt-preprocessor-tests PRIVATE ${P4C_LIBRARIES} ${P4C_LIB_DEPS}
+                          GTest::gtest_main)
+    add_test(NAME p4fmt-preprocessor COMMAND p4fmt-preprocessor-tests)
 endif ()

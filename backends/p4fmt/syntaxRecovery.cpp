@@ -84,8 +84,8 @@ bool hasLineBreak(std::string_view text) {
     return text.find_first_of("\r\n") != std::string_view::npos;
 }
 
-/// cpp ends a quote at the line end, so it sees no macro names in the rest of this token's line.
-bool leavesQuoteOpen(std::string_view text) {
+/// True for a quote that cpp reads in another way: a ' or a string over several lines.
+bool cppReadsQuoteDifferently(std::string_view text) {
     return text == "'" || (text.front() == '"' && hasLineBreak(text));
 }
 
@@ -105,10 +105,12 @@ std::optional<std::string_view> SyntaxRecovery::preservationReason(const FormatT
     // Line splicing precedes comment recognition in the C preprocessor. Until
     // logical lines are modeled, preserve even splices inside comments/strings.
     // GCC and Clang also splice with spaces or tabs after the backslash, and before a lone CR.
+    // GCC takes a NUL character after the backslash as whitespace too.
     const std::string_view input(source.source);
+    const std::string_view blank(" \t\f\v\0", 5);
     for (auto pos = input.find('\\'); pos != std::string_view::npos;
          pos = input.find('\\', pos + 1)) {
-        const auto next = input.find_first_not_of(" \t\f\v", pos + 1);
+        const auto next = input.find_first_not_of(blank, pos + 1);
         if (next != std::string_view::npos && (input[next] == '\n' || input[next] == '\r')) {
             return "line splicing is not supported";
         }
@@ -119,6 +121,7 @@ std::optional<std::string_view> SyntaxRecovery::preservationReason(const FormatT
         if (token.kind != FormatTokens::Kind::Token) continue;
         const auto text = source.spelling(token);
         if (text == "__LINE__") return "__LINE__ changes when formatting moves lines";
+        if (cppReadsQuoteDifferently(text)) return "quote that the preprocessor reads differently";
         if (!directive[i] && (text == "#" || text == "##" || text == "\\")) {
             return "preprocessor syntax outside a directive line";
         }
@@ -146,7 +149,6 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
     size_t proposalEnd = 0;
     bool hasComment = false;
     size_t argumentEnd = 0;
-    bool openQuote = false;
     for (size_t index = 0; index < source.tokens.size(); ++index) {
         const auto &token = source.tokens[index];
         // A directive line is copied with the gap around it, like a comment.
@@ -169,9 +171,7 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
 
         const auto gap = source.source.substr(sourceEnd, token.begin - sourceEnd);
         const auto printed = formatted.substr(proposalEnd, replacement.begin - proposalEnd);
-        // The line ends here in both, so the printer may indent the next one.
-        if (hasLineBreak(gap) && hasLineBreak(printed)) openQuote = false;
-        if (hasComment || token.begin < argumentEnd || glued[index] || openQuote) {
+        if (hasComment || token.begin < argumentEnd || glued[index]) {
             result += gap;
         } else if (printerDirective) {
             return std::nullopt;  // The printer added a directive the source does not have here.
@@ -179,7 +179,6 @@ std::optional<std::string> SyntaxRecovery::reconcile(const FormatTokens &source,
             result += cleanWhitespace(printed);
         }
         result += source.spelling(token);
-        openQuote = leavesQuoteOpen(source.spelling(token)) || (openQuote && !hasLineBreak(gap));
         if (token.begin >= argumentEnd) {
             const bool afterArguments = argumentEnd != 0 && sourceEnd == argumentEnd;
             if (auto end = macroArgumentEnd(source, index, afterArguments)) argumentEnd = *end;
