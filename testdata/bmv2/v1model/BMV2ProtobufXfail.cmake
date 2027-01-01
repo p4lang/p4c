@@ -36,13 +36,6 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-protobuf"
-  "Cast failed"
-  # push front can not handled tainted header validity.
-  header-stack-ops.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-protobuf"
   "is trying to match on a tainted key set"
   invalid-hdr-warnings1.p4 # unimlemented feature (for select statement)
   issue692.p4
@@ -154,6 +147,7 @@ p4tools_add_xfail_reason(
   control-hs-index-test3.p4
   control-hs-index-test5.p4
   gauntlet_hdr_function_cast.p4
+  header-stack-ops.p4
   issue2345-1.p4
   issue2345-2.p4
   issue2345-multiple_dependencies.p4

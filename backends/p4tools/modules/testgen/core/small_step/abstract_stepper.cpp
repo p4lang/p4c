@@ -273,69 +273,35 @@ bool AbstractStepper::stepSetHeaderValidity(const IR::StateVariable &headerRef, 
     return false;
 }
 
-const IR::MethodCallStatement *generateStacksetValid(const IR::Expression *stackRef, int index,
-                                                     bool isValid) {
-    const auto *arrayIndex = HSIndexToMember::produceStackIndex(
-        stackRef->type->checkedTo<IR::Type_Array>()->elementType, stackRef, index);
-    auto name = (isValid) ? IR::Type_Header::setValid : IR::Type_Header::setInvalid;
-    return new IR::MethodCallStatement(new IR::MethodCallExpression(
-        IR::Type_Void::get(),
-        new IR::Member(new IR::Type_Method(IR::Type_Void::get(), new IR::ParameterList(), name),
-                       arrayIndex, name)));
-}
-
-void generateStackAssigmentStatement(ExecutionState &nextState,
-                                     std::vector<Continuation::Command> &replacements,
-                                     const IR::Expression *stackRef, int leftIndex,
-                                     int rightIndex) {
-    const auto *elemType = stackRef->type->checkedTo<IR::Type_Array>()->elementType;
-    const auto *leftArIndex = HSIndexToMember::produceStackIndex(elemType, stackRef, leftIndex);
-    const auto *rightArrIndex = HSIndexToMember::produceStackIndex(elemType, stackRef, rightIndex);
-
-    // Check right header validity.
-    const auto *value =
-        nextState.getSymbolicEnv().get(ToolsVariables::getHeaderValidity(rightArrIndex));
-    if (!value->checkedTo<IR::BoolLiteral>()->value) {
-        replacements.emplace_back(generateStacksetValid(stackRef, leftIndex, false));
-        return;
-    }
-    replacements.emplace_back(generateStacksetValid(stackRef, leftIndex, true));
-
-    // Unfold fields.
-    auto leftVector = nextState.getFlatFields(leftArIndex);
-    auto rightVector = nextState.getFlatFields(rightArrIndex);
-    for (size_t i = 0; i < leftVector.size(); i++) {
-        replacements.emplace_back(new IR::AssignmentStatement(leftVector[i], rightVector[i]));
-    }
-}
-
 bool AbstractStepper::stepStackPushPopFront(const IR::Expression *stackRef,
                                             const IR::Vector<IR::Argument> *args, bool isPush) {
     const auto *stackType = stackRef->type->checkedTo<IR::Type_Array>();
     auto sz = static_cast<int>(stackType->getSize());
     BUG_CHECK(args->size() == 1, "Invalid size of arguments for %1%", stackRef);
     auto count = args->at(0)->expression->checkedTo<IR::Constant>()->asInt();
-    std::vector<Continuation::Command> replacements;
-    auto &nextState = state.clone();
+    auto element = [stackRef, stackType](int index) {
+        return HSIndexToMember::produceStackIndex(stackType->elementType, stackRef, index);
+    };
+    // The loops never overwrite an element that still has to be moved.
     if (isPush) {
         for (int i = sz - 1; i >= 0; i -= 1) {
             if (i >= count) {
-                generateStackAssigmentStatement(nextState, replacements, stackRef, i, i - count);
+                state.setStructLike(element(i), element(i - count));
             } else {
-                replacements.emplace_back(generateStacksetValid(stackRef, i, false));
+                setHeaderValidity(element(i), false, state);
             }
         }
     } else {
         for (int i = 0; i < sz; i++) {
             if (i + count < sz) {
-                generateStackAssigmentStatement(nextState, replacements, stackRef, i, i + count);
+                state.setStructLike(element(i), element(i + count));
             } else {
-                replacements.emplace_back(generateStacksetValid(stackRef, i, false));
+                setHeaderValidity(element(i), false, state);
             }
         }
     }
-    nextState.replaceTopBody(&replacements);
-    result->emplace_back(nextState);
+    state.replaceTopBody(Continuation::Return());
+    result->emplace_back(state);
     return false;
 }
 

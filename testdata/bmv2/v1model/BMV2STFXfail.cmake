@@ -79,13 +79,6 @@ p4tools_add_xfail_reason(
 
 p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-stf"
-  "Cast failed"
-  # push front can not handle tainted header validity.
-  header-stack-ops.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-stf"
   "Match type range not implemented for table keys"
   up4.p4
 )
@@ -282,6 +275,7 @@ p4tools_add_xfail_reason(
   control-hs-index-test3.p4
   control-hs-index-test5.p4
   gauntlet_hdr_function_cast.p4
+  header-stack-ops.p4
   issue2345-1.p4
   issue2345-2.p4
   issue2345-multiple_dependencies.p4
