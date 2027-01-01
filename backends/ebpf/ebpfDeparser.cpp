@@ -5,8 +5,6 @@
 
 #include "ebpfDeparser.h"
 
-#include <algorithm>
-
 namespace P4::EBPF {
 
 DeparserBodyTranslator::DeparserBodyTranslator(const EBPFDeparser *deparser)
@@ -356,24 +354,15 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
         builder->append(")");
         builder->endOfStatement(true);
     }
-    // Byte i of the field goes to the last bits of output byte i, and what does not fit goes to
-    // the first bits of output byte i + 1. The field bits sit at the top of each byte, except in
-    // a field narrower than 8 bits, whose only byte holds the value at the bottom.
-    unsigned topBit = widthToEmit < 8 ? widthToEmit : 8;
-    unsigned freeBits = 8 - alignment;
-    unsigned left = widthToEmit;
     for (unsigned i = 0; i < (widthToEmit + 7) / 8; i++) {
         builder->emitIndent();
         builder->appendFormat("%s = ((char*)(&", program->byteVar.c_str());
         visit(hdrExpr);
         builder->appendFormat(".%v))[%d]", field, i);
         builder->endOfStatement(true);
-        unsigned bitsInByte = std::min(left, topBit);
-        unsigned bitsHere = std::min(bitsInByte, freeBits);
-        unsigned bitsInNext = bitsInByte - bitsHere;
-        BUG_CHECK((bitsHere > 0) && (bitsHere <= 8), "invalid bitsHere %d", bitsHere);
+        FieldByteSplit split(widthToEmit, alignment, i);
         builder->emitIndent();
-        if (bitsHere == 8) {  // write whole byte
+        if (split.bitsHere == 8) {  // write whole byte
             builder->appendFormat("write_byte(%s, BYTES(%u) + %d, (%s))",
                                   program->headerStartVar.c_str(), hdrOffsetBits,
                                   i,  // do not reverse byte order
@@ -382,22 +371,19 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
             builder->appendFormat("write_partial_ex(%s + BYTES(%u) + %d, %d, %d, (%s >> %d))",
                                   program->headerStartVar.c_str(), hdrOffsetBits,
                                   i,  // do not reverse byte order
-                                  bitsHere, freeBits - bitsHere, program->byteVar.c_str(),
-                                  topBit - bitsHere);
+                                  split.bitsHere, split.posHere, program->byteVar.c_str(),
+                                  split.shiftHere);
         }
         builder->endOfStatement(true);
-        if (bitsInNext > 0) {
+        if (split.bitsNext > 0) {
             builder->emitIndent();
-            builder->appendFormat("write_partial_ex(%s + BYTES(%u) + %d + 1, %d, %d, (%s",
+            builder->appendFormat("write_partial_ex(%s + BYTES(%u) + %d + 1, %d, %d, (%s >> %d))",
                                   program->headerStartVar.c_str(), hdrOffsetBits,
                                   i,  // do not reverse byte order
-                                  bitsInNext, 8 - bitsInNext, program->byteVar.c_str());
-            unsigned nextShift = topBit - bitsHere - bitsInNext;
-            if (nextShift != 0) builder->appendFormat(" >> %d", nextShift);
-            builder->append("))");
+                                  split.bitsNext, split.posNext, program->byteVar.c_str(),
+                                  split.shiftNext);
             builder->endOfStatement(true);
         }
-        left -= bitsInByte;
     }
     builder->newline();
 }

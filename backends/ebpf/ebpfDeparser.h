@@ -7,11 +7,39 @@
 #ifndef BACKENDS_EBPF_EBPFDEPARSER_H_
 #define BACKENDS_EBPF_EBPFDEPARSER_H_
 
+#include <algorithm>
+
 #include "ebpfControl.h"
 
 namespace P4::EBPF {
 
 class EBPFDeparser;
+
+/// How the deparser splits one byte of a header field that starts at bit @p alignment of an output
+/// byte. The first bits go to the end of one output byte, and what does not fit goes to the start
+/// of the next one. The field bits sit at the top of each byte, except in a field narrower than 8
+/// bits, whose only byte holds the value at the bottom. Fields wider than 64 bits must be a
+/// multiple of 8 bits wide.
+struct FieldByteSplit {
+    unsigned bitsHere;   ///< Bits that go to the first output byte.
+    unsigned shiftHere;  ///< Right shift that moves these bits to the bottom of the field byte.
+    unsigned posHere;    ///< Position of their lowest bit in the output byte.
+    unsigned bitsNext;   ///< Bits that go to the next output byte, can be 0.
+    unsigned shiftNext;
+    unsigned posNext;
+
+    FieldByteSplit(unsigned fieldWidth, unsigned alignment, unsigned byteIndex) {
+        unsigned topBit = std::min(fieldWidth, 8u);
+        unsigned bitsInByte = std::min(fieldWidth - 8 * byteIndex, 8u);
+        unsigned freeBits = 8 - alignment;
+        bitsHere = std::min(bitsInByte, freeBits);
+        shiftHere = topBit - bitsHere;
+        posHere = freeBits - bitsHere;
+        bitsNext = bitsInByte - bitsHere;
+        shiftNext = shiftHere - bitsNext;
+        posNext = 8 - bitsNext;
+    }
+};
 
 /// This translator emits deparser externs.
 class DeparserBodyTranslator : public ControlBodyTranslator {
