@@ -1,0 +1,6 @@
+nested-struct-return.p4(21): [--Werror=target-error] error: get(): functions that return a nested struct (struct Outer) not supported
+        x = get().i.f;
+            ^^^^^
+nested-struct-return.p4(11)
+struct Outer {
+       ^^^^^

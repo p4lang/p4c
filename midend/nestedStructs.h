@@ -139,6 +139,7 @@ class RemoveNestedStructs final : public Transform, public ResolutionContext {
     /// replace reference to nested structs with the corresponding non-nested version
     const IR::Node *postorder(IR::PathExpression *expression) override;
     const IR::Node *postorder(IR::MethodCallExpression *expression) override;
+    const IR::Node *postorder(IR::AssignmentStatement *statement) override;
 };
 
 class NestedStructs final : public PassManager {
