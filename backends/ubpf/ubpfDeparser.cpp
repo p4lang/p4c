@@ -5,8 +5,7 @@
 
 #include "ubpfDeparser.h"
 
-#include <algorithm>
-
+#include "backends/ebpf/ebpfDeparser.h"
 #include "frontends/p4/methodInstance.h"
 #include "ubpfType.h"
 
@@ -143,14 +142,6 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
     }
 
     auto program = deparser->program;
-    // Byte i of the field goes to the last bits of its output byte, and what does not fit goes to
-    // the first bits of the next one. The output byte is i, or bytes - i - 1 in a field wider
-    // than 64 bits, which is stored in reverse order. The field bits sit at the top of each byte,
-    // except in a field narrower than 8 bits, whose only byte holds the value at the bottom.
-    unsigned topBit = widthToEmit < 8 ? widthToEmit : 8;
-    unsigned freeBits = 8 - alignment;
-    unsigned left = widthToEmit;
-
     for (unsigned i = 0; i < (widthToEmit + 7) / 8; i++) {
         builder->emitIndent();
         builder->appendFormat("%s = ((char*)(&", program->byteVar.c_str());
@@ -158,39 +149,30 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
         builder->appendFormat(".%s))[%d]", field.c_str(), i);
         builder->endOfStatement(true);
 
-        unsigned bitsInByte = std::min(left, topBit);
-        unsigned bitsHere = std::min(bitsInByte, freeBits);
-        unsigned bitsInNext = bitsInByte - bitsHere;
-        BUG_CHECK((bitsHere > 0) && (bitsHere <= 8), "invalid bitsHere %d", bitsHere);
+        EBPF::FieldByteSplit split(widthToEmit, alignment, i);
+        // Fields wider than 64 bits are stored in reverse order.
+        unsigned outputByte = widthToEmit > 64 ? bytes - i - 1 : i;
         builder->emitIndent();
-        if (bitsHere == 8) {  // write whole byte
-            builder->appendFormat(
-                "write_byte(%s, BYTES(%s) + %d, (%s))", program->packetStartVar.c_str(),
-                program->offsetVar.c_str(),
-                widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                program->byteVar.c_str());
+        if (split.bitsHere == 8) {  // write whole byte
+            builder->appendFormat("write_byte(%s, BYTES(%s) + %d, (%s))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, program->byteVar.c_str());
         } else {  // write partial
-            builder->appendFormat(
-                "write_partial(%s + BYTES(%s) + %d, %d, %d, (%s >> %d))",
-                program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                bitsHere, freeBits - bitsHere, program->byteVar.c_str(), topBit - bitsHere);
+            builder->appendFormat("write_partial(%s + BYTES(%s) + %d, %d, %d, (%s >> %d))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, split.bitsHere, split.posHere,
+                                  program->byteVar.c_str(), split.shiftHere);
         }
         builder->endOfStatement(true);
 
-        if (bitsInNext > 0) {
+        if (split.bitsNext > 0) {
             builder->emitIndent();
-            builder->appendFormat(
-                "write_partial(%s + BYTES(%s) + %d + 1, %d, %d, (%s",
-                program->packetStartVar.c_str(), program->offsetVar.c_str(),
-                widthToEmit > 64 ? bytes - i - 1 : i,  // reversed order for wider fields
-                bitsInNext, 8 - bitsInNext, program->byteVar.c_str());
-            unsigned nextShift = topBit - bitsHere - bitsInNext;
-            if (nextShift != 0) builder->appendFormat(" >> %d", nextShift);
-            builder->append("))");
+            builder->appendFormat("write_partial(%s + BYTES(%s) + %d + 1, %d, %d, (%s >> %d))",
+                                  program->packetStartVar.c_str(), program->offsetVar.c_str(),
+                                  outputByte, split.bitsNext, split.posNext,
+                                  program->byteVar.c_str(), split.shiftNext);
             builder->endOfStatement(true);
         }
-        left -= bitsInByte;
     }
 
     builder->emitIndent();

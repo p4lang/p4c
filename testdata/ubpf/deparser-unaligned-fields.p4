@@ -5,7 +5,7 @@
  */
 
 /// The deparser writes back fields that start and end in the middle of a byte. The packet test
-/// checks that every bit of such a header survives.
+/// checks that every bit of such a header survives, also when the value of a field is too wide.
 
 #include <core.p4>
 #include <ubpf_model.p4>
@@ -45,7 +45,10 @@ parser prs(packet_in p, out Headers_t headers, inout metadata meta, inout standa
 }
 
 control pipe(inout Headers_t headers, inout metadata meta, inout standard_metadata std_meta) {
-    apply { }
+    apply {
+        // The cast keeps only the last 3 bits of f.
+        headers.unaligned.d = (bit<3>) headers.unaligned.f;
+    }
 }
 
 control dprs(packet_out packet, in Headers_t headers) {

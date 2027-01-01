@@ -35,22 +35,32 @@ parser prs(packet_in p, out Headers_t headers, inout metadata meta, inout standa
 }
 
 control pipe(inout Headers_t headers, inout metadata meta, inout standard_metadata std_meta) {
+    @hidden action deparserunalignedfields50() {
+        headers.unaligned.d = (bit<3>)headers.unaligned.f;
+    }
+    @hidden table tbl_deparserunalignedfields50 {
+        actions = {
+            deparserunalignedfields50();
+        }
+        const default_action = deparserunalignedfields50();
+    }
     apply {
+        tbl_deparserunalignedfields50.apply();
     }
 }
 
 control dprs(packet_out packet, in Headers_t headers) {
-    @hidden action deparserunalignedfields53() {
+    @hidden action deparserunalignedfields56() {
         packet.emit<unaligned_t>(headers.unaligned);
     }
-    @hidden table tbl_deparserunalignedfields53 {
+    @hidden table tbl_deparserunalignedfields56 {
         actions = {
-            deparserunalignedfields53();
+            deparserunalignedfields56();
         }
-        const default_action = deparserunalignedfields53();
+        const default_action = deparserunalignedfields56();
     }
     apply {
-        tbl_deparserunalignedfields53.apply();
+        tbl_deparserunalignedfields56.apply();
     }
 }
 
