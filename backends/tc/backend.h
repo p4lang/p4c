@@ -253,6 +253,8 @@ class WidthRec {
     friend bool operator!=(const WidthRec &l, const WidthRec &r) { return (!(l == r)); }
 };
 
+class P4TCTarget;
+
 class ScanWidths : public Inspector {
  private:
     int nwr;
@@ -308,6 +310,8 @@ class ScanWidths : public Inspector {
     void end_apply(const IR::Node *) override;
     void revisit_visited();
     void dump() const;
+    /// Register the wide helper widths code generation recorded on the target.
+    void addWideRequests(const P4TCTarget *target);
     void gen_h(EBPF::CodeBuilder *) const;
     void gen_c(EBPF::CodeBuilder *) const;
 };
@@ -349,6 +353,7 @@ class ConvertToBackendIR : public Inspector {
     ordered_map<unsigned, cstring> actionIDList;
     ordered_map<unsigned, unsigned> tableKeysizeList;
     safe_vector<const IR::P4Table *> add_on_miss_tables;
+    bool uses_set_entry_expire_time = false;
     ordered_map<cstring, std::pair<cstring, cstring> *> tablePermissions;
     ordered_map<cstring, const IR::Type_Struct *> ControlStructPerExtern;
     ordered_map<cstring, struct ExternBlock *> externsInfo;
@@ -391,6 +396,7 @@ class ConvertToBackendIR : public Inspector {
     const IR::Expression *ExtractExpFromCast(const IR::Expression *exp);
     unsigned getTcType(const IR::StringLiteral *sl);
     unsigned getTableId(cstring tableName) const;
+    unsigned getTableMatchType(cstring tableName) const;
     unsigned getActionId(cstring actionName) const;
     cstring getExternId(cstring externName) const;
     unsigned getExternInstanceId(cstring externName, cstring instanceName) const;
@@ -433,7 +439,7 @@ class Backend : public PassManager {
     EbpfOptions ebpfOption;
     EBPF::Target *target;
     const PNAEbpfGenerator *ebpf_program;
-    const ScanWidths *widths;
+    ScanWidths *widths;
 
  public:
     explicit Backend(IR::ToplevelBlock *toplevel, P4::ReferenceMap *refMap, P4::TypeMap *typeMap,

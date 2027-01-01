@@ -48,6 +48,14 @@ foreach(mode counter emission parser deparser deparser-bits reject-error narrow-
   add_codegen_test(${mode} run.py --mode ${mode})
 endforeach()
 add_codegen_test(register-init register_init.py)
+add_codegen_test(expire-time-non-exact expire_time_non_exact.py)
+add_codegen_test(keyed-entry-access keyed_entry_access.py)
+add_codegen_test(expire-time-family expire_time_family.py)
+add_codegen_test(expire-time-params expire_time_params.py)
+add_codegen_test(add-entry-status add_entry_status.py)
+add_codegen_test(add-entry-diagnostics add_entry_diagnostics.py)
+add_codegen_test(add-entry-stack add_entry_stack.py)
+add_codegen_test(wide-param-store wide_param_store.py)
 
 # The grammar test reads the emitted constants with iproute2's own parser, so it
 # needs a built iproute2 tree. The P4TC CI job builds one for the stf tests, so
@@ -112,7 +120,8 @@ add_stf_test(varbit_pop      varbit_pop     varbit_pop InternetChecksum)
 add_stf_test(varbit_reflect  varbit_reflect varbit_reflect)
 
 foreach(program mac_comparisons array_comparisons signed24_comparisons
-                signed_scalar_comparisons const_range)
+                signed_scalar_comparisons const_range keyed_entry_acl
+                keyed_entry_acl_denied tcp_flow_tracker add_entry_hit keyed_entry_mac)
   add_stf_test(${program} ${program} ${program})
 endforeach()
 

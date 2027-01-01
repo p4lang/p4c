@@ -14,7 +14,46 @@
 
 #include <stdbool.h>
 
+#include <linux/errno.h>
+
 // pna.p4 information
+
+/* The status a data-plane add_entry reports to the program, and the C names the
+ * compiler writes for them.  Keep in step with AddEntryErrorStatus_t and its
+ * constants in p4include/tc/pna.p4.  A create succeeds, or reports that the key
+ * is already there (the kfunc's -EEXIST), that the table is full (-ENOSPC), or
+ * that it did not happen for any other reason. */
+#define P4TC_ADD_ENTRY_SUCCESS 0
+#define P4TC_ADD_ENTRY_NOT_DONE 1
+#define P4TC_ADD_ENTRY_EXISTS 2
+#define P4TC_ADD_ENTRY_NO_SPACE 3
+
+/* The status a keyed read reports: the entry exists and carries the action the
+ * caller named, no entry has that key, or an entry has the key but another
+ * action.  Keep in step with ReadEntryStatus_t and its constants in
+ * p4include/tc/pna_ext_keyed_entry.p4. */
+#define P4TC_READ_ENTRY_SUCCESS 0
+#define P4TC_READ_ENTRY_NOT_FOUND 1
+#define P4TC_READ_ENTRY_ACTION_MISMATCH 2
+
+/* Keyed write status; keep in step with WriteEntryStatus_t in
+ * p4include/tc/pna_ext_keyed_entry.p4. */
+#define P4TC_WRITE_ENTRY_SUCCESS 0
+#define P4TC_WRITE_ENTRY_NOT_FOUND 1
+#define P4TC_WRITE_ENTRY_NOT_PERMITTED 2
+#define P4TC_WRITE_ENTRY_NO_INSTANCE 3
+#define P4TC_WRITE_ENTRY_ERROR 4
+
+/* The status a keyed expiry write reports.  The first five values are the
+ * standard's; ERROR covers a refusal the target has no name for.  Keep in step
+ * with SetEntryExpireStatus_t and its constants in
+ * p4include/tc/pna_ext_keyed_entry.p4. */
+#define P4TC_SET_ENTRY_EXPIRE_SUCCESS 0
+#define P4TC_SET_ENTRY_EXPIRE_NOT_FOUND 1
+#define P4TC_SET_ENTRY_EXPIRE_NOT_DYNAMIC 2
+#define P4TC_SET_ENTRY_EXPIRE_NOT_PERMITTED 3
+#define P4TC_SET_ENTRY_EXPIRE_SKIPPED 4
+#define P4TC_SET_ENTRY_EXPIRE_ERROR 5
 
 typedef __u32 PortId_t;
 typedef __u64 Timestamp_t;
@@ -148,6 +187,11 @@ bpf_p4tc_tbl_read(struct __sk_buff *skb_ctx,
                   struct p4tc_table_entry_act_bpf_params__local *params,
                   const u32 params__sz,
                   void *key, const __u32 key__sz) __ksym;
+
+/* Read without marking the entry used; NULL only when the key has no entry. */
+extern struct p4tc_table_entry_act_bpf *bpf_p4tc_tbl_read_no_touch(
+    struct __sk_buff *skb_ctx, struct p4tc_table_entry_act_bpf_params__local *params,
+    const u32 params__sz, void *key, const __u32 key__sz) __ksym;
 
 extern struct p4tc_table_entry_act_bpf * 
 xdp_p4tc_tbl_read(struct xdp_md *skb_ctx,

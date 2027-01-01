@@ -53,6 +53,7 @@ struct hdr_md {
     unsigned ebpf_packetOffsetInBits;
     ParserError_t parser_error;
     __u8 __hook;
+    struct p4tc_table_entry_create_bpf_params__local p4tc_create_params;
 };
 
 struct p4tc_filter_fields {

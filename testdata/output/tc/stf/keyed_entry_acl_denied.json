@@ -1,0 +1,51 @@
+{
+  "schema_version" : "1.0.0",
+  "pipeline_name" : "keyed_entry_acl_denied",
+  "externs" : [],
+  "tables" : [
+    {
+      "name" : "Ingress/keyed_tbl",
+      "id" : 1,
+      "tentries" : 16,
+      "permissions" : "0x38e6",
+      "nummask" : 8,
+      "keysize" : 32,
+      "keyfields" : [
+        {
+          "id" : 1,
+          "name" : "key",
+          "type" : "ipv4",
+          "match_type" : "exact",
+          "bitwidth" : 32
+        }
+      ],
+      "actions" : [
+        {
+          "id" : 1,
+          "name" : "Ingress/learn",
+          "action_scope" : "TableAndDefault",
+          "annotations" : [],
+          "params" : [
+            {
+              "id" : 1,
+              "name" : "value",
+              "type" : "ipv4",
+              "bitwidth" : 32
+            }
+          ],
+          "default_hit_action" : false,
+          "default_miss_action" : false
+        },
+        {
+          "id" : 2,
+          "name" : "Ingress/default_act",
+          "action_scope" : "TableAndDefault",
+          "annotations" : [],
+          "params" : [],
+          "default_hit_action" : false,
+          "default_miss_action" : true
+        }
+      ]
+    }
+  ]
+}

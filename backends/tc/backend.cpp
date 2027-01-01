@@ -423,6 +423,12 @@ void ScanWidths::add_assign(unsigned int w) {
     insert_wr(wr);
 }
 
+void ScanWidths::addWideRequests(const P4TCTarget *target) {
+    if (target == nullptr) return;
+    for (unsigned bits : target->requiredWideValues()) add_width(static_cast<int>(bits));
+    for (unsigned bits : target->requiredWideAssigns()) add_assign(bits);
+}
+
 static void gen_concat(EBPF::CodeBuilder *bld, const WidthRec *wr) {
     unsigned int lw;
     unsigned int rw;
@@ -1919,6 +1925,7 @@ void Backend::serialize() const {
     auto pgm = ebpf_program->checkedTo<const PNAArchTC>();
     pgm->emitHeaderIncludes(&h);
     if (widths) {
+        widths->addWideRequests(dynamic_cast<const P4TCTarget *>(target));
         widths->gen_h(&h);
         widths->gen_c(&c);
     }
@@ -3246,6 +3253,18 @@ unsigned ConvertToBackendIR::getTableId(cstring tableName) const {
         if (t.second == tableName) return t.first;
     }
     return 0;
+}
+
+/* Match type stored in the table definition; range/rangelist/optional fold
+ * into ternary, as they do in the kernel. */
+unsigned ConvertToBackendIR::getTableMatchType(cstring tableName) const {
+    unsigned id = getTableId(tableName);
+    BUG_CHECK(id != 0, "Table ID not found");
+    for (auto t : tcPipeline->tableDefs) {
+        if (t->tableID == id) return t->matchType;
+    }
+    BUG_CHECK(0, "Table definition not found");
+    return TC::EXACT_TYPE;
 }
 
 unsigned ConvertToBackendIR::getActionId(cstring actionName) const {

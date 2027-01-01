@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Mojatatu Networks
+#
+# SPDX-License-Identifier: Apache-2.0
+# add_entry hit actions preserve the learned value's byte order, bind a named
+# tuple by name, and add_entry_if creates only when its condition holds.
+
+# Learn MAC address 00:11:22:33:44:55 / 66:77:88:99:aa:bb on key 10.
+packet 0 01 0000000a 00 00 00 66778899aabb 001122334455
+expect 0 01 0000000a 00 00 00 66778899aabb 001122334455
+
+# Hit key 10: the stored MACs fill the empty header MACs in wire order.
+packet 0 01 0000000a 00 00 01 000000000000 000000000000
+expect 0 01 0000000a 00 00 01 66778899aabb 001122334455
+
+# Learn the named tuple f0 = 3, f1 = 7 on key 20.
+packet 0 02 00000014 03 07 00 000000000000 000000000000
+expect 0 02 00000014 03 07 00 000000000000 000000000000
+
+# Hit key 20: f0 = 3 and f1 = 7 yield tag 37 (0x25).
+packet 0 02 00000014 07 03 00 000000000000 000000000000
+expect 0 02 00000014 07 03 25 000000000000 000000000000
+
+# A true add_entry_if condition on key 30 learns f0 = 1, f1 = 2.
+packet 0 03 0000001e 01 02 00 000000000000 000000000000
+expect 0 03 0000001e 01 02 00 000000000000 000000000000
+
+# Hit key 30: tag is 12 (0x0c).
+packet 0 03 0000001e 00 00 00 000000000000 000000000000
+expect 0 03 0000001e 00 00 0c 000000000000 000000000000
+
+# A false add_entry_if condition on key 40 creates no entry; the next miss
+# stays on the default action and leaves tag 0.
+packet 0 03 00000028 00 05 00 000000000000 000000000000
+expect 0 03 00000028 00 05 00 000000000000 000000000000
+packet 0 03 00000028 00 05 99 000000000000 000000000000
+expect 0 03 00000028 00 05 00 000000000000 000000000000

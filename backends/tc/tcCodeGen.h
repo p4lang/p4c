@@ -44,7 +44,11 @@ class PnaCodeGenInspector : public virtual EBPF::CodeGenInspector {
     void emitTCBinaryOperation(const IR::Operation_Binary *);
     bool emitTCUnsignedArithmetic(const IR::Operation_Binary *);
     void emitTCAssignmentEndianessConversion(const IR::Type *ltype, const IR::Expression *lexpr,
-                                             const IR::Expression *rexpr, cstring lpath);
+                                             const IR::Expression *rexpr, cstring lpath,
+                                             const IR::Parameter *lparam = nullptr);
+    /// Record wide helper widths the emitted code calls.
+    void requireWideValue(unsigned bits);
+    void requireWideAssign(unsigned bits);
     void getBitAlignment(const IR::Expression *expression);
     bool storeBitAlignment(const IR::Type *ltype, const IR::Expression *lexpr, cstring lpath);
     void emitTCLarge(const IR::Operation_Binary *, unsigned int);  // catchall

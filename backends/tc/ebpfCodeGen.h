@@ -8,6 +8,7 @@
 #ifndef BACKENDS_TC_EBPFCODEGEN_H_
 #define BACKENDS_TC_EBPFCODEGEN_H_
 
+#include <functional>
 #include <set>
 
 #include "backend.h"
@@ -507,6 +508,12 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
  public:
     const ConvertToBackendIR *tcIR;
     const EBPF::EBPFTablePSA *table;
+    /* The left hand side a data-plane create is reporting its status to, or
+     * nullptr while the create is emitted as a plain statement. */
+    const IR::Expression *addEntryResult = nullptr;
+    /* The left hand side a keyed read or keyed expiry write is reporting its
+     * status to, or nullptr while the call is emitted as a plain statement. */
+    const IR::Expression *keyedEntryResult = nullptr;
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control);
     explicit ControlBodyTranslatorPNA(const EBPFControlPNA *control,
                                       const ConvertToBackendIR *tcIR);
@@ -519,8 +526,49 @@ class ControlBodyTranslatorPNA : public EBPF::ControlBodyTranslator, public PnaC
     void processMethod(const P4::ExternMethod *method) override;
     bool preorder(const IR::Member *) override;
     bool IsTableAddOnMiss(const IR::P4Table *table);
-    const IR::P4Action *GetAddOnMissHitAction(cstring actionName);
-    void ValidateAddOnMissMissAction(const IR::P4Action *act);
+    const IR::P4Action *FindTableAction(cstring actionName, cstring externName, bool addOnMiss);
+    const IR::P4Action *GetAddOnMissHitAction(cstring actionName, cstring externName);
+    void ValidateAddOnMissMissAction(const IR::P4Action *act, cstring externName);
+    /* Emit "if (<condition>) {" for a conditional extern call. */
+    void beginExternCondition(const IR::Expression *condition);
+    /* Warn when the enclosing table is not exact-match, which is the one shape
+     * whose entries the target lets an expiry update move. */
+    void warnNonExactExpireTime(const P4::ExternFunction *call);
+    /* The action of the enclosing table that actionName names, or nullptr after
+     * reporting why no action answers to that name. */
+    const IR::P4Action *GetTableAction(cstring actionName, cstring externName);
+    /* The name a table key element is known by, for the structural match a
+     * keyed extern's key argument must satisfy. Empty when the element is an
+     * expression that has no field name, in which case only its position and
+     * type are checked. */
+    static cstring KeyElementName(const IR::KeyElement *key);
+    void emitEntryFieldCopy(const EBPF::EBPFScalarType *scalar, cstring srcOrder, cstring dstOrder,
+                            bool srcIsStorage, const std::function<void()> &emitDst,
+                            const std::function<void()> &emitSrc);
+    /* Emit the declaration and filling of a key struct of the enclosing
+     * table's key type from a value of the caller's key struct type. */
+    void emitKeyFromStruct(cstring keyname, const IR::Expression *keyExpr, unsigned tblId);
+    /* Report the named action's parameter values for the entry the caller's key
+     * names, without running the action. */
+    void emitReadEntryByKey(const IR::P4Action *action, const IR::Expression *keyExpr,
+                            const IR::Expression *actionParams);
+    /* Move the entry the caller's key names to another expire-time profile. */
+    void emitSetEntryExpireTimeByKey(const IR::Expression *keyExpr,
+                                     const IR::Expression *expireTimeProfileId);
+    /* Replace the value of the entry the caller's key names: the named action,
+     * its parameters and its expire-time profile. */
+    void emitWriteEntryByKey(const IR::P4Action *action, const IR::Expression *keyExpr,
+                             const IR::Expression *actionParams,
+                             const IR::Expression *expireTimeProfileId);
+    /* Move the matched entry to another expire-time profile. The update call is
+     * emitted without a trailing semicolon, so the caller can end the statement
+     * or close a block around it. */
+    void emitSetEntryExpireTime(const IR::Expression *expireTimeProfileId);
+    /* Emit the create that add_entry and add_entry_if share. scopeOpened says a
+     * block around the create's declarations is already open. */
+    void emitAddEntry(cstring actionName, const IR::Expression *actionParams,
+                      const IR::Expression *expireTimeProfileId, cstring externName,
+                      bool scopeOpened);
     bool arithCommon(const IR::Operation_Binary *, const char *, const char *);
     bool sarithCommon(const IR::Operation_Binary *, const char *);
     bool preorder(const IR::Concat *) override;
