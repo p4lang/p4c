@@ -121,6 +121,9 @@ class CodeGenInspector : public Inspector {
     bool preorder(const IR::IfStatement *s) override;
 
     void widthCheck(const IR::Node *node) const;
+    /// Emit a signed value whose width is not 8, 16, 32 or 64 bits with its sign bit copied to the
+    /// bits above it. They are 0 otherwise. Other values are emitted as they are.
+    void emitSignExtended(const IR::Expression *expression);
     bool scalarType(const IR::Node *node) const;
 
     /// Emit a complete binary operation when a target has a specialized
