@@ -2,11 +2,23 @@
 #include <psa.p4>
 #include "common_headers.p4"
 
+const EthernetAddress SWITCH_MAC = 0x000000000001;
+const EthernetAddress OTHER_MAC = 0x000000000099;
+// The program changes packets with these source addresses.
+const EthernetAddress TO_OTHER_MAC = 0x0000000000a1;
+const EthernetAddress ADD_VLAN_MAC = 0x0000000000a2;
+
+header vlan_t {
+    bit<16> tci;
+    bit<16> etherType;
+}
+
 struct metadata {
 }
 
 struct headers {
     ethernet_t       ethernet;
+    vlan_t           vlan;
 }
 
 parser IngressParserImpl(
@@ -18,6 +30,15 @@ parser IngressParserImpl(
     in empty_t recirculate_meta)
 {
     state start {
+        buffer.extract(parsed_hdr.ethernet);
+        transition select(parsed_hdr.ethernet.etherType) {
+            0x8100: parse_vlan;
+            default: accept;
+        }
+    }
+
+    state parse_vlan {
+        buffer.extract(parsed_hdr.vlan);
         transition accept;
     }
 }
@@ -28,6 +49,22 @@ control ingress(inout headers hdr,
                 inout psa_ingress_output_metadata_t ostd)
 {
     apply {
+        if (hdr.vlan.isValid()) {
+            hdr.ethernet.etherType = hdr.vlan.etherType;
+            hdr.vlan.setInvalid();
+        } else if (hdr.ethernet.srcAddr == ADD_VLAN_MAC) {
+            hdr.vlan.setValid();
+            hdr.vlan.tci = 5;
+            hdr.vlan.etherType = hdr.ethernet.etherType;
+            hdr.ethernet.etherType = 0x8100;
+        }
+
+        if (hdr.ethernet.dstAddr == OTHER_MAC) {
+            hdr.ethernet.dstAddr = SWITCH_MAC;
+        } else if (hdr.ethernet.srcAddr == TO_OTHER_MAC) {
+            hdr.ethernet.dstAddr = OTHER_MAC;
+        }
+
         // setting drop=false and egress_port=0 should enforce sending packet up to the kernel stack
         ostd.drop = false;
         // ostd.egress_port left unspecified
@@ -71,6 +108,8 @@ control IngressDeparserImpl(
     in psa_ingress_output_metadata_t istd)
 {
     apply {
+        packet.emit(hdr.ethernet);
+        packet.emit(hdr.vlan);
     }
 }
 
