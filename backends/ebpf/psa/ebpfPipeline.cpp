@@ -847,9 +847,15 @@ void TCTrafficManagerForXDP::emitSendToKernel(CodeBuilder *builder) {
     // the packet type is PACKET_HOST (0), pass the packet up directly. Otherwise, send it back to
     // the same interface, so that the kernel reads the header again.
     builder->emitIndent();
-    builder->appendFormat("if (pkt_ether_type == skb->protocol && skb->pkt_type == 0) return %v;",
-                          forwardReturnCode());
-    builder->newline();
+    builder->append("if (pkt_ether_type == skb->protocol && skb->pkt_type == 0) ");
+    builder->blockStart();
+    // bpf_redirect() clears the priority too.
+    builder->emitIndent();
+    builder->appendLine("skb->priority = 0;");
+    builder->emitIndent();
+    builder->appendFormat("return %v", forwardReturnCode());
+    builder->endOfStatement(true);
+    builder->blockEnd(true);
     builder->emitIndent();
     builder->append("return bpf_redirect(skb->ifindex, BPF_F_INGRESS)");
     builder->endOfStatement(true);
