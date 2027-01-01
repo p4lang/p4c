@@ -469,8 +469,11 @@ IR::AssignmentStatement *DoLocalCopyPropagation::postorder(IR::AssignmentStateme
     return as;
 }
 
-void DoLocalCopyPropagation::LoopPrepass::postorder(const IR::BaseAssignmentStatement *as) {
-    if (auto dest = expr_name(as->left)) self.dropValuesUsing(dest);
+bool DoLocalCopyPropagation::LoopPrepass::preorder(const IR::Expression *exp) {
+    if (!isWrite()) return true;
+    auto name = expr_name(exp);
+    if (name) self.dropValuesUsing(name);
+    return !name;
 }
 
 IR::IfStatement *DoLocalCopyPropagation::postorder(IR::IfStatement *s) {
