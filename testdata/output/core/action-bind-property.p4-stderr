@@ -1,0 +1,6 @@
+action-bind-property.p4(27): [--Wwarn=shadow] warning: 'value' shadows 'value'
+    action value(in bit<8> b, bit<8> d) {
+           ^^^^^
+action-bind-property.p4(17)
+extern bit<8> value(in bit<8> i);
+              ^^^^^

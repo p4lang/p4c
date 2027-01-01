@@ -252,6 +252,7 @@ const IR::P4Program *FrontEnd::run(const CompilerOptions &options, const IR::P4P
         // explicit casts where implicit casts exist.
         new SetStrictStruct(&typeMap, true),        // Next pass uses strict struct checking
         new TypeInference(&typeMap, false, false),  // insert casts, don't check arrays
+        new CheckBoundActionArguments(&typeMap),
         new SetStrictStruct(&typeMap, false),
         new ValidateMatchAnnotations(&typeMap),
         new ValidateValueSets(),
