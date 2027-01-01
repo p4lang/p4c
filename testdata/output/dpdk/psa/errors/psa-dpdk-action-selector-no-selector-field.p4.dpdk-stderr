@@ -1,0 +1,6 @@
+psa-dpdk-action-selector-no-selector-field.p4(65): [--Werror=target-error] error: tbl_no_key: a table with ActionSelector MyIC.as1 needs a selector field in its key
+    table tbl_no_key {
+          ^^^^^^^^^^
+psa-dpdk-action-selector-no-selector-field.p4(69): [--Werror=target-error] error: tbl_no_selector_field: a table with ActionSelector MyIC.as2 needs a selector field in its key
+    table tbl_no_selector_field {
+          ^^^^^^^^^^^^^^^^^^^^^

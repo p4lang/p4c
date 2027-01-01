@@ -1779,9 +1779,12 @@ std::tuple<const IR::P4Table *, cstring, cstring> SplitP4TableCommon::create_mat
         BUG("Unexpected table implementation type");
     }
     IR::Vector<IR::KeyElement> match_keys;
-    for (auto key : tbl->getKey()->keyElements) {
-        if (key->matchType->toString() != "selector") {
-            match_keys.push_back(key);
+    // A table without a key gets a match table without a key.
+    if (auto key = tbl->getKey()) {
+        for (auto ke : key->keyElements) {
+            if (ke->matchType->toString() != "selector") {
+                match_keys.push_back(ke);
+            }
         }
     }
     IR::IndexedVector<IR::ActionListElement> actionsList;
@@ -1950,6 +1953,20 @@ const IR::Node *SplitActionSelectorTable::postorder(IR::P4Table *tbl) {
         return tbl;
     }
     int n_members_per_group_max = 1 << outputWidth;
+
+    // DPDK rejects a selector without selector fields.
+    bool hasSelectorField = false;
+    if (auto key = tbl->getKey()) {
+        for (auto ke : key->keyElements) {
+            if (ke->matchType->toString() == "selector") hasSelectorField = true;
+        }
+    }
+    if (!hasSelectorField) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: a table with ActionSelector %2% needs a selector field in its key",
+                    tbl->name, *instance->name);
+        return tbl;
+    }
 
     auto decls = new IR::IndexedVector<IR::Declaration>();
 
