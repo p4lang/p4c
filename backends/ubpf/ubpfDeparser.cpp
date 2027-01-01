@@ -126,7 +126,6 @@ void UBPFDeparserTranslationVisitor::compileEmitField(const IR::Expression *expr
         swap = "htonll"_cs;
         loadSize = 64;
     }
-    unsigned bytes = ROUNDUP(widthToEmit, 8);
     unsigned shift =
         widthToEmit < 8 ? (loadSize - alignment - widthToEmit) : (loadSize - widthToEmit);
 
