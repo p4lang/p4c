@@ -140,6 +140,8 @@ class DoReplaceTuples final : public Transform {
     /// Inserts the new struct declarations in front of the top-level declaration @p before.
     const IR::Node *insertReplacements(const IR::Node *before);
     const IR::Node *postorder(IR::ArrayIndex *expression) override;
+    const IR::Node *postorder(IR::ListExpression *list) override;
+    const IR::Node *postorder(IR::SelectCase *selectCase) override;
     /// Any top-level declaration can use a tuple, including parser, control, and package types.
     const IR::Node *postorder(IR::Node *node) override { return insertReplacements(node); }
     const IR::Node *preorder(IR::P4ValueSet *set) override {

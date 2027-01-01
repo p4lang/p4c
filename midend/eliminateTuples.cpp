@@ -5,13 +5,36 @@
 #include "eliminateTuples.h"
 
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "absl/strings/str_cat.h"
 
 namespace P4 {
 
 using namespace literals;
 
 namespace {
+
+IR::ID tupleFieldName(size_t index, Util::SourceInfo src = {}) {
+    return {src, absl::StrCat("f", index)};
+}
+
+/// The frontend may save a nested select list in a tuple temporary. Rebuild tuple
+/// values from their struct fields, preserving the nesting until SimplifySelectList
+/// flattens the keys and case labels together.
+const IR::Expression *expandSelectTuple(const IR::Expression *key, const IR::Type *type) {
+    const auto *tuple = type->to<IR::Type_BaseList>();
+    if (!tuple || key->is<IR::ListExpression>()) return key;
+
+    const auto src = key->srcInfo;
+    IR::Vector<IR::Expression> components;
+    for (size_t i = 0; i < tuple->getSize(); ++i) {
+        const auto *member = new IR::Member(src, key, tupleFieldName(i, src));
+        components.push_back(expandSelectTuple(member, tuple->at(i)));
+    }
+    return new IR::ListExpression(src, std::move(components));
+}
 
 /// @returns true if @p type contains a type variable. Type parameter declarations do not count.
 bool containsTypeVariable(const IR::Type *type) {
@@ -155,7 +178,7 @@ const IR::Type_Struct *ReplacementMap::getGenericStruct(const IR::Type_BaseList 
         } else {
             fieldType = newTypeParameter();
         }
-        fields.push_back(new IR::StructField(IR::ID("f"_cs + Util::toString(index)), fieldType));
+        fields.push_back(new IR::StructField(tupleFieldName(index), fieldType));
         index++;
     }
     auto *result = new IR::Type_Struct(IR::ID(ng.newName("tuple")),
@@ -188,8 +211,7 @@ const IR::Type *ReplacementMap::convertTuple(const IR::Type_BaseList *tuple) {
     size_t index = 0;
     for (auto t : tuple->components) {
         auto ftype = convertType(t);
-        auto fname = "f"_cs + Util::toString(index);
-        auto field = new IR::StructField(IR::ID(fname), ftype->getP4Type());
+        auto field = new IR::StructField(tupleFieldName(index), ftype->getP4Type());
         fields.push_back(field);
         index++;
     }
@@ -289,11 +311,28 @@ const IR::Node *DoReplaceTuples::postorder(IR::ArrayIndex *expression) {
     if (type->is<IR::Type_Tuple>() || isListVariable) {
         auto cst = expression->right->to<IR::Constant>();
         BUG_CHECK(cst, "%1%: Expected a constant", expression->right);
-        cstring field = absl::StrCat("f", cst->asInt());
         auto src = expression->right->srcInfo;
-        return new IR::Member(src, expression->left, IR::ID(src, field));
+        return new IR::Member(src, expression->left, tupleFieldName(cst->asUnsigned(), src));
     }
     return expression;
+}
+
+const IR::Node *DoReplaceTuples::postorder(IR::ListExpression *list) {
+    if (!isInContext<IR::SelectExpression>()) return list;
+    const auto *original = getOriginal<IR::ListExpression>();
+    for (size_t i = 0; i < list->size(); ++i) {
+        auto &component = list->components.at(i);
+        const auto *type = repl.typeMap->getType(original->components.at(i), true);
+        component = expandSelectTuple(component, type);
+    }
+    return list;
+}
+
+const IR::Node *DoReplaceTuples::postorder(IR::SelectCase *selectCase) {
+    const auto *original = getOriginal<IR::SelectCase>();
+    const auto *type = repl.typeMap->getType(original->keyset, true);
+    selectCase->keyset = expandSelectTuple(selectCase->keyset, type);
+    return selectCase;
 }
 
 }  // namespace P4
