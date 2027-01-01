@@ -202,6 +202,8 @@ class TCIngressPipeline : public EBPFIngressPipeline {
  protected:
     /// Clears the global metadata of a packet that this pipeline has not marked yet.
     void emitResetUnmarkedGlobalMetadata(CodeBuilder *builder);
+    /// Saves the destination MAC address, so that the Traffic Manager can detect a change of it.
+    void emitSaveDstMac(CodeBuilder *builder);
 
  private:
     void emitTCWorkaroundUsingMeta(CodeBuilder *builder);
