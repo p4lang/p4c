@@ -797,6 +797,11 @@ add_custom_target(set_p4c_default_target ALL
   DEPENDS p4c_driver ${P4C_BINARY_DIR}/p4c_src/main.py
 )
 
+add_test(NAME tofino-checksum-constant
+  COMMAND ${P4C_BINARY_DIR}/p4c --target tofino2 --arch t2na
+          -o ${CMAKE_CURRENT_BINARY_DIR}/issue6212
+          ${P4C_SOURCE_DIR}/testdata/tofino/issue6212.p4)
+
 # On internal builds, symlink bf-p4c to p4c.
 if (ENABLE_BAREFOOT_INTERNAL)
   add_custom_command(OUTPUT ${P4C_BINARY_DIR}/bf-p4c
