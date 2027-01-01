@@ -224,17 +224,23 @@ function build_bmv2() {
     # Install PI from source for BMv2 gRPC target support.
     tmp_dir=$(mktemp -d -t pi-build-XXXXXXXXXX)
     pushd "${tmp_dir}"
-    git clone --depth=1 https://github.com/p4lang/PI
+    git clone --depth=1 "${PI_REPO:-https://github.com/p4lang/PI}" PI
     cd PI
     if [[ -n "${PI_REF:-}" ]]; then
         git fetch --depth=1 origin "${PI_REF}"
         git checkout --detach FETCH_HEAD
     fi
     git submodule update --init --recursive
-    ./autogen.sh
-    ./configure --with-proto
-    make -j$(( $(nproc) + 1 ))
-    sudo make install
+    cmake -S . -B build \
+        -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+        -DCMAKE_INSTALL_PREFIX="${CMAKE_INSTALL_PREFIX:-/usr/local}" \
+        -DPI_WITH_PROTO=ON \
+        -DPI_WITH_BMV2=OFF \
+        -DPI_ENABLE_TESTS=OFF \
+        -DPI_ENABLE_EXAMPLES=OFF
+    cmake --build build -j$(( $(nproc) + 1 ))
+    sudo cmake --install build
+    sudo ldconfig
     popd
     rm -rf "${tmp_dir}"
 
@@ -243,6 +249,9 @@ function build_bmv2() {
         --with-pi
         --prefix "${CMAKE_INSTALL_PREFIX}"
     )
+    if [[ -n "${BMV2_REPO:-}" ]]; then
+        BMV2_INSTALL_ARGS+=(--repo-url "${BMV2_REPO}")
+    fi
     if [[ -n "${BMV2_REF:-}" ]]; then
         BMV2_INSTALL_ARGS+=(--ref "${BMV2_REF}")
     fi

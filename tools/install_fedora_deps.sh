@@ -73,27 +73,37 @@ export MAKEFLAGS
 tmp_dir=$(mktemp -d -t ci-XXXXXXXXXX)
 
 pushd "${tmp_dir}"
-git clone --depth=1 https://github.com/p4lang/PI
+git clone --depth=1 "${PI_REPO:-https://github.com/p4lang/PI}" PI
 cd PI
 if [[ -n "${PI_REF:-}" ]]; then
   git fetch --depth=1 origin "${PI_REF}"
   git checkout --detach FETCH_HEAD
 fi
 git submodule update --init --recursive
-./autogen.sh
-./configure --with-proto
-make -j$((`nproc`+1))
-make -j$((`nproc`+1)) install
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DPI_WITH_PROTO=ON \
+  -DPI_WITH_BMV2=OFF \
+  -DPI_ENABLE_TESTS=OFF \
+  -DPI_ENABLE_EXAMPLES=OFF
+cmake --build build -j$((`nproc`+1))
+cmake --install build
+ldconfig
 popd
 
 # Install BMv2 from source via the shared CMake-based helper.
 BMV2_INSTALL_ARGS=(
   --work-dir "${tmp_dir}"
 )
+if [[ -n "${BMV2_REPO:-}" ]]; then
+    BMV2_INSTALL_ARGS+=(--repo-url "${BMV2_REPO}")
+fi
 if [[ -n "${BMV2_REF:-}" ]]; then
   BMV2_INSTALL_ARGS+=(--ref "${BMV2_REF}")
 fi
 "${THIS_DIR}/install_bmv2_from_source.sh" "${BMV2_INSTALL_ARGS[@]}"
+printf "/usr/local/lib\n/usr/local/lib64\n" > /etc/ld.so.conf.d/p4lang-local.conf
+ldconfig
 
 git clone https://github.com/libbpf/libbpf/ -b v1.7.0 ${P4C_DIR}/backends/tc/runtime/libbpf
 ${P4C_DIR}/backends/tc/runtime/build-libbpf
