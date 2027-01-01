@@ -1,0 +1,3 @@
+ignored-extern-result.p4(68): [--Wwarn=unused] warning: 'unused' is unused
+        PSA_MeterColor_t unused = meter0.execute(0);
+                         ^^^^^^

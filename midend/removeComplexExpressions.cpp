@@ -159,20 +159,24 @@ const IR::Node *RemoveComplexExpressions::postorder(IR::Statement *statement) {
     return simpleStatement(statement);
 }
 
+bool RemoveComplexExpressions::storesIgnoredResult(const P4::ExternMethod *method) const {
+    const auto &packetIn = P4::P4CoreLibrary::instance().packetIn;
+    return method->originalExternType->name == packetIn.name &&
+           method->method->name == packetIn.lookahead.name;
+}
+
 const IR::Node *RemoveComplexExpressions::postorder(IR::MethodCallStatement *statement) {
     auto mi = P4::MethodInstance::resolve(statement, this, typeMap);
     if (auto em = mi->to<P4::ExternMethod>()) {
-        if (em->originalExternType->name != P4::P4CoreLibrary::instance().packetIn.name ||
-            em->method->name != P4::P4CoreLibrary::instance().packetIn.lookahead.name)
-            return simpleStatement(statement);
+        if (!storesIgnoredResult(em)) return simpleStatement(statement);
         auto type = em->actualMethodType->returnType;
         auto name = nameGen.newName("tmp");
-        LOG3("Adding variable for lookahead " << name);
+        LOG3("Adding variable for the ignored result of " << statement << ": " << name);
         auto decl = new IR::Declaration_Variable(IR::ID(name), type->getP4Type());
         newDecls.push_back(decl);
         typeMap->setType(decl, typeMap->getTypeType(type, true));
-        auto assign = new IR::AssignmentStatement(statement->srcInfo, new IR::PathExpression(name),
-                                                  statement->methodCall);
+        auto left = new IR::PathExpression(statement->srcInfo, new IR::Path(name));
+        auto assign = new IR::AssignmentStatement(statement->srcInfo, left, statement->methodCall);
         return simpleStatement(assign);
     }
     return simpleStatement(statement);

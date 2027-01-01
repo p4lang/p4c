@@ -14,6 +14,8 @@
 
 namespace P4 {
 
+class ExternMethod;
+
 /**
 Policy which selects the control blocks where remove
 complex expression is applied.
@@ -97,6 +99,11 @@ class RemoveComplexExpressions : public Transform, public ResolutionContext {
     }
     const IR::Node *postorder(IR::Statement *statement) override;
     const IR::Node *postorder(IR::MethodCallStatement *statement) override;
+
+ protected:
+    /// @returns true if a call of @p method that ignores the result is converted into an
+    /// assignment of the result to a temporary. By default, this is only packet_in.lookahead.
+    virtual bool storesIgnoredResult(const P4::ExternMethod *method) const;
 };
 
 }  // namespace P4
