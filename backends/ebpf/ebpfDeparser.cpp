@@ -189,7 +189,8 @@ void DeparserPrepareBufferTranslator::processMethod(const P4::ExternMethod *meth
 DeparserHdrEmitTranslator::DeparserHdrEmitTranslator(const EBPFDeparser *deparser)
     : CodeGenInspector(deparser->program->refMap, deparser->program->typeMap),
       DeparserPrepareBufferTranslator(deparser),
-      deparser(deparser) {
+      deparser(deparser),
+      valueVar(refMap->newName(EBPFModel::reserved("value"_cs))) {
     setName("DeparserHdrEmitTranslator");
 }
 
@@ -346,12 +347,11 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
 
     // Convert a copy of the field to network byte order: the deparser can still read the field
     // after emitting it, for example in the condition of a later emit.
-    cstring value = EBPFModel::reserved("value"_cs);
     if (!swap.isNullOrEmpty()) {
         builder->emitIndent();
         builder->blockStart();
         builder->emitIndent();
-        builder->appendFormat("u%u %v = %v(", emitSize, value, swap);
+        builder->appendFormat("u%u %v = %v(", emitSize, valueVar, swap);
         visit(hdrExpr);
         builder->appendFormat(".%v", field);
         if (shift != 0) builder->appendFormat(" << %d", shift);
@@ -369,7 +369,7 @@ void DeparserHdrEmitTranslator::emitField(CodeBuilder *builder, cstring field,
             visit(hdrExpr);
             builder->appendFormat(".%v", field);
         } else {
-            builder->append(value);
+            builder->append(valueVar);
         }
         builder->appendFormat("))[%d]", i);
         builder->endOfStatement(true);

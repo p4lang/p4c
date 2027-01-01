@@ -45,6 +45,8 @@ class DeparserPrepareBufferTranslator : public ControlBodyTranslator {
 class DeparserHdrEmitTranslator : public DeparserPrepareBufferTranslator {
  protected:
     const EBPFDeparser *deparser;
+    /// Name of the variable that holds a field in network byte order.
+    cstring valueVar;
 
  public:
     explicit DeparserHdrEmitTranslator(const EBPFDeparser *deparser);

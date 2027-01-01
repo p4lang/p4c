@@ -1088,6 +1088,9 @@ class EmitInIfStatementTest(P4EbpfTest):
 
         # False branch: dstAddr[7:0] != 1, IPv4 header is NOT emitted.
         pkt_in = testutils.simple_ip_packet(eth_dst="00:00:00:00:00:02")
-        exp_pkt = Ether(dst="00:00:00:00:00:02", src=pkt_in[Ether].src, type=0x0800)
+        exp_pkt = (
+            Ether(dst=pkt_in[Ether].dst, src=pkt_in[Ether].src, type=pkt_in[Ether].type)
+            / pkt_in[IP].payload
+        )
         testutils.send_packet(self, PORT0, pkt_in)
         testutils.verify_packet(self, exp_pkt, PORT1)
