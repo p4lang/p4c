@@ -87,7 +87,7 @@ void ExternConverter::convertExternInstance(ConversionContext *ctxt, const IR::D
             type = "string"_cs;
             value = str->value;
         } else {
-            modelError("%1%: parameter type not unsupported", param->type);
+            modelError("%1%: unsupported parameter type", param->type);
             continue;
         }
         ctxt->json->add_extern_attribute(param->name, type, value, attrs);

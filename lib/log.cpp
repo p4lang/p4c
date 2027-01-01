@@ -149,52 +149,55 @@ std::ostream &clearPrefix(std::ostream &out) {
     return out;
 }
 
+static bool matchesClass(const char *first, const char *end, char c) {
+    bool negate = first != end && *first == '^';
+    if (negate) ++first;
+    while (first < end) {
+        if (end - first >= 3 && first[1] == '-') {
+            if (first[0] <= c && c <= first[2]) return !negate;
+            first += 3;
+        } else if (*first++ == c) {
+            return !negate;
+        }
+    }
+    return negate;
+}
+
 static bool match(const char *pattern, const char *name) {
     const char *pend = pattern + strcspn(pattern, ",:");
-    const char *pbackup = 0;
-    while (1) {
-        while (pattern < pend && *pattern == *name) {
-            pattern++;
-            name++;
-        }
+    const char *afterStar = nullptr;
+    const char *retry = nullptr;
+    while (true) {
         if (pattern == pend) {
-            if (!strcmp(name, ".cpp") || !strcmp(name, ".h")) return true;
-            return *name == 0;
-        }
-        if (*pattern == '[') {
-            bool negate = false;
-            if (pattern[1] == '^') {
-                negate = true;
-                ++pattern;
+            if (!*name || !strcmp(name, ".cpp") || !strcmp(name, ".h")) return true;
+        } else if (*pattern == '*') {
+            afterStar = ++pattern;
+            retry = name;
+            if (pattern == pend) return true;
+            continue;
+        } else if (*pattern == '[') {
+            // A ']' immediately after '[' or '[^' belongs to the character class.
+            const char *search = pattern + 1;
+            if (*search == '^') ++search;
+            if (*search == ']') ++search;
+            const char *end = strchr(search, ']');
+            if (!end) return false;
+            if (*name && matchesClass(pattern + 1, end, *name)) {
+                pattern = end + 1;
+                if (pattern > pend) pend = pattern + strcspn(pattern, ",:");
+                ++name;
+                continue;
             }
-            while ((*++pattern != *name || pattern[1] == '-') && *pattern != ']' && *pattern) {
-                if (pattern[1] == '-' && pattern[2] != ']') {
-                    if (*name >= pattern[0] && *name <= pattern[2]) break;
-                    pattern += 2;
-                }
-            }
-            if ((*pattern == ']' || !*pattern) ^ negate) return false;
-            while (*pattern && *pattern++ != ']') continue;
-            if (pattern > pend) pend = pattern + strcspn(pattern, ",:");
-            name++;
+        } else if (*pattern == *name) {
+            ++pattern;
+            ++name;
             continue;
         }
-        if (!pbackup && *pattern != '*') return false;
-        while (*pattern == '*') {
-            ++pattern;
-            pbackup = nullptr;
-        }
-        if (pattern == pend) return true;
-        // FIXME -- does not work for * followed by [ -- matches a literal [ instead.
-        while (*name && *name != *pattern) {
-            if (pbackup && *name == *pbackup) {
-                pattern = pbackup;
-                break;
-            }
-            name++;
-        }
-        if (!*name) return false;
-        pbackup = pattern;
+
+        // Let the last '*' consume one more character and retry the entire suffix.
+        if (!afterStar || !*retry) return false;
+        pattern = afterStar;
+        name = ++retry;
     }
 }
 

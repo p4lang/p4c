@@ -1441,6 +1441,11 @@ forStatement
           driver.popScope();
           $10->body = $11;
           $$ = $10; }
+    | optAnnotations FOR "(" lvalue IN {    
+          ::P4::error(ErrorType::ERR_EXPECTED,
+                      "%1%: loop variable needs a type, as in 'for (bit<8> i in 1..6)'", $4); }
+        forCollectionExpr ")" statement {
+          $$ = new IR::EmptyStatement(@2); }
     ;
 
 forInitStatements

@@ -72,8 +72,7 @@ class ComplexValues final {
     bool isNestedStruct(const IR::Type *type) const;
     /// Flatten a nested struct to only contain field declaration or non-nested struct
     template <class T>
-    void explode(std::string_view prefix, const IR::Type_Struct *type, FieldsMap *map,
-                 IR::Vector<T> *result);
+    void explode(std::string_view prefix, const IR::Type_Struct *type, FieldsMap *map, T *result);
     Component *getTranslation(const IR::IDeclaration *decl) const {
         auto dv = decl->to<IR::Declaration_Variable>();
         if (dv == nullptr) return nullptr;

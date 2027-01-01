@@ -14,6 +14,8 @@
 #include "controlFlowGraph.h"
 #include "expression.h"
 #include "frontends/common/model.h"
+#include "frontends/common/resolveReferences/referenceMap.h"
+#include "frontends/p4/coreLibrary.h"
 #include "ir/ir.h"
 #include "lib/cstring.h"
 #include "lib/json.h"
@@ -93,13 +95,15 @@ struct ActionProfileTraits<Arch::V1MODEL2020> : public ActionProfileTraits<Arch:
 template <>
 struct ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action profile"_cs; }
-    static const cstring propertyName() { return "implementation"_cs; }
+    static const cstring propertyName() { return "psa_implementation"_cs; }
     static const cstring typeName() { return "ActionProfile"_cs; }
     static const cstring sizeParamName() { return "size"_cs; }
 };
 
 template <>
-struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {};
+struct ActionProfileTraits<Arch::PNA> : public ActionProfileTraits<Arch::PSA> {
+    static const cstring propertyName() { return "pna_implementation"_cs; }
+};
 
 /// Traits for the action selector extern, must be specialized for v1model and
 /// PSA. Inherits from ActionProfileTraits because of their similarities.
@@ -119,10 +123,18 @@ template <>
 struct ActionSelectorTraits<Arch::PSA> : public ActionProfileTraits<Arch::PSA> {
     static const cstring name() { return "action selector"_cs; }
     static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Returns the BMv2 name of a PSA_HashAlgorithm_t member, or an empty
+    /// string if BMv2 has no such algorithm. Defined in portable_common.
+    static cstring convertHashAlgorithm(cstring algo);
 };
 
 template <>
-struct ActionSelectorTraits<Arch::PNA> : public ActionSelectorTraits<Arch::PSA> {};
+struct ActionSelectorTraits<Arch::PNA> : public ActionProfileTraits<Arch::PNA> {
+    static const cstring name() { return "action selector"_cs; }
+    static const cstring typeName() { return "ActionSelector"_cs; }
+    /// Same as for PSA, for a PNA_HashAlgorithm_t member.
+    static cstring convertHashAlgorithm(cstring algo);
+};
 
 /// Traits for the register extern, must be specialized for v1model and PSA.
 template <Arch arch>
@@ -157,6 +169,20 @@ struct RegisterTraits<Arch::PSA> {
 
 template <>
 struct RegisterTraits<Arch::PNA> : public RegisterTraits<Arch::PSA> {};
+
+/// Names of the PSA and PNA table properties that have no v1model counterpart.
+template <Arch arch>
+struct TablePropertyTraits;
+
+template <>
+struct TablePropertyTraits<Arch::PSA> {
+    static const cstring idleTimeout() { return "psa_idle_timeout"_cs; }
+};
+
+template <>
+struct TablePropertyTraits<Arch::PNA> {
+    static const cstring idleTimeout() { return "pna_idle_timeout"_cs; }
+};
 
 template <Arch arch>
 struct CounterExtern {};
@@ -322,11 +348,37 @@ struct ConversionContext {
           json(json) {}
 
     void addToFieldList(const IR::Expression *expr, Util::JsonArray *fl);
+    /// Converts @p expr and appends it to @p input, the input of an action selector.
+    /// BMv2 only accepts fields there, so anything else is an error.
+    void addToSelectorInput(const IR::Expression *expr, Util::JsonArray *input);
     int createFieldList(const IR::Expression *expr, cstring listName, bool learn = false);
     cstring createCalculation(cstring algo, const IR::Expression *fields,
                               Util::JsonArray *calculations, bool usePayload, const IR::Node *node);
     static void modelError(const char *format, const IR::Node *place);
 };
+
+/// The action that an action-valued table property, such as default_action,
+/// names: `a` or `a(args)`; nullptr otherwise.
+inline const IR::P4Action *getPropertyAction(const IR::Property *property,
+                                             const P4::ReferenceMap *refMap) {
+    auto ev = property->value->to<IR::ExpressionValue>();
+    if (ev == nullptr) return nullptr;
+    auto expr = ev->expression;
+    if (auto mce = expr->to<IR::MethodCallExpression>()) expr = mce->method;
+    auto pe = expr->to<IR::PathExpression>();
+    if (pe == nullptr) return nullptr;
+    auto decl = refMap->getDeclaration(pe->path);
+    return decl != nullptr ? decl->to<IR::P4Action>() : nullptr;
+}
+
+/// True for the NoAction of core.p4. The frontend copies it into each control
+/// under the control-plane name "NoAction"; a NoAction declared in a control
+/// has the name of the control as a prefix. An empty action annotated with
+/// @name(".NoAction") is accepted as well: it behaves like NoAction.
+inline bool isCoreNoAction(const IR::P4Action *action) {
+    return action->controlPlaneName() == P4::P4CoreLibrary::instance().noAction.name &&
+           action->parameters->empty() && action->body->empty();
+}
 
 Util::IJson *nodeName(const CFG::Node *node);
 Util::JsonArray *mkArrayField(Util::JsonObject *parent, cstring name);

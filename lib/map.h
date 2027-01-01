@@ -231,7 +231,12 @@ class MapForKey {
 
  public:
     MapForKey(M &m, typename M::key_type k) : map(m), key(k) {}
-    iterator begin() const { return iterator(*this, map.find(key)); }
+    iterator begin() const {
+        // find() may return any element with this key, not necessarily the first one
+        auto it = map.lower_bound(key);
+        if (it != map.end() && it->first != key) it = map.end();
+        return iterator(*this, it);
+    }
     iterator end() const { return iterator(*this, map.end()); }
 };
 

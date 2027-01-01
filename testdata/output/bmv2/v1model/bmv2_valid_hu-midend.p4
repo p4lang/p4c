@@ -42,35 +42,25 @@ control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
         h.eth_hdr.index = 32w0;
     }
     @hidden action bmv2_valid_hu58() {
-        h.hu_h2.setValid();
         h.hu_h2.b = 16w1;
-        h.hu_h1.setInvalid();
     }
     @hidden action bmv2_valid_hu53() {
         h.hu_h2.setValid();
         h.hu_h1.setInvalid();
-        h.hu_h2.setValid();
         h.hu_h2.b = 16w3;
-        h.hu_h1.setInvalid();
         h.hu_h1.setValid();
         h.hu_h2.setInvalid();
-        h.hu_h1.setValid();
         h.hu_h1.a = 8w1;
-        h.hu_h2.setInvalid();
     }
     @hidden action bmv2_valid_hu60() {
         h.hu_h2.setValid();
         h.hu_h1.setInvalid();
-        h.hu_h2.setValid();
         h.hu_h2.b = 16w10;
-        h.hu_h1.setInvalid();
     }
     @hidden action bmv2_valid_hu63() {
         h.hu_h1.setValid();
         h.hu_h2.setInvalid();
-        h.hu_h1.setValid();
         h.hu_h1.a = 8w20;
-        h.hu_h2.setInvalid();
     }
     @hidden table tbl_bmv2_valid_hu50 {
         actions = {

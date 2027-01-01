@@ -13,6 +13,7 @@
 #include "extern.h"
 #include "frontends/common/resolveReferences/referenceMap.h"
 #include "frontends/p4/coreLibrary.h"
+#include "frontends/p4/enumInstance.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/p4/typeMap.h"
 #include "helpers.h"
@@ -223,17 +224,22 @@ class ControlConverter : public Inspector {
         }
 
         bool sup_to = false;
-        auto timeout = table->properties->getProperty("support_timeout");
-        if (timeout != nullptr) {
-            if (timeout->value->is<IR::ExpressionValue>()) {
-                auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
-                if (!expr->is<IR::BoolLiteral>()) {
-                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
+        if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA) {
+            // support_timeout is a v1model property; PSA and PNA have their own.
+            sup_to = idleTimeoutNotifiesControl(table);
+        } else {
+            auto timeout = table->properties->getProperty("support_timeout");
+            if (timeout != nullptr) {
+                if (timeout->value->is<IR::ExpressionValue>()) {
+                    auto expr = timeout->value->to<IR::ExpressionValue>()->expression;
+                    if (!expr->is<IR::BoolLiteral>()) {
+                        ::P4::error(ErrorType::ERR_EXPECTED, "%1%: must true/false", timeout);
+                    } else {
+                        sup_to = expr->to<IR::BoolLiteral>()->value;
+                    }
                 } else {
-                    sup_to = expr->to<IR::BoolLiteral>()->value;
+                    ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
                 }
-            } else {
-                ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a Boolean", timeout);
             }
         }
         result->emplace("support_timeout", sup_to);
@@ -326,12 +332,33 @@ class ControlConverter : public Inspector {
             }
         }
 
+        // A table with an action profile runs no action on a miss without a default
+        // member or group and on an empty group, and BMv2 then takes
+        // base_default_next. When the default action is NoAction, running no action
+        // is running NoAction, so take its successor, as action_run is NoAction.
+        const CFG::Node *noActionDestination = nullptr;
+        if (!simple && !hitMiss) {
+            auto property =
+                table->properties->getProperty(IR::TableProperties::defaultActionPropertyName);
+            auto action = property != nullptr ? getPropertyAction(property, ctxt->refMap) : nullptr;
+            if (action != nullptr && isCoreNoAction(action)) {
+                noActionDestination =
+                    defaultLabelDestination != nullptr ? defaultLabelDestination : nextDestination;
+                for (auto s : node->successors.edges) {
+                    if (!s->isUnconditional() && !s->isBool() && s->label == action->name.name)
+                        noActionDestination = s->endpoint;
+                }
+            }
+        }
+
         Util::IJson *nextLabel = nullptr;
         if (!hitMiss) {
             BUG_CHECK(nextDestination, "Could not find default destination for %1%",
                       node->invocation);
             nextLabel = nodeName(nextDestination);
-            result->emplace("base_default_next", nextLabel);
+            result->emplace("base_default_next", noActionDestination != nullptr
+                                                     ? nodeName(noActionDestination)
+                                                     : nextLabel);
             // So if a "default:" switch case exists we set the nextLabel
             // to be the destination of the default: label.
             if (defaultLabelDestination != nullptr) nextLabel = nodeName(defaultLabelDestination);
@@ -425,6 +452,29 @@ class ControlConverter : public Inspector {
         }
         convertTableEntries(table, result);
         return result;
+    }
+    /// @return true if the PSA or PNA idle timeout property of the table
+    /// (psa_idle_timeout, pna_idle_timeout) is NOTIFY_CONTROL. BMv2 can tell the
+    /// control plane about idle entries but cannot delete them, so PNA's
+    /// AUTO_DELETE is an error.
+    bool idleTimeoutNotifiesControl(const IR::P4Table *table) {
+        cstring propertyName = Standard::TablePropertyTraits<arch>::idleTimeout();
+        auto timeout = table->properties->getProperty(propertyName);
+        if (timeout == nullptr) return false;
+        std::unique_ptr<P4::EnumInstance> ei;
+        if (auto ev = timeout->value->to<IR::ExpressionValue>())
+            ei = P4::EnumInstance::resolve(ev->expression, ctxt->typeMap);
+        if (ei == nullptr) {
+            ::P4::error(ErrorType::ERR_EXPECTED, "%1%: expected a constant", timeout);
+            return false;
+        }
+        if (ei->name == "NOTIFY_CONTROL") return true;
+        if (ei->name != "NO_TIMEOUT")
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: %2% is not supported on this target, which can only notify the "
+                        "control plane of idle entries; use NOTIFY_CONTROL or NO_TIMEOUT",
+                        timeout, ei->name.name);
+        return false;
     }
     void convertTableEntries(const IR::P4Table *table, Util::JsonObject *jsonTable) {
         auto entriesList = table->getEntries();
@@ -668,18 +718,27 @@ class ControlConverter : public Inspector {
                                 "%1%: hash must be a constant on this target", hash);
                 } else {
                     cstring algo = ei->name;
-                    selector->emplace("algo", algo);
+                    // The PSA and PNA enum members are not BMv2 algorithm names.
+                    if constexpr (arch == Standard::Arch::PSA || arch == Standard::Arch::PNA)
+                        algo = Standard::ActionSelectorTraits<arch>::convertHashAlgorithm(algo);
+                    if (algo.isNullOrEmpty())
+                        ::P4::error(ErrorType::ERR_UNSUPPORTED,
+                                    "%1%: unsupported hash algorithm for action selector", hash);
+                    else
+                        selector->emplace("algo", algo);
                 }
                 auto input = mkArrayField(selector, "input"_cs);
-                for (auto ke : key->keyElements) {
-                    auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
-                                  ->to<IR::Declaration_ID>();
-                    BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
-                    if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName) continue;
+                // A table without a key gives the selector an empty input.
+                if (key != nullptr) {
+                    for (auto ke : key->keyElements) {
+                        auto mt = ctxt->refMap->getDeclaration(ke->matchType->path, true)
+                                      ->to<IR::Declaration_ID>();
+                        BUG_CHECK(mt != nullptr, "%1%: could not find declaration", ke->matchType);
+                        if (mt->name.name != BMV2::MatchImplementation::selectorMatchTypeName)
+                            continue;
 
-                    auto expr = ke->expression;
-                    auto jk = ctxt->conv->convert(expr);
-                    input->append(jk);
+                        ctxt->addToSelectorInput(ke->expression, input);
+                    }
                 }
             } else if (implementationType->name ==
                        Standard::ActionProfileTraits<arch>::typeName()) {

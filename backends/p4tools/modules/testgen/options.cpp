@@ -316,7 +316,7 @@ TestgenOptions::TestgenOptions()
         "Specifies, which IR nodes to track for coverage in the targeted P4 program. Multiple "
         "options are possible: Currently supported: STATEMENTS, TABLE_ENTRIES (table rules encoded "
         "in the table entries in P4), ACTIONS (actions invoked, directly or by tables), "
-        "PARSER_STATES (parser states which a particular path chose to visit)."
+        "PARSER_STATES (parser states which a particular path chose to visit). "
         "Defaults to no coverage.");
 
     registerOption(
@@ -414,8 +414,8 @@ TestgenOptions::TestgenOptions()
             enforceAssumptions = false;
             return true;
         },
-        "Do not apply the conditions defined within \"testgen_assume\" extern calls in P4 programs."
-        "They will have no effect on P4Testgen's path exploration.");
+        "Do not apply the conditions defined within \"testgen_assume\" extern calls in P4 "
+        "programs. They will have no effect on P4Testgen's path exploration.");
 
     registerOption(
         "--assertion-mode", nullptr,

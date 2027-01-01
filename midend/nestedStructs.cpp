@@ -26,7 +26,7 @@ bool ComplexValues::isNestedStruct(const IR::Type *type) const {
 
 template <class T>
 void ComplexValues::explode(std::string_view prefix, const IR::Type_Struct *type, FieldsMap *map,
-                            IR::Vector<T> *result) {
+                            T *result) {
     CHECK_NULL(type);
     for (const auto *f : type->fields) {
         std::string fname = absl::StrCat(prefix, "_", f->name);
