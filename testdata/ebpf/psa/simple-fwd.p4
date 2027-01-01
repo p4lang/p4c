@@ -9,12 +9,30 @@
 #include <psa.p4>
 #include "common_headers.p4"
 
+/// The comments give the bit offset of each field.
+header unaligned_t {
+    bit<1>  a;  //   0
+    bit<9>  b;  //   1, ends in the middle of a byte
+    bit<4>  c;  //  10
+    bit<3>  d;  //  14, crosses a byte boundary
+    bit<12> e;  //  17, ends in the middle of a byte
+    bit<8>  f;  //  29
+    bit<6>  g;  //  37, crosses a byte boundary
+    bit<12> h;  //  43, ends in the middle of a byte
+    bit<10> i;  //  55, its last byte crosses a byte boundary
+    bit<7>  j;  //  65
+    bit<3>  k;  //  72
+    bit<33> l;  //  75, ends in the middle of a byte
+    bit<20> m;  // 108
+}
+
 struct metadata {
 }
 
 struct headers {
     ethernet_t       ethernet;
     ipv4_t           ipv4;
+    unaligned_t      unaligned;
 }
 
 
@@ -29,12 +47,18 @@ parser IngressParserImpl(packet_in buffer,
         buffer.extract(parsed_hdr.ethernet);
         transition select(parsed_hdr.ethernet.etherType) {
             0x0800: parse_ipv4;
+            0x88B5: parse_unaligned;
             default: accept;
         }
     }
 
     state parse_ipv4 {
         buffer.extract(parsed_hdr.ipv4);
+        transition accept;
+    }
+
+    state parse_unaligned {
+        buffer.extract(parsed_hdr.unaligned);
         transition accept;
     }
 }
@@ -51,12 +75,18 @@ parser EgressParserImpl(packet_in buffer,
         buffer.extract(parsed_hdr.ethernet);
         transition select(parsed_hdr.ethernet.etherType) {
             0x0800: parse_ipv4;
+            0x88B5: parse_unaligned;
             default: accept;
         }
     }
 
     state parse_ipv4 {
         buffer.extract(parsed_hdr.ipv4);
+        transition accept;
+    }
+
+    state parse_unaligned {
+        buffer.extract(parsed_hdr.unaligned);
         transition accept;
     }
 }
@@ -82,6 +112,10 @@ control ingress(inout headers hdr,
 
     apply {
         tbl_fwd.apply();
+        if (hdr.unaligned.isValid()) {
+            // The cast keeps only the last 3 bits of f.
+            hdr.unaligned.d = (bit<3>) hdr.unaligned.f;
+        }
     }
 }
 
@@ -104,6 +138,7 @@ control IngressDeparserImpl(packet_out packet,
     apply {
         packet.emit(hdr.ethernet);
         packet.emit(hdr.ipv4);
+        packet.emit(hdr.unaligned);
     }
 }
 
@@ -118,6 +153,7 @@ control EgressDeparserImpl(packet_out packet,
     apply {
         packet.emit(hdr.ethernet);
         packet.emit(hdr.ipv4);
+        packet.emit(hdr.unaligned);
     }
 }
 
