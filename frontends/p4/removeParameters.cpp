@@ -49,24 +49,12 @@ class ExtractArrayIndices : public Transform {
     }
 };
 
-// Remove arguments from any embedded MethodCallExpression
+// Remove all arguments from any embedded MethodCallExpression
 class RemoveMethodCallArguments : public Transform {
-    int argumentsToRemove;  // -1 => all
  public:
-    explicit RemoveMethodCallArguments(int toRemove = -1) : argumentsToRemove(toRemove) {
-        setName("RemoveMethodCallArguments");
-    }
+    RemoveMethodCallArguments() { setName("RemoveMethodCallArguments"); }
     const IR::Node *postorder(IR::MethodCallExpression *expression) override {
-        if (argumentsToRemove == -1) {
-            expression->arguments = new IR::Vector<IR::Argument>();
-        } else {
-            auto args = new IR::Vector<IR::Argument>();
-            for (int i = 0; i < static_cast<int>(expression->arguments->size()); i++) {
-                if (i < argumentsToRemove) continue;
-                args->push_back(expression->arguments->at(i));
-            }
-            expression->arguments = args;
-        }
+        expression->arguments = new IR::Vector<IR::Argument>();
         return expression;
     }
 };
@@ -226,10 +214,8 @@ const IR::Node *DoRemoveActionParameters::postorder(IR::MethodCallExpression *ex
         RemoveMethodCallArguments rmca;
         rmca.setCalledBy(this);
         return expression->apply(rmca);
-    } else if (unsigned toRemove = invocations->argsToRemove(orig)) {
-        RemoveMethodCallArguments rmca(toRemove);
-        rmca.setCalledBy(this);
-        return expression->apply(rmca);
+    } else if (auto toKeep = invocations->argsToKeep(orig)) {
+        expression->arguments = toKeep;
     }
     return expression;
 }

@@ -9,6 +9,7 @@
 #define FRONTENDS_P4_REMOVEPARAMETERS_H_
 
 #include "frontends/common/resolveReferences/resolveReferences.h"
+#include "frontends/p4/parameterSubstitution.h"
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/p4/typeMap.h"
 #include "ir/ir.h"
@@ -24,8 +25,8 @@ class ActionInvocation {
     std::map<const IR::P4Action *, const IR::MethodCallExpression *> invocations;
     std::set<const IR::P4Action *> all;  // for these actions remove all parameters
     std::set<const IR::MethodCallExpression *> calls;
-    /// how many arguments to remove from each default action
-    std::map<const IR::MethodCallExpression *, unsigned> defaultActions;
+    /// the arguments to keep in calls such as the default action, if some must be removed
+    std::map<const IR::MethodCallExpression *, const IR::Vector<IR::Argument> *> defaultActions;
 
  public:
     void bind(const IR::P4Action *action, const IR::MethodCallExpression *invocation,
@@ -42,9 +43,18 @@ class ActionInvocation {
         // We must have a binding for this action already.
         auto actionCallInvocation = ::P4::get(invocations, action);
         CHECK_NULL(actionCallInvocation);
-        // We must remove all arguments which are bound in the action list.
-        unsigned boundArgs = actionCallInvocation->arguments->size();
-        defaultActions.emplace(defaultInvocation, boundArgs);
+        if (actionCallInvocation->arguments->empty()) return;
+        // We must remove all arguments which are bound in the action list. The action
+        // only keeps the parameters without a direction, so keep their arguments.
+        // Named arguments can be in any order.
+        ParameterSubstitution substitution;
+        substitution.populate(action->parameters, defaultInvocation->arguments);
+        auto toKeep = new IR::Vector<IR::Argument>();
+        for (auto param : action->parameters->parameters) {
+            if (param->direction != IR::Direction::None) continue;
+            if (auto arg = substitution.lookup(param)) toKeep->push_back(arg);
+        }
+        defaultActions.emplace(defaultInvocation, toKeep);
     }
     const IR::MethodCallExpression *get(const IR::P4Action *action) const {
         return ::P4::get(invocations, action);
@@ -55,8 +65,8 @@ class ActionInvocation {
     bool isCall(const IR::MethodCallExpression *expression) const {
         return calls.find(expression) != calls.end();
     }
-    unsigned argsToRemove(const IR::MethodCallExpression *defaultCall) const {
-        if (defaultActions.find(defaultCall) == defaultActions.end()) return 0;
+    /// @return nullptr if there are no arguments to remove from @p defaultCall.
+    const IR::Vector<IR::Argument> *argsToKeep(const IR::MethodCallExpression *defaultCall) const {
         return ::P4::get(defaultActions, defaultCall);
     }
 };
