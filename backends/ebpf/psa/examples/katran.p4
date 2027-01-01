@@ -12,6 +12,7 @@
  * - IPv4-in-IPv4 and IPv6-in-IPv6 encapsulation
  * - forwarding of packets that are already encapsulated
  * - passing of all other packets to the kernel
+ * - dropping of IP fragments, IPv4 packets with options and packets that do not parse, as in Katran
  */
 
 #include <core.p4>
@@ -449,6 +450,19 @@ control ingress(inout headers_t hdr,
                 in psa_ingress_input_metadata_t standard_metadata,
                 inout psa_ingress_output_metadata_t ostd) {
     apply {
+        // Like parse_l3_headers, drop packets whose ports cannot be read: packets that do not
+        // parse, IPv4 packets with options and fragments.
+        if (standard_metadata.parser_error != error.NoError) {
+            return;
+        }
+        if (hdr.v_ipv4.isValid() && (hdr.v_ipv4.ihl != 5 || (hdr.v_ipv4.flags & 3w1) != 0 ||
+                                     hdr.v_ipv4.frag_offset != 0)) {
+            return;
+        }
+        if (hdr.v_ipv6.isValid() && hdr.v_ipv6.next_header == 44) {
+            return;
+        }
+
         // Forward packets that match table_fwd, such as packets that are already encapsulated.
         table_ingress.apply(hdr, local_metadata, standard_metadata, ostd);
 

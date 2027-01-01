@@ -10,8 +10,8 @@ get_packet_hash and lookup_vip.
 """
 
 from common import *
-from scapy.layers.inet import ICMP, IP, TCP, UDP
-from scapy.layers.inet6 import IPv6
+from scapy.layers.inet import ICMP, IP, TCP, UDP, IPOption_NOP
+from scapy.layers.inet6 import IPv6, IPv6ExtHdrFragment
 from scapy.layers.l2 import Ether
 
 VIP4, VIP6, SRC4, SRC6 = "10.200.1.1", "fc00:1::1", "172.16.7.7", "fc00:2::7"
@@ -202,6 +202,49 @@ class AnyPortVip(KatranTest):
                 seen |= servers
             self.assertEqual(seen, reals)
         self.assertIn(self.balanced(v4(dport=443))[IP].dst, REALS4)
+
+
+class BrokenPacketsAreDropped(KatranTest):
+    """Like Katran, the program drops IP fragments, IPv4 packets with options and packets that do
+    not parse, before anything else. With a forwarding rule for the VIPs, any packet that is not
+    dropped comes out of PORT1."""
+
+    def runTest(self):
+        table = "ingress_table_ingress_table_fwd"
+        # Keys: outer IPv6 destination, outer IPv4 destination, outer IPv4?, outer IPv6?, IP in IP?
+        ones = ":".join(["ffff"] * 8)
+        for key in (["::^::", VIP4 + "^0xffffffff", 1, 0, 0], [VIP6 + "^" + ones, "0^0", 0, 1, 0]):
+            self.table_add(table, key=key, action=1, data=[DP_PORTS[1]], priority=1)
+        # DF alone does not make a fragment.
+        df = v4()
+        df[IP].flags = "DF"
+        for pkt in (v4(), v6(), df):
+            pkt = Ether(bytes(pkt))
+            testutils.send_packet(self, PORT0, pkt)
+            testutils.verify_packet(self, pkt, PORT1)
+
+        options, mf, df_mf, offset = v4(), v4(), v4(), v4()
+        options[IP].options = [IPOption_NOP()] * 4
+        mf[IP].flags = "MF"
+        df_mf[IP].flags = "DF+MF"
+        offset[IP].frag = 185
+        fragment6 = ETH / IPv6(src="fc00:9::9", dst=VIP6) / IPv6ExtHdrFragment() / TCP(dport=443)
+        broken = {
+            "IPv4 options": options,
+            "IPv4 MF": mf,
+            "IPv4 DF and MF": df_mf,
+            "IPv4 fragment offset": offset,
+            "IPv6 fragment header": fragment6 / ("x" * 40),
+            "short TCP header in IPv4": Ether(bytes(v4())[:44]),
+            "short TCP header in IPv6": Ether(bytes(v6())[:64]),
+        }
+        leaked = []
+        for name, pkt in broken.items():
+            self.dataplane.flush()
+            testutils.send_packet(self, PORT0, Ether(bytes(pkt)))
+            if isinstance(testutils.dp_poll(self, timeout=1), self.dataplane.PollSuccess):
+                leaked.append(name)
+        self.assertEqual(leaked, [], "these packets were not dropped")
 
 
 class OtherTrafficGoesToKernel(KatranTest):
