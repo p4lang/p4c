@@ -806,26 +806,52 @@ class PassToKernelStackTest(P4EbpfTest):
         # static ARP
         self.exec_ns_cmd("arp -s 20.0.0.15 00:00:00:00:00:aa")
         self.exec_ns_cmd("arp -s 10.0.0.2 00:00:00:00:00:cc")
+        # VLAN interface for packets that the program tags
+        self.exec_ns_cmd("ip link add link eth0 name eth0.5 type vlan id 5")
+        self.exec_ns_cmd("ip addr add 10.0.5.1/24 dev eth0.5")
+        self.exec_ns_cmd("ip link set dev eth0.5 up")
 
     def tearDown(self):
+        self.exec_ns_cmd("ip link del dev eth0.5")
         self.exec_ns_cmd("arp -d 20.0.0.15")
         self.exec_ns_cmd("arp -d 10.0.0.2")
         self.exec_ns_cmd("ip route del 20.0.0.15/32")
 
         super(PassToKernelStackTest, self).tearDown()
 
-    def runTest(self):
-        # simple forward by Linux routing
-        pkt = testutils.simple_tcp_packet(
-            eth_dst="00:00:00:00:00:01", ip_src="10.0.0.2", ip_dst="20.0.0.15"
+    def check_routed(self, ip_src="10.0.0.2", **fields):
+        """The kernel stack must route the packet from port 0 to port 1"""
+        args = {"eth_dst": "00:00:00:00:00:01", "ip_src": ip_src, "ip_dst": "20.0.0.15"}
+        testutils.send_packet(self, PORT0, testutils.simple_tcp_packet(**{**args, **fields}))
+        exp_pkt = testutils.simple_tcp_packet(
+            eth_src="00:00:00:00:00:02",  # MAC of eth1
+            eth_dst="00:00:00:00:00:aa",
+            ip_src=ip_src,
+            ip_dst="20.0.0.15",
+            ip_ttl=63,  # routed packet
         )
-        testutils.send_packet(self, PORT0, pkt)
-        exp_pkt = pkt.copy()
-        exp_pkt[Ether].src = "00:00:00:00:00:02"  # MAC of eth1
-        exp_pkt[Ether].dst = "00:00:00:00:00:aa"
-        exp_pkt[IP].ttl = 63  # routed packet
         testutils.verify_packet(self, exp_pkt, PORT1)
         self.counter_verify(name="egress_eg_packets", key=[0], packets=0)
+
+    def runTest(self):
+        # simple forward by Linux routing
+        self.check_routed()
+        # the program changes the destination MAC address to the one of the switch
+        self.check_routed(eth_dst="00:00:00:00:00:99")
+        # the program adds a VLAN tag, so the packet belongs to eth0.5
+        self.check_routed(ip_src="10.0.5.2", eth_src="00:00:00:00:00:a2")
+        # the program removes the VLAN tag
+        self.check_routed(pktlen=104, dl_vlan_enable=True, vlan_vid=7)
+
+        # the program changes the destination MAC address to one of another host
+        pkt = testutils.simple_tcp_packet(
+            eth_dst="00:00:00:00:00:01",
+            eth_src="00:00:00:00:00:a1",
+            ip_src="10.0.0.2",
+            ip_dst="20.0.0.15",
+        )
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_no_other_packets(self)
 
         # ARP handling
         pkt = testutils.simple_arp_packet(

@@ -192,13 +192,16 @@ void XDPIngressDeparserPSA::emitPreDeparser(CodeBuilder *builder) {
     builder->emitIndent();
     // Perform early multicast detection; if multicast is invoked, a packet will be
     // passed up anyway, so we can do deparsing entirely in TC.
-    // In the NTK path follow any replication path, but it has to be checked if packet is not
-    // resubmitted or multicasted because this check is not at the end of deparser.
-    cstring conditionSendToTC =
-        "if (%s->clone || %s->multicast_group != 0 ||"
-        " (!%s->drop && %s->egress_port == 0 && !%s->resubmit && %s->multicast_group == 0)) "_cs;
-    conditionSendToTC = conditionSendToTC.replace("%s", istd->name.name);
-    builder->append(conditionSendToTC);
+    // The same applies to cloned packets.
+    builder->appendFormat("if (%v->clone || %v->multicast_group != 0", istd->name, istd->name);
+    if (program->options.xdp2tcMode == XDP2TC_CPUMAP) {
+        // In the NTK path follow any replication path, but it has to be checked if packet is not
+        // dropped or resubmitted because this check is not at the end of deparser.
+        // With XDP2TC_HEAD, XDP deparses these packets, see XDPIngressPipeline::emitSendToKernel().
+        builder->appendFormat(" || (!%v->drop && %v->egress_port == 0 && !%v->resubmit)",
+                              istd->name, istd->name, istd->name);
+    }
+    builder->append(") ");
     builder->blockStart();
     builder->emitIndent();
     builder->appendLine("struct xdp2tc_metadata xdp2tc_md = {};");
@@ -220,7 +223,8 @@ void XDPIngressDeparserPSA::emitPreDeparser(CodeBuilder *builder) {
         "    if ((void *)((struct ethhdr *) eth + 1) > data_end) {\n"
         "        return XDP_ABORTED;\n"
         "    }\n"
-        "    xdp2tc_md.pkt_ether_type = eth->h_proto;\n"
+        "    xdp2tc_md.base.pkt_ether_type = eth->h_proto;\n"
+        "    xdp2tc_md.base.pass_to_kernel = 0;\n"
         "    eth->h_proto = bpf_htons(0x0800);\n");
     if (program->options.xdp2tcMode == XDP2TC_HEAD) {
         builder->emitIndent();

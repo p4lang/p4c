@@ -91,6 +91,9 @@ Otherwise, the kernel stack will drop them.
 **NOTE!** There is no symmetric packet path *from kernel* - once a packet enters the kernel network stack, it is further processed exclusively by the kernel. 
 As a consequence, all packets that have not been processed by the PSA Ingress pipeline (e.g., packets sent from userspace application) will not be handled by the PSA Egress pipeline!
 
+In the XDP-based design with `--xdp2tc=head`, the XDP program deparses packets for the kernel stack and passes only 4 bytes of metadata to TC: the original EtherType and a flag for the TC program. 
+If a packet is also cloned, or with `--xdp2tc=cpumap`, the XDP program passes all headers to TC, which deparses the packet.
+
 ### NFP (Normal Packet From Port)
 
 **TC-based design**
