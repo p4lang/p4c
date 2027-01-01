@@ -88,7 +88,7 @@ bool RewriteEmitClot::preorder(IR::BFN::Deparser *deparser) {
                 clotInfo.clot_to_emit_checksum()[fieldClot].push_back(emitCsum);
             } else {
                 BUG_CHECK(sliceClots->empty(),
-                          "Checksum field %s was partially allocated to CLOTs, but this is not"
+                          "Checksum field %s was partially allocated to CLOTs, but this is not "
                           "allowed",
                           field->name);
             }

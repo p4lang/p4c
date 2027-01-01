@@ -317,7 +317,7 @@ void PHV_Field_Operations::processInst(const IR::MAU::Instruction *inst) {
                 fatal_error(
                     "Header fields cannot be used in wide arithmetic ops, "
                     "if field.size *mod* 32 != 0. "
-                    "But field %1% with %2% bits is involved in: %3%."
+                    "But field %1% with %2% bits is involved in: %3%. "
                     "Please try to change fields to bit<64> or copy header fields to metadata, "
                     "apply operations on metadata, and then copy back result to header fields",
                     field->name, field_bits.size(), inst);

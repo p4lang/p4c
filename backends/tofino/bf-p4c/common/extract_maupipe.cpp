@@ -818,7 +818,7 @@ static IR::MAU::AttachedMemory *createAttached(
             } else if (p->name == "type") {
                 if (!expr->is<IR::Member>())
                     error(ErrorType::ERR_INVALID,
-                          "Invalid Meter type %1%, must be"
+                          "Invalid Meter type %1%, must be "
                           "PACKETS or BYTES",
                           expr);
                 mtr->settype(arg->expression->as<IR::Member>().member.name);
@@ -1285,7 +1285,7 @@ void AttachTables::InitializeStatefulAlus ::updateAttachedSalu(const IR::Declara
                 salu->reduction_or_group = pragma_val->value;
             } else {
                 ERROR_CHECK(salu->reduction_or_group == pragma_val->value,
-                            "%s: Stateful ALU %s"
+                            "%s: Stateful ALU %s "
                             "cannot have multiple reduction or group",
                             salu->srcInfo, salu->name);
             }

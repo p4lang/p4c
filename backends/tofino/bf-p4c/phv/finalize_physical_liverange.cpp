@@ -513,7 +513,7 @@ void FinalizePhysicalLiverange::end_apply() {
                             warning(
                                 "Overlaying slices with overlapped live range are not allowed to "
                                 "be accessed by non-mutex tables. table %1% reads %2% "
-                                "at stage %3%, while table %4% writes %5% at stage %6%."
+                                "at stage %3%, while table %4% writes %5% at stage %6%. "
                                 "This could be a false-positive alarm due to imprecise table mutex "
                                 "analysis in post-table-placement phase. If two tables above are "
                                 "mutually exclusive, it is safe to ignore this warning.",

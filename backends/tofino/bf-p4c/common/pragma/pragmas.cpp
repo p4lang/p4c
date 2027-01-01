@@ -545,7 +545,7 @@ const char *PragmaGhostMetadata::help =
     "@__ghost_metatada\n"
     "+ attached to an intrinsic metadata struct\n"
     "\n"
-    "Ghost intrinsic metadata is declared separately as arguments to both"
+    "Ghost intrinsic metadata is declared separately as arguments to both "
     "ingress and ghost, but both need to refer to the same thing (same PHV)";
 
 const char *PragmaIdletimeInterval::name = "idletime_interval";
@@ -673,7 +673,7 @@ const char *PragmaIxbarGroupNum::help =
     "@pragma ixbar_group_num \n"
     "+ attached to P4 table match keys\n"
     "\n"
-    "Force the table key to be allocated to the specified input xbar group."
+    "Force the table key to be allocated to the specified input xbar group. "
     "The valid input xbar group number is 0 to 7.";
 
 const char *PragmaLrtEnable::name = "lrt_enable";
@@ -1236,7 +1236,7 @@ const char *PragmaMeterProfile::help =
     "@pragma meter_profile\n"
     "+ attached to a meter.\n"
     "\n"
-    "@meter_profile can be used to adjust the time scale of a meter that is measuring either bytes"
+    "@meter_profile can be used to adjust the time scale of a meter that is measuring either bytes "
     "or packets. By right-shifting the free-running 43-bit time counter, the meter_time_scale can "
     "be set to measure rates in units of bytes/packets per 2^N clock cycles, where N can be "
     "between 0 and 15. This allows for a lower minimum representable rate and more granular "
@@ -1327,7 +1327,7 @@ const char *PragmaNotParsed::help =
     "achieved using an invalid select condition to branch to a parse state "
     "where the extraction occurs. "
     "If the optional pipe value is provided, the pragma is applied only "
-    "to the corresponding pipeline. If not provided, it is applied to"
+    "to the corresponding pipeline. If not provided, it is applied to "
     "all pipelines.";
 
 const char *PragmaHashMask::name = "hash_mask";

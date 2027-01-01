@@ -431,7 +431,7 @@ struct InferWriteMode : public ParserTransform {
 
                 warning(ErrorType::WARN_UNSUPPORTED,
                         "Tofino does not support clear-on-write semantic on re-assignment to "
-                        "field %1% in parser state %2%. Try to use advance() to skip over the"
+                        "field %1% in parser state %2%. Try to use advance() to skip over the "
                         "re-assigned values and only extract them once.",
                         dest->name, ps->name);
                 print(or_counter_example);

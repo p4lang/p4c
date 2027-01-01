@@ -167,7 +167,7 @@ unsigned int ComputeLoweredDeparserIR::getChecksumUnit(bool nested) {
                 return nested_unit++;
             } else {
                 ::fatal_error(
-                    "Number of deparser checksum updates exceeds the number of"
+                    "Number of deparser checksum updates exceeds the number of "
                     "checksum engines available.");
                 return 0;
             }

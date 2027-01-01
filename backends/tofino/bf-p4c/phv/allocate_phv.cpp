@@ -4189,7 +4189,7 @@ AllocResult AllocatePHV::brute_force_alloc(
 const IR::Node *AllocatePHV::apply_visitor(const IR::Node *root_, const char *) {
     if (utils_i.settings.physical_liverange_overlay) {
         BUG_CHECK(utils_i.settings.no_code_change,
-                  "If physical_live_range_overlay is enabled,"
+                  "If physical_live_range_overlay is enabled, "
                   "then the no_code_change must be enabled.");
     }
     LOG_DEBUG1("--- BEGIN PHV ALLOCATION ----------------------------------------------------");
