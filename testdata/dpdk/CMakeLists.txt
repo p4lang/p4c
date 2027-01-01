@@ -44,3 +44,9 @@ foreach(test IN LISTS DPDK_PTF_TEST_SUITES)
   file(RELATIVE_PATH test_name ${P4C_SOURCE_DIR} ${test})
   set_tests_properties(dpdk-ptf/${test_name} PROPERTIES RESOURCE_LOCK dpdk)
 endforeach()
+
+# This PSA parser regression uses the same PTF runtime with a PSA pipeline.
+set(DPDK_PSA_PTF_TEST "${P4C_SOURCE_DIR}/testdata/dpdk/psa/signed-parser-range.p4")
+p4c_add_tests("dpdk-ptf" ${DPDK_PTF_DRIVER} "${DPDK_PSA_PTF_TEST}" ""
+  "--ipdk-install-dir=${IPDK_INSTALL_DIR} --compiler=${P4C_BINARY_DIR}/p4c-dpdk --arch=psa -ll=DEBUG ")
+set_tests_properties(dpdk-ptf/testdata/dpdk/psa/signed-parser-range.p4 PROPERTIES RESOURCE_LOCK dpdk)
