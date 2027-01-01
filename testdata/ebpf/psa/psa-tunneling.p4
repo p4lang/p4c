@@ -16,6 +16,8 @@ struct headers {
     ethernet_t ethernet;
     mpls_t     mpls;
     ipv4_t     ipv4;
+    // Unused. Makes the headers too large to copy onto the BPF stack.
+    mpls_t[64] extraLabels;
 }
 
 parser IngressParserImpl(packet_in buffer,

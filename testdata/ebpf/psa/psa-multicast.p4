@@ -17,6 +17,10 @@ struct metadata_t {
 
 struct headers_t {
     ethernet_t       ethernet;
+#ifdef LARGE_HEADERS
+    // Unused. Makes the headers too large to copy onto the BPF stack.
+    ipv6_t[16]       extra;
+#endif
 }
 
 parser IngressParserImpl(packet_in pkt,
