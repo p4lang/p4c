@@ -316,47 +316,41 @@ void EBPFRegisterPSA::emitRegisterWrite(CodeBuilder *builder, const P4::ExternMe
     auto value = method->expr->arguments->at(1)->expression;
     bool structKey = isStructType(keyType);
     bool structValue = isStructType(valueType);
-
-    if (structKey || structValue) {
-        builder->emitIndent();
-        auto ret = program->refMap->newName("ret");
-        builder->appendFormat("int %s = BPF_MAP_UPDATE_ELEM(%s, &", ret.c_str(),
-                              instanceName.c_str());
-        translator->visit(key);
-        builder->append(", &");
-        translator->visit(value);
-        builder->append(", BPF_ANY)");
-        builder->endOfStatement(true);
-
-        builder->emitIndent();
-        builder->appendFormat("if (%s) ", ret.c_str());
-        builder->blockStart();
-        msgStr =
-            absl::StrFormat("Register: Error while map (%v) update, code: %s", instanceName, "%d");
-        builder->target->emitTraceMessage(builder, msgStr.c_str(), 1, ret.c_str());
-        builder->blockEnd(true);
-        return;
-    }
-
     cstring keyName = program->refMap->newName("key");
     cstring valueName = program->refMap->newName("value");
 
     // Both map-helper arguments must have stable storage, including constant and
-    // compound P4 expressions such as write(0, counter + 1).
-    builder->emitIndent();
-    this->keyType->declare(builder, keyName, false);
-    builder->endOfStatement(true);
-    emitAssignment(builder, keyType, keyName, key, translator);
+    // compound P4 expressions such as write(0, counter + 1). Structs are passed
+    // directly, because a copy may lose the zeroed padding of a key.
+    if (!structKey) {
+        builder->emitIndent();
+        this->keyType->declare(builder, keyName, false);
+        builder->endOfStatement(true);
+        emitAssignment(builder, keyType, keyName, key, translator);
+    }
 
-    builder->emitIndent();
-    this->valueType->declare(builder, valueName, false);
-    builder->endOfStatement(true);
-    emitAssignment(builder, valueType, valueName, value, translator);
+    if (!structValue) {
+        builder->emitIndent();
+        this->valueType->declare(builder, valueName, false);
+        builder->endOfStatement(true);
+        emitAssignment(builder, valueType, valueName, value, translator);
+    }
 
     builder->emitIndent();
     auto ret = program->refMap->newName("ret");
-    builder->appendFormat("int %s = BPF_MAP_UPDATE_ELEM(%s, &%s, &%s, BPF_ANY)", ret.c_str(),
-                          instanceName.c_str(), keyName.c_str(), valueName.c_str());
+    builder->appendFormat("int %s = BPF_MAP_UPDATE_ELEM(%s, &", ret.c_str(), instanceName.c_str());
+    if (structKey) {
+        translator->visit(key);
+    } else {
+        builder->append(keyName);
+    }
+    builder->append(", &");
+    if (structValue) {
+        translator->visit(value);
+    } else {
+        builder->append(valueName);
+    }
+    builder->append(", BPF_ANY)");
     builder->endOfStatement(true);
 
     builder->emitIndent();

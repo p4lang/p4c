@@ -152,8 +152,9 @@ class RegisterStructsPSATest(P4EbpfTest):
     2. P4 application will read a value (0),
     add 5 and write it to the register
     3. Verify a value stored in register (5)
-    4. Set register value to port (0xDA), srcAddr (0x55), dstAddr (0x0)
-    5. Verify a dstAddr field change to 0x0D
+    4. Verify the registers written with a constant value and with a constant key
+    5. Set register value to port (0xDA), srcAddr (0x55), dstAddr (0x0)
+    6. Verify a dstAddr field change to 0x0D
     """
 
     p4_file_path = PSA_PROGRAMS / "register-structs.p4"
@@ -165,6 +166,16 @@ class RegisterStructsPSATest(P4EbpfTest):
         self.register_verify(
             name="ingress_reg",
             index=["0x5", "0xffffffffffff"],
+            expected_value=["0x0", "0x5", "0x0"],
+        )
+        self.register_verify(
+            name="ingress_const_value_reg",
+            index=["0x5", "0xffffffffffff"],
+            expected_value=["0x7"],
+        )
+        self.register_verify(
+            name="ingress_const_key_reg",
+            index=["0x3"],
             expected_value=["0x0", "0x5", "0x0"],
         )
 
