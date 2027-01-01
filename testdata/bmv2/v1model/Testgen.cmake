@@ -29,6 +29,17 @@ set(EXTRA_OPTS "--strict --print-traces --seed 1000 --max-tests 10 --track-cover
 # ASSERT_ASSUME TESTS
 include(${CMAKE_CURRENT_LIST_DIR}/AssumeAssertTests.cmake)
 
+# Paths that exceed the loop limit must be reported.
+p4tools_add_test_with_args(
+  P4TEST "${CMAKE_CURRENT_LIST_DIR}/forloop.p4"
+  TAG "testgen-p4c-bmv2-loop-limit" ALIAS "forloop.p4" DRIVER ${P4TESTGEN_DRIVER}
+  TARGET "bmv2" ARCH "v1model" TEST_ARGS "-I${P4C_BINARY_DIR}/p4include --test-backend STF ${EXTRA_OPTS} --max-tests 0 --max-loop-iterations 3 "
+)
+set_tests_properties(
+  "testgen-p4c-bmv2-loop-limit/forloop.p4"
+  PROPERTIES PASS_REGULAR_EXPRESSION "Discarded a path that exceeds 3 loop iterations"
+)
+
 # Protobuf
 if(P4TOOLS_TESTGEN_BMV2_TEST_PROTOBUF)
   p4tools_add_tests(

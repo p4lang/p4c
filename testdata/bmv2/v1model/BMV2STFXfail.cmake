@@ -65,6 +65,14 @@ p4tools_add_xfail_reason(
   extract_for_header_union.p4
 )
 
+p4tools_add_xfail_reason(
+  "testgen-p4c-bmv2-stf"
+  "differs"
+  # The BMv2 back end drops for loops outside of actions, so the body runs only once.
+  issue4739.p4
+  loop-3-clause-tricky2.p4
+)
+
 ####################################################################################################
 # 2. P4Testgen Issues
 # These are failures in P4Testgen that need to be fixed.
@@ -107,14 +115,6 @@ p4tools_add_xfail_reason(
   "testgen-p4c-bmv2-stf"
   "Only registers with bit or int types are currently supported"
   issue907.p4
-)
-
-p4tools_add_xfail_reason(
-  "testgen-p4c-bmv2-stf"
-  "Unhandled node type in Bmv2V1ModelCmdStepper: ForStatement"
-  forloop.p4
-  issue4739.p4
-  loop-3-clause-tricky2.p4
 )
 
 ####################################################################################################

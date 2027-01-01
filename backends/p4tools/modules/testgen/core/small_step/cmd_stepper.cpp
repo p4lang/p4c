@@ -558,4 +558,82 @@ bool CmdStepper::preorder(const IR::SwitchStatement *switchStatement) {
     return false;
 }
 
+bool CmdStepper::preorder(const IR::ForStatement *forStatement) {
+    logStep(forStatement);
+
+    // One iteration checks the condition and runs the body. It ends like a continue statement.
+    const auto *iteration = new IR::IfStatement(
+        forStatement->condition,
+        new IR::BlockStatement({forStatement->body, new IR::ContinueStatement()}), nullptr);
+
+    std::vector<Continuation::Command> init(forStatement->init.begin(), forStatement->init.end());
+    init.emplace_back(iteration);
+    std::vector<Continuation::Command> next(forStatement->updates.begin(),
+                                            forStatement->updates.end());
+    next.emplace_back(iteration);
+
+    // If it is unknown how often the loop runs, taint everything it may write and leave the loop.
+    std::vector<Continuation::Command> taint;
+    taint.emplace_back(Continuation::PropertyUpdate("inUndefinedState"_cs, true));
+    auto collectWrites = [&taint](const IR::Node *node) {
+        forAllMatching<IR::Statement>(node, [&taint](const IR::Statement *statement) {
+            if (statement->is<IR::AssignmentStatement>() ||
+                statement->is<IR::MethodCallStatement>()) {
+                taint.emplace_back(statement);
+            }
+        });
+    };
+    collectWrites(forStatement->body);
+    for (const auto *update : forStatement->updates) {
+        collectWrites(update);
+    }
+    taint.emplace_back(Continuation::PropertyUpdate(
+        "inUndefinedState"_cs, state.getProperty<bool>("inUndefinedState"_cs)));
+
+    state.popBody();
+    std::map<Continuation::Exception, Continuation> handlers;
+    handlers.emplace(Continuation::Exception::Break, Continuation::Body({}));
+    handlers.emplace(Continuation::Exception::Continue, Continuation::Body(next));
+    handlers.emplace(Continuation::Exception::TaintedLoop, Continuation::Body(taint));
+    state.pushCurrentContinuation(handlers);
+    state.replaceBody(Continuation::Body(init));
+    result->emplace_back(state);
+    return false;
+}
+
+bool CmdStepper::preorder(const IR::BreakStatement *breakStatement) {
+    logStep(breakStatement);
+
+    state.replaceTopBody(state.getProperty<bool>("inUndefinedState"_cs)
+                             ? Continuation::Exception::TaintedLoop
+                             : Continuation::Exception::Break);
+    result->emplace_back(state);
+    return false;
+}
+
+bool CmdStepper::preorder(const IR::ContinueStatement *continueStatement) {
+    logStep(continueStatement);
+
+    if (state.getProperty<bool>("inUndefinedState"_cs)) {
+        state.replaceTopBody(Continuation::Exception::TaintedLoop);
+        result->emplace_back(state);
+        return false;
+    }
+    uint64_t iterations = 1;
+    if (state.hasProperty("loopIterations"_cs)) {
+        iterations += state.getProperty<uint64_t>("loopIterations"_cs);
+    }
+    if (iterations > TestgenOptions::get().maxLoopIterations) {
+        warning(
+            "Discarded a path that exceeds %1% loop iterations. Exploration is incomplete. Use "
+            "--max-loop-iterations to raise the limit.",
+            TestgenOptions::get().maxLoopIterations);
+        return false;
+    }
+    state.setProperty("loopIterations"_cs, iterations);
+    state.replaceTopBody(Continuation::Exception::Continue);
+    result->emplace_back(state);
+    return false;
+}
+
 }  // namespace P4::P4Tools::P4Testgen
