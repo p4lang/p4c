@@ -257,6 +257,8 @@ set_tests_properties(tofino-bfas-werror PROPERTIES
 add_test(NAME tofino-bfas-unknown-warning COMMAND bfas -Wnonsense -h)
 set_tests_properties(tofino-bfas-unknown-warning PROPERTIES
   PASS_REGULAR_EXPRESSION "Unknown warning option -Wnonsense")
+add_test(NAME tofino-bfas-duplicate-checksum
+  COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_duplicate_checksum.py $<TARGET_FILE:bfas>)
 
 
 string(CONFIGURE "/^DECLARE_(ABSTRACT_)?TABLE_TYPE\(([a-zA-Z0-9_]+)/2/c/" CTAGS_CXX_REGEXP @ONLY)

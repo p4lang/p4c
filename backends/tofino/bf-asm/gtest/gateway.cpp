@@ -106,9 +106,14 @@ stage 2 ingress:
       val: "0xAA"
 )GATEWAY_CFG";
 
-    asm_parse_string(gateway_str);
+    options.target = NO_TARGET;
+    Phv::test_clear();
+    auto *asmStage = static_cast<AsmStage *>(Section::test_get("stage"));
+    asmStage->reset();
+    ASSERT_EQ(asm_parse_string(gateway_str), 0);
 
-    Section::process_all();
+    asmStage->process();
+    ASSERT_EQ(error_count, 0);
 
     Target::JBay::mau_regs regs;
     auto &stages = AsmStage::stages(INGRESS);

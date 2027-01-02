@@ -23,8 +23,19 @@
 
 namespace {
 
-auto CaptureStderr = ::testing::internal::CaptureStderr;
-auto Stderr = ::testing::internal::GetCapturedStderr;
+// Expected diagnostics must not prevent later tests from running assembler passes.
+int savedErrorCount;
+
+void CaptureStderr() {
+    savedErrorCount = error_count;
+    ::testing::internal::CaptureStderr();
+}
+
+std::string Stderr() {
+    error_count = savedErrorCount;
+    return ::testing::internal::GetCapturedStderr();
+}
+
 auto terminate = ::testing::KilledBySignal(SIGABRT);
 
 TEST(asm_types, get_int64_0) {

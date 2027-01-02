@@ -239,6 +239,8 @@ void AsmStage::input(VECTOR(value_t) args, value_t data) {
 }
 
 void AsmStage::process() {
+    // A prior section error can cause pass1 to skip setup required by later passes.
+    if (error_count > 0) return;
     for (auto &stage : pipe) {
         stage.pass1_logical_id = stage.pass1_tcam_id = -1;
         for (auto table : stage.tables) table->pass0();

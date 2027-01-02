@@ -46,10 +46,10 @@ class Deparser : public Section {
         Phv::Ref val;
         int tag = -1;
         ordered_set<Phv::Ref> pov;
-        std::reference_wrapper<int> lineno = val.lineno;
         Val() = default;
         Val(const Val &) = default;
         Val(Val &&) = default;
+        Val &operator=(const Val &) = default;
         Val &operator=(Val &&) = default;
         virtual ~Val() {}
         Val(gress_t gr, const value_t &v) : val(gr, DEPARSER_STAGE, v) {}
@@ -59,12 +59,6 @@ class Deparser : public Section {
         Val(gress_t gr, int tag, const value_t &p) : tag(tag) {
             pov.emplace(gr, DEPARSER_STAGE, p);
         }
-        Val &operator=(const Val &a) {
-            val = a.val;
-            tag = a.tag;
-            pov = a.pov;
-            return *this;
-        }
         explicit operator bool() const { return is_phv() || is_clot(); }
         Phv::Slice operator*() const { return *val; }
         Phv::Slice operator->() const { return *val; }
@@ -72,18 +66,18 @@ class Deparser : public Section {
         bool is_clot() const { return tag >= 0; }
         virtual bool check() const {
             if (is_phv() && is_clot()) {
-                error(lineno, "Reference cannot be phv and clot at the same time");
+                error(val.lineno, "Reference cannot be phv and clot at the same time");
                 return false;
             }
             if (is_phv()) {
                 return val.check();
             } else if (is_clot()) {
                 if (pov.empty()) {
-                    error(lineno, "Clot requires a pov bit");
+                    error(val.lineno, "Clot requires a pov bit");
                     return false;
                 }
             } else {
-                error(lineno, "Unknown val");
+                error(val.lineno, "Unknown val");
                 return false;
             }
             return true;
@@ -95,7 +89,7 @@ class Deparser : public Section {
         int swap = 0;
         ChecksumVal(gress_t gr, const value_t &v, const value_t &m) : Val(gr, v) {
             if ((val->lo % 8 != 0) || (val->hi % 8 != 7))
-                error(lineno, "Can only do checksums on byte-aligned container slices");
+                error(val.lineno, "Can only do checksums on byte-aligned container slices");
             mask = ((1 << (val->hi + 1) / 8) - 1) ^ ((1 << val->lo / 8) - 1);
 
             if (CHECKTYPE(m, tMAP)) {
@@ -127,8 +121,8 @@ class Deparser : public Section {
         ChecksumVal &operator=(ChecksumVal &&) = default;
         bool check() const override {
             if (is_phv()) {
-                if (mask == 0) error(lineno, "mask is 0 for phv checkum value?");
-                if (swap < 0 || swap > 3) error(lineno, "Invalid swap for phv checksum");
+                if (mask == 0) error(val.lineno, "mask is 0 for phv checkum value?");
+                if (swap < 0 || swap > 3) error(val.lineno, "Invalid swap for phv checksum");
             }
             return Val::check();
         }

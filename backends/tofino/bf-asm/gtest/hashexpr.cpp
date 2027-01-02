@@ -88,7 +88,11 @@ stage 0 ingress:
     default_action: MyAction
 )HASH_CFG";
 
-    asm_parse_string(hash_str);
+    options.target = NO_TARGET;
+    Phv::test_clear();
+    auto *asmStage = static_cast<AsmStage *>(Section::test_get("stage"));
+    asmStage->reset();
+    ASSERT_EQ(asm_parse_string(hash_str), 0);
 
     Stage *stage = Stage::stage(INGRESS, 0);
     Table *table = stage->tables[0];
@@ -109,10 +113,8 @@ stage 0 ingress:
                  "hash slice level. Terminate the hang with Ctrl-C."
               << std::endl
               << std::endl;
-    Section::process_all();
-
-    // Reset the target type for future tests
-    options.target = NO_TARGET;
+    asmStage->process();
+    EXPECT_EQ(error_count, 0);
 }
 
 }  // namespace
