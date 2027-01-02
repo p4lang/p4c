@@ -3,6 +3,13 @@
 
 header Key_t {
     bit<128> value;
+    bit<64>  low64;
+    bit<32>  low32;
+    bit<8>   low8;
+    bit<3>   pad;
+    bit<1>   low1;
+    bit<20>  low20;
+    int<128> svalue;
 }
 
 struct Headers_t {
@@ -20,8 +27,10 @@ parser ParserImpl(packet_in p, out Headers_t hdr) {
 }
 
 control Filter(inout Headers_t hdr, out bool pass) {
+    @name("Filter.copy") bit<128> copy_0;
     apply {
-        pass = true;
+        copy_0 = hdr.key.value;
+        pass = hdr.key.value[63:0] == hdr.key.low64 && hdr.key.value[31:0] == hdr.key.low32 && (bit<8>)copy_0 == hdr.key.low8 && hdr.key.value[0:0] == hdr.key.low1 && hdr.key.value[19:0] == hdr.key.low20 && hdr.key.svalue[7:0] == hdr.key.low8;
     }
 }
 

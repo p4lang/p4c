@@ -28,6 +28,24 @@ tables {
   }
   size: 1024
 }
+tables {
+  preamble {
+    id: 38891482
+    name: "pipe.tbl_wide"
+    alias: "tbl_wide"
+  }
+  action_refs {
+    id: 30584512
+  }
+  initial_default_action {
+    action_id: 30584512
+    arguments {
+      param_id: 1
+      value: "\021\"3DUfw\210\231\252\273\314\335\356\377B"
+    }
+  }
+  size: 1024
+}
 actions {
   preamble {
     id: 16865584
@@ -52,6 +70,18 @@ actions {
     id: 26966999
     name: "pipe.act_exit"
     alias: "act_exit"
+  }
+}
+actions {
+  preamble {
+    id: 30584512
+    name: "pipe.check_wide"
+    alias: "check_wide"
+  }
+  params {
+    id: 1
+    name: "expected"
+    bitwidth: 128
   }
 }
 type_info {

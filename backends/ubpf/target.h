@@ -43,6 +43,8 @@ class UbpfTarget : public EBPF::Target {
     void emitMain(Util::SourceCodeBuilder *builder, cstring functionName, cstring argName,
                   cstring standardMetadata) const;
     void emitUbpfHelpers(EBPF::CodeBuilder *builder) const;
+    /// The uBPF parser stores wide values with their least significant byte first.
+    bool wideValuesInNetworkOrder() const override { return false; }
     void emitChecksumHelpers(EBPF::CodeBuilder *builder) const;
 
     cstring dataOffset(UNUSED cstring base) const override { return ""_cs; }

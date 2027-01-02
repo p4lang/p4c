@@ -8,8 +8,13 @@
 #include <core.p4>
 #include <ubpf_model.p4>
 
-struct Headers_t {
+header Wide_t {
+    bit<128> value;
+    bit<8>   low8;
+}
 
+struct Headers_t {
+    Wide_t wide;
 }
 
 struct metadata {
@@ -17,6 +22,7 @@ struct metadata {
 
 parser prs(packet_in p, out Headers_t headers, inout metadata meta, inout standard_metadata std_meta) {
     state start {
+        p.extract(headers.wide);
         transition accept;
     }
 }
@@ -50,7 +56,21 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         default_action = RejectConditional(0);
     }
 
+    // The packet matches if the low 64 bits of its value are those of the wide argument. The
+    // low byte of the argument is then written to the packet. The only value of bit<0> is 0.
+    action check_wide(bit<128> expected) {
+        if (headers.wide.value[63:0] == expected[63:0] && (bit<0>)expected == 0) {
+            headers.wide.low8 = (bit<8>)expected;
+        }
+    }
+
+    table tbl_wide {
+        actions = { check_wide(); }
+        default_action = check_wide(128w0x112233445566778899aabbccddeeff42);
+    }
+
     apply {
+        tbl_wide.apply();
         tbl_a.apply();
 
         exit;
@@ -59,7 +79,9 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
 }
 
 control dprs(packet_out packet, in Headers_t headers) {
-    apply { }
+    apply {
+        packet.emit(headers.wide);
+    }
 }
 
 ubpf(prs(), pipe(), dprs()) main;

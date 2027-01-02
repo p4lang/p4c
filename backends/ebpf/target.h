@@ -98,6 +98,9 @@ class Target {
     // Path on /sys filesystem where maps are stored
     virtual cstring sysMapPath() const = 0;
     virtual cstring packetDescriptorType() const = 0;
+    /// Whether a bit<N> value with N > 64, which is stored as an array of bytes, has its most
+    /// significant byte first.
+    virtual bool wideValuesInNetworkOrder() const { return true; }
 
     virtual void emitPreamble(Util::SourceCodeBuilder *builder) const;
     /// Emit trace message which will be printed during packet processing (if enabled).
