@@ -133,7 +133,7 @@ void Bmv2V1ModelTableStepper::evalTableActionProfile(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : parameters->parameters) {
+        for (const IR::Parameter *parameter : parameters->parameters) {
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -211,7 +211,7 @@ void Bmv2V1ModelTableStepper::evalTableActionSelector(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : parameters->parameters) {
+        for (const IR::Parameter *parameter : parameters->parameters) {
             // Synthesize a symbolic variable here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -274,7 +274,7 @@ void Bmv2V1ModelTableStepper::evalTableActionSelector(
 }
 
 bool Bmv2V1ModelTableStepper::checkForActionProfile() {
-    const auto *impl = table->properties->getProperty("implementation");
+    const IR::Property *impl = table->properties->getProperty("implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -316,7 +316,7 @@ bool Bmv2V1ModelTableStepper::checkForActionProfile() {
 }
 
 bool Bmv2V1ModelTableStepper::checkForActionSelector() {
-    const auto *impl = table->properties->getProperty("implementation");
+    const IR::Property *impl = table->properties->getProperty("implementation");
     if (impl == nullptr) {
         return false;
     }
@@ -390,7 +390,7 @@ void Bmv2V1ModelTableStepper::checkTargetProperties(
 
 void Bmv2V1ModelTableStepper::evalTargetTable(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *keys = table->getKey();
+    const IR::Key *keys = table->getKey();
     const auto &testgenOptions = TestgenOptions::get();
     auto hasMatchKeys = false;
     for (const auto &keyProperties : properties.resolvedKeys) {

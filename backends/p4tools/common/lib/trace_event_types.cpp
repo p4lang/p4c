@@ -151,7 +151,7 @@ const AssignmentStatement *AssignmentStatement::subst(const SymbolicEnv &env) co
 }
 
 const AssignmentStatement *AssignmentStatement::apply(Transform &visitor) const {
-    const auto *right = stmt.right->apply(visitor);
+    auto right = stmt.right->apply(visitor);
     auto *traceEvent =
         new AssignmentStatement(*new IR::AssignmentStatement(stmt.srcInfo, stmt.left, right));
     return traceEvent;

@@ -32,7 +32,7 @@ const ProgramInfo *TestgenTarget::produceProgramInfoImpl(
 
     // Resolve the program's main declaration instance and delegate to the version of
     // produceProgramInfoImpl that takes the main declaration.
-    const auto *mainIDecl = program.getDeclsByName(IR::P4Program::main)->single();
+    auto mainIDecl = program.getDeclsByName(IR::P4Program::main)->single();
     BUG_CHECK(mainIDecl, "Program's main declaration not found: %1%", program.main);
 
     const auto *mainNode = mainIDecl->getNode();

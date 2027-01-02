@@ -398,7 +398,7 @@ IR::Type_Header *DeclarationGenerator::genHeaderTypeDeclaration() {
     if (P4Scope::req.byte_align_headers) {
         auto remainder = ret->width_bits() % 8;
         if (remainder != 0) {
-            const auto *padBit = IR::Type_Bits::get(8 - remainder, false);
+            const IR::Type *padBit = IR::Type_Bits::get(8 - remainder, false);
             auto *padField = new IR::StructField("padding", padBit);
             ret->fields.push_back(padField);
         }

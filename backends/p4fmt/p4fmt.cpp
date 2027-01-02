@@ -34,7 +34,7 @@ std::optional<std::string> tryFormat(const FormatTokens &source,
     P4FmtContext::get().errorReporter().setOutputStream(&diagnostics);
     try {
         std::istringstream stream(std::string{source.source});
-        const auto *program = P4ParserDriver::parse(stream, inputFile.string());
+        auto program = P4ParserDriver::parse(stream, inputFile.string());
         if (program == nullptr || ::P4::errorCount() > 0) {
             fallbackReason = "input could not be parsed as standalone P4";
             return std::nullopt;

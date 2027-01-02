@@ -46,7 +46,7 @@ const IR::StructExpression *Model::evaluateStructExpr(const IR::StructExpression
                                                       ExpressionMap *resolvedExpressions) const {
     auto *resolvedStructExpr = structExpr->clone();
     resolvedStructExpr->components.clear();
-    for (const auto *namedExpr : structExpr->components) {
+    for (const IR::NamedExpression *namedExpr : structExpr->components) {
         const IR::Expression *resolvedExpr = nullptr;
         if (const auto *subStructExpr = namedExpr->expression->to<IR::StructExpression>()) {
             resolvedExpr = evaluateStructExpr(subStructExpr, doComplete, resolvedExpressions);
@@ -68,7 +68,7 @@ const IR::BaseListExpression *Model::evaluateListExpr(const IR::BaseListExpressi
                                                       bool doComplete,
                                                       ExpressionMap *resolvedExpressions) const {
     auto *resolvedListExpr = new IR::BaseListExpression(listExpr->srcInfo, listExpr->type, {});
-    for (const auto *expr : listExpr->components) {
+    for (const IR::Expression *expr : listExpr->components) {
         const IR::Expression *resolvedExpr = nullptr;
         if (const auto *subListExpr = expr->to<IR::BaseListExpression>()) {
             resolvedExpr = evaluateListExpr(subListExpr, doComplete, resolvedExpressions);
@@ -84,8 +84,8 @@ const IR::BaseListExpression *Model::evaluateListExpr(const IR::BaseListExpressi
 
 const IR::Literal *Model::evaluate(const IR::Expression *expr, bool doComplete,
                                    ExpressionMap *resolvedExpressions) const {
-    const auto *substituted = expr->apply(SubstVisitor(*this, doComplete));
-    const auto *evaluated = P4::optimizeExpression(substituted);
+    auto substituted = expr->apply(SubstVisitor(*this, doComplete));
+    auto evaluated = P4::optimizeExpression(substituted);
     const auto *literal = evaluated->checkedTo<IR::Literal>();
     // Add the variable to the resolvedExpressions list, if the list is not null.
     if (resolvedExpressions != nullptr) {

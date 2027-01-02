@@ -402,7 +402,7 @@ bool Z3Translator::preorder(const IR::Node *node) {
 bool Z3Translator::preorder(const IR::Cast *cast) {
     auto castExpr = translateChild(cast->expr);
     uint64_t exprSize = 0;
-    const auto *const castExtrType = cast->expr->type;
+    const IR::Type *const castExtrType = cast->expr->type;
     if (const auto *tb = cast->destType->to<IR::Type_Bits>()) {
         uint64_t destSize = tb->width_bits();
         if (const auto *exprType = castExtrType->to<IR::Type_Bits>()) {

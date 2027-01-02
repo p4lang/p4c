@@ -51,7 +51,7 @@ hash_seed_t HashCompute::computeHash(IR::MAU::HashFunction &hashFunction,
     int totalInputBits = 0;
 
     safe_vector<ixbar_input_t> hashInputs;
-    for (const auto *comp : boost::adaptors::reverse(hashList->components)) {
+    for (const IR::Expression *comp : boost::adaptors::reverse(hashList->components)) {
         const auto *compExpr = comp->to<IR::Constant>();
         ixbar_input_t hashInput;
         hashInput.type = ixbar_input_type::tCONST;

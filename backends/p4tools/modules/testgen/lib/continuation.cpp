@@ -104,7 +104,7 @@ Continuation::Body Continuation::apply(std::optional<const IR::Node *> value_opt
         return body;
     }
 
-    const auto *paramType = (*parameterOpt)->type;
+    const IR::Type *paramType = (*parameterOpt)->type;
     const IR::Type *argType = nullptr;
     if (const auto *valueExpr = (*value_opt)->to<IR::Expression>()) {
         argType = valueExpr->type;

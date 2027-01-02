@@ -116,7 +116,7 @@ class P4Scope {
         std::vector<const T *> ret;
 
         for (auto *subScope : scope) {
-            for (const auto *node : *subScope) {
+            for (const IR::Node *node : *subScope) {
                 if (const T *tmpObj = node->to<T>()) {
                     ret.push_back(tmpObj);
                 }

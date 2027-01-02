@@ -18,7 +18,7 @@ class SymbolicArrayTest : public P4CTest {};
 
 TEST_F(SymbolicArrayTest, Shift) {
     TypeMap typeMap;
-    const auto *bits = IR::Type_Bits::get(8);
+    auto bits = IR::Type_Bits::get(8);
     auto *header = new IR::Type_Header("H", {new IR::StructField("field", bits)});
     typeMap.setType(bits, new IR::Type_Type(bits));
     typeMap.setType(header, new IR::Type_Type(header));

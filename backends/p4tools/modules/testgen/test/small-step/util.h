@@ -57,7 +57,7 @@ using namespace P4::literals;
 template <class T>
 const T *extractExpr(const IR::P4Program &program) {
     // Get the mau declarations in the P4Program.
-    auto *decl = program.getDeclsByName("mau"_cs)->single();
+    const IR::IDeclaration *decl = program.getDeclsByName("mau"_cs)->single();
 
     // Convert the mau declaration to a control and ensure that
     // there is a single statement in the body.
@@ -73,7 +73,7 @@ const T *extractExpr(const IR::P4Program &program) {
     }
 
     // Ensure that there is only one argument to the method call and return it.
-    const auto *mcArgs = mcStmt->methodCall->arguments;
+    const IR::Vector<IR::Argument> *mcArgs = mcStmt->methodCall->arguments;
     if (mcArgs->size() != 1) {
         return nullptr;
     }

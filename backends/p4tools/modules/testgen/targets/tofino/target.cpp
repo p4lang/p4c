@@ -159,7 +159,7 @@ const TofinoProgramInfo *Tofino_TnaTestgenTarget::produceProgramInfoImpl(
     // The pipes in the main declaration are just the arguments in the constructor call.
     // Convert mainDecl->arguments into a vector of pipes, represented as constructor-call
     // expressions.
-    const auto *mainDeclArgs = mainDecl->arguments;
+    const IR::Vector<IR::Argument> *mainDeclArgs = mainDecl->arguments;
     const auto *ns = NamespaceContext::Empty->push(&compilerResult.getProgram());
     std::vector<TofinoProgramInfo::PipeInfo> pipeInfos;
     std::map<int, gress_t> declIdToGress;
@@ -170,7 +170,7 @@ const TofinoProgramInfo *Tofino_TnaTestgenTarget::produceProgramInfoImpl(
     // deparser.
     // TODO: Handle ghost threads.
     for (size_t pipeIdx = 0; pipeIdx < mainDeclArgs->size(); ++pipeIdx) {
-        const auto *pipe = mainDeclArgs->at(pipeIdx);
+        const IR::Argument *pipe = mainDeclArgs->at(pipeIdx);
 
         std::vector<const IR::Type_Declaration *> blocks;
         const auto *const pathExpr = pipe->expression->checkedTo<IR::PathExpression>();
@@ -240,7 +240,7 @@ const JBayProgramInfo *JBay_T2naTestgenTarget::produceProgramInfoImpl(
     // The pipes in the main declaration are just the arguments in the constructor call.
     // Convert mainDecl->arguments into a vector of pipes, represented as constructor-call
     // expressions.
-    const auto *mainDeclArgs = mainDecl->arguments;
+    const IR::Vector<IR::Argument> *mainDeclArgs = mainDecl->arguments;
     const auto *ns = NamespaceContext::Empty->push(&compilerResult.getProgram());
     std::vector<TofinoProgramInfo::PipeInfo> pipeInfos;
     std::map<int, gress_t> declIdToGress;
@@ -251,7 +251,7 @@ const JBayProgramInfo *JBay_T2naTestgenTarget::produceProgramInfoImpl(
     // deparser.
     // TODO: Handle ghost threads.
     for (size_t pipeIdx = 0; pipeIdx < mainDeclArgs->size(); ++pipeIdx) {
-        const auto *pipe = mainDeclArgs->at(pipeIdx);
+        const IR::Argument *pipe = mainDeclArgs->at(pipeIdx);
 
         std::vector<const IR::Type_Declaration *> blocks;
         const auto *const pathExpr = pipe->expression->checkedTo<IR::PathExpression>();

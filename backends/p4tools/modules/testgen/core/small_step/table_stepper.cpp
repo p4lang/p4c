@@ -162,10 +162,10 @@ const IR::StringLiteral *TableStepper::getTableActionString(
 const IR::Expression *TableStepper::evalTableConstEntries() {
     const IR::Expression *tableMissCondition = IR::BoolLiteral::get(true);
 
-    const auto *key = table->getKey();
+    const IR::Key *key = table->getKey();
     BUG_CHECK(key != nullptr, "An empty key list should have been handled earlier.");
 
-    const auto *entries = table->getEntries();
+    const IR::EntriesList *entries = table->getEntries();
     // Sometimes, there are no entries. Just return.
     if (entries == nullptr) {
         return tableMissCondition;
@@ -175,7 +175,7 @@ const IR::Expression *TableStepper::evalTableConstEntries() {
 
     // Sort entries if one of the key contains an LPM match.
     for (size_t idx = 0; idx < key->keyElements.size(); ++idx) {
-        const auto *keyElement = key->keyElements.at(idx);
+        const IR::KeyElement *keyElement = key->keyElements.at(idx);
         if (keyElement->matchType->path->toString() == P4Constants::MATCH_KIND_LPM) {
             std::sort(entryVector.begin(), entryVector.end(), [idx](auto &&PH1, auto &&PH2) {
                 return TableUtils::compareLPMEntries(std::forward<decltype(PH1)>(PH1),
@@ -185,8 +185,8 @@ const IR::Expression *TableStepper::evalTableConstEntries() {
         }
     }
 
-    for (const auto *entry : entryVector) {
-        const auto *action = entry->getAction();
+    for (const IR::Entry *entry : entryVector) {
+        const IR::Expression *action = entry->getAction();
         const auto *tableAction = action->checkedTo<IR::MethodCallExpression>();
         const auto *actionType = stepper->state.getP4Action(tableAction);
         auto &nextState = stepper->state.clone();
@@ -215,7 +215,7 @@ const IR::Expression *TableStepper::evalTableConstEntries() {
         bool isFirstKey = true;
         const auto &keyElements = key->keyElements;
 
-        for (const auto *keyElement : keyElements) {
+        for (const IR::KeyElement *keyElement : keyElements) {
             if (isFirstKey) {
                 tableStream << " | Key(s): ";
             } else {
@@ -225,9 +225,9 @@ const IR::Expression *TableStepper::evalTableConstEntries() {
             isFirstKey = false;
         }
         tableStream << " | Chosen action: " << tableAction->toString();
-        const auto *args = tableAction->arguments;
+        const IR::Vector<IR::Argument> *args = tableAction->arguments;
         bool isFirstArg = true;
-        for (const auto *arg : *args) {
+        for (const IR::Argument *arg : *args) {
             if (isFirstArg) {
                 tableStream << " | Arg(s): ";
             } else {
@@ -262,7 +262,7 @@ void TableStepper::setTableDefaultEntries(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : *parameters) {
+        for (const IR::Parameter *parameter : *parameters) {
             // Synthesize a variable constant here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -309,7 +309,7 @@ void TableStepper::setTableDefaultEntries(
 
 void TableStepper::evalTableControlEntries(
     const std::vector<const IR::ActionListElement *> &tableActionList) {
-    const auto *key = table->getKey();
+    const IR::Key *key = table->getKey();
     BUG_CHECK(key != nullptr, "An empty key list should have been handled earlier.");
 
     // First, we compute the hit condition to trigger this particular action call.
@@ -353,7 +353,7 @@ void TableStepper::evalTableControlEntries(
         const auto &parameters = actionType->parameters;
         auto *arguments = new IR::Vector<IR::Argument>();
         std::vector<ActionArg> ctrlPlaneArgs;
-        for (const auto *parameter : *parameters) {
+        for (const IR::Parameter *parameter : *parameters) {
             // Synthesize a variable constant here that corresponds to a control plane argument.
             const auto &actionArg = ControlPlaneState::getTableActionArgument(
                 properties.tableName, actionName, parameter->name, parameter->type);
@@ -399,7 +399,7 @@ void TableStepper::evalTableControlEntries(
         bool isFirstKey = true;
         const auto &keyElements = key->keyElements;
 
-        for (const auto *keyElement : keyElements) {
+        for (const IR::KeyElement *keyElement : keyElements) {
             if (isFirstKey) {
                 tableStream << " | Key(s): ";
             } else {
@@ -429,7 +429,7 @@ void TableStepper::evalTaintedTable() {
     auto currentTaint = stepper->state.getProperty<bool>("inUndefinedState"_cs);
     replacements.emplace_back(Continuation::PropertyUpdate("inUndefinedState"_cs, true));
 
-    const auto *entries = table->getEntries();
+    const IR::EntriesList *entries = table->getEntries();
     // Sometimes, there are no entries. Just return.
     if (entries == nullptr) {
         return;
@@ -437,7 +437,7 @@ void TableStepper::evalTaintedTable() {
     auto entryVector = entries->entries;
 
     for (const auto &entry : entryVector) {
-        const auto *action = entry->getAction();
+        const IR::Expression *action = entry->getAction();
         const auto *tableAction = action->checkedTo<IR::MethodCallExpression>();
         replacements.emplace_back(new IR::MethodCallStatement(Util::SourceInfo(), tableAction));
     }
@@ -465,7 +465,7 @@ bool TableStepper::resolveTableKeys() {
     const IR::Key *key = nullptr;
     for (propertyIdx = 0; propertyIdx < static_cast<int>(table->properties->properties.size());
          ++propertyIdx) {
-        const auto *property = table->properties->properties.at(propertyIdx);
+        const IR::Property *property = table->properties->properties.at(propertyIdx);
         if (property->name == "key") {
             key = property->value->checkedTo<IR::Key>();
             break;
@@ -478,8 +478,8 @@ bool TableStepper::resolveTableKeys() {
 
     auto keyElements = key->keyElements;
     for (size_t keyIdx = 0; keyIdx < keyElements.size(); ++keyIdx) {
-        const auto *keyElement = keyElements.at(keyIdx);
-        const auto *keyExpr = keyElement->expression;
+        const IR::KeyElement *keyElement = keyElements.at(keyIdx);
+        const IR::Expression *keyExpr = keyElement->expression;
         if (!SymbolicEnv::isSymbolicValue(keyExpr)) {
             // Resolve all keys in the table.
             const auto *const p4Table = table;
@@ -491,7 +491,7 @@ bool TableStepper::resolveTableKeys() {
                     auto *clonedTableProperties = p4Table->properties->clone();
                     auto *properties = &clonedTableProperties->properties;
                     auto *propertyValue = properties->at(propertyIdx)->clone();
-                    const auto *key = clonedTable->getKey();
+                    const IR::Key *key = clonedTable->getKey();
                     CHECK_NULL(key);
                     auto *newKey = key->clone();
                     auto *newKeyElement = newKey->keyElements[keyIdx]->clone();
@@ -507,7 +507,7 @@ bool TableStepper::resolveTableKeys() {
             return true;
         }
 
-        const auto *nameAnnot = keyElement->getAnnotation(IR::Annotation::nameAnnotation);
+        const IR::Annotation *nameAnnot = keyElement->getAnnotation(IR::Annotation::nameAnnotation);
         // Some hidden tables do not have any key name annotations.
         BUG_CHECK(nameAnnot != nullptr || properties.tableIsImmutable,
                   "Non-constant table key without an annotation");
@@ -530,7 +530,7 @@ bool TableStepper::resolveTableKeys() {
 }
 
 void TableStepper::addDefaultAction(std::optional<const IR::Expression *> tableMissCondition) {
-    const auto *defaultAction = table->getDefaultAction();
+    const IR::Expression *defaultAction = table->getDefaultAction();
     const auto *tableAction = defaultAction->checkedTo<IR::MethodCallExpression>();
     const auto *actionType = stepper->state.getP4Action(tableAction);
     auto &nextState = stepper->state.clone();
@@ -607,7 +607,7 @@ TableStepper::TableStepper(ExprStepper *stepper, const IR::P4Table *table)
     : stepper(stepper), table(table) {
     properties.tableName = table->controlPlaneName();
     for (size_t index = 0; index < table->getActionList()->size(); index++) {
-        const auto *action = table->getActionList()->actionList.at(index);
+        const IR::ActionListElement *action = table->getActionList()->actionList.at(index);
         properties.actionIdMap.emplace(action->controlPlaneName(), index);
     }
 

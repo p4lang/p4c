@@ -518,17 +518,17 @@ std::vector<const IR::Expression *> AssertsParser::genIRStructs(cstring tableNam
 }
 
 const IR::Node *AssertsParser::postorder(IR::P4Action *actionContext) {
-    const auto *annotation = actionContext->getAnnotation("action_restriction"_cs);
+    const IR::Annotation *annotation = actionContext->getAnnotation("action_restriction"_cs);
     if (annotation == nullptr) {
         return actionContext;
     }
 
     IdenitifierTypeMap typeMap;
-    for (const auto *arg : actionContext->parameters->parameters) {
+    for (const IR::Parameter *arg : actionContext->parameters->parameters) {
         typeMap[arg->controlPlaneName()] = arg->type;
     }
 
-    for (const auto *restrStr : annotation->getUnparsed()) {
+    for (const IR::AnnotationToken *restrStr : annotation->getUnparsed()) {
         auto restrictions =
             genIRStructs(actionContext->controlPlaneName(), restrStr->text, typeMap);
         // Using Z3Solver, we check the feasibility of restrictions, if they are not
@@ -540,22 +540,22 @@ const IR::Node *AssertsParser::postorder(IR::P4Action *actionContext) {
 }
 
 const IR::Node *AssertsParser::postorder(IR::P4Table *tableContext) {
-    const auto *annotation = tableContext->getAnnotation("entry_restriction"_cs);
-    const auto *key = tableContext->getKey();
+    const IR::Annotation *annotation = tableContext->getAnnotation("entry_restriction"_cs);
+    const IR::Key *key = tableContext->getKey();
     if (annotation == nullptr || key == nullptr) {
         return tableContext;
     }
 
     IdenitifierTypeMap typeMap;
-    for (const auto *keyElement : tableContext->getKey()->keyElements) {
-        const auto *nameAnnot = keyElement->getAnnotation("name"_cs);
+    for (const IR::KeyElement *keyElement : tableContext->getKey()->keyElements) {
+        const IR::Annotation *nameAnnot = keyElement->getAnnotation("name"_cs);
         BUG_CHECK(nameAnnot != nullptr, "%1% table key without a name annotation",
                   annotation->name.name);
         typeMap[nameAnnot->getName()] = keyElement->expression->type;
     }
 
     Z3Solver solver;
-    for (const auto *restrStr : annotation->getUnparsed()) {
+    for (const IR::AnnotationToken *restrStr : annotation->getUnparsed()) {
         auto restrictions = genIRStructs(tableContext->controlPlaneName(), restrStr->text, typeMap);
         // Using Z3Solver, we check the feasibility of restrictions, if they are not
         // feasible, we delete keys and entries from the table to execute
@@ -574,7 +574,7 @@ const IR::Node *AssertsParser::postorder(IR::P4Table *tableContext) {
         auto *cloneTable = tableContext->clone();
         auto *cloneProperties = tableContext->properties->clone();
         IR::IndexedVector<IR::Property> properties;
-        for (const auto *property : cloneProperties->properties) {
+        for (const IR::Property *property : cloneProperties->properties) {
             if (property->name.name != "key" && property->name.name != "entries") {
                 properties.push_back(property);
             }

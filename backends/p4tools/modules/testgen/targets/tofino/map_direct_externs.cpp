@@ -28,7 +28,7 @@ bool MapDirectExterns::preorder(const IR::Declaration_Instance *declInstance) {
 
 bool MapDirectExterns::preorder(const IR::P4Table *table) {
     // Try to either get registers from the table.
-    const auto *impl = table->properties->getProperty("registers");
+    const IR::Property *impl = table->properties->getProperty("registers");
     if (impl == nullptr) {
         return false;
     }

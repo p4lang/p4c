@@ -393,6 +393,10 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Concat *expression) {
 const IR::Node *TypeInferenceBase::postorder(const IR::Key *key) {
     // compute the type and store it in typeMap
     auto keyTuple = new IR::Type_Tuple;
+#if !HAVE_LIBGC
+    // keep keyTuple alive at least to end of function; clean it up if it is not needed
+    IR::Ptr<IR::Type> keyTuple_ = keyTuple;
+#endif
     for (auto ke : key->keyElements) {
         auto kt = typeMap->getType(ke->expression);
         if (kt == nullptr) {
@@ -673,11 +677,11 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructExpression *express
     }
 
     // This is the type inferred by looking at the fields.
-    const IR::Type *structType =
+    IR::Ptr<IR::Type> structType =
         new IR::Type_UnknownStruct(expression->srcInfo, "unknown struct", std::move(components));
     structType = canonicalize(structType);
 
-    const IR::Expression *result = expression;
+    IR::Ptr<IR::Expression> result = expression;
     if (expression->structType != nullptr) {
         // We know the exact type of the initializer
         auto desired = getTypeType(expression->structType);
@@ -685,7 +689,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructExpression *express
         auto tvs = unify(expression, desired, structType,
                          "Initializer type '%1%' does not match expected type '%2%'",
                          {structType, desired});
-        if (tvs == nullptr) return expression;
+        if (tvs == nullptr) return guardReturn(expression);
         if (!tvs->isIdentity()) {
             ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             result = cts.convert(expression, getChildContext());
@@ -693,12 +697,12 @@ const IR::Node *TypeInferenceBase::postorder(const IR::StructExpression *express
         structType = desired;
     }
     setType(getOriginal(), structType);
-    setType(expression, structType);
+    setType(result, structType);
     if (constant) {
-        setCompileTimeConstant(expression);
+        setCompileTimeConstant(result);
         setCompileTimeConstant(getOriginal<IR::Expression>());
     }
-    return result;
+    return guardReturn(result);
 }
 
 const IR::Node *TypeInferenceBase::postorder(const IR::ArrayIndex *expression) {
@@ -1216,13 +1220,13 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Cast *expression) {
                 auto type = castType->getP4Type();
                 setType(type, new IR::Type_Type(st));
                 auto sie = new IR::StructExpression(se->srcInfo, type, se->components);
-                auto result = postorder(sie);  // may insert casts
+                IR::Ptr<IR::Node> result = postorder(sie);  // may insert casts
                 setType(result, st);
                 if (isCompileTimeConstant(se)) {
                     setCompileTimeConstant(result->to<IR::Expression>());
                     setCompileTimeConstant(getOriginal<IR::Expression>());
                 }
-                return result;
+                return guardReturn(result);
             } else {
                 typeError("%1%: cast not supported", expression->destType);
                 return expression;
@@ -1293,7 +1297,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Cast *expression) {
         auto tvs = unify(expression, destType, sourceType, "Cannot cast from '%1%' to '%2%'",
                          {sourceType, castType});
         if (tvs == nullptr) return expression;
-        const IR::Expression *rhs = expression->expr;
+        IR::Ptr<IR::Expression> rhs = expression->expr;
         if (!tvs->isIdentity()) {
             ConstantTypeSubstitution cts(tvs.get(), typeMap, this);
             rhs = cts.convert(expression->expr, getChildContext());  // sets type
@@ -1324,7 +1328,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PathExpression *expressio
         if (errorOnNullDecls) typeError("%1%: Cannot resolve declaration", expression);
         return expression;
     }
-    const IR::Type *type = nullptr;
+    IR::Ptr<IR::Type> type = nullptr;
     if (auto tbl = decl->to<IR::P4Table>()) {
         if (auto current = findContext<IR::P4Table>()) {
             if (current->name == tbl->name) {
@@ -1386,7 +1390,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::PathExpression *expressio
 
 const IR::Node *TypeInferenceBase::postorder(const IR::Slice *expression) {
     if (done()) return expression;
-    const IR::Type *type = getType(expression->e0);
+    auto type = getType(expression->e0);
     if (type == nullptr) return expression;
 
     if (auto se = type->to<IR::Type_SerEnum>()) type = getTypeType(se->type);
@@ -1750,10 +1754,9 @@ const IR::Node *TypeInferenceBase::postorder(const IR::Member *expression) {
     }
 
     if (auto *apply = type->to<IR::IApply>(); apply && member == IR::IApply::applyMethodName) {
-        auto *methodType = apply->getApplyMethodType();
-        auto *canon = canonicalize(methodType);
+        auto canon = canonicalize(apply->getApplyMethodType());
         if (!canon) return expression;
-        methodType = canon->to<IR::Type_Method>();
+        auto *methodType = canon->to<IR::Type_Method>();
         if (methodType == nullptr) return expression;
         learn(methodType, this, getChildContext());
         setType(getOriginal(), methodType);
@@ -2412,8 +2415,8 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SelectExpression *express
     if (selectType->is<IR::Type_Set>()) {
         // Report each value_set, also when it is nested in a list.
         auto reportValueSets = [this](auto &self, const IR::ListExpression *list) -> void {
-            for (const auto *component : list->components) {
-                const auto *type = getType(component);
+            for (const IR::Expression *component : list->components) {
+                const IR::Type *type = getType(component);
                 if (type == nullptr || !type->is<IR::Type_Set>()) continue;
                 if (const auto *nested = component->to<IR::ListExpression>())
                     self(self, nested);
@@ -2435,7 +2438,7 @@ const IR::Node *TypeInferenceBase::postorder(const IR::SelectExpression *express
     if (!validateSelectTypes(selectType, expression)) return expression;
 
     if (tuple->components.empty()) {
-        for (const auto *sc : expression->selectCases) {
+        for (const IR::SelectCase *sc : expression->selectCases) {
             if (!sc->keyset->is<IR::DefaultExpression>()) {
                 typeError(
                     "%1%: key set expression must be default or _ when select expression list is "

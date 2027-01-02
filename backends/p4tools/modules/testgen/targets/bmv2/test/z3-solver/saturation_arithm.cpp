@@ -91,9 +91,9 @@ class Z3SolverSatTests : public P4TestgenBmv2Test {
         }
 
         // Extract the binary operation from the P4Program
-        const auto *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
+        const IR::IDeclaration *decl = test->getProgram().getDeclsByName("mau"_cs)->single();
         const auto *control = decl->to<IR::P4Control>();
-        for (const auto *st : control->body->components) {
+        for (const IR::StatOrDecl *st : control->body->components) {
             if (const auto *as = st->to<IR::IfStatement>()) {
                 expression = as->condition;
                 if (const auto *op = as->ifTrue->to<IR::AssignmentStatement>()) {
@@ -257,7 +257,7 @@ TEST_F(Z3SolverSubSat06, SubSat06) { test(expression, variableValue); }
 
 TEST(SubSatExhaustive, AllSignedFourBitOperands) {
     constexpr int kOperandWidth = 4;
-    const auto *bitType = IR::Type_Bits::get(kOperandWidth, true);
+    const IR::Type *bitType = IR::Type_Bits::get(kOperandWidth, true);
     const big_int minValue = IR::getMinBvVal(bitType);
     const big_int maxValue = IR::getMaxBvVal(bitType);
     Z3Solver solver;

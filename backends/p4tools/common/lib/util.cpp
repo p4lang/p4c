@@ -125,7 +125,7 @@ big_int Utils::getRandBigInt(const big_int &min, const big_int &max) {
 const IR::Constant *Utils::getRandConstantForWidth(int bitWidth) {
     auto maxVal = IR::getMaxBvVal(bitWidth);
     auto randInt = Utils::getRandBigInt(maxVal);
-    const auto *constType = IR::Type_Bits::get(bitWidth);
+    const IR::Type *constType = IR::Type_Bits::get(bitWidth);
     return IR::Constant::get(constType, randInt);
 }
 
@@ -157,8 +157,8 @@ const IR::MethodCallExpression *Utils::generateInternalMethodCall(
 std::vector<const IR::Type_Declaration *> argumentsToTypeDeclarations(
     const IR::IGeneralNamespace *ns, const IR::Vector<IR::Argument> *inputArgs) {
     std::vector<const IR::Type_Declaration *> resultDecls;
-    for (const auto *arg : *inputArgs) {
-        const auto *expr = arg->expression;
+    for (const IR::Argument *arg : *inputArgs) {
+        const IR::Expression *expr = arg->expression;
 
         const IR::Type_Declaration *declType = nullptr;
 
@@ -194,7 +194,7 @@ std::vector<const IR::Type_Declaration *> argumentsToTypeDeclarations(
 
 const IR::IDeclaration *findProgramDecl(const IR::IGeneralNamespace *ns, const IR::Path *path) {
     auto name = path->name.name;
-    const auto *decl = ns->getDeclsByName(name)->singleOrDefault();
+    const IR::IDeclaration *decl = ns->getDeclsByName(name)->singleOrDefault();
     if (decl != nullptr) {
         return decl;
     }
@@ -208,7 +208,7 @@ const IR::IDeclaration *findProgramDecl(const IR::IGeneralNamespace *ns,
 
 const IR::Type_Declaration *resolveProgramType(const IR::IGeneralNamespace *ns,
                                                const IR::Type_Name *type) {
-    const auto *path = type->path;
+    const IR::Path *path = type->path;
     const auto *decl = findProgramDecl(ns, path)->to<IR::Type_Declaration>();
     BUG_CHECK(decl, "Not a type: %1%", path);
     return decl;
