@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "backends/p4tools/common/compiler/convert_hs_index.h"
 #include "backends/p4tools/common/lib/gen_eq.h"
 #include "backends/p4tools/common/lib/symbolic_env.h"
 #include "backends/p4tools/common/lib/taint.h"
@@ -168,6 +169,130 @@ bool ExprStepper::resolveMethodCallArguments(const IR::MethodCallExpression *cal
     return true;
 }
 
+bool ExprStepper::resolveHeaderStackIndex(const IR::MethodCallExpression *call,
+                                          const IR::ArrayIndex *receiver) {
+    const auto *index = receiver->right;
+    const auto *stack = receiver->left;
+    const auto size = stack->type->checkedTo<IR::Type_Array>()->getSize();
+    const auto *constant = index->to<IR::Constant>();
+    if (constant && constant->value >= 0 && constant->value < size) {
+        return true;
+    }
+
+    const auto method = call->method->checkedTo<IR::Member>()->member;
+    // Out-of-range reads are undefined. Writes leave all defined state unchanged.
+    const bool isRead = method == IR::Type_Header::isValid;
+    const bool makeValid = method == IR::Type_Header::setValid;
+    auto fallbackReturn = [isRead]() {
+        if (isRead) {
+            return Continuation::Return(
+                ToolsVariables::getTaintExpression(IR::Type_Boolean::get()));
+        }
+        return Continuation::Return();
+    };
+    if (constant) {
+        state.replaceTopBody(fallbackReturn());
+        result->emplace_back(state);
+        return false;
+    }
+
+    auto withIndex = [call](const IR::Expression *value) {
+        return IR::Traversal::apply(call, &IR::MethodCallExpression::method, RTTI::to<IR::Member>,
+                                    &IR::Member::expr, RTTI::to<IR::ArrayIndex>,
+                                    &IR::ArrayIndex::right, IR::Traversal::Assign(value));
+    };
+    if (!SymbolicEnv::isSymbolicValue(index)) {
+        return stepToSubexpr(index, result, state, [withIndex](const Continuation::Parameter *v) {
+            return Continuation::Return(withIndex(v->param));
+        });
+    }
+
+    const auto maxIndex = IR::getMaxBvVal(index->type);
+    if (Taint::hasTaint(index)) {
+        const auto *unknown = ToolsVariables::getTaintExpression(IR::Type_Boolean::get());
+        if (isRead) {
+            return stepSymbolicValue(unknown);
+        }
+        for (size_t i = 0; i < size && i <= maxIndex; ++i) {
+            const auto *element = HSIndexToMember::produceStackIndex(receiver->type, stack, i);
+            const auto validity = ToolsVariables::getHeaderValidity(element);
+            const auto *current = state.get(validity)->to<IR::BoolLiteral>();
+            if (current && current->value == makeValid) {
+                continue;
+            }
+            if (!makeValid) {
+                // A later setValid must not expose fields that may have been invalidated.
+                setHeaderValidity(element, false, state);
+            }
+            state.set(validity, unknown);
+        }
+        state.replaceTopBody(Continuation::Return());
+        result->emplace_back(state);
+        return false;
+    }
+
+    // All undefined reads or all writes that leave the state unchanged share one path.
+    const IR::Expression *fallback = nullptr;
+    auto addFallback = [&](const IR::Expression *condition) {
+        fallback = fallback ? new IR::LOr(fallback, condition) : condition;
+    };
+    // Only compare against the stack size if the index type can represent it.
+    if (index->type->checkedTo<IR::Type_Bits>()->isSigned) {
+        addFallback(new IR::Lss(index, IR::Constant::get(index->type, 0)));
+    }
+    if (size <= maxIndex) {
+        addFallback(new IR::Geq(index, IR::Constant::get(index->type, size)));
+    }
+
+    const IR::Expression *valid = IR::BoolLiteral::get(false);
+    bool hasDefinedRead = false;
+    for (size_t i = 0; i < size && i <= maxIndex; ++i) {
+        const auto *element = HSIndexToMember::produceStackIndex(receiver->type, stack, i);
+        const auto *current = getHeaderValidity(element);
+        const auto *selected = new IR::Equ(index, IR::Constant::get(index->type, i));
+        const auto *known = current->to<IR::BoolLiteral>();
+        if (isRead) {
+            if (Taint::hasTaint(current)) {
+                addFallback(selected);
+                continue;
+            }
+            // Keep the choice symbolic until the caller branches on the result.
+            hasDefinedRead = true;
+            if (!known) {
+                valid = new IR::LOr(valid, new IR::LAnd(selected, current));
+            } else if (known->value) {
+                valid = new IR::LOr(valid, selected);
+            }
+        } else if (known && known->value == makeValid) {
+            addFallback(selected);
+        } else {
+            auto &nextState = state.clone();
+            setHeaderValidity(element, makeValid, nextState);
+            nextState.replaceTopBody(Continuation::Return());
+            result->emplace_back(selected, state, nextState);
+        }
+    }
+    if (hasDefinedRead) {
+        if (!fallback) {
+            return stepSymbolicValue(valid);
+        }
+        auto &nextState = state.clone();
+        nextState.replaceTopBody(Continuation::Return(valid));
+        result->emplace_back(new IR::LNot(fallback), state, nextState);
+    }
+    if (fallback) {
+        if (result->empty()) {
+            state.replaceTopBody(fallbackReturn());
+            result->emplace_back(state);
+            return false;
+        }
+        auto &nextState = state.clone();
+        nextState.replaceTopBody(fallbackReturn());
+        result->emplace_back(fallback, state, nextState);
+    }
+    return false;
+}
+
 bool ExprStepper::preorder(const IR::MethodCallExpression *call) {
     logStep(call);
     // A method call expression represents an invocation of an action, a table, an extern, or
@@ -213,9 +338,13 @@ bool ExprStepper::preorder(const IR::MethodCallExpression *call) {
             // Handle calls to header methods.
             if (method->expr->type->is<IR::Type_Header>() ||
                 method->expr->type->is<IR::Type_HeaderUnion>()) {
+                if (const auto *receiver = method->expr->to<IR::ArrayIndex>();
+                    receiver && !resolveHeaderStackIndex(call, receiver)) {
+                    return false;
+                }
                 auto ref = ToolsVariables::convertReference(method->expr);
                 if (method->member == "isValid") {
-                    return stepGetHeaderValidity(ref);
+                    return stepSymbolicValue(getHeaderValidity(ref));
                 }
 
                 if (method->member == "setInvalid") {
