@@ -44,8 +44,7 @@ control Filter(inout Headers_t hdr, out bool pass) {
                (bit<8>)copy == hdr.key.low8 &&
                hdr.key.value[0:0] == hdr.key.low1 &&
                hdr.key.value[19:0] == hdr.key.low20 &&
-               hdr.key.svalue[7:0] == hdr.key.low8 &&
-               (bit<0>)copy == 0;
+               hdr.key.svalue[7:0] == hdr.key.low8;
     }
 }
 

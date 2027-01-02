@@ -47,7 +47,7 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
         default_action = RejectConditional(0);
     }
     action check_wide(bit<128> expected) {
-        if (headers.wide.value[63:0] == expected[63:0]) {
+        if (headers.wide.value[63:0] == expected[63:0] && (bit<0>)expected == 0) {
             headers.wide.low8 = (bit<8>)expected;
         }
     }

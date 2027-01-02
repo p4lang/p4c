@@ -57,9 +57,9 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
     }
 
     // The packet matches if the low 64 bits of its value are those of the wide argument. The
-    // low byte of the argument is then written to the packet.
+    // low byte of the argument is then written to the packet. The only value of bit<0> is 0.
     action check_wide(bit<128> expected) {
-        if (headers.wide.value[63:0] == expected[63:0]) {
+        if (headers.wide.value[63:0] == expected[63:0] && (bit<0>)expected == 0) {
             headers.wide.low8 = (bit<8>)expected;
         }
     }
