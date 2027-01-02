@@ -28,7 +28,7 @@ parser Parse(packet_in p, out Headers h) {
 
 control Filter(inout Headers h, out bool pass) {
     apply {
-        pass = h.h.value == 7w0x35;
+        pass = (bool)h.h.flag && h.h.value == 7w0x35;
     }
 }
 

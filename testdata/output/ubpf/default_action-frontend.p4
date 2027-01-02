@@ -19,6 +19,9 @@ header narrow_t {
     bit<8>  negative;
     bit<8>  all_ones;
     wide_t  difference;
+    wide_t  half;
+    bit<8>  top;
+    bit<8>  bit1;
 }
 
 struct Headers_t {
@@ -69,6 +72,11 @@ control pipe(inout Headers_t headers, inout metadata meta, inout standard_metada
                 headers.narrow.all_ones = 8w1;
             }
             headers.narrow.difference = (wide_t)(headers.narrow.d - headers.narrow.e);
+            headers.narrow.half = (wide_t)((int<32>)(headers.narrow.d - headers.narrow.e) >> 1);
+            headers.narrow.top = (bit<8>)headers.narrow.difference[47:44];
+            if ((bool)headers.narrow.b[1:1]) {
+                headers.narrow.bit1 = 8w1;
+            }
             headers.narrow.a = headers.narrow.a + 3w1;
             headers.narrow.b = headers.narrow.b + 3w7;
             headers.narrow.b_copy = (bit<8>)headers.narrow.b;

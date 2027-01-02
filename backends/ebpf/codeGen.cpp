@@ -71,8 +71,7 @@ static cstring getMask(P4::TypeMap *typeMap, const IR::Node *node) {
 
 void CodeGenInspector::emitSignExtended(const IR::Expression *expression) {
     auto tb = typeMap->getType(expression, true)->to<IR::Type_Bits>();
-    if (tb == nullptr || !tb->isSigned || tb->size > 64 || expression->is<IR::Constant>() ||
-        getMask(typeMap, expression) == "") {
+    if (tb == nullptr || !tb->isSigned || tb->size > 64 || expression->is<IR::Constant>()) {
         visit(expression);
         return;
     }
@@ -104,11 +103,7 @@ void CodeGenInspector::emitBinaryOperationOperands(const IR::Operation_Binary *b
 }
 
 void CodeGenInspector::emitScalarComparisonOperands(const IR::Operation_Relation *b) {
-    emitSignExtended(b->left);
-    builder->spc();
-    builder->append(b->getStringOp());
-    builder->spc();
-    emitSignExtended(b->right);
+    emitBinaryOperationOperands(b);
 }
 
 void CodeGenInspector::emitMemcmpComparisonOperands(const IR::Operation_Relation *b) {
@@ -214,7 +209,16 @@ bool CodeGenInspector::preorder(const IR::Cast *c) {
     const auto *from = fromType ? fromType->to<IR::Type_Bits>() : nullptr;
     const auto *to = toType ? toType->to<IR::Type_Bits>() : nullptr;
     bool signExtend = from && to && from->isSigned && from->size < to->size;
-    cstring mask = signExtend ? getMask(typeMap, c) : cstring::empty;
+    if (signExtend && !EBPFScalarType::generatesScalar(to->size)) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: Casts from %2% to %3% are not supported", c, from, to);
+        return false;
+    }
+    // Clear the bits above the width of the new type: the rest of a wider value, for example in a
+    // slice, or the copies of a sign bit.
+    bool extraBits = from && to && EBPFScalarType::generatesScalar(to->size) &&
+                     (from->isSigned || from->size > to->size);
+    cstring mask = extraBits ? getMask(typeMap, c) : cstring::empty;
     bool useParens = prec > c->getPrecedence() || mask != "";
     if (useParens) builder->append("(");
     builder->append("(");
