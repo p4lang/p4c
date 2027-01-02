@@ -9,6 +9,7 @@
 #define BACKENDS_DPDK_DPDKASMOPT_H_
 
 #include <fstream>
+#include <optional>
 
 #include "dpdkUtils.h"
 #include "frontends/common/constantFolding.h"
@@ -592,6 +593,13 @@ class CopyPropagationAndElimination : public Transform {
         return new IR::DpdkListStatement(copyPropAndDeadCodeElim(l->statements));
     }
 };
+
+/// Converts a constant key or action argument expression to its integer
+/// value, unwrapping casts. Returns std::nullopt for unsupported expressions.
+/// If @p keyWidth is non-negative, serializable-enum values are checked
+/// against it.
+std::optional<big_int> convertConstantExpressionToBigInt(const IR::Expression *expr,
+                                                         P4::TypeMap *typeMap, int keyWidth = -1);
 
 /// This Pass emits Table config consumed by dpdk target in a text file if
 /// const entries are present in p4 program.

@@ -5,8 +5,11 @@
 
 #include "dpdkContext.h"
 
+#include <sstream>
+
 #include "backend.h"
 #include "control-plane/bfruntime_ext.h"
+#include "dpdkAsmOpt.h"
 #include "dpdkUtils.h"
 #include "printUtils.h"
 namespace P4::DPDK {
@@ -149,6 +152,18 @@ void DpdkContextGenerator::CollectTablesAndSetAttributes() {
     for (auto d : action_data_tables) tables.push_back(d);
 }
 
+/// Computes the context name for a match key from its name annotation; the
+/// target schema requires the validity and header-stack forms handled here.
+std::string getContextKeyName(const cstring nameAnnotation) {
+    std::string keyName(nameAnnotation);
+    // BF-RT removes the trailing '$' from compiler-generated validity keys.
+    if (nameAnnotation.endsWith(".$valid$")) keyName.pop_back();
+    // Replace header stack indices hdr[<index>] with hdr$<index>.
+    std::regex hdrStackRegex(R"(\[([0-9]+)\])");
+    keyName = std::regex_replace(keyName, hdrStackRegex, "$$$1");
+    return keyName;
+}
+
 /// This functions insert a single key field in the match keys array.
 void DpdkContextGenerator::addKeyField(Util::JsonArray *keyJson, const cstring name,
                                        const cstring nameAnnotation, const IR::KeyElement *key,
@@ -162,13 +177,7 @@ void DpdkContextGenerator::addKeyField(Util::JsonArray *keyJson, const cstring n
         instanceName = name.before(fieldNamePos);
         fieldName = cstring(fieldNamePos + 1);
     }
-    std::string keyName(nameAnnotation);
-    // BF-RT removes the trailing '$' from compiler-generated validity keys.
-    // Context key names must agree with the schema used by the target.
-    if (nameAnnotation.endsWith(".$valid$")) keyName.pop_back();
-    // Replace header stack indices hdr[<index>] with hdr$<index>.
-    std::regex hdrStackRegex(R"(\[([0-9]+)\])");
-    keyName = std::regex_replace(keyName, hdrStackRegex, "$$$1");
+    std::string keyName = getContextKeyName(nameAnnotation);
     keyField->emplace("name", keyName);
     keyField->emplace("instance_name", instanceName);
     keyField->emplace("field_name", fieldName);
@@ -460,11 +469,135 @@ bool DpdkContextGenerator::addRefTables(const cstring tbl_name, const IR::P4Tabl
     return hasActionProfileSelector;
 }
 
+/// Formats an entry value as a hex string, masking negative values to the
+/// two's-complement bit pattern of the given width.
+std::string toEntryHexString(big_int value, int width) {
+    if (value < 0 && width > 0) value &= Util::mask(width);
+    std::ostringstream oss;
+    oss << "0x" << std::hex << value;
+    return oss.str();
+}
+
+/// Emits the table's constant entries as static_entries for the target to
+/// initialize when the pipeline is created. Values reuse the same constant
+/// conversion as the .txtpb table config emitted by EmitDpdkTableConfig.
+void DpdkContextGenerator::addStaticEntries(Util::JsonObject *tableJson, const IR::P4Table *table,
+                                            const struct TableAttributes &attr) {
+    auto *entries = table->getEntries();
+    if (entries == nullptr) return;
+    auto *keys = table->getKey();
+    if (keys == nullptr || keys->keyElements.size() != attr.tableKeys.size()) return;
+
+    bool needsPriority = false;
+    for (auto *ke : keys->keyElements) {
+        auto matchKind = toStr(ke->matchType);
+        if (matchKind == "ternary" || matchKind == "range" || matchKind == "optional")
+            needsPriority = true;
+    }
+
+    auto *entriesJson = new Util::JsonArray();
+    int entryPriority = static_cast<int>(entries->entries.size());
+    for (auto *e : entries->entries) {
+        auto *keyset = e->getKeys();
+        bool allDefault = true;
+        for (auto *k : keyset->components)
+            allDefault = allDefault && k->is<IR::DefaultExpression>();
+        if (allDefault) continue;
+
+        auto *entryJson = new Util::JsonObject();
+        auto *matchJson = new Util::JsonArray();
+        bool ok = true;
+        int position = 0;
+        for (auto *k : keyset->components) {
+            auto *keyElement = keys->keyElements.at(position);
+            auto *keyType = typeMap->getType(keyElement->expression);
+            int width = typeMap->widthBits(keyType, keyType->getNode(), false);
+            auto *field = new Util::JsonObject();
+            field->emplace("name", getContextKeyName(attr.tableKeys.at(position).second));
+            auto putValue = [&](const char *fieldName, const IR::Expression *expr) {
+                if (auto value = convertConstantExpressionToBigInt(expr, typeMap, width)) {
+                    field->emplace(fieldName, toEntryHexString(*value, width));
+                } else {
+                    ::P4::error(ErrorType::ERR_INVALID, "%1% invalid key expression", expr);
+                    ok = false;
+                }
+            };
+            if (k->is<IR::DefaultExpression>()) {
+                field->emplace("value", "0x0");
+            } else if (auto *mask = k->to<IR::Mask>()) {
+                putValue("value", mask->left);
+                putValue("mask", mask->right);
+            } else if (auto *range = k->to<IR::Range>()) {
+                putValue("value", range->left);
+                putValue("end", range->right);
+            } else {
+                putValue("value", k);
+            }
+            matchJson->append(field);
+            position++;
+        }
+        if (!ok) continue;
+        entryJson->emplace("match_key_fields", matchJson);
+
+        auto *actCall = e->getAction()->to<IR::MethodCallExpression>();
+        BUG_CHECK(actCall != nullptr, "%1%: expected an action call", e->getAction());
+        auto *actDecl =
+            refmap->getDeclaration(actCall->method->to<IR::PathExpression>()->path, true)
+                ->to<IR::P4Action>();
+        BUG_CHECK(actDecl != nullptr, "%1%: could not find action declaration", actCall);
+        auto actAttr = ::P4::get(actionAttrMap, actDecl->name.name);
+        entryJson->emplace("action_name", actAttr.externalName);
+
+        // Action parameters, flattened like in EmitDpdkTableConfig::addAction.
+        std::vector<std::pair<cstring, int>> paramWidths;
+        const auto &params = actDecl->parameters->parameters;
+        auto paramWidth = [this](const IR::Node *node) {
+            auto *type = typeMap->getType(node);
+            return type->is<IR::Type_Boolean>() ? 1
+                                                : typeMap->widthBits(type, type->getNode(), false);
+        };
+        if (params.size() == 1 && typeMap->getType(params.at(0))->is<IR::Type_Struct>()) {
+            for (auto *f : typeMap->getType(params.at(0))->to<IR::Type_Struct>()->fields) {
+                paramWidths.emplace_back(f->name, paramWidth(f));
+            }
+        } else {
+            for (auto *p : params) {
+                paramWidths.emplace_back(p->name.originalName, paramWidth(p));
+            }
+        }
+        auto *paramsJson = new Util::JsonArray();
+        size_t paramIndex = 0;
+        for (auto *args : *actCall->arguments) {
+            for (auto *arg : args->expression->to<IR::ListExpression>()->components) {
+                BUG_CHECK(paramIndex < paramWidths.size(), "%1%: too many action arguments", arg);
+                auto *paramJson = new Util::JsonObject();
+                paramJson->emplace("name", paramWidths.at(paramIndex).first);
+                int width = paramWidths.at(paramIndex).second;
+                if (auto value = convertConstantExpressionToBigInt(arg, typeMap, width)) {
+                    paramJson->emplace("value", toEntryHexString(*value, width));
+                } else {
+                    ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1% unsupported argument expression",
+                                arg);
+                    ok = false;
+                }
+                paramsJson->append(paramJson);
+                paramIndex++;
+            }
+        }
+        if (!ok) continue;
+        entryJson->emplace("action_parameters", paramsJson);
+        if (needsPriority) entryJson->emplace("priority", entryPriority--);
+        entriesJson->append(entryJson);
+    }
+    if (!entriesJson->empty()) tableJson->emplace("static_entries", entriesJson);
+}
+
 /// Add tables to the context json.
 void DpdkContextGenerator::addMatchTables(Util::JsonArray *tablesJson) {
     for (auto t : tables) {
         auto tbl = t->to<IR::P4Table>();
         auto tableAttr = ::P4::get(tableAttrmap, tbl->name.name);
+        auto origTableAttr = tableAttr;
         auto *tableJson = initTableCommonJson(tbl->name.name, tableAttr);
         bool hasActionProfileSelector = false;
         bool isMatchTable = tableAttr.tableType == "match";
@@ -500,6 +633,7 @@ void DpdkContextGenerator::addMatchTables(Util::JsonArray *tablesJson) {
             tableJson->emplace("actions", addActions(table, tableAttr.controlName, isMatchTable));
             if (isMatchTable) {
                 tableJson->emplace("match_attributes", addMatchAttributes(table));
+                addStaticEntries(tableJson, tbl, origTableAttr);
             }
             tableJson->emplace("default_action_handle", tableAttr.default_action_handle);
         } else {

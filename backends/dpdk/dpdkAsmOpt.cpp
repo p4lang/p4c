@@ -371,30 +371,40 @@ void EmitDpdkTableConfig::print(big_int str, std::string_view sep) {
     }
 }
 
+std::optional<big_int> convertConstantExpressionToBigInt(const IR::Expression *expr,
+                                                         P4::TypeMap *typeMap, int keyWidth) {
+    auto *e = expr;
+    while (auto *cast = e->to<IR::Cast>()) e = cast->expr;
+    if (e->is<IR::Constant>()) {
+        return e->to<IR::Constant>()->value;
+    } else if (e->is<IR::BoolLiteral>()) {
+        return static_cast<big_int>(e->to<IR::BoolLiteral>()->value ? 1 : 0);
+    } else if (auto *mem = e->to<IR::Member>()) {  // handle SerEnum members
+        auto ei = P4::EnumInstance::resolve(mem, typeMap);
+        if (auto sei = ei ? ei->to<P4::SerEnumInstance>() : nullptr) {
+            if (keyWidth >= 0) {
+                auto *se = mem->type->to<IR::Type_SerEnum>();
+                BUG_CHECK(se != nullptr && se->type->width_bits() == keyWidth,
+                          "SerEnum bitwidth mismatch");
+            }
+            if (auto *c = sei->value->to<IR::Constant>()) return c->value;
+        }
+    }
+    return std::nullopt;
+}
+
 big_int EmitDpdkTableConfig::convertSimpleKeyExpressionToBigInt(const IR::Expression *k,
                                                                 int keyWidth,
                                                                 P4::TypeMap *typeMap) {
-    if (k->is<IR::Constant>()) {
-        return k->to<IR::Constant>()->value;
-    } else if (k->is<IR::BoolLiteral>()) {
-        return static_cast<big_int>(k->to<IR::BoolLiteral>()->value ? 1 : 0);
-    } else if (k->is<IR::Member>()) {  // handle SerEnum members
-        auto mem = k->to<IR::Member>();
-        auto se = mem->type->to<IR::Type_SerEnum>();
-        auto ei = P4::EnumInstance::resolve(mem, typeMap);
-        if (!ei) return -1;
-        if (auto sei = ei->to<P4::SerEnumInstance>()) {
-            auto type = sei->value->to<IR::Constant>();
-            auto w = se->type->width_bits();
-            BUG_CHECK(w == keyWidth, "SerEnum bitwidth mismatch");
-            return type->value;
-        }
+    if (auto value = convertConstantExpressionToBigInt(k, typeMap, keyWidth)) return *value;
+    auto *e = k;
+    while (auto *cast = e->to<IR::Cast>()) e = cast->expr;
+    if (e->is<IR::Member>()) {
         ::P4::error(ErrorType::ERR_INVALID, "%1% invalid Member key expression", k);
-        return -1;
     } else {
         ::P4::error(ErrorType::ERR_INVALID, "%1% invalid key expression", k);
-        return -1;
     }
+    return -1;
 }
 
 void EmitDpdkTableConfig::addAction(const IR::Expression *actionRef, P4::ReferenceMap *refMap,
@@ -425,19 +435,8 @@ void EmitDpdkTableConfig::addAction(const IR::Expression *actionRef, P4::Referen
         }
         for (auto args : *actionCall->arguments) {
             for (auto arg : args->expression->to<IR::ListExpression>()->components) {
-                auto ei = P4::EnumInstance::resolve(arg, typeMap);
-                if (arg->is<IR::Constant>()) {
-                    auto constant = arg->to<IR::Constant>();
-                    auto argValue = constant->value;
-                    argVals.push_back(argValue);
-                } else if (arg->is<IR::BoolLiteral>()) {
-                    auto constant = arg->to<IR::BoolLiteral>();
-                    auto argValue = static_cast<big_int>(constant->value ? 1 : 0);
-                    argVals.push_back(argValue);
-                } else if (ei != nullptr && ei->is<P4::SerEnumInstance>()) {
-                    auto sei = ei->to<P4::SerEnumInstance>();
-                    auto argValue = sei->value->to<IR::Constant>();
-                    argVals.push_back(argValue->value);
+                if (auto argValue = convertConstantExpressionToBigInt(arg, typeMap)) {
+                    argVals.push_back(*argValue);
                 } else {
                     ::P4::error(ErrorType::ERR_UNSUPPORTED, "%1% unsupported argument expression",
                                 arg);

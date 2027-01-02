@@ -13,6 +13,7 @@
 #include "constants.h"
 #include "control-plane/bfruntime.h"
 #include "dpdkProgramStructure.h"
+#include "frontends/p4/typeMap.h"
 #include "lib/cstring.h"
 #include "lib/json.h"
 #include "lib/nullstream.h"
@@ -114,6 +115,7 @@ struct SelectionTable {
 /// This pass generates context JSON into user specified file.
 class DpdkContextGenerator : public Inspector {
     P4::ReferenceMap *refmap;
+    P4::TypeMap *typeMap;
     DpdkProgramStructure *structure;
     const p4configv1::P4Info &p4info;
     DpdkOptions &options;
@@ -131,9 +133,14 @@ class DpdkContextGenerator : public Inspector {
     std::map<cstring, size_t> context_handle_map;
 
  public:
-    DpdkContextGenerator(P4::ReferenceMap *refmap, DpdkProgramStructure *structure,
-                         const p4configv1::P4Info &p4info, DpdkOptions &options)
-        : refmap(refmap), structure(structure), p4info(p4info), options(options) {}
+    DpdkContextGenerator(P4::ReferenceMap *refmap, P4::TypeMap *typeMap,
+                         DpdkProgramStructure *structure, const p4configv1::P4Info &p4info,
+                         DpdkOptions &options)
+        : refmap(refmap),
+          typeMap(typeMap),
+          structure(structure),
+          p4info(p4info),
+          options(options) {}
 
     void serializeContextJson(std::ostream *destination);
     const Util::JsonObject *genContextJsonObject();
@@ -152,6 +159,8 @@ class DpdkContextGenerator : public Inspector {
     void addActionParam(Util::JsonArray *paramJson, const cstring name, int bitWidth, int position,
                         int byte_array_index);
     Util::JsonObject *addMatchAttributes(const IR::P4Table *table);
+    void addStaticEntries(Util::JsonObject *tableJson, const IR::P4Table *table,
+                          const struct TableAttributes &attr);
     void setActionAttributes(const IR::P4Table *table);
     void setDefaultActionHandle(const IR::P4Table *table);
     void CollectTablesAndSetAttributes();
