@@ -99,10 +99,7 @@ std::vector<std::pair<IR::StateVariable, const IR::Expression *>> ExprStepper::s
 ExprStepper::PacketCursorAdvanceInfo ExprStepper::calculateSuccessfulParserAdvance(
     const ExecutionState &state, int advanceSize) const {
     // Calculate the necessary size of the packet to extract successfully.
-    // The minimum required size for a packet is the current cursor and the amount we are
-    // advancing into the packet minus whatever has been buffered in the current buffer.
-    auto minSize =
-        std::max(0, state.getInputPacketCursor() + advanceSize - state.getPacketBufferSize());
+    auto minSize = state.getRequiredInputPacketSize(advanceSize);
     auto *cond = new IR::Geq(IR::Type::Boolean::get(), ExecutionState::getInputPacketSizeVar(),
                              IR::Constant::get(&PacketVars::PACKET_SIZE_VAR_TYPE, minSize));
     return {advanceSize, cond, advanceSize, new IR::LNot(cond)};
@@ -111,18 +108,8 @@ ExprStepper::PacketCursorAdvanceInfo ExprStepper::calculateSuccessfulParserAdvan
 ExprStepper::PacketCursorAdvanceInfo ExprStepper::calculateAdvanceExpression(
     const ExecutionState &state, const IR::Expression *advanceExpr,
     const IR::Expression *restrictions) const {
-    const auto *packetSizeVarType = &PacketVars::PACKET_SIZE_VAR_TYPE;
-
-    const auto *cursorConst = IR::Constant::get(packetSizeVarType, state.getInputPacketCursor());
-    const auto *bufferSizeConst = IR::Constant::get(packetSizeVarType, state.getPacketBufferSize());
-    const auto *advanceSum = new IR::Add(packetSizeVarType, cursorConst, advanceExpr);
-    auto *minSize = new IR::Sub(packetSizeVarType, advanceSum, bufferSizeConst);
-    // The packet size must be larger than the current parser cursor minus what is already
-    // present in the buffer. The advance expression, i.e., the size of the advance can be freely
-    // chosen. If bufferSizeConst is larger than the entire advance, this does not hold.
-    auto *cond = new IR::LOr(
-        new IR::Grt(bufferSizeConst, advanceSum),
-        new IR::Geq(IR::Type::Boolean::get(), ExecutionState::getInputPacketSizeVar(), minSize));
+    // The size of the advance can be freely chosen, as long as the packet has that many bits left.
+    auto *cond = new IR::Leq(IR::Type::Boolean::get(), advanceExpr, state.getAvailablePacketSize());
 
     // Compute the accept case.
     int advanceVal = 0;

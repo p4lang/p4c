@@ -410,6 +410,19 @@ int ExecutionState::getPacketBufferSize() const {
     return buffer->type->width_bits();
 }
 
+int ExecutionState::getRequiredInputPacketSize(int amount) const {
+    // The buffer is read first, only the rest needs new input.
+    return getInputPacketSize() + std::max(0, amount - getPacketBufferSize());
+}
+
+const IR::Expression *ExecutionState::getAvailablePacketSize() const {
+    const auto *sizeVar = getInputPacketSizeVar();
+    const auto *sizeType = sizeVar->type;
+    auto *unreadSize =
+        new IR::Sub(sizeType, sizeVar, IR::Constant::get(sizeType, getInputPacketSize()));
+    return new IR::Add(sizeType, IR::Constant::get(sizeType, getPacketBufferSize()), unreadSize);
+}
+
 const IR::Expression *ExecutionState::peekPacketBuffer(int amount) {
     BUG_CHECK(amount > 0, "Peeked amount \"%1%\" should be larger than 0.", amount);
 

@@ -21,13 +21,59 @@ parser InParser(packet_in pkt, out headers_t hdr, inout user_metadata_t md, inou
         hdr.h.f1 = pkt.lookahead<bit<32>>();
         pkt.advance(32w40);
         hdr.h.f2 = pkt.lookahead<bit<32>>();
-        pkt.advance(32w32);
+        pkt.advance((hdr.h.f2 & 32w8) + 32w40);
         transition accept;
     }
 }
 
 control SwitchIngress(inout headers_t hdr, inout user_metadata_t md, inout standard_metadata_t ig_intr_md) {
+    @hidden action bmv2_lookahead_2l49() {
+        hdr.h.f1 = 32w0xffffffff;
+    }
+    @hidden action bmv2_lookahead_2l53() {
+        hdr.h.f2 = 32w12;
+    }
+    @hidden action bmv2_lookahead_2l55() {
+        hdr.h.f2 = 32w17;
+    }
+    @hidden action bmv2_lookahead_2l57() {
+        hdr.h.f2 = 32w19;
+    }
+    @hidden table tbl_bmv2_lookahead_2l49 {
+        actions = {
+            bmv2_lookahead_2l49();
+        }
+        const default_action = bmv2_lookahead_2l49();
+    }
+    @hidden table tbl_bmv2_lookahead_2l53 {
+        actions = {
+            bmv2_lookahead_2l53();
+        }
+        const default_action = bmv2_lookahead_2l53();
+    }
+    @hidden table tbl_bmv2_lookahead_2l55 {
+        actions = {
+            bmv2_lookahead_2l55();
+        }
+        const default_action = bmv2_lookahead_2l55();
+    }
+    @hidden table tbl_bmv2_lookahead_2l57 {
+        actions = {
+            bmv2_lookahead_2l57();
+        }
+        const default_action = bmv2_lookahead_2l57();
+    }
     apply {
+        if (ig_intr_md.parser_error == error.PacketTooShort) {
+            tbl_bmv2_lookahead_2l49.apply();
+        }
+        if (ig_intr_md.packet_length == 32w12) {
+            tbl_bmv2_lookahead_2l53.apply();
+        } else if (ig_intr_md.packet_length == 32w17) {
+            tbl_bmv2_lookahead_2l55.apply();
+        } else if (ig_intr_md.packet_length == 32w19) {
+            tbl_bmv2_lookahead_2l57.apply();
+        }
     }
 }
 

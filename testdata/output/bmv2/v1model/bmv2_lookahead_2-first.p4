@@ -24,13 +24,23 @@ parser InParser(packet_in pkt, out headers_t hdr, inout user_metadata_t md, inou
         hdr.h.f1 = pkt.lookahead<bit<32>>();
         pkt.advance(32w40);
         hdr.h.f2 = pkt.lookahead<bit<32>>();
-        pkt.advance(32w32);
+        pkt.advance((hdr.h.f2 & 32w8) + 32w40);
         transition accept;
     }
 }
 
 control SwitchIngress(inout headers_t hdr, inout user_metadata_t md, inout standard_metadata_t ig_intr_md) {
     apply {
+        if (ig_intr_md.parser_error == error.PacketTooShort) {
+            hdr.h.f1 = 32w0xffffffff;
+        }
+        if (ig_intr_md.packet_length == 32w12) {
+            hdr.h.f2 = 32w12;
+        } else if (ig_intr_md.packet_length == 32w17) {
+            hdr.h.f2 = 32w17;
+        } else if (ig_intr_md.packet_length == 32w19) {
+            hdr.h.f2 = 32w19;
+        }
     }
 }
 

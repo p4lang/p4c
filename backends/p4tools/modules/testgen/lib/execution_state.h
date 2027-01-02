@@ -360,6 +360,12 @@ class ExecutionState : public AbstractExecutionState {
     /// @returns the current size of the packet buffer.
     [[nodiscard]] int getPacketBufferSize() const;
 
+    /// @returns the input size in bits that a read of @param amount bits needs.
+    [[nodiscard]] int getRequiredInputPacketSize(int amount) const;
+
+    /// @returns the bits that are left to read, i.e., the packet buffer and the unread input.
+    [[nodiscard]] const IR::Expression *getAvailablePacketSize() const;
+
     /// Consumes and @returns a slice from the available packet buffer. If the buffer is empty, this
     /// will produce variables constants that are appended to the input packet. This means we
     /// generate packet content as needed. The returned slice is optional in case one just needs to
