@@ -123,8 +123,8 @@ class CodeGenInspector : public Inspector {
     void widthCheck(const IR::Node *node) const;
     bool scalarType(const IR::Node *node) const;
 
-    /// Emit a cast from a bit<N> value with N > 64, which is stored as an array of bytes. Only
-    /// casts of a field or a variable whose width is a multiple of 8 to at most 64 bits are
+    /// Emit a cast from a value of more than 64 bits, which is stored as an array of bytes. Only
+    /// casts to bit<N> with N <= 64, of a field or a variable whose width is a multiple of 8, are
     /// supported.
     void emitCastFromByteArray(const IR::Cast *c, const IR::Type_Bits *srcType);
 

@@ -34,9 +34,11 @@ bool CodeGenInspector::preorder(const IR::Constant *expression) {
     }
 
     cstring str = EBPFInitializerUtils::genHexStr(expression->value, width, expression);
+    bool networkOrder = builder->target->wideValuesInNetworkOrder();
+    size_t bytes = str.size() / 2;
     builder->append("{ ");
-    for (size_t i = 0; i < str.size() / 2; ++i)
-        builder->appendFormat("0x%v, ", str.substr(2 * i, 2));
+    for (size_t i = 0; i < bytes; ++i)
+        builder->appendFormat("0x%v, ", str.substr(2 * (networkOrder ? i : bytes - 1 - i), 2));
     builder->append("}");
 
     return false;
@@ -200,18 +202,22 @@ void CodeGenInspector::emitCastFromByteArray(const IR::Cast *c, const IR::Type_B
         return;
     }
     unsigned dstWidth = dstType->width_bits();
-    if (srcWidth % 8 != 0 || (dstType->isSigned && dstWidth % 8 != 0)) {
+    if (dstWidth == 0) {
+        // The only value of bit<0>.
+        builder->append("0");
+        return;
+    }
+    if (srcWidth % 8 != 0 || dstType->isSigned) {
         ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
                     "%1%: Casts from %2% to %3% are not supported", c, srcType, dstType);
         return;
     }
 
-    // A C cast of the array would convert its address. Build the value in an unsigned type
-    // from the bytes that hold its low-order bits, and convert it to the destination type last.
+    // A C cast of the array would convert its address. Build the value from the bytes that hold
+    // its low-order bits. The outer cast undoes the promotion of narrow types to int.
     unsigned srcBytes = srcWidth / 8;
     unsigned bytes = ROUNDUP(dstWidth, 8);
     bool networkOrder = builder->target->wideValuesInNetworkOrder();
-    auto *unsignedType = EBPFTypeFactory::instance->create(IR::Type_Bits::get(dstWidth));
     auto *resultType = EBPFTypeFactory::instance->create(dstType);
     cstring mask = getMask(typeMap, c);
     int prec = expressionPrecedence;
@@ -224,7 +230,7 @@ void CodeGenInspector::emitCastFromByteArray(const IR::Cast *c, const IR::Type_B
         unsigned k = bytes - 1 - i;
         if (i != 0) builder->append(" | ");
         builder->append("((");
-        unsignedType->emit(builder);
+        resultType->emit(builder);
         builder->append(")");
         expressionPrecedence = DBPrint::Prec_Postfix;
         visit(c->expr);
