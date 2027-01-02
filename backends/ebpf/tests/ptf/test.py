@@ -126,9 +126,15 @@ class PSACloneI2E(P4EbpfTest):
         pkt[Ether].src = "00:00:00:00:ca:fe"
         testutils.verify_packet(self, pkt, PORT1)
 
-        pkt = testutils.simple_eth_packet(eth_dst="00:00:00:00:00:{:02x}".format(DP_PORTS[5]))
+        # Dropped after send_to_port(PORT1): only the two clones come out.
+        pkt = testutils.simple_eth_packet(eth_dst="00:00:00:00:00:09")
         testutils.send_packet(self, PORT0, pkt)
         testutils.verify_no_packet(self, pkt, PORT1)
+        cloned_pkt = copy.deepcopy(pkt)
+        cloned_pkt[Ether].type = 0xFACE
+        testutils.verify_packet(self, cloned_pkt, PORT2)
+        testutils.verify_packet(self, cloned_pkt, PORT2)
+        testutils.verify_no_other_packets(self)
 
     def tearDown(self):
         self.clone_session_delete(8)
@@ -221,6 +227,11 @@ class MulticastPSATest(P4EbpfTest):
         testutils.send_packet(self, PORT0, pkt)
         testutils.verify_packet(self, pkt, PORT1)
         testutils.verify_packet(self, pkt, PORT2)
+        testutils.verify_no_other_packets(self)
+
+        # Dropped after multicast(): no replicas.
+        pkt = testutils.simple_eth_packet(eth_dst="00:00:00:00:00:08", eth_src="00:00:00:00:00:09")
+        testutils.send_packet(self, PORT0, pkt)
         testutils.verify_no_other_packets(self)
 
     def tearDown(self):

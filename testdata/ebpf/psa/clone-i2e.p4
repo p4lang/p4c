@@ -46,7 +46,8 @@ control cIngress(inout headers_t hdr,
         clone();
 
         if (hdr.ethernet.dstAddr == (EthernetAddress) 9) {
-            // PROPERTY - dropped packets are still cloned
+            // PROPERTY - dropped packets are still cloned, also if a port was set before
+            send_to_port(ostd, (PortId_t) PORT1);
             ingress_drop(ostd);
         } else {
             // mark the original packet so stf can tell the difference btwn this and clones

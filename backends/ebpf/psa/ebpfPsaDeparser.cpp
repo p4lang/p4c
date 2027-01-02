@@ -185,6 +185,16 @@ void TCIngressDeparserForTrafficManagerPSA::emitPreDeparser(CodeBuilder *builder
         program->model.CPacketName.str(), this->istd->name);
     builder->newline();
     builder->blockEnd(true);
+
+    // early drop, after the clones, as in TCIngressDeparserPSA
+    builder->emitIndent();
+    builder->appendFormat("if (%v.drop) ", this->istd->name);
+    builder->blockStart();
+    builder->target->emitTraceMessage(builder, "PreDeparser: dropping packet..");
+    builder->emitIndent();
+    builder->append("return TC_ACT_SHOT;");
+    builder->newline();
+    builder->blockEnd(true);
 }
 
 // =====================XDPIngressDeparserPSA=============================
