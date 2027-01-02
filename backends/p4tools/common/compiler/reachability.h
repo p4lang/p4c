@@ -2,6 +2,7 @@
 #define BACKENDS_P4TOOLS_COMMON_COMPILER_REACHABILITY_H_
 
 #include <list>
+#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -149,9 +150,14 @@ using ReachabilityResult = std::pair<bool, const IR::Expression *>;
 /// Syntax for the user's input expressions
 /// <behavior> ::= <behavior> ; <behavior> |
 ///                <behavior> + <behavior> |
-///                <name> | <forbidden name>
+///                <name> | <forbidden name> |
+///                <table hit> | <forbidden table hit>
 /// <name> ::= <p4c node name> ['(' <condition> ')']
 /// <forbidden name> ::= ! <p4c node name>
+/// <table hit> ::= <p4c table name> '(hit)'
+/// <forbidden table hit> ::= ! <p4c table name> '(hit)'
+/// A table hit is only reached once the table was applied and matched on one of its entries. A
+/// plain table name is reached as soon as the table is applied, whether it hits or misses.
 /// <p4c node name> - the name of the MethodCallStatement, P4Action, P4Parser,
 ///                   P4Table, ParserState, P4Control, ParserValueSet, Declaration.
 /// <p4c condition> - any conditions p4c in syntax, whcih should be returned by the
@@ -162,6 +168,10 @@ class ReachabilityEngine {
     std::unordered_map<DCGVertexType, std::list<DCGVertexType>> userTransitions;
     std::unordered_map<DCGVertexType, const IR::Expression *> conditions;
     std::unordered_set<DCGVertexType> forbiddenVertexes;
+    /// Tables, which must hit an entry before the engine moves past them.
+    std::unordered_set<DCGVertexType> requiredHits;
+    /// Tables, which must never hit an entry.
+    std::unordered_set<DCGVertexType> forbiddenHits;
 
  public:
     /// Default constructor, where dcg is a control flow graph builded by P4ProgramDCGCreator,
@@ -176,6 +186,11 @@ class ReachabilityEngine {
     /// then it returns true. If engine state contain such node then it returns additional condition
     /// in case if it was inputed by user and moves engine state to the next state.
     ReachabilityResult next(ReachabilityEngineState *, DCGVertexType);
+    /// Updates the engine state with the outcome of applying @param table. @param hit is
+    /// std::nullopt if it is not known whether the table was hit. Returns false if the user's
+    /// pattern can not be satisfied anymore with this outcome.
+    bool applyTable(ReachabilityEngineState *state, const IR::P4Table &table,
+                    std::optional<bool> hit) const;
     /// Returns current control flow graph.
     const NodesCallGraph &getDCG();
 
@@ -186,6 +201,8 @@ class ReachabilityEngine {
     void addTransition(DCGVertexType, const std::unordered_set<DCGVertexType> &);
     /// Translates string into the corresponding nodes.
     std::unordered_set<DCGVertexType> getName(std::string name);
+    /// Translates string into the tables with this name.
+    std::unordered_set<DCGVertexType> getTables(std::string name) const;
     /// Gets a user's condition from a node.
     const IR::Expression *getCondition(DCGVertexType);
     /// Adds user's condition the a node.

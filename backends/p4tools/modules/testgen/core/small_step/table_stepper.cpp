@@ -87,6 +87,15 @@ IR::StateVariable TableStepper::getTableHitVar(const IR::P4Table *table) {
     return getTableStateVariable(IR::Type::Boolean::get(), table, "*hit"_cs);
 }
 
+bool TableStepper::hasSymbolicKeys(const IR::P4Table &table) {
+    const auto *key = table.getKey();
+    return key == nullptr ||
+           std::all_of(key->keyElements.begin(), key->keyElements.end(),
+                       [](const IR::KeyElement *keyElement) {
+                           return SymbolicEnv::isSymbolicValue(keyElement->expression);
+                       });
+}
+
 const IR::Expression *TableStepper::computeTargetMatchType(
     const TableUtils::KeyProperties &keyProperties, TableMatchMap *matches,
     const IR::Expression *hitCondition) {

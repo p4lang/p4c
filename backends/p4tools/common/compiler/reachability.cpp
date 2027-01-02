@@ -1,9 +1,12 @@
 #include "backends/p4tools/common/compiler/reachability.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <iostream>
 #include <list>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -386,6 +389,21 @@ bool ReachabilityEngineState::isEmpty() { return state.empty(); }
 
 void ReachabilityEngineState::clear() { state.clear(); }
 
+namespace {
+
+/// If @param name has the form "<table name>(hit)", returns the name of the table.
+std::optional<std::string> getTableHitName(std::string name) {
+    std::erase(name, ' ');
+    constexpr std::string_view suffix = "(hit)";
+    if (!name.ends_with(suffix)) {
+        return std::nullopt;
+    }
+    name.resize(name.size() - suffix.size());
+    return name;
+}
+
+}  // namespace
+
 ReachabilityEngine::ReachabilityEngine(const NodesCallGraph &dcg,
                                        std::string reachabilityExpression,
                                        bool eliminateAnnotations)
@@ -407,6 +425,21 @@ ReachabilityEngine::ReachabilityEngine(const NodesCallGraph &dcg,
             bool isForbidden = dotSubExpr[0] == '!';
             if (isForbidden) {
                 dotSubExpr.erase(0, 1);
+            }
+            if (auto tableName = getTableHitName(dotSubExpr)) {
+                auto tables = getTables(*tableName);
+                if (isForbidden) {
+                    forbiddenHits.insert(tables.begin(), tables.end());
+                    newStart.insert(newStart.end(), start.begin(), start.end());
+                } else {
+                    requiredHits.insert(tables.begin(), tables.end());
+                    for (const auto *l : start) {
+                        addTransition(l, tables);
+                    }
+                    newStart.insert(newStart.end(), tables.begin(), tables.end());
+                }
+                addSubExpr = addSubExpr.substr(j + 1);
+                continue;
             }
             auto currentNames = getName(dotSubExpr);
             if (eliminateAnnotations) {
@@ -515,6 +548,77 @@ std::unordered_set<DCGVertexType> ReachabilityEngine::getName(std::string name) 
     return i->second;
 }
 
+std::unordered_set<DCGVertexType> ReachabilityEngine::getTables(std::string name) const {
+    std::unordered_set<DCGVertexType> tables;
+    if (auto it = hash.find(name); it != hash.end()) {
+        for (const auto *node : it->second) {
+            // The control plane name of a table is stored with its annotation. The table is the
+            // node which leads to the annotation.
+            const auto *callers = node->is<IR::Annotation>() ? dcg.getCallers(node) : nullptr;
+            for (const auto *candidate :
+                 callers != nullptr ? *callers : std::vector<DCGVertexType>{node}) {
+                const auto *table = candidate->to<IR::P4Table>();
+                // The hash also resolves prefixes of a name.
+                if (table != nullptr && (table->controlPlaneName() == name || table == node)) {
+                    tables.insert(table);
+                }
+            }
+        }
+    }
+    BUG_CHECK(!tables.empty(), "Can't find table %1% in hash of the program", name);
+    return tables;
+}
+
+bool ReachabilityEngine::applyTable(ReachabilityEngineState *state, const IR::P4Table &table,
+                                    std::optional<bool> hit) const {
+    CHECK_NULL(state);
+    // Resolving the keys of a table clones it, so compare names instead of nodes.
+    auto isAppliedTable = [&table](DCGVertexType node) {
+        const auto *other = node != nullptr ? node->to<IR::P4Table>() : nullptr;
+        return other != nullptr && other->controlPlaneName() == table.controlPlaneName();
+    };
+    // Without knowing the outcome, neither a hit nor a miss can be guaranteed.
+    if (hit.value_or(true) &&
+        std::any_of(forbiddenHits.begin(), forbiddenHits.end(), isAppliedTable)) {
+        return false;
+    }
+
+    const auto currentState = state->getState();
+    auto it = std::find_if(currentState.begin(), currentState.end(), [&](DCGVertexType node) {
+        return requiredHits.count(node) != 0U && isAppliedTable(node);
+    });
+    if (it == currentState.end()) {
+        // The pattern is not waiting for this table.
+        return true;
+    }
+    const auto *vertex = *it;
+
+    std::list<DCGVertexType> newState;
+    if (hit.value_or(false)) {
+        auto transitions = userTransitions.find(vertex);
+        if (transitions == userTransitions.end()) {
+            // The whole pattern was matched.
+            state->clear();
+            return true;
+        }
+        newState = transitions->second;
+    } else if (const auto *callees = dcg.getCallees(vertex)) {
+        // The table can still be hit later on if it is applied again.
+        if (std::any_of(callees->begin(), callees->end(),
+                        [&](DCGVertexType callee) { return dcg.isReachable(callee, vertex); })) {
+            newState.push_back(vertex);
+        }
+    }
+    // Keep the alternatives, which can still be reached.
+    for (const auto *node : currentState) {
+        if (node != vertex && dcg.isReachable(vertex, node)) {
+            newState.push_back(node);
+        }
+    }
+    state->setState(newState);
+    return !state->isEmpty();
+}
+
 ReachabilityResult ReachabilityEngine::next(ReachabilityEngineState *state, DCGVertexType next) {
     CHECK_NULL(state);
     CHECK_NULL(next);
@@ -545,7 +649,7 @@ ReachabilityResult ReachabilityEngine::next(ReachabilityEngineState *state, DCGV
                 return std::make_pair(true, nullptr);
             }
             for (const auto *k : j->second) {
-                if (next == k) {
+                if (next == k && requiredHits.count(k) == 0U) {
                     // Checking next states.
                     auto m = userTransitions.find(k);
                     if (m == userTransitions.end()) {
@@ -562,7 +666,7 @@ ReachabilityResult ReachabilityEngine::next(ReachabilityEngineState *state, DCGV
                     newState.push_back(k);
                 }
             }
-        } else if (i == next) {
+        } else if (i == next && requiredHits.count(i) == 0U) {
             auto m = userTransitions.find(i);
             if (m == userTransitions.end()) {
                 // No next state found.
