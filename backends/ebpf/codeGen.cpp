@@ -69,23 +69,41 @@ static cstring getMask(P4::TypeMap *typeMap, const IR::Node *node) {
     return mask;
 }
 
+void CodeGenInspector::emitSignExtended(const IR::Expression *expression) {
+    auto tb = typeMap->getType(expression, true)->to<IR::Type_Bits>();
+    if (tb == nullptr || !tb->isSigned || tb->size > 64 || expression->is<IR::Constant>()) {
+        visit(expression);
+        return;
+    }
+    // Move the sign bit to the top and back, so that it fills the bits above the width.
+    int prec = expressionPrecedence;
+    expressionPrecedence = DBPrint::Prec_Low;
+    builder->append("((long long)((unsigned long long)(");
+    visit(expression);
+    builder->appendFormat(") << %d) >> %d)", 64 - tb->size, 64 - tb->size);
+    expressionPrecedence = prec;
+}
+
 void CodeGenInspector::emitBinaryOperationOperands(const IR::Operation_Binary *b) {
-    visit(b->left);
+    bool isRelation = b->is<IR::Operation_Relation>();
+    if (isRelation || b->is<IR::Shr>())
+        emitSignExtended(b->left);
+    else
+        visit(b->left);
     builder->spc();
     builder->append(b->getStringOp());
     builder->spc();
     int prec = expressionPrecedence;
     expressionPrecedence = b->getPrecedence() + 1;
-    visit(b->right);
+    if (isRelation)
+        emitSignExtended(b->right);
+    else
+        visit(b->right);
     expressionPrecedence = prec;
 }
 
 void CodeGenInspector::emitScalarComparisonOperands(const IR::Operation_Relation *b) {
-    visit(b->left);
-    builder->spc();
-    builder->append(b->getStringOp());
-    builder->spc();
-    visit(b->right);
+    emitBinaryOperationOperands(b);
 }
 
 void CodeGenInspector::emitMemcmpComparisonOperands(const IR::Operation_Relation *b) {
@@ -96,9 +114,7 @@ void CodeGenInspector::emitMemcmpComparisonOperands(const IR::Operation_Relation
 
 bool CodeGenInspector::preorder(const IR::Operation_Binary *b) {
     if (emitBinaryOperationAsWhole(b)) return false;
-    if (!b->is<IR::BOr>() && !b->is<IR::BAnd>() && !b->is<IR::BXor>() && !b->is<IR::Equ>() &&
-        !b->is<IR::Neq>())
-        widthCheck(b);
+    widthCheck(b);
     cstring mask = getMask(typeMap, b);
     int prec = expressionPrecedence;
     bool useParens = getParent<IR::IfStatement>() == nullptr || mask != "";
@@ -187,15 +203,35 @@ bool CodeGenInspector::preorder(const IR::ArrayIndex *a) {
 
 bool CodeGenInspector::preorder(const IR::Cast *c) {
     int prec = expressionPrecedence;
-    bool useParens = prec > c->getPrecedence();
+    // A cast of a signed value to a wider type copies the sign bit.
+    const auto *fromType = typeMap->getType(c->expr);
+    const auto *toType = typeMap->getType(c);
+    const auto *from = fromType ? fromType->to<IR::Type_Bits>() : nullptr;
+    const auto *to = toType ? toType->to<IR::Type_Bits>() : nullptr;
+    bool signExtend = from && to && from->isSigned && from->size < to->size;
+    if (signExtend && !EBPFScalarType::generatesScalar(to->size)) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: Casts from %2% to %3% are not supported", c, from, to);
+        return false;
+    }
+    // Clear the bits above the width of the new type: the rest of a wider value, for example in a
+    // slice, or the copies of a sign bit.
+    bool extraBits = from && to && EBPFScalarType::generatesScalar(to->size) &&
+                     (from->isSigned || from->size > to->size);
+    cstring mask = extraBits ? getMask(typeMap, c) : cstring::empty;
+    bool useParens = prec > c->getPrecedence() || mask != "";
     if (useParens) builder->append("(");
     builder->append("(");
     auto et = EBPFTypeFactory::instance->create(c->destType);
     et->emit(builder);
     builder->append(")");
     expressionPrecedence = c->getPrecedence();
-    visit(c->expr);
+    if (signExtend)
+        emitSignExtended(c->expr);
+    else
+        visit(c->expr);
     expressionPrecedence = prec;
+    builder->append(mask);
     if (useParens) builder->append(")");
     return (false);
 }

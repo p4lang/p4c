@@ -480,46 +480,6 @@ bool UBPFControlBodyTranslator::preorder(const IR::SwitchStatement *statement) {
     return false;
 }
 
-bool UBPFControlBodyTranslator::preorder(const IR::Operation_Binary *b) {
-    widthCheck(b);
-    builder->append("(");
-    visit(b->left);
-    builder->spc();
-    builder->append(b->getStringOp());
-    builder->spc();
-    visit(b->right);
-    builder->append(")");
-    return false;
-}
-
-bool UBPFControlBodyTranslator::comparison(const IR::Operation_Relation *b) {
-    auto type = typeMap->getType(b->left);
-    auto et = UBPFTypeFactory::instance->create(type);
-
-    bool scalar = (et->is<UBPFScalarType>() &&
-                   UBPFScalarType::generatesScalar(et->to<UBPFScalarType>()->widthInBits())) ||
-                  et->is<UBPFBoolType>();
-    if (scalar) {
-        builder->append("(");
-        visit(b->left);
-        builder->spc();
-        builder->append(b->getStringOp());
-        builder->spc();
-        visit(b->right);
-        builder->append(")");
-    } else {
-        if (!et->is<EBPF::IHasWidth>())
-            BUG("%1%: Comparisons for type %2% not yet implemented", b, type);
-        unsigned width = et->to<EBPF::IHasWidth>()->implementationWidthInBits();
-        builder->append("memcmp(&");
-        visit(b->left);
-        builder->append(", &");
-        visit(b->right);
-        builder->appendFormat(", %d)", width / 8);
-    }
-    return false;
-}
-
 bool UBPFControlBodyTranslator::preorder(const IR::Member *expression) {
     cstring name = ""_cs;
     if (expression->expr->is<IR::PathExpression>()) {

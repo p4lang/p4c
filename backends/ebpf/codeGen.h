@@ -121,6 +121,10 @@ class CodeGenInspector : public Inspector {
     bool preorder(const IR::IfStatement *s) override;
 
     void widthCheck(const IR::Node *node) const;
+    /// Emit a signed value with its sign bit copied to all bits above its width. uBPF stores signed
+    /// values in unsigned types, and no backend has a C type for every width. Unsigned values are
+    /// emitted as they are.
+    void emitSignExtended(const IR::Expression *expression);
     bool scalarType(const IR::Node *node) const;
 
     /// Emit a complete binary operation when a target has a specialized

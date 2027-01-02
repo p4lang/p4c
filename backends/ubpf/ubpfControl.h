@@ -40,8 +40,6 @@ class UBPFControlBodyTranslator : public EBPF::ControlBodyTranslator {
     bool preorder(const IR::ReturnStatement *) override;
     bool preorder(const IR::IfStatement *statement) override;
     bool preorder(const IR::SwitchStatement *statement) override;
-    bool preorder(const IR::Operation_Binary *b) override;
-    bool comparison(const IR::Operation_Relation *b);
     bool preorder(const IR::Member *expression) override;
     cstring createHashKeyInstance(const P4::ExternFunction *function);
     void emitAssignmentStatement(const IR::AssignmentStatement *a);

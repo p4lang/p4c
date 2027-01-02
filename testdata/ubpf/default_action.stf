@@ -8,11 +8,17 @@
 packet 0 00000000 ABCDEF01
 expect 0 00000000 0000000A
 
-packet 0 00000001 00000000
-expect 0 00000001 0000000B
+# A = 1 is followed by fields whose width is not 8, 16, 32 or 64 bits.
+# a = 7, b = 0 and c = 0xfff wrap around: a = 0, b = 7, c = 0 and both wrapped flags are set.
+# d - e = 1 - 2 = -1, which is 0xffffff as a bit<24>, and -1 >> 1 = -1.
+# The top 4 bits of -1 are 0xf, and bit 1 of b is 0.
+packet 0 00000001 00000000 e0 fff0 000001 000002 00 00 00 000000000000 000000000000 00 00
+expect 0 00000001 0000000B 1d 0001 000001 000002 07 01 01 ffffffffffff ffffffffffff 0f 00
 
-packet 0 00000001 00000000
-expect 0 00000001 0000000B
+# a = 1, b = 5 and c = 0x123 do not wrap: a = 2, b = 4, c = 0x124. d - e = 2 - 1 is positive.
+# Bit 1 of b is 0, although bit 2 is 1.
+packet 0 00000001 00000000 34 1230 000002 000001 00 00 00 000000000000 111111111111 11 00
+expect 0 00000001 0000000B 50 1240 000002 000001 04 00 00 000000000001 000000000000 00 00
 
 packet 0 00000011 00000000
 expect 0 00000011 0000001B
