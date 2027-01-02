@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+add tbl_idle_timeout hdr.ethernet.dst:0x000000000002 forward(port:2)
+
+packet 0 000000000001 000000000000 0800
+expect 1 000000000001 000000000000 0800
+
+packet 0 000000000002 000000000000 0800
+expect 2 000000000002 000000000000 0800

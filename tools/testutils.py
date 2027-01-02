@@ -209,22 +209,19 @@ def run_process(proc: subprocess.Popen, **extra_args: Any) -> subprocess.Popen:
 
 
 def exec_process(args: Union[List[str], str], **extra_args: Any) -> ProcessResult:
-    """Run the given argument string as a subprocess. Time out after TIMEOUT
+    """Run the given arguments (a string or a list) as a subprocess. Time out after TIMEOUT
     seconds and report failures to stderr. @param extra_args is forwarded to the subprocess.run
     command."""
-    if not isinstance(args, str):
-        log.error("Input must be a string. Received %s.", args)
-        return ProcessResult(f"Input must be a string. Received {args}.", FAILURE)
+    if not isinstance(args, (str, list)):
+        log.error("Input must be a string or a list. Received %s.", args)
+        return ProcessResult(f"Input must be a string or a list. Received {args}.", FAILURE)
 
     log.info("Executing command: %s", args)
     output_args: Any = {"timeout": TIMEOUT, "universal_newlines": True}
     output_args = {**output_args, **extra_args}
 
-    # Only split the arguments if the shell option is not present.
-    if not ("shell" in extra_args and extra_args["shell"]):
-        if not isinstance(args, str):
-            log.error("Input must be a string. Received %s.", args)
-            return None
+    # Only split a string of arguments if the shell option is not present.
+    if isinstance(args, str) and not extra_args.get("shell"):
         args = args.split()
         # Sanitize all empty strings.
         args = list(filter(None, args))

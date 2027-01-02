@@ -396,9 +396,16 @@ class BMv2StfLexer(STFLexer):
             "REGISTER_READ",
             "REGISTER_WRITE",
             "REGISTER_RESET",
+            "PVS_ADD",
             "METER_GET_RATES",
             "METER_SET_RATES",
             "METER_ARRAY_SET_RATES",
+            "ACT_PROF_CREATE_MEMBER",
+            "ACT_PROF_CREATE_GROUP",
+            "ACT_PROF_ADD_MEMBER_TO_GROUP",
+            "ACT_PROF_REMOVE_MEMBER_FROM_GROUP",
+            "TABLE_INDIRECT_ADD_WITH_GROUP",
+            "TABLE_INDIRECT_SET_DEFAULT_WITH_GROUP",
         ]
         self.keywords.extend(tokens)
         for keyword in tokens:
@@ -420,6 +427,8 @@ class BMv2StfLexer(STFLexer):
 #           | NO_PACKET
 #           | PACKET port packet_data
 #           | SETDEFAULT qualified_name action
+#           | TABLE_INDIRECT_ADD_WITH_GROUP qualified_name match_list number
+#           | TABLE_INDIRECT_SET_DEFAULT_WITH_GROUP qualified_name number
 #           | WAIT
 #           | direct_cmd
 #
@@ -441,9 +450,14 @@ class BMv2StfLexer(STFLexer):
 #           | REGISTER_READ qualified_name number
 #           | REGISTER_WRITE qualified_name number number
 #           | REGISTER_RESET qualified_name
+#           | PVS_ADD qualified_name number
 #           | METER_GET_RATES qualified_name number
 #           | METER_SET_RATES qualified_name number meter_rate
 #           | METER_ARRAY_SET_RATES qualified_name meter_rate
+#           | ACT_PROF_CREATE_MEMBER qualified_name qualified_name [number_list]
+#           | ACT_PROF_CREATE_GROUP qualified_name
+#           | ACT_PROF_ADD_MEMBER_TO_GROUP qualified_name number number
+#           | ACT_PROF_REMOVE_MEMBER_FROM_GROUP qualified_name number number
 #
 # meter_rate : number COLON number meter_rate
 #           | number COLON number
@@ -535,6 +549,10 @@ class Bmv2StfParser(STFParser):
         "direct_cmd : REGISTER_RESET qualified_name"
         p[0] = (p[1].lower(), p[2])
 
+    def p_direct_cmd_pvs_add(self, p):
+        "direct_cmd : PVS_ADD qualified_name number"
+        p[0] = (p[1].lower(), p[2], p[3])
+
     def p_direct_cmd_meter_get_rates(self, p):
         "direct_cmd : METER_GET_RATES qualified_name number"
         p[0] = (p[1].lower(), p[2], p[3])
@@ -545,6 +563,34 @@ class Bmv2StfParser(STFParser):
 
     def p_direct_cmd_meter_array_set_rates(self, p):
         "direct_cmd : METER_ARRAY_SET_RATES qualified_name meter_rate"
+        p[0] = (p[1].lower(), p[2], p[3])
+
+    def p_direct_cmd_act_prof_create_member(self, p):
+        "direct_cmd : ACT_PROF_CREATE_MEMBER qualified_name qualified_name"
+        p[0] = (p[1].lower(), p[2], p[3])
+
+    def p_direct_cmd_act_prof_create_member_with_args(self, p):
+        "direct_cmd : ACT_PROF_CREATE_MEMBER qualified_name qualified_name number_list"
+        p[0] = (p[1].lower(), p[2], p[3], p[4])
+
+    def p_direct_cmd_act_prof_create_group(self, p):
+        "direct_cmd : ACT_PROF_CREATE_GROUP qualified_name"
+        p[0] = (p[1].lower(), p[2])
+
+    def p_direct_cmd_act_prof_add_member_to_group(self, p):
+        "direct_cmd : ACT_PROF_ADD_MEMBER_TO_GROUP qualified_name number number"
+        p[0] = (p[1].lower(), p[2], p[3], p[4])
+
+    def p_direct_cmd_act_prof_remove_member_from_group(self, p):
+        "direct_cmd : ACT_PROF_REMOVE_MEMBER_FROM_GROUP qualified_name number number"
+        p[0] = (p[1].lower(), p[2], p[3], p[4])
+
+    def p_statement_table_indirect_add_with_group(self, p):
+        "statement : TABLE_INDIRECT_ADD_WITH_GROUP qualified_name match_list number"
+        p[0] = (p[1].lower(), p[2], p[3], p[4])
+
+    def p_statement_table_indirect_set_default_with_group(self, p):
+        "statement : TABLE_INDIRECT_SET_DEFAULT_WITH_GROUP qualified_name number"
         p[0] = (p[1].lower(), p[2], p[3])
 
     def p_meter_rate_many(self, p):
@@ -611,6 +657,13 @@ class RunBMV2(object):
             self.do_cli_command(self.parse_table_add(stf_entry))
         elif cmd == "setdefault":
             self.do_cli_command(self.parse_table_set_default(stf_entry))
+        elif cmd == "table_indirect_add_with_group":
+            self.do_cli_command(self.parse_table_indirect_add_with_group(stf_entry))
+        elif cmd == "table_indirect_set_default_with_group":
+            tableInstance = self.tableByName(stf_entry[1])
+            self.do_cli_command(
+                "table_indirect_set_default_with_group " + tableInstance.name + " " + stf_entry[2]
+            )
         elif cmd in (
             "mirroring_add",
             "mirroring_add_mc",
@@ -626,9 +679,14 @@ class RunBMV2(object):
             "register_read",
             "register_write",
             "register_reset",
+            "pvs_add",
             "meter_get_rates",
             "meter_set_rates",
             "meter_array_set_rates",
+            "act_prof_create_member",
+            "act_prof_create_group",
+            "act_prof_add_member_to_group",
+            "act_prof_remove_member_from_group",
         ):
             if cmd == "counter_write" and self.counterChecks:
                 # The deferred checks run at the end, after this write.
@@ -798,6 +856,22 @@ class RunBMV2(object):
         if actionArgsInstance.size():
             command += " " + str(actionArgsInstance)
         return command
+
+    def parse_table_indirect_add_with_group(self, cmd):
+        # An entry of a table with an action profile points to a group.
+        # Priorities are not supported.
+        tableInstance = self.tableByName(cmd[1])
+        keyInstance = tableInstance.makeKeyInstance()
+        for keyTuple in cmd[2]:
+            keyInstance.set(keyTuple[0], keyTuple[1])
+        return (
+            "table_indirect_add_with_group "
+            + tableInstance.name
+            + " "
+            + str(keyInstance)
+            + " => "
+            + cmd[3]
+        )
 
     def parse_table_add(self, cmd):
         # Gather objects

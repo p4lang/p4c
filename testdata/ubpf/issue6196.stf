@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# a = x - y from the default action
+# b and c = csum_replace2(0x1234, 1, 2) with named and positional arguments
+packet 0 00000000 00000000 00000000
+expect 0 00000007 00001233 00001233

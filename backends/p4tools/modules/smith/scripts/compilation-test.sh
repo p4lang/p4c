@@ -13,7 +13,6 @@ KNOWN_BUGS=(
     ".*| + |.*not implemented" # DPDK failure.
     ".*| - |.*not implemented" # DPDK failure.
     ".*true.*not implemented" # DPDK failure.
-    "Cannot evaluate initializer for constant"
     "Null expr"
     "error: retval_1: declaration not found"  # V1model failure.
     "At this point in the compilation typechecking should not infer new types anymore" # See #5560

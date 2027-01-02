@@ -1,0 +1,6 @@
+psa-action-selector-default-action.p4(57): [--Werror=invalid] error: default_action: must be the NoAction of core.p4, because cIngress.forwarding has an ActionProfile or ActionSelector
+        default_action = set_port((PortId_t) 2);
+        ^^^^^^^^^^^^^^
+psa-action-selector-default-action.p4(50)
+    table forwarding {
+          ^^^^^^^^^^

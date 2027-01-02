@@ -37,6 +37,11 @@ TEST(ValuesForKey, set_equal) {
     }
 
     EXPECT_TRUE(a == b);
+
+    // Keys that are not in the map have no values, wherever they would sort.
+    for (auto k : {0, 4}) {
+        EXPECT_TRUE(ValuesForKey(a, k).begin() == ValuesForKey(a, k).end());
+    }
 }
 
 }  // namespace P4::Test

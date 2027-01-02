@@ -158,7 +158,7 @@ const ConcolicMethodImpls::ImplList SharedTofinoConcolic::SharedTofinoConcolicMe
              // Overwrite any previous assignment or result.
              (*resolvedConcolicVariables)[*var] = computedResult;
          } else {
-             TESTGEN_UNIMPLEMENTED("Hash return type %2% not supported", returnType);
+             TESTGEN_UNIMPLEMENTED("Hash return type %1% not supported", returnType);
          }
          // Generated equations for all the variables that were assigned a value in this iteration
          // of concolic execution.

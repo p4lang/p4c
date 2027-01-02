@@ -31,6 +31,7 @@ parser ParserI(packet_in pkt, out H hdr, inout M meta, inout standard_metadata_t
         hdr.u[0].h3.data = 32w1;
         hdr.u[0].h1 = hdr.u[0].h3;
         hdr.u[0].h1.data = 32w1;
+        hdr.u[0].h3.data = 32w1;
         transition select(hdr.u[0].h1.data) {
             32w0: next;
             default: last;

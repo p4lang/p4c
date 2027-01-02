@@ -1,0 +1,16 @@
+issue6342.p4(9): [--Wwarn=unused] warning: 'a' is unused
+@pragmatic const bit<8> a = 1;
+                        ^
+issue6342.p4(12): [--Wwarn=unused] warning: 'b' is unused
+const bit<8> b = 2;
+             ^
+issue6342.p4(14): [--Wwarn=unused] warning: 'c' is unused
+@pragma_1("x") const bit<8> c = 3;
+                            ^
+issue6342.p4(16): [--Wwarn=unused] warning: 'd' is unused
+@pragma2[k="v"] const bit<8> d = 4;
+                             ^
+issue6342.p4(20): [--Wwarn=unused] warning: 'e' is unused
+const bit<8> e = 5;
+             ^
+[--Wwarn=missing] warning: Program does not contain a `main' module

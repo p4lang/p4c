@@ -14,30 +14,26 @@
 #include "frontends/p4/typeChecking/typeChecker.h"
 #include "frontends/p4/unusedDeclarations.h"
 #include "ir/ir.h"
+#include "lib/map.h"
+#include "lib/ordered_map.h"
 #include "lib/ordered_set.h"
 
 namespace P4 {
 
 class GlobalActionReplacements {
  public:
-    // For each control that uses an action and for each each global action
-    // we create a replacement.
-    std::map<const IR::P4Control *, ordered_map<const IR::P4Action *, const IR::P4Action *> *> repl;
+    // Each control gets a local copy of each global action that it uses.
+    std::map<const IR::P4Control *, ordered_map<const IR::P4Action *, const IR::P4Action *>> repl;
 
     const IR::P4Action *getReplacement(const IR::P4Action *action,
                                        const IR::P4Control *control) const {
-        auto map = ::P4::get(repl, control);
-        if (map == nullptr) return nullptr;
-        if (map->find(action) != map->end()) return (*map)[action];
-        return nullptr;
+        return ::P4::get(::P4::getref(repl, control), action);
     }
     void addReplacement(const IR::P4Action *action, const IR::P4Control *control,
                         const IR::P4Action *replacement) {
         LOG1("Cloning global " << dbp(action) << " into " << dbp(replacement) << " for "
                                << dbp(control));
-        if (repl.find(control) == repl.end())
-            repl[control] = new ordered_map<const IR::P4Action *, const IR::P4Action *>();
-        (*repl[control])[action] = replacement;
+        repl[control][action] = replacement;
     }
 };
 
@@ -76,25 +72,15 @@ class ActionReplacement {
  public:
     // For each action and each user the replacement action to use.
     // Node is either a P4Table or MethodCallExpression.
-    std::map<const IR::P4Action *, ordered_map<const IR::Node *, const IR::P4Action *> *> toInsert;
+    std::map<const IR::P4Action *, ordered_map<const IR::Node *, const IR::P4Action *>> toInsert;
     std::map<const IR::PathExpression *, const IR::P4Action *> repl;
-    // For each action all replacements to insert
 
-    const IR::P4Action *getActionUser(const IR::P4Action *action, const IR::Node *user) {
-        if (toInsert.find(action) == toInsert.end()) return nullptr;
-        auto map = toInsert[action];
-        CHECK_NULL(map);
-        if (map->find(user) == map->end()) return nullptr;
-        return (*map)[user];
+    const IR::P4Action *getActionUser(const IR::P4Action *action, const IR::Node *user) const {
+        return ::P4::get(::P4::getref(toInsert, action), user);
     }
     void createReplacement(const IR::P4Action *original, const IR::Node *user,
                            const IR::P4Action *replacement) {
-        auto map = toInsert[original];
-        if (map == nullptr) {
-            map = new ordered_map<const IR::Node *, const IR::P4Action *>();
-            toInsert[original] = map;
-        }
-        (*map)[user] = replacement;
+        toInsert[original][user] = replacement;
     }
     // In the specified path replace the original with the replacement
     void setRefReplacement(const IR::PathExpression *path, const IR::P4Action *replacement) {

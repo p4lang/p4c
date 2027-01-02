@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Abhishek Agarwal
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The set holds four values, so the switch rejects the fifth one.
+pvs_add p.pvs 1
+pvs_add p.pvs 2
+pvs_add p.pvs 3
+pvs_add p.pvs 4
+pvs_add p.pvs 5
+
+packet 0 00000004 00
+expect 0 00000004 01
+packet 0 00000005 00
+expect 0 00000005 00

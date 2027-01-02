@@ -1,0 +1,47 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "ubpf"
+}
+tables {
+  preamble {
+    id: 38168442
+    name: "pipe.tbl"
+    alias: "tbl"
+  }
+  action_refs {
+    id: 20500607
+  }
+  initial_default_action {
+    action_id: 20500607
+    arguments {
+      param_id: 1
+      value: "\000\000\000\001"
+    }
+    arguments {
+      param_id: 2
+      value: "\000\000\000\010"
+    }
+  }
+  size: 1024
+}
+actions {
+  preamble {
+    id: 20500607
+    name: "pipe.sub"
+    alias: "sub"
+  }
+  params {
+    id: 1
+    name: "x"
+    bitwidth: 32
+  }
+  params {
+    id: 2
+    name: "y"
+    bitwidth: 32
+  }
+}
+type_info {
+}

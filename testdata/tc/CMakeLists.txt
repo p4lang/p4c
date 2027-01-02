@@ -18,8 +18,9 @@ function(add_codegen_test name script)
     SKIP_RETURN_CODE 77 TIMEOUT 180 LABELS "p4tc-codegen")
 endfunction()
 
-# This source check only runs the P4TC compiler and needs no P4TC runtime or BPF Clang.
+# These source checks only run the P4TC compiler and need no P4TC runtime or BPF Clang.
 add_codegen_test(digest digest.py)
+add_codegen_test(scalar-widths scalar_widths.py)
 
 # The TC runner needs Linux 5.0 or newer and clang-19.
 include(CheckLinuxKernel)

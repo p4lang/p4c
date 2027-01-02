@@ -102,7 +102,9 @@ using Parser = P4::P4Parser;
 <STRING>.       { driver.stringLiteral += yytext; }
 <STRING>\n      { driver.stringLiteral += yytext; }
 
-"@pragma"       { BEGIN((driver.saveState = PRAGMA_LINE));
+  /* Only match a whole word, so that `@pragmatic` is an annotation named `pragmatic`. */
+"@pragma"/[^A-Za-z0-9_] {
+                  BEGIN((driver.saveState = PRAGMA_LINE));
                   driver.template_args = false;
                   return makeToken(PRAGMA); }
 
