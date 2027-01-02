@@ -15,6 +15,7 @@
 #include "lib/log.h"
 #include "midend/convertEnums.h"
 #include "midend/eliminateTuples.h"
+#include "midend/flattenUnions.h"
 #include "midend/global_copyprop.h"
 #include "midend/replaceSelectRange.h"
 
@@ -32,6 +33,69 @@ class EnumOn32Bits : public ChooseEnumRepresentation {
 }  // namespace
 
 class P4CMidend : public P4CTest {};
+
+// Unlike issue5862, this keeps the header-union stack in the IR during lowering.
+TEST_F(P4CMidend, FlattenHeaderUnionRetainedStackFieldWritePreservesValidity) {
+    const auto source = P4_SOURCE(P4Headers::CORE, R"(
+        header H { bit<8> x; }
+        header_union HU { H a; H b; }
+        struct Headers { HU[1] stack; }
+        control c(inout Headers h) {
+            apply {
+                if (h.stack[0].a.isValid()) { h.stack[0].a.x = 8w2; }
+                if (h.stack[0].b.isValid()) { h.stack[0].a.x = 8w3; }
+            }
+        }
+    )") +
+                        R"(
+        package TestPackage<T>(T pipeline);
+        TestPackage<c>(c()) main;
+    )";
+    auto frontend = FrontendTestCase::create(source);
+    ASSERT_TRUE(frontend.has_value());
+
+    ReferenceMap refMap;
+    TypeMap typeMap;
+    FlattenHeaderUnion flatten(&refMap, &typeMap, false);
+    const auto *lowered = frontend->program->apply(flatten);
+    ASSERT_NE(lowered, nullptr);
+    const auto *result = lowered->to<IR::P4Program>();
+    ASSERT_NE(result, nullptr);
+
+    class CountValidityCalls : public Inspector {
+     public:
+        unsigned setValid = 0;
+        unsigned setInvalid = 0;
+
+        void postorder(const IR::MethodCallStatement *statement) override {
+            const auto *method = statement->methodCall->method->to<IR::Member>();
+            if (method == nullptr) return;
+            if (method->member == IR::Type_Header::setValid) setValid++;
+            if (method->member == IR::Type_Header::setInvalid) setInvalid++;
+        }
+    } calls;
+    result->apply(calls);
+    EXPECT_EQ(calls.setValid, 0U);
+    EXPECT_EQ(calls.setInvalid, 0U);
+
+    const IR::Type_Struct *headers = nullptr;
+    for (const auto *object : result->objects) {
+        const auto *type = object->to<IR::Type_Struct>();
+        if (type != nullptr && type->name.name == "Headers"_cs) {
+            headers = type;
+            break;
+        }
+    }
+    ASSERT_NE(headers, nullptr);
+    bool hasStack = false;
+    bool hasFlattenedStackElement = false;
+    for (const auto *field : headers->fields) {
+        hasStack |= field->name.name == "stack"_cs;
+        hasFlattenedStackElement |= field->name.name == "stack0_a"_cs;
+    }
+    EXPECT_TRUE(hasStack);
+    EXPECT_FALSE(hasFlattenedStackElement);
+}
 
 TEST_F(P4CMidend, GlobalCopyPropagationCopyInCopyOut) {
     for (bool named : {false, true}) {
