@@ -30,6 +30,13 @@ bool CodeGenInspector::preorder(const IR::Constant *expression) {
 
     if (EBPFScalarType::generatesScalar(width)) {
         builder->append(Util::toString(expression->value, 0, false, expression->base));
+        // Without a suffix, C uses 32 bits if the value fits, and ~ would not set the upper bits.
+        if (width > 32) {
+            const auto *type = typeMap->getType(expression);
+            if (type == nullptr) type = expression->type;
+            const auto *bits = type->to<IR::Type_Bits>();
+            builder->append(bits != nullptr && bits->isSigned ? "LL" : "ULL");
+        }
         return true;
     }
 
