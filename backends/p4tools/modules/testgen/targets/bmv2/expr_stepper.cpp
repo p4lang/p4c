@@ -252,14 +252,17 @@ void Bmv2V1ModelExprStepper::processRecirculate(const ExecutionState &state,
         recState.appendToPacketBuffer(recState.getInputPacket());
     }
 
-    // We need to update the size of the packet when recirculating. Do not forget to divide
-    // by 8.
+    // Include the input bits that have not been materialized in the packet buffer.
+    const auto *pktSizeType = &PacketVars::PACKET_SIZE_VAR_TYPE;
     const auto *packetSizeVar =
-        new IR::Member(&PacketVars::PACKET_SIZE_VAR_TYPE,
-                       new IR::PathExpression("*standard_metadata"), "packet_length");
-    const auto *packetSizeConst =
-        IR::Constant::get(&PacketVars::PACKET_SIZE_VAR_TYPE, recState.getPacketBufferSize() / 8);
-    recState.set(packetSizeVar, packetSizeConst);
+        new IR::Member(pktSizeType, new IR::PathExpression("*standard_metadata"), "packet_length");
+    const auto *payloadBits =
+        new IR::Sub(pktSizeType, ExecutionState::getInputPacketSizeVar(),
+                    IR::Constant::get(pktSizeType, recState.getInputPacketSize()));
+    const auto *packetBits = new IR::Add(
+        pktSizeType, IR::Constant::get(pktSizeType, recState.getPacketBufferSize()), payloadBits);
+    recState.set(packetSizeVar,
+                 new IR::Div(pktSizeType, packetBits, IR::Constant::get(pktSizeType, 8)));
 
     if (recState.hasProperty("recirculate_index"_cs)) {
         // Get the index set by the recirculate/resubmit function. Will fail if no index is
