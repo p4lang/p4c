@@ -231,6 +231,8 @@ void ExecutionState::setProperty(cstring propertyName, Continuation::PropertyVal
     stateProperties[propertyName] = property;
 }
 
+void ExecutionState::deleteProperty(cstring propertyName) { stateProperties.erase(propertyName); }
+
 bool ExecutionState::hasProperty(cstring propertyName) const {
     return stateProperties.count(propertyName) > 0;
 }

@@ -41,46 +41,62 @@ control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metad
 }
 
 control egress(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
-    @hidden action bmv2_recirculate_preserving_field_list52() {
+    @hidden action bmv2_recirculate_preserving_field_list51() {
+        random<bit<48>>(hdr.ethernet.dst_addr, 48w0, 48w0xffffffffffff);
+        truncate(32w32);
+        truncate(32w20);
+        truncate(32w24);
+    }
+    @hidden action bmv2_recirculate_preserving_field_list61() {
         hdr.ethernet.ethertype = 16w0xbbbb;
     }
-    @hidden action bmv2_recirculate_preserving_field_list48() {
+    @hidden action bmv2_recirculate_preserving_field_list57() {
         hdr.ethernet.ethertype = 16w0xaaaa;
     }
-    @hidden action bmv2_recirculate_preserving_field_list42() {
+    @hidden action bmv2_recirculate_preserving_field_list43() {
+        truncate(32w16);
         recirculate_preserving_field_list(8w0);
         meta.is_recirculated = true;
         meta.is_recirculated_without_anno = true;
         hdr.ethernet.src_addr = 48w0xffffffffffff;
     }
-    @hidden table tbl_bmv2_recirculate_preserving_field_list48 {
+    @hidden table tbl_bmv2_recirculate_preserving_field_list51 {
         actions = {
-            bmv2_recirculate_preserving_field_list48();
+            bmv2_recirculate_preserving_field_list51();
         }
-        const default_action = bmv2_recirculate_preserving_field_list48();
+        const default_action = bmv2_recirculate_preserving_field_list51();
     }
-    @hidden table tbl_bmv2_recirculate_preserving_field_list52 {
+    @hidden table tbl_bmv2_recirculate_preserving_field_list57 {
         actions = {
-            bmv2_recirculate_preserving_field_list52();
+            bmv2_recirculate_preserving_field_list57();
         }
-        const default_action = bmv2_recirculate_preserving_field_list52();
+        const default_action = bmv2_recirculate_preserving_field_list57();
     }
-    @hidden table tbl_bmv2_recirculate_preserving_field_list42 {
+    @hidden table tbl_bmv2_recirculate_preserving_field_list61 {
         actions = {
-            bmv2_recirculate_preserving_field_list42();
+            bmv2_recirculate_preserving_field_list61();
         }
-        const default_action = bmv2_recirculate_preserving_field_list42();
+        const default_action = bmv2_recirculate_preserving_field_list61();
+    }
+    @hidden table tbl_bmv2_recirculate_preserving_field_list43 {
+        actions = {
+            bmv2_recirculate_preserving_field_list43();
+        }
+        const default_action = bmv2_recirculate_preserving_field_list43();
     }
     apply {
         if (meta.is_recirculated) {
-            tbl_bmv2_recirculate_preserving_field_list48.apply();
+            if (hdr.ethernet.isValid() && hdr.ethernet.ethertype == 16w0x800) {
+                tbl_bmv2_recirculate_preserving_field_list51.apply();
+            }
+            tbl_bmv2_recirculate_preserving_field_list57.apply();
             if (meta.is_recirculated_without_anno) {
-                tbl_bmv2_recirculate_preserving_field_list52.apply();
+                tbl_bmv2_recirculate_preserving_field_list61.apply();
             } else {
                 ;
             }
         } else {
-            tbl_bmv2_recirculate_preserving_field_list42.apply();
+            tbl_bmv2_recirculate_preserving_field_list43.apply();
         }
     }
 }

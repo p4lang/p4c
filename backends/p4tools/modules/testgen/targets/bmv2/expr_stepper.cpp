@@ -43,6 +43,7 @@
 #include "backends/p4tools/modules/testgen/targets/bmv2/program_info.h"
 #include "backends/p4tools/modules/testgen/targets/bmv2/table_stepper.h"
 #include "backends/p4tools/modules/testgen/targets/bmv2/test_spec.h"
+#include "backends/p4tools/modules/testgen/targets/bmv2/truncate.h"
 
 namespace P4::P4Tools::P4Testgen::Bmv2 {
 
@@ -228,6 +229,8 @@ void Bmv2V1ModelExprStepper::processClone(const ExecutionState &state,
     // Delete the stale clone info to free up some space and reset the clone_active flag.
     cloneState->setProperty("clone_active"_cs, false);
     cloneState->deleteTestObjectCategory("clone_infos"_cs);
+    // The clone is not shortened by a truncate call on the original packet.
+    Truncate::clearLimit(*cloneState);
     // Increment the recirculation count.
     cloneState->setProperty("recirculate_count"_cs, ++recirculateCount);
     /// Reset the packet buffer for recirculation.
@@ -241,6 +244,9 @@ void Bmv2V1ModelExprStepper::processRecirculate(const ExecutionState &state,
     auto instanceType = state.getProperty<uint64_t>("recirculate_instance_type"_cs);
     const auto *progInfo = getProgramInfo().checkedTo<Bmv2V1ModelProgramInfo>();
     auto &recState = state.clone();
+
+    // The switch creates a new packet for the next pass, so forget any earlier truncate call.
+    Truncate::clearLimit(recState);
 
     // Check whether the packet needs to be reset.
     // If that is the case, reset the packet buffer to the calculated input packet.
@@ -972,6 +978,24 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
              stepper.result->emplace_back(nextState);
          }},
         /* ======================================================================================
+         *  truncate
+         *  Shorten the packet to at most length bytes when it leaves the switch. The length
+         *  includes the headers. A packet that is already short enough is not changed. If
+         *  truncate is called multiple times, the smallest length is used.
+         *  The output packet is not known at this point, so only save the limit here. It is
+         *  applied in Bmv2TestBackend::produceTestInfo and to the payload in checksums.
+         * ======================================================================================
+         */
+        {"*method.truncate"_cs,
+         {"length"_cs},
+         [](const ExternInfo &externInfo, Bmv2V1ModelExprStepper &stepper) {
+             const auto *lengthExpr = externInfo.externArguments.at(0)->expression;
+             auto &nextState = stepper.state.clone();
+             Truncate::addLimit(nextState, lengthExpr);
+             nextState.popBody();
+             stepper.result->emplace_back(nextState);
+         }},
+        /* ======================================================================================
          *  clone_preserving_field_list
          *  Calling clone_preserving_field_list during execution of the ingress
          *  or egress control will cause the packet to be cloned, sometimes
@@ -1497,6 +1521,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
                  const auto *arg = externInfo.externArguments.at(idx);
                  argsAreTainted = argsAreTainted || Taint::hasTaint(arg->expression);
              }
+             // The switch only reads the payload up to the current truncate limit.
+             const auto *payloadLimit = Truncate::getLimit(stepper.state);
+             argsAreTainted = argsAreTainted || Truncate::isUnknown(payloadLimit);
 
              const auto &checksumVar =
                  externInfo.externArguments.at(2)->expression->checkedTo<IR::InOutReference>()->ref;
@@ -1522,6 +1549,7 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
                  checksumArgs->push_back(new IR::Argument(checksumVar));
                  checksumArgs->push_back(new IR::Argument(algo));
                  checksumArgs->push_back(new IR::Argument(data));
+                 checksumArgs->push_back(new IR::Argument(payloadLimit));
 
                  auto &nextState = stepper.state.clone();
                  const auto *concolicVar =
@@ -1558,6 +1586,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
                  const auto *arg = externInfo.externArguments.at(idx);
                  argsAreTainted = argsAreTainted || Taint::hasTaint(arg->expression);
              }
+             // The switch only reads the payload up to the current truncate limit.
+             const auto *payloadLimit = Truncate::getLimit(stepper.state);
+             argsAreTainted = argsAreTainted || Truncate::isUnknown(payloadLimit);
 
              const auto *verifyCond = externInfo.externArguments.at(0)->expression;
              const auto *data = externInfo.externArguments.at(1)->expression;
@@ -1583,6 +1614,7 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
              checksumArgs->push_back(new IR::Argument(checksumValue));
              checksumArgs->push_back(new IR::Argument(algo));
              checksumArgs->push_back(new IR::Argument(data));
+             checksumArgs->push_back(new IR::Argument(payloadLimit));
 
              // The condition is true and the checksum matches.
              {

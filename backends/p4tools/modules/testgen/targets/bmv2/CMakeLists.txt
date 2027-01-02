@@ -35,6 +35,7 @@ set(TESTGEN_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/target.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test_backend.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/test_spec.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/truncate.cpp
   PARENT_SCOPE
 )
 

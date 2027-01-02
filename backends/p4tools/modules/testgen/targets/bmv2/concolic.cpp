@@ -29,6 +29,7 @@
 #include "backends/p4tools/modules/testgen/lib/exceptions.h"
 #include "backends/p4tools/modules/testgen/lib/execution_state.h"
 #include "backends/p4tools/modules/testgen/lib/packet_vars.h"
+#include "backends/p4tools/modules/testgen/targets/bmv2/truncate.h"
 
 namespace P4::P4Tools::P4Testgen::Bmv2 {
 
@@ -218,8 +219,10 @@ const ConcolicMethodImpls::ImplList Bmv2Concolic::BMV2_CONCOLIC_METHOD_IMPLS{
          }
      }},
 
+    /// Like method_checksum, but also covers the payload.
+    /// @param payloadLimit The maximum number of payload bytes to read, see truncate.
     {"*method_checksum_with_payload"_cs,
-     {"result"_cs, "algo"_cs, "data"_cs},
+     {"result"_cs, "algo"_cs, "data"_cs, "payloadLimit"_cs},
      [](cstring /*concolicMethodName*/, const IR::ConcolicVariable *var,
         const ExecutionState & /*state*/, const Model &finalModel,
         ConcolicVariableMap *resolvedConcolicVariables) {
@@ -245,7 +248,15 @@ const ConcolicMethodImpls::ImplList Bmv2Concolic::BMV2_CONCOLIC_METHOD_IMPLS{
          // If the payload is present, we need to add it to our checksum calculation.
          const auto *payloadExpr = finalModel.get(&PacketVars::PAYLOAD_SYMBOL, false);
          if (payloadExpr != nullptr) {
-             exprList.push_back(payloadExpr);
+             // Recording the limit also prevents the solver from choosing another value later.
+             const auto *limit =
+                 finalModel.evaluate(args->at(3)->expression, true, &resolvedExpressions);
+             const auto *payload = Truncate::takePrefix(
+                 finalModel.evaluate(payloadExpr, true)->checkedTo<IR::Constant>(),
+                 IR::getBigIntFromLiteral(limit));
+             if (payload->type->width_bits() > 0) {
+                 exprList.push_back(payload);
+             }
          }
 
          big_int computedResult = 0;

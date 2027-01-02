@@ -202,6 +202,9 @@ class ExecutionState : public AbstractExecutionState {
     /// Set the property with @arg propertyName to @arg property.
     void setProperty(cstring propertyName, Continuation::PropertyValue property);
 
+    /// Remove the property with @arg propertyName. Does nothing if it does not exist.
+    void deleteProperty(cstring propertyName);
+
     /// @returns whether the property with @arg propertyName exists.
     [[nodiscard]] bool hasProperty(cstring propertyName) const;
 

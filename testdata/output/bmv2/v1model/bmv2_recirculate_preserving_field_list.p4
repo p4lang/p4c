@@ -34,11 +34,18 @@ control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metad
 control egress(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     apply {
         if (!meta.is_recirculated) {
+            truncate(16);
             recirculate_preserving_field_list(0);
             meta.is_recirculated = true;
             meta.is_recirculated_without_anno = true;
             hdr.ethernet.src_addr = 0xffffffffffff;
             return;
+        }
+        if (hdr.ethernet.isValid() && hdr.ethernet.ethertype == 0x800) {
+            random(hdr.ethernet.dst_addr, 0, 0xffffffffffff);
+            truncate(32);
+            truncate(20);
+            truncate(24);
         }
         hdr.ethernet.ethertype = 0xaaaa;
         if (meta.is_recirculated_without_anno) {
