@@ -1138,24 +1138,26 @@ class MatcherAllocator : public Visitor {
 
                 LOG3("group " << group->print() << " interferes with " << they->print());
 
-                if (have_common_transition(def_set, their_defs)) {
-                    // If def_set and their_defs share a transition, if "their" uses
-                    // a scratch register, mark the associated match register as
-                    // unavailable, because both are tightly coupled and can't be
-                    // used independently.
-                    for (auto &reg : their_regs) {
-                        if (is_scratch_register(reg)) {
-                            for (auto &match_reg : Device::pardeSpec().matchRegisters()) {
-                                if (match_reg == get_match_register(reg)) {
-                                    if (!used_regs.count(match_reg)) {
-                                        LOG3("  scratch register "
-                                             << reg.name << " used in common transition, marking "
-                                             << match_reg.name << " as used.");
-                                        used_regs.insert(match_reg);
-                                    }
-                                }
+                // Protect live match registers during scratch saves.
+                if (have_common_transition(def_set, their_defs) ||
+                    overlap(graph, they, their_defs, group, def_set)) {
+                    for (const auto &reg : their_regs) {
+                        if (is_scratch_register(reg)) used_regs.insert(get_match_register(reg));
+                    }
+                }
+
+                // Handle shared transitions in can_scratch().
+                if (allow_scratch_regs) {
+                    for (const auto &def : def_set) {
+                        if (their_defs.count(def.first)) continue;
+                        if (!overlap(graph, group, DefSet{def}, they, their_defs)) continue;
+
+                        for (const auto &scratch : Device::pardeSpec().scratchRegisters()) {
+                            for (const auto &reg : their_regs) {
+                                if (get_match_register(scratch) == reg) used_regs.insert(scratch);
                             }
                         }
+                        break;
                     }
                 }
             }
