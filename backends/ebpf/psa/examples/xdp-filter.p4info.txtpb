@@ -21,6 +21,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -46,6 +48,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -71,6 +75,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -96,6 +102,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -121,6 +129,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -146,6 +156,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -177,6 +189,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {
@@ -208,6 +222,8 @@ tables {
   }
   action_refs {
     id: 21257015
+    annotations: "@defaultonly"
+    scope: DEFAULT_ONLY
   }
   const_default_action_id: 21257015
   initial_default_action {

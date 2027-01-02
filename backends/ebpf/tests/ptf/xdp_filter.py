@@ -31,6 +31,7 @@ NEIGHBOR4, NEIGHBOR6, OLD_MAC = "10.0.0.77", "fc00:1::77", "02:00:00:00:00:01"
 VLAN_SWITCH4, VLAN_HOST4 = "10.0.5.1", "10.0.5.2"
 QINQ_SWITCH4, QINQ_HOST4 = "10.0.7.1", "10.0.7.2"
 PORT = 10000
+VERDICT_ABORTED, VERDICT_DROP, VERDICT_PASS = 0, 1, 2
 ETH = Ether(dst=SWITCH_MAC, src=HOST_MAC)
 
 
@@ -208,9 +209,7 @@ class XdpFilterTest(P4EbpfTest):
         for pkt in matching:
             self.check_passes(pkt, self.default_pass, table + ": after the removal of the rule")
 
-
-class PortRules(XdpFilterTest):
-    def runTest(self):
+    def check_port_rules(self):
         for proto, number, other in ((TCP, 6, UDP), (UDP, 17, TCP)):
             self.check_rule(
                 "port_dst",
@@ -220,9 +219,7 @@ class PortRules(XdpFilterTest):
             )
             self.check_rule("port_src", [1234, number], [v4(proto), v6(proto)], [v4(other)])
 
-
-class Ipv4Rules(XdpFilterTest):
-    def runTest(self):
+    def check_ipv4_rules(self):
         self.check_rule("ipv4_dst", [REMOTE4], [v4()], [v6(), arp()])
         self.check_rule("ipv4_src", [HOST4], [v4(), arp()], [v6()])
         # The target of an ARP request counts as a destination, that of a reply as a source.
@@ -230,9 +227,7 @@ class Ipv4Rules(XdpFilterTest):
         self.check_rule("ipv4_src", [SWITCH4], [arp_reply()], [arp()])
         self.check_rule("ipv4_src", [NEIGHBOR4], [arp_reply()], [arp()])
 
-
-class Ipv6Rules(XdpFilterTest):
-    def runTest(self):
+    def check_ipv6_rules(self):
         self.check_rule("ipv6_dst", [REMOTE6], [v6()], [v4(), nd()])
         self.check_rule("ipv6_src", [HOST6], [v6(), nd()], [v4()])
         # The target of a neighbor solicitation counts as a destination, that of an advertisement
@@ -241,17 +236,12 @@ class Ipv6Rules(XdpFilterTest):
         self.check_rule("ipv6_src", [NEIGHBOR6], [nd_advertisement()], [nd()])
         self.check_rule("ipv6_dst", [NEIGHBOR6], [], [nd_advertisement()])
 
-
-class EthernetRules(XdpFilterTest):
-    def runTest(self):
+    def check_ethernet_rules(self):
         self.check_rule("eth_dst", [SWITCH_MAC], [v4(), v6()], [arp()])
         self.check_rule("eth_src", [HOST_MAC], [v4(), v6(), arp()])
 
-
-class VlanTags(XdpFilterTest):
-    """The rules apply to the packet behind the VLAN tags."""
-
-    def runTest(self):
+    def check_vlan_tags(self):
+        """The rules apply to the packet behind the VLAN tags."""
         for pkt, src, dst in (
             (arp_vlan(), VLAN_HOST4, VLAN_SWITCH4),
             (arp_qinq(), QINQ_HOST4, QINQ_SWITCH4),
@@ -260,33 +250,11 @@ class VlanTags(XdpFilterTest):
             self.check_rule("ipv4_dst", [dst], [pkt], [arp()])
             self.check_rule("eth_src", [HOST_MAC], [pkt])
 
-
-class Ipv4Options(XdpFilterTest):
-    """The ports are found behind IPv4 options of every length."""
-
-    def runTest(self):
+    def check_ipv4_options(self):
+        """The ports are found behind IPv4 options of every length."""
         packets = [v4(option_words=n) for n in range(11)]
         others = [v4(option_words=n, dport=PORT + 1) for n in (1, 10)]
         self.check_rule("port_dst", [PORT, 6], packets, others)
-
-
-class MalformedPackets(XdpFilterTest):
-    """Malformed packets are dropped, unless a rule on an outer header accepts them."""
-
-    def runTest(self):
-        self.check_passes(arp(), self.default_pass)
-        for pkt in (arp(hwlen=7), fragment(), short_options()):
-            self.check_passes(pkt, False)
-        self.table_add("ingress_port_dst", key=[PORT, 6], action=1)
-        self.check_passes(short_options(), False)
-        self.table_add("ingress_ipv4_src", key=[HOST4], action=1)
-        self.check_passes(arp(hwlen=7), False)
-        for pkt in (arp(), fragment(), short_options()):
-            self.check_passes(pkt, not self.default_pass)
-
-
-class VerdictCounters(XdpFilterTest):
-    ABORTED, DROP, PASS = 0, 1, 2
 
     def counted(self, verdict):
         entry = self.counter_get("ingress_verdicts", key=[verdict])["entries"][0]["value"]
@@ -297,44 +265,44 @@ class VerdictCounters(XdpFilterTest):
         self.passes(pkt, timeout=0.1)
         self.assertEqual(self.counted(verdict), (packets + 1, num_bytes + len(pkt)))
 
+    def check_first_match(self):
+        """A packet that matches several rules is counted only for the first one."""
+        rules = (("eth_src", [HOST_MAC], 1), ("ipv4_dst", [REMOTE4], 0), ("port_dst", [PORT, 6], 0))
+        for table, key, _ in rules:
+            self.table_add("ingress_" + table, key=key, action=1)
+        self.check_counted(VERDICT_DROP if self.default_pass else VERDICT_PASS, v4())
+        for table, key, hits in rules:
+            table = "ingress_" + table
+            self.table_verify(
+                table, key=key, action=1, counters={table + "_hits": {"packets": hits}}
+            )
+            self.table_delete(table, key=key)
+
+    def check_malformed_packets(self):
+        """Malformed packets are dropped, unless a rule on an outer header accepts them."""
+        self.check_passes(arp(), self.default_pass)
+        for pkt in (arp(hwlen=7), fragment(), short_options()):
+            self.check_passes(pkt, False)
+        self.check_counted(VERDICT_ABORTED, arp(hwlen=7))
+        self.table_add("ingress_port_dst", key=[PORT, 6], action=1)
+        self.check_passes(short_options(), False)
+        self.table_add("ingress_ipv4_src", key=[HOST4], action=1)
+        self.check_passes(arp(hwlen=7), False)
+        for pkt in (arp(), fragment(), short_options()):
+            self.check_passes(pkt, not self.default_pass)
+
     def runTest(self):
-        self.check_counted(self.ABORTED, arp(hwlen=7))
-        self.table_add("ingress_eth_src", key=[HOST_MAC], action=1)
-        self.check_counted(self.DROP if self.default_pass else self.PASS, v4())
+        # One test for all packets, because it takes long to compile and load the filter.
+        self.check_port_rules()
+        self.check_ipv4_rules()
+        self.check_ipv6_rules()
+        self.check_ethernet_rules()
+        self.check_vlan_tags()
+        self.check_ipv4_options()
+        self.check_first_match()
+        self.check_malformed_packets()
 
 
-class DenyMode:
+class XdpFilterDenyTest(XdpFilterTest):
     p4c_additional_args = "-DFILT_MODE_DENY"
     default_pass = False
-
-
-class PortRulesDeny(DenyMode, PortRules):
-    pass
-
-
-class Ipv4RulesDeny(DenyMode, Ipv4Rules):
-    pass
-
-
-class Ipv6RulesDeny(DenyMode, Ipv6Rules):
-    pass
-
-
-class EthernetRulesDeny(DenyMode, EthernetRules):
-    pass
-
-
-class VlanTagsDeny(DenyMode, VlanTags):
-    pass
-
-
-class Ipv4OptionsDeny(DenyMode, Ipv4Options):
-    pass
-
-
-class MalformedPacketsDeny(DenyMode, MalformedPackets):
-    pass
-
-
-class VerdictCountersDeny(DenyMode, VerdictCounters):
-    pass

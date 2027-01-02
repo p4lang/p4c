@@ -147,10 +147,7 @@ header udp_t {
 
 struct headers_t {
     ethernet_t        ethernet;
-    vlan_tag_t        vlan1;
-    vlan_tag_t        vlan2;
-    vlan_tag_t        vlan3;
-    vlan_tag_t        vlan4;
+    vlan_tag_t[4]     vlan;
     ipv4_t            ipv4;
     ipv4_options_32_t ipv4_options_32;
     ipv4_options_16_t ipv4_options_16;
@@ -204,8 +201,8 @@ parser ingress_parser(packet_in packet,
         meta.options_len = 0;
         packet.extract(hdr.ethernet);
         transition select(hdr.ethernet.ether_type) {
-            0x8100: parse_vlan1;
-            0x88a8: parse_vlan1;
+            0x8100: parse_vlan;
+            0x88a8: parse_vlan;
             0x0800: parse_ipv4;
             0x0806: parse_arp;
             0x86dd: parse_ipv6;
@@ -213,52 +210,18 @@ parser ingress_parser(packet_in packet,
         }
     }
 
-    state parse_vlan1 {
-        packet.extract(hdr.vlan1);
+    state parse_vlan {
+        packet.extract(hdr.vlan.next);
         meta.l4_offset = meta.l4_offset + 4;
-        transition select(hdr.vlan1.ether_type) {
-            0x8100: parse_vlan2;
-            0x88a8: parse_vlan2;
-            0x0800: parse_ipv4;
-            0x0806: parse_arp;
-            0x86dd: parse_ipv6;
-            default: accept;
-        }
-    }
-
-    state parse_vlan2 {
-        packet.extract(hdr.vlan2);
-        meta.l4_offset = meta.l4_offset + 4;
-        transition select(hdr.vlan2.ether_type) {
-            0x8100: parse_vlan3;
-            0x88a8: parse_vlan3;
-            0x0800: parse_ipv4;
-            0x0806: parse_arp;
-            0x86dd: parse_ipv6;
-            default: accept;
-        }
-    }
-
-    state parse_vlan3 {
-        packet.extract(hdr.vlan3);
-        meta.l4_offset = meta.l4_offset + 4;
-        transition select(hdr.vlan3.ether_type) {
-            0x8100: parse_vlan4;
-            0x88a8: parse_vlan4;
-            0x0800: parse_ipv4;
-            0x0806: parse_arp;
-            0x86dd: parse_ipv6;
-            default: accept;
-        }
-    }
-
-    state parse_vlan4 {
-        packet.extract(hdr.vlan4);
-        meta.l4_offset = meta.l4_offset + 4;
-        transition select(hdr.vlan4.ether_type) {
-            0x0800: parse_ipv4;
-            0x0806: parse_arp;
-            0x86dd: parse_ipv6;
+        transition select(hdr.vlan.last.ether_type, hdr.vlan.lastIndex) {
+            // No space for another tag
+            (0x8100, 3): accept;
+            (0x88a8, 3): accept;
+            (0x8100, _): parse_vlan;
+            (0x88a8, _): parse_vlan;
+            (0x0800, _): parse_ipv4;
+            (0x0806, _): parse_arp;
+            (0x86dd, _): parse_ipv6;
             default: accept;
         }
     }
@@ -377,7 +340,7 @@ parser ingress_parser(packet_in packet,
     action NAME##_match() { NAME##_hits.count(); }                           \
     table NAME {                                                             \
         key = { KEYS }                                                       \
-        actions = { NAME##_match; NoAction; }                                \
+        actions = { NAME##_match; @defaultonly NoAction; }                   \
         const default_action = NoAction();                                   \
         psa_direct_counter = NAME##_hits;                                    \
         size = SIZE;                                                         \
@@ -399,23 +362,14 @@ control ingress(inout headers_t hdr,
     Counter<bit<64>, bit<32>>(3, PSA_CounterType_t.PACKETS_AND_BYTES) verdicts;
 
     apply {
-        bool match = false;
-
-        if (eth_dst.apply().hit) {
-            match = true;
-        } else if (eth_src.apply().hit) {
-            match = true;
-        }
+        // A packet can match a rule on a complete header even if a later header is malformed.
+        bool match = hdr.ethernet.isValid() && (eth_dst.apply().hit || eth_src.apply().hit);
 
         if (!match && meta.has_addresses) {
             if (hdr.ipv4.isValid()) {
                 meta.ipv4_dst = hdr.ipv4.dst_addr;
                 meta.ipv4_src = hdr.ipv4.src_addr;
-                if (ipv4_dst.apply().hit) {
-                    match = true;
-                } else if (ipv4_src.apply().hit) {
-                    match = true;
-                }
+                match = ipv4_dst.apply().hit || ipv4_src.apply().hit;
             } else if (meta.arp.isValid()) {
                 meta.ipv4_src = meta.arp.sender_ip;
                 if (ipv4_src.apply().hit) {
@@ -423,45 +377,31 @@ control ingress(inout headers_t hdr,
                 } else if (meta.arp.op == ARP_REQUEST) {
                     // The sender wants to talk to the target.
                     meta.ipv4_dst = meta.arp.target_ip;
-                    if (ipv4_dst.apply().hit) {
-                        match = true;
-                    }
+                    match = ipv4_dst.apply().hit;
                 } else if (meta.arp.op == ARP_REPLY) {
                     // The target address belongs to a host that sends packets.
                     meta.ipv4_src = meta.arp.target_ip;
-                    if (ipv4_src.apply().hit) {
-                        match = true;
-                    }
+                    match = ipv4_src.apply().hit;
                 }
             } else if (hdr.ipv6.isValid()) {
                 meta.ipv6_dst = hdr.ipv6.dst_addr;
                 meta.ipv6_src = hdr.ipv6.src_addr;
-                if (ipv6_dst.apply().hit) {
-                    match = true;
-                } else if (ipv6_src.apply().hit) {
+                if (ipv6_dst.apply().hit || ipv6_src.apply().hit) {
                     match = true;
                 } else if (meta.nd.isValid()) {
                     if (meta.nd.type == ND_SOLICITATION) {
                         meta.ipv6_dst = meta.nd.target;
-                        if (ipv6_dst.apply().hit) {
-                            match = true;
-                        }
+                        match = ipv6_dst.apply().hit;
                     } else {
                         meta.ipv6_src = meta.nd.target;
-                        if (ipv6_src.apply().hit) {
-                            match = true;
-                        }
+                        match = ipv6_src.apply().hit;
                     }
                 }
             }
         }
 
         if (!match && meta.has_ports) {
-            if (port_dst.apply().hit) {
-                match = true;
-            } else if (port_src.apply().hit) {
-                match = true;
-            }
+            match = port_dst.apply().hit || port_src.apply().hit;
         }
 
         // PSA drops the packet unless it is sent to a port.
@@ -488,17 +428,7 @@ control ingress_deparser(packet_out packet,
                          in metadata_t meta,
                          in psa_ingress_output_metadata_t istd) {
     apply {
-        packet.emit(hdr.ethernet);
-        packet.emit(hdr.vlan1);
-        packet.emit(hdr.vlan2);
-        packet.emit(hdr.vlan3);
-        packet.emit(hdr.vlan4);
-        packet.emit(hdr.ipv4);
-        packet.emit(hdr.ipv4_options_32);
-        packet.emit(hdr.ipv4_options_16);
-        packet.emit(hdr.ipv4_options_8);
-        packet.emit(hdr.ipv4_options_4);
-        packet.emit(hdr.ipv6);
+        packet.emit(hdr);
     }
 }
 
