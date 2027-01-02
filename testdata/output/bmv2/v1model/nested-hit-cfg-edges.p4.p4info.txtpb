@@ -1,0 +1,94 @@
+# proto-file: p4/config/v1/p4info.proto
+# proto-message: p4.config.v1.P4Info
+
+pkg_info {
+  arch: "v1model"
+}
+tables {
+  preamble {
+    id: 46141574
+    name: "IngressImpl.first"
+    alias: "first"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.h.first"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 22348647
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+tables {
+  preamble {
+    id: 43830894
+    name: "IngressImpl.second"
+    alias: "second"
+  }
+  match_fields {
+    id: 1
+    name: "hdr.h.second"
+    bitwidth: 8
+    match_type: EXACT
+  }
+  action_refs {
+    id: 27814043
+  }
+  action_refs {
+    id: 21257015
+  }
+  initial_default_action {
+    action_id: 21257015
+  }
+  size: 1024
+  is_const_table: true
+  has_initial_entries: true
+}
+actions {
+  preamble {
+    id: 21257015
+    name: "NoAction"
+    alias: "NoAction"
+    annotations: "@noWarn(\"unused\")"
+  }
+}
+actions {
+  preamble {
+    id: 22348647
+    name: "IngressImpl.first_hit"
+    alias: "first_hit"
+  }
+}
+actions {
+  preamble {
+    id: 27814043
+    name: "IngressImpl.second_hit"
+    alias: "second_hit"
+  }
+}
+actions {
+  preamble {
+    id: 21350196
+    name: "IngressImpl.all_hit"
+    alias: "all_hit"
+  }
+}
+actions {
+  preamble {
+    id: 27608804
+    name: "IngressImpl.finish"
+    alias: "finish"
+  }
+}
+type_info {
+}

@@ -158,7 +158,7 @@ namespace {
 class CFGBuilder : public Inspector {
     CFG *cfg;
     /// predecessors of current CFG node
-    const CFG::EdgeSet *live;
+    CFG::EdgeSet *live;
     P4::ReferenceMap *refMap;
     P4::TypeMap *typeMap;
 
@@ -217,7 +217,9 @@ class CFGBuilder : public Inspector {
         if (afterTrue == nullptr)
             // error
             return false;
-        auto result = new CFG::EdgeSet(afterTrue);
+        // The true branch leaves its pending edges in the builder.
+        // Nodes have already copied any edges they consumed.
+        auto result = afterTrue;
         // Else branch
         if (statement->ifFalse != nullptr) {
             live = new CFG::EdgeSet(new CFG::Edge(node, !condition));
@@ -225,7 +227,7 @@ class CFGBuilder : public Inspector {
             result->mergeWith(live);
         } else {
             // no else branch
-            result->mergeWith(new CFG::EdgeSet(new CFG::Edge(node, !condition)));
+            result->emplace(new CFG::Edge(node, !condition));
         }
         live = result;
         return false;
@@ -272,7 +274,7 @@ class CFGBuilder : public Inspector {
  public:
     CFGBuilder(CFG *cfg, P4::ReferenceMap *refMap, P4::TypeMap *typeMap)
         : cfg(cfg), live(nullptr), refMap(refMap), typeMap(typeMap) {}
-    const CFG::EdgeSet *run(const IR::Statement *body, const CFG::EdgeSet *predecessors) {
+    const CFG::EdgeSet *run(const IR::Statement *body, CFG::EdgeSet *predecessors) {
         CHECK_NULL(body);
         CHECK_NULL(predecessors);
         live = predecessors;
