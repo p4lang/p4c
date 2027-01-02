@@ -96,4 +96,61 @@ V1Switch(parse(), verifyChecksum(), ingress(), egress(), computeChecksum(), depa
     const auto *protobufTest = testList[0]->checkedTo<P4Tools::P4Testgen::Bmv2::ProtobufTest>();
     EXPECT_THAT(protobufTest->getFormattedTest(), ::testing::HasSubstr(R"(input_packet)"));
 }
+
+TEST_F(P4TestgenLibrary, ComparesVarbitsByExtractedWidthAndValue) {
+    auto source = P4_SOURCE(P4Headers::V1MODEL, R"p4(
+header Chunk { bit<8> tag; varbit<32> data; }
+struct Headers { Chunk a; Chunk b; Chunk c; }
+struct Metadata {}
+
+parser Parse(packet_in pkt, out Headers h, inout Metadata m, inout standard_metadata_t sm) {
+    state start {
+        pkt.extract(h.a, 8);
+        pkt.extract(h.b, 16);
+        pkt.extract(h.c, 8);
+        transition accept;
+    }
+}
+control MyIngress(inout Headers h, inout Metadata m, inout standard_metadata_t sm) {
+    apply {
+        sm.egress_spec = 0;
+        if (h.a.data == h.b.data) {
+            sm.egress_spec = 3;
+        } else if (h.b.data != h.a.data) {
+            if (h.a.data == h.c.data) {
+                sm.egress_spec = 1;
+            } else {
+                sm.egress_spec = 2;
+            }
+        }
+    }
+}
+control MyEgress(inout Headers h, inout Metadata m, inout standard_metadata_t sm) { apply {} }
+control Verify(inout Headers h, inout Metadata m) { apply {} }
+control Update(inout Headers h, inout Metadata m) { apply {} }
+control Emit(packet_out pkt, in Headers h) { apply { pkt.emit(h); } }
+V1Switch(Parse(), Verify(), MyIngress(), MyEgress(), Update(), Emit()) main;
+)p4");
+
+    auto &options = P4Testgen::TestgenOptions::get();
+    options.target = "bmv2"_cs;
+    options.arch = "v1model"_cs;
+    options.testBackend = "PROTOBUF"_cs;
+    options.testBaseName = "varbit_comparison"_cs;
+    options.minPktSize = 512;
+    options.maxPktSize = 512;
+    options.maxTests = 0;
+
+    // Different widths cannot match. For the two 8-bit fields both outcomes are feasible.
+    auto tests = P4Testgen::Testgen::generateTests(source, options);
+    ASSERT_TRUE(tests.has_value());
+    ASSERT_EQ(tests->size(), 2U);
+    std::string outputs;
+    for (const auto &test : *tests) {
+        outputs += test->checkedTo<P4Testgen::Bmv2::ProtobufTest>()->getFormattedTest();
+    }
+    EXPECT_THAT(outputs, ::testing::HasSubstr("port: 1\n  packet_mask:"));
+    EXPECT_THAT(outputs, ::testing::HasSubstr("port: 2\n  packet_mask:"));
+}
+
 }  // namespace P4::P4Tools::Test

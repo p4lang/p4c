@@ -11,6 +11,9 @@
 
 namespace P4::P4Tools::GenEq {
 
+/// True when the extracted widths alone make the two symbolic varbits unequal.
+bool hasMismatchedVarbitWidths(const IR::Operation_Binary *op);
+
 /// Generates a semantic equality on two input expressions, recursing into lists and structs.
 /// This supports fuzzy matching on singleton lists: singleton lists are considered the same as
 /// their singleton elements. This is implemented by eagerly recursing into singleton lists before

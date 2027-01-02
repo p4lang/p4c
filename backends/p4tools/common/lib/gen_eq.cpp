@@ -6,11 +6,21 @@
 
 #include <cstddef>
 
+#include "backends/p4tools/common/lib/taint.h"
 #include "ir/irutils.h"
 #include "ir/vector.h"
 #include "lib/exceptions.h"
 
 namespace P4::P4Tools::GenEq {
+
+bool hasMismatchedVarbitWidths(const IR::Operation_Binary *op) {
+    if (!op->is<IR::Equ>() && !op->is<IR::Neq>()) {
+        return false;
+    }
+    const auto *left = op->left->type->to<IR::Extracted_Varbits>();
+    const auto *right = op->right->type->to<IR::Extracted_Varbits>();
+    return left && right && left->width_bits() != right->width_bits() && !Taint::hasTaint(op);
+}
 
 /// Recursively resolve lists of size 1 by returning the expression contained within.
 const IR::Expression *resolveSingletonList(const IR::Expression *expr) {
