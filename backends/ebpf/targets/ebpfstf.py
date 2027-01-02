@@ -36,12 +36,24 @@ class eBPFCommand(object):
         self.extra = extra
 
 
+def _generate_extern_init(cmd):
+    """Generates a call to the C function that sets the initial state of an extern.
+    The file passed with --extern-file provides the function <extern>_init, which takes
+    a struct <extern>_init_args. The STF arguments are the fields of that struct."""
+    name, args = cmd.action
+    fields = ", ".join(f".{field} = {value}" for field, value in args)
+    return f"{name}_init((struct {name}_init_args){{{fields}}});\n\t"
+
+
 def _generate_control_actions(cmds):
     """Generates the actual control plane commands.
     This function inserts C code for all the "add" commands that have
     been parsed."""
     generated = ""
     for index, cmd in enumerate(cmds):
+        if cmd.a_type == "extern":
+            generated += _generate_extern_init(cmd)
+            continue
         table_name = cmd.table.replace(".", "_")
         key_name = "key_%s%d" % (table_name, index)
         value_name = "value_%s%d" % (table_name, index)
@@ -89,16 +101,23 @@ def _generate_control_actions(cmds):
     return generated
 
 
-def create_table_file(actions, tmpdir, file_name):
+def create_table_file(actions, tmpdir, file_name, extern_file=""):
     """Create the control plane file.
     The control commands are provided by the stf parser.
     This generated file is required by ebpf_runtime.c to initialize
     the control plane."""
     err = ""
+    has_externs = any(cmd.a_type == "extern" for cmd in actions)
+    if has_externs and not extern_file:
+        err = "The stf file initializes an extern, but no --extern-file was provided."
+        testutils.log.error(err)
+        return testutils.FAILURE, err
     try:
         with open(tmpdir + "/" + file_name, "w+") as control_file:
             control_file.write('#include "test.h"\n')
             control_file.write("#include <stddef.h>\n\n")
+            if has_externs:
+                control_file.write(f'#include "{extern_file}"\n\n')
             control_file.write("static inline void setup_control_plane() {")
             control_file.write("\n\t")
             control_file.write("int ok;\n\t")
@@ -148,4 +167,7 @@ def parse_stf_file(raw_stf):
         elif stf_entry[0] == "setdefault":
             cmd = eBPFCommand(a_type=stf_entry[0], table=stf_entry[1], action=stf_entry[2])
             cmds.append(cmd)
+        elif stf_entry[0] == "extern":
+            name = stf_entry[1][0]
+            cmds.append(eBPFCommand(a_type=stf_entry[0], table=name, action=stf_entry[1]))
     return input_pkts, cmds, expected

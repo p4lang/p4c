@@ -32,6 +32,7 @@
 #include "backends/p4tools/modules/testgen/lib/exceptions.h"
 #include "backends/p4tools/modules/testgen/lib/test_framework.h"
 #include "backends/p4tools/modules/testgen/lib/test_object.h"
+#include "backends/p4tools/modules/testgen/targets/ebpf/test_spec.h"
 
 namespace P4::P4Tools::P4Testgen::EBPF {
 
@@ -155,6 +156,25 @@ inja::json STF::getControlPlaneForTable(const TableMatchMap &matches,
     return rulesJson;
 }
 
+inja::json STF::getExternInits(const TestSpec *testSpec) {
+    inja::json externsJson = inja::json::array();
+    for (const auto &[externName, testObject] :
+         testSpec->getTestObjectCategory("extern_inits"_cs)) {
+        inja::json externJson;
+        externJson["name"] = externName.c_str();
+        externJson["args"] = inja::json::array();
+        for (const auto &[argName, argValue] :
+             testObject->checkedTo<ExternInit>()->getArguments()) {
+            inja::json argJson;
+            argJson["name"] = argName.c_str();
+            argJson["value"] = formatHexExpr(argValue);
+            externJson["args"].push_back(argJson);
+        }
+        externsJson.push_back(externJson);
+    }
+    return externsJson;
+}
+
 inja::json STF::getSend(const TestSpec *testSpec) {
     const auto *iPacket = testSpec->getIngressPacket();
     const auto *payload = iPacket->getEvaluatedPayload();
@@ -217,6 +237,9 @@ add "{{table.table_name}}" {% if rule.rules.needs_priority %}{{rule.priority}} {
 ## endfor
 ## endfor
 ## endif
+## for extern in extern_inits
+extern "{{extern.name}}"({% for a in extern.args %}"{{a.name}}":{{a.value}}{% if not loop.is_last %},{% endif %}{% endfor %})
+## endfor
 
 packet {{send.ig_port}} {{send.pkt}}
 ## if verify
@@ -240,6 +263,7 @@ void STF::emitTestcase(const TestSpec *testSpec, cstring selectedBranches, size_
     dataJson["test_id"] = testId;
     dataJson["trace"] = getTrace(testSpec);
     dataJson["control_plane"] = getControlPlane(testSpec);
+    dataJson["extern_inits"] = getExternInits(testSpec);
     dataJson["send"] = getSend(testSpec);
     dataJson["verify"] = getVerify(testSpec);
     dataJson["timestamp"] = Utils::getTimeStamp();

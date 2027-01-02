@@ -152,7 +152,7 @@ class EBPFTarget:
          plane commands"""
         with open(stffile) as raw_stf:
             input_pkts, cmds, self.expected = parse_stf_file(raw_stf)
-            result, _ = create_table_file(cmds, self.tmpdir, "control.h")
+            result, _ = create_table_file(cmds, self.tmpdir, "control.h", self.options.extern)
             if result != testutils.SUCCESS:
                 return result
             result = self._write_pcap_files(input_pkts)

@@ -28,33 +28,66 @@ struct connInfo {
     u32 server;
 };
 
+/* Both directions of a connection use the same key, so order the two (address, port) pairs.
+ * The addresses and the ports must not be ordered separately. Otherwise, A:1 -> B:2 and
+ * A:2 -> B:1 would share a key. */
+static inline void set_connection_id(struct connection_id_struct *conn, u32 saddr, u16 sport,
+                                     u32 daddr, u16 dport)
+{
+    if (saddr < daddr || (saddr == daddr && sport < dport)) {
+        conn->saddr = saddr;
+        conn->source = sport;
+        conn->daddr = daddr;
+        conn->dest = dport;
+    } else {
+        conn->saddr = daddr;
+        conn->source = dport;
+        conn->daddr = saddr;
+        conn->dest = sport;
+    }
+}
+
+#ifdef CONTROL_PLANE
+
+/* The arguments of the "extern tcp_conntrack(...)" command in an STF file. */
+struct tcp_conntrack_init_args {
+    u32 srcAddr;
+    u32 dstAddr;
+    u16 srcPort;
+    u16 dstPort;
+    enum state state;
+    u32 server;
+};
+
+/* Adds an existing connection before the first packet is sent. */
+static inline void tcp_conntrack_init(struct tcp_conntrack_init_args args)
+{
+    struct connection_id_struct conn;
+    set_connection_id(&conn, args.srcAddr, args.srcPort, args.dstAddr, args.dstPort);
+    struct connInfo info = {args.state, args.server};
+
+    int map = BPF_OBJ_GET(MAP_PATH "/tcp_reg");
+    if (map < 0) {
+        fprintf(stderr, "map tcp_reg not loaded\n");
+        exit(1);
+    }
+    if (BPF_USER_MAP_UPDATE_ELEM(map, &conn, &info, BPF_ANY) != 0) {
+        perror("Could not write in tcp_reg");
+        exit(1);
+    }
+}
+
+#else
+
 REGISTER_START()
-REGISTER_TABLE(tcp_reg, BPF_MAP_TYPE_HASH, u32, struct connInfo, MAX_ENTRIES)
+REGISTER_TABLE(tcp_reg, BPF_MAP_TYPE_HASH, struct connection_id_struct, struct connInfo, MAX_ENTRIES)
 REGISTER_END()
 
 static inline u8 tcp_conntrack(struct Headers_t hdrs)
 {
-    u32 saddr = hdrs.ipv4.srcAddr;
-    u32 daddr = hdrs.ipv4.dstAddr;
-    u16 sport = hdrs.tcp.srcPort;
-    u16 dport = hdrs.tcp.dstPort;
-
     struct connection_id_struct conn;
-
-    if (saddr < daddr) {
-        conn.saddr = saddr;
-        conn.daddr = daddr;
-    } else {
-        conn.saddr = daddr;
-        conn.daddr = saddr;
-    }
-    if (sport < dport) {
-        conn.source = hdrs.tcp.srcPort;
-        conn.dest = hdrs.tcp.dstPort;
-    } else {
-        conn.source = hdrs.tcp.dstPort;
-        conn.dest = hdrs.tcp.srcPort;
-    }
+    set_connection_id(&conn, hdrs.ipv4.srcAddr, hdrs.tcp.srcPort, hdrs.ipv4.dstAddr,
+                      hdrs.tcp.dstPort);
 
     struct connInfo *info = BPF_MAP_LOOKUP_ELEM(tcp_reg, &conn);
     if(!info) {
@@ -106,3 +139,5 @@ static inline u8 tcp_conntrack(struct Headers_t hdrs)
     }
     return 0;
 }
+
+#endif  // CONTROL_PLANE

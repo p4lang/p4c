@@ -28,6 +28,7 @@
 #include "backends/p4tools/modules/testgen/lib/test_spec.h"
 #include "backends/p4tools/modules/testgen/options.h"
 #include "backends/p4tools/modules/testgen/targets/ebpf/backend/stf/stf.h"
+#include "backends/p4tools/modules/testgen/targets/ebpf/test_spec.h"
 
 namespace P4::P4Tools::P4Testgen::EBPF {
 
@@ -104,6 +105,13 @@ const TestSpec *EBPFTestBackend::createTestSpec(const ExecutionState *executionS
         const auto *uninterpretedTableConfig = tablePair.second->checkedTo<TableConfig>();
         const auto *const tableConfig = uninterpretedTableConfig->evaluate(*finalModel, true);
         testSpec->addTestObject("tables"_cs, tableName, tableConfig);
+    }
+    // Resolve the initial states of the externs.
+    for (const auto &[externName, testObject] :
+         executionState->getTestObjectCategory("extern_inits"_cs)) {
+        const auto *externInit = testObject->checkedTo<ExternInit>();
+        testSpec->addTestObject("extern_inits"_cs, externName,
+                                externInit->evaluate(*finalModel, true));
     }
     return testSpec;
 }

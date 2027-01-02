@@ -76,7 +76,8 @@ if(P4TOOLS_TESTGEN_EBPF_TEST_STF AND ENABLE_EBPF)
     RUNNER_ARGS
     "--extern-file ${CMAKE_CURRENT_LIST_DIR}/extern-conntrack.c"
     TEST_ARGS
-    "--test-backend STF ${EXTRA_OPTS} "
+    # Covers every connection state, which needs more than the default number of tests.
+    "--test-backend STF --strict --print-traces --seed 1000 --max-tests 20 "
   )
   include(${CMAKE_CURRENT_LIST_DIR}/EBPFXfail.cmake)
 endif()

@@ -24,6 +24,7 @@ from .stf_lexer import STFLexer
 #           | CHECK_COUNTER ID(id_or_index) [count_type logical_cond number]
 #           | EXPECT port expect_data
 #           | EXPECT port
+#           | EXTERN action
 #           | NO_PACKET
 #           | PACKET port packet_data
 #           | SETDEFAULT qualified_name action
@@ -326,6 +327,11 @@ class STFParser:
         "statement : EXPECT port expect_data"
         p[0] = (p[1].lower(), p[2], "".join(p[3]))
 
+    # Sets the initial state of an extern. The arguments depend on the extern.
+    def p_statement_extern(self, p):
+        "statement : EXTERN action"
+        p[0] = (p[1].lower(), p[2])
+
     def p_statement_no_packet(self, p):
         "statement : NO_PACKET"
         p[0] = ("expect", None, None)
@@ -354,6 +360,7 @@ if __name__ == "__main__":
     add test1 0 data.$valid:0b1 data.f1:0x****0101 setb1(val:0x7f, port:2)
 
     setdefault ethertype_match l2_packet()
+    extern tcp_conntrack(state:1, server:0x0a010001)
 
     expect 1 *1010101 03030303 0101 0202 0303 0404 0505 0606
     packet 0 01010101 03030303 9999 8888 7777 6666 5555 4444
