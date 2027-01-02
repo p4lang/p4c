@@ -13,6 +13,14 @@ packet 0 01 0001 00 00 b0
 expect 3 02 1001 ** ** ** $
 packet 0 02 1001 00 00 b0
 
-# should hit port 3, even though it matches the second entry
+# should hit port 3, when all three entries match
 expect 3 03 **** ** ** ** $
 packet 0 03 1181 00 00 b0
+
+# The second entry's implicit priority 2 beats @priority(3).
+expect 2 04 0181 ** ** ** $
+packet 0 04 0181 00 00 b0
+
+# The first mixed entry wins despite its shorter prefix.
+expect 1 05 1181 11 ** ** $
+packet 0 05 1181 11 00 b0

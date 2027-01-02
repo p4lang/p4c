@@ -8,6 +8,8 @@
 #ifndef BACKENDS_BMV2_COMMON_ANNOTATIONS_H_
 #define BACKENDS_BMV2_COMMON_ANNOTATIONS_H_
 
+#include <variant>
+
 #include "frontends/p4/parseAnnotations.h"
 #include "ir/ir.h"
 
@@ -18,6 +20,19 @@ using namespace P4::literals;
 /// Parses BMV2-specific annotations.
 class ParseAnnotations : public P4::ParseAnnotations {
  public:
+    using P4::ParseAnnotations::postorder;
+
+    void postorder(IR::Entry *entry) override {
+        const auto *priority = entry->getAnnotation("priority"_cs);
+        if (!priority || priority->needsParsing()) return;
+
+        const auto *args = std::get_if<IR::Annotation::ExpressionAnnotation>(&priority->body);
+        const auto *value = args && args->size() == 1 ? args->front()->to<IR::Constant>() : nullptr;
+        if (!value || !value->fitsInt())
+            ::P4::error(ErrorType::ERR_INVALID,
+                        "%1% requires one constant in the signed 32-bit integer range", priority);
+    }
+
     ParseAnnotations()
         : P4::ParseAnnotations("BMV2", false,
                                {

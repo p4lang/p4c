@@ -1,0 +1,12 @@
+table-entries-priority-invalid.p4(30): [--Werror=invalid] error: @priority requires one constant in the signed 32-bit integer range
+            1 : forward(1) @priority[1, 2];
+                           ^
+table-entries-priority-invalid.p4(31): [--Werror=invalid] error: @priority requires one constant in the signed 32-bit integer range
+            2 : forward(2) @priority[true];
+                           ^
+table-entries-priority-invalid.p4(32): [--Werror=invalid] error: @priority requires one constant in the signed 32-bit integer range
+            3 : forward(3) @priority[rank=3];
+                           ^
+table-entries-priority-invalid.p4(33): [--Werror=invalid] error: @priority requires one constant in the signed 32-bit integer range
+            4 : forward(4) @priority(2147483648);
+                           ^

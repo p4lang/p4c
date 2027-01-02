@@ -7,6 +7,9 @@
 
 #include <core.p4>
 #include <v1model.p4>
+#ifdef CHECK_PRIORITY
+#include <testgen.p4>
+#endif
 
 header hdr {
     bit<8>  e;
@@ -66,13 +69,38 @@ control ingress(inout Header_t h, inout Meta_t m, inout standard_metadata_t stan
         // determine the winning entry.
         const entries = {
             0x1111 &&& 0xF    : a_with_control_params(1) @priority(3);
-            0x1181            : a_with_control_params(2);
+            0x0181 &&& 0x0FFF : a_with_control_params(2);
             0x1181 &&& 0xF00F : a_with_control_params(3) @priority(1);
         }
     }
 
+    table t_mixed {
+        key = {
+            h.h.t : lpm;
+            h.h.l : ternary;
+        }
+        actions = { a; a_with_control_params; }
+        default_action = a;
+        const entries = {
+            (0x1000 &&& 0xF000, 0x01 &&& 0x0F) : a_with_control_params(1);
+            (0x1180 &&& 0xFFF0, 0x01 &&& 0x0F) : a_with_control_params(2);
+        }
+    }
+
     apply {
-        t_ternary.apply();
+        if (h.h.l == 0x11) {
+            // Source order wins over the longer prefix in a mixed table.
+            t_mixed.apply();
+        } else {
+            t_ternary.apply();
+        }
+#ifdef CHECK_PRIORITY
+        if (h.h.t == 0x1181) {
+            testgen_assert(standard_meta.egress_spec == (h.h.l == 0x11 ? 9w1 : 9w3));
+        } else if (h.h.t == 0x0181 && h.h.l != 0x11) {
+            testgen_assert(standard_meta.egress_spec == 2);
+        }
+#endif
     }
 }
 

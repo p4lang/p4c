@@ -4,12 +4,12 @@
 
 #include "backends/p4tools/modules/testgen/targets/bmv2/table_stepper.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <ostream>
+#include <utility>
 #include <vector>
-
-#include <boost/multiprecision/cpp_int.hpp>
 
 #include "backends/p4tools/common/lib/constants.h"
 #include "backends/p4tools/common/lib/symbolic_variables.h"
@@ -107,6 +107,40 @@ const IR::Expression *Bmv2V1ModelTableStepper::computeTargetMatchType(
     }
     // If the custom match type does not match, delete to the core match types.
     return TableStepper::computeTargetMatchType(keyProperties, matches, hitCondition);
+}
+
+void Bmv2V1ModelTableStepper::orderTableConstEntries(IR::Vector<IR::Entry> &entries,
+                                                     const IR::Key *key) const {
+    const auto usesPriority = [](const IR::KeyElement *element) {
+        const auto match = element->matchType->path->toString();
+        return match == P4Constants::MATCH_KIND_TERNARY ||
+               match == BMv2Constants::MATCH_KIND_RANGE || match == BMv2Constants::MATCH_KIND_OPT;
+    };
+    if (std::none_of(key->keyElements.begin(), key->keyElements.end(), usesPriority)) {
+        TableStepper::orderTableConstEntries(entries, key);
+        return;
+    }
+
+    // BMv2 defaults to one-based source positions, even for mixed LPM tables.
+    if (std::none_of(entries.begin(), entries.end(),
+                     [](const IR::Entry *entry) { return entry->getAnnotation("priority"_cs); })) {
+        return;
+    }
+
+    std::vector<std::pair<int, const IR::Entry *>> ranked;
+    ranked.reserve(entries.size());
+    for (const auto *entry : entries) {
+        int priority = static_cast<int>(ranked.size() + 1);
+        if (const auto *annotation = entry->getAnnotation("priority"_cs)) {
+            priority = annotation->getExpr(0)->checkedTo<IR::Constant>()->asInt();
+        }
+        ranked.emplace_back(priority, entry);
+    }
+    std::stable_sort(ranked.begin(), ranked.end(),
+                     [](const auto &left, const auto &right) { return left.first < right.first; });
+    for (size_t i = 0; i < ranked.size(); ++i) {
+        entries[i] = ranked[i].second;
+    }
 }
 
 void Bmv2V1ModelTableStepper::evalTableActionProfile(
