@@ -418,6 +418,7 @@ endif()
 add_subdirectory (tools/driver)
 add_subdirectory (lib)
 add_subdirectory (tools/ir-generator)
+add_subdirectory (tools/ptf)
 add_subdirectory (ir)
 
 

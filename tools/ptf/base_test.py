@@ -86,23 +86,19 @@ class P4RuntimeErrorIterator:
             raise P4RuntimeErrorFormatException(
                 "Binary details field has empty Any details repeated field"
             )
-        self.errors = error.details
-        self.idx = 0
+        self.errors = enumerate(error.details)
 
     def __iter__(self):
         return self
 
     def __next__(self):
-        while self.idx < len(self.errors):
+        for idx, one_error_any in self.errors:
             p4_error = p4runtime_pb2.Error()
-            one_error_any = self.errors[self.idx]
             if not one_error_any.Unpack(p4_error):
                 raise P4RuntimeErrorFormatException("Cannot convert Any message to p4.Error")
             if p4_error.canonical_code == code_pb2.OK:
                 continue
-            v = self.idx, p4_error
-            self.idx += 1
-            return v
+            return idx, p4_error
         raise StopIteration
 
 
@@ -117,10 +113,9 @@ class P4RuntimeWriteException(Exception):
     def __init__(self, grpc_error):
         assert grpc_error.code() == grpc.StatusCode.UNKNOWN
         super().__init__()
-        self.errors = []
-        error_iterator = P4RuntimeErrorIterator(grpc_error)
-        for error_tuple in error_iterator:
-            self.errors.append(error_tuple)
+        self.errors = list(P4RuntimeErrorIterator(grpc_error))
+        if not self.errors:
+            raise P4RuntimeErrorFormatException("Write error contains only OK updates")
 
     def __str__(self):
         message = "Error(s) during Write:\n"
@@ -153,8 +148,9 @@ class _AssertP4RuntimeErrorContext:
 
     def __init__(self, test_case, error_code=None, msg_regexp=None):
         self.failureException = test_case.failureException
+        self.expected = P4RuntimeWriteException
         self.error_code = error_code
-        self.msg_regexp = msg_regexp
+        self.msg_regexp = re.compile(msg_regexp) if msg_regexp is not None else None
         self.exception = None
 
     def __enter__(self):
@@ -162,24 +158,20 @@ class _AssertP4RuntimeErrorContext:
 
     def __exit__(self, exc_type, exc_value, tb):
         if exc_type is None:
-            try:
-                exc_name = self.expected.__name__
-            except AttributeError:
-                exc_name = str(self.msg_regexp)
-            raise self.failureException(f"{exc_name} not raised")
+            raise self.failureException(f"{self.expected.__name__} not raised")
         if not issubclass(exc_type, P4RuntimeWriteException):
             # let unexpected exceptions pass through
             return False
         self.exception = exc_value  # store for later retrieval
 
-        if self.error_code is None:
+        if self.error_code is None and self.msg_regexp is None:
             return True
 
-        expected_code_name = code_pb2._CODE.values_by_number[self.error_code].name
         # guaranteed to have at least one element
         _, p4_error = exc_value.errors[0]
-        code_name = code_pb2._CODE.values_by_number[p4_error.canonical_code].name
-        if p4_error.canonical_code != self.error_code:
+        if self.error_code is not None and p4_error.canonical_code != self.error_code:
+            expected_code_name = code_pb2._CODE.values_by_number[self.error_code].name
+            code_name = code_pb2._CODE.values_by_number[p4_error.canonical_code].name
             # not the expected error code
             raise self.failureException(
                 f"Invalid P4Runtime error code: expected {expected_code_name} but got {code_name}"
@@ -1194,10 +1186,7 @@ class P4RuntimeTest(BaseTest):
         return self._write(new_req)
 
     def assertP4RuntimeError(self, code=None, msg_regexp=None):
-        if msg_regexp is not None:
-            msg_regexp = re.compile(msg_regexp)
-        context = _AssertP4RuntimeErrorContext(self, code, msg_regexp)
-        return context
+        return _AssertP4RuntimeErrorContext(self, code, msg_regexp)
 
     def get_new_write_request(self):
         req = p4runtime_pb2.WriteRequest()
