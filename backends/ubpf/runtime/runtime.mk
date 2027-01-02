@@ -25,14 +25,14 @@ P4ARGS=
 # Argument for the GCC compiler
 GCC ?= gcc
 SRCDIR=.
-EBPFDIR=../../ebpf/runtime/
+EBPFDIR := $(abspath ../../ebpf/runtime)
 BUILDDIR:= $(BPFDIR)build
 override INCLUDES+= -I./$(SRCDIR) -include ebpf_runtime_$(TARGET).h
 # Optimization flags to save space
 override CFLAGS+=-O2 -g # -Wall -Werror
 LIBS+=-lpcap
 SOURCES=$(EBPFDIR)/ebpf_registry.c  $(EBPFDIR)/ebpf_map.c $(BPFNAME).c $(EXTERNOBJ)
-SRC_BASE+=$(SRCDIR)/ebpf_runtime.c $(EBPFDIR)/pcap_util.c $(SOURCES)
+SRC_BASE+=$(EBPFDIR)/ebpf_runtime.c $(EBPFDIR)/pcap_util.c $(SOURCES)
 SRC_BASE+=$(SRCDIR)/ebpf_runtime_$(TARGET).c
 OBJECTS = $(SRC_BASE:%.c=$(BUILDDIR)/%.o)
 DEPS = $(OBJECTS:.o=.d)

@@ -1,0 +1,3 @@
+const-entries-mixed.p4(35): [--Werror=target-error] error: entries: uBPF target only supports 'const entries'
+        entries = {
+        ^^^^^^^

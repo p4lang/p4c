@@ -5,10 +5,12 @@
 
 #include "ubpfTable.h"
 
+#include "backends/ebpf/codeGen.h"
 #include "frontends/p4/coreLibrary.h"
 #include "frontends/p4/enumInstance.h"
 #include "frontends/p4/methodInstance.h"
 #include "ir/ir.h"
+#include "lib/big_int_util.h"
 #include "ubpfControl.h"
 #include "ubpfParser.h"
 #include "ubpfType.h"
@@ -171,6 +173,18 @@ UBPFTable::UBPFTable(const UBPFProgram *program, const IR::TableBlock *table,
 
     setTableSize(table);
     setTableKind();
+
+    auto entriesProperty =
+        table->container->properties->getProperty(IR::TableProperties::entriesPropertyName);
+    if (entriesProperty == nullptr) return;
+
+    if (!entriesProperty->isConstant) {
+        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                    "%1%: uBPF target only supports 'const entries'", entriesProperty);
+        return;
+    }
+
+    constEntries = table->container->getEntries();
 }
 
 void UBPFTable::emitInstance(EBPF::CodeBuilder *builder) {
@@ -288,6 +302,58 @@ cstring UBPFTable::generateActionName(const IR::P4Action *action) {
         return this->noActionName;
     } else {
         return EBPF::EBPFObject::externalName(action);
+    }
+}
+
+void UBPFTable::emitActionAssignments(EBPF::CodeBuilder *builder, EBPF::CodeGenInspector &codeGen,
+                                      cstring valueName,
+                                      const IR::MethodCallExpression *actionCall) {
+    CHECK_NULL(actionCall);
+    auto mi = P4::MethodInstance::resolve(actionCall, program->refMap, program->typeMap);
+    auto ac = mi->to<P4::ActionCall>();
+    BUG_CHECK(ac != nullptr, "%1%: expected an action call", actionCall);
+    cstring actionName = generateActionName(ac->action);
+
+    builder->emitIndent();
+    builder->appendFormat("%s.action = %s", valueName.c_str(), actionName.c_str());
+    builder->endOfStatement(true);
+
+    for (auto p : mi->substitution.getParametersInArgumentOrder()) {
+        auto arg = mi->substitution.lookup(p);
+        auto argType = UBPFTypeFactory::instance->create(p->type);
+        bool wide = argType->is<EBPF::EBPFScalarType>() &&
+                    !EBPF::EBPFScalarType::generatesScalar(
+                        argType->to<EBPF::EBPFScalarType>()->implementationWidthInBits());
+        builder->emitIndent();
+        if (wide) {
+            // Wide values are stored little-endian (byte 0 = LSB): emit reversed bytes.
+            const IR::Expression *unwrapped = arg->expression;
+            if (auto *cast = unwrapped->to<IR::Cast>()) unwrapped = cast->expr;
+            builder->appendFormat("__builtin_memcpy(%s.u.%s.%s, ", valueName.c_str(),
+                                  actionName.c_str(), p->externalName().c_str());
+            builder->append("(uint8_t[]){");
+            if (auto *cst = unwrapped->to<IR::Constant>()) {
+                auto *bt = p->type->to<IR::Type_Bits>();
+                if (bt == nullptr || bt->width_bits() % 8 != 0) {
+                    ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                                "%1%: wide const-entry argument must be byte-aligned", p->type);
+                } else {
+                    cstring hex = EBPF::EBPFInitializerUtils::genHexStr(
+                        cst->value & Util::mask(bt->width_bits()), bt->width_bits(), cst);
+                    for (size_t i = hex.size(); i > 0; i -= 2)
+                        builder->appendFormat("0x%v, ", hex.substr(i - 2, 2));
+                }
+            } else {
+                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                            "%1%: wide const-entry arguments must be constants", arg);
+            }
+            builder->appendFormat("}, %d)", argType->to<EBPF::EBPFScalarType>()->bytesRequired());
+        } else {
+            builder->appendFormat("%s.u.%s.%s = ", valueName.c_str(), actionName.c_str(),
+                                  p->externalName().c_str());
+            arg->apply(codeGen);
+        }
+        builder->endOfStatement(true);
     }
 }
 
@@ -436,23 +502,12 @@ void UBPFTable::emitInitializer(EBPF::CodeBuilder *builder) {
     builder->emitIndent();
     builder->blockStart();
     builder->emitIndent();
-    builder->appendFormat("struct %s %s = ", valueTypeName.c_str(), value.c_str());
-    builder->blockStart();
-    builder->emitIndent();
-    builder->appendFormat(".action = %s,", name.c_str());
-    builder->newline();
+    builder->appendFormat("struct %s %s = {}", valueTypeName.c_str(), value.c_str());
+    builder->endOfStatement(true);
+
     EBPF::CodeGenInspector cg(program->refMap, program->typeMap);
     cg.setBuilder(builder);
-    builder->emitIndent();
-    builder->appendFormat(".u = {.%s = {", name.c_str());
-    for (auto p : mi->substitution.getParametersInArgumentOrder()) {
-        auto arg = mi->substitution.lookup(p);
-        arg->apply(cg);
-        builder->append(",");
-    }
-    builder->append("}},\n");
-    builder->blockEnd(false);
-    builder->endOfStatement(true);
+    emitActionAssignments(builder, cg, value, mce);
 
     builder->emitIndent();
     builder->appendFormat("INIT_UBPF_TABLE(\"%v\", sizeof(%v), sizeof(%v));", defaultTable,
@@ -465,13 +520,68 @@ void UBPFTable::emitInitializer(EBPF::CodeBuilder *builder) {
     builder->blockEnd(true);
 
     // Check if there are const entries.
-    auto entries = t->getEntries();
-    if (entries != nullptr) {
-        ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
-                    "%1%: Immutable table entries cannot be configured by the uBPF target "
-                    "and should not be used.",
-                    entries);
+    auto entries = constEntries;
+    if (entries == nullptr) return;
+
+    if (!entries->entries.empty()) {
+        if (keyGenerator == nullptr || keyGenerator->keyElements.empty()) {
+            ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                        "%1%: const entries on tables without keys are not supported by the uBPF "
+                        "target",
+                        entries);
+            constEntries = nullptr;
+            return;
+        }
+
+        for (auto c : keyGenerator->keyElements) {
+            auto mtdecl = program->refMap->getDeclaration(c->matchType->path, true);
+            auto matchType = mtdecl->getNode()->checkedTo<IR::Declaration_ID>();
+            if (matchType->name.name != P4::P4CoreLibrary::instance().exactMatch.name) {
+                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                            "%1%: const entries with non-exact match keys are not supported by "
+                            "the uBPF target",
+                            entries);
+                constEntries = nullptr;
+                return;
+            }
+
+            auto ebpfType = ::P4::get(keyTypes, c);
+            CHECK_NULL(ebpfType);
+            if (!ebpfType->is<EBPF::EBPFScalarType>() ||
+                !EBPF::EBPFScalarType::generatesScalar(
+                    ebpfType->to<EBPF::EBPFScalarType>()->implementationWidthInBits())) {
+                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                            "%1%: const entries with key type %2% are not supported by the uBPF "
+                            "target",
+                            c, ebpfType->type);
+                constEntries = nullptr;
+                return;
+            }
+        }
+
+        for (auto *e : entries->entries) {
+            for (auto *keyExpr : e->getKeys()->components) {
+                if (keyExpr->is<IR::Constant>()) continue;
+                ::P4::error(ErrorType::ERR_UNSUPPORTED_ON_TARGET,
+                            "%1%: const entries with keysets other than a single constant value "
+                            "are not supported by the uBPF target",
+                            keyExpr);
+                constEntries = nullptr;
+                return;
+            }
+        }
     }
+
+    builder->emitIndent();
+    builder->blockStart();
+    builder->emitIndent();
+    builder->appendFormat("INIT_UBPF_TABLE(\"%v\", sizeof(struct %v), sizeof(struct %v));",
+                          dataMapName, keyTypeName, valueTypeName);
+    builder->newline();
+    builder->emitIndent();
+    builder->appendFormat("MARK_UBPF_TABLE_CONST(\"%v\");", dataMapName);
+    builder->newline();
+    builder->blockEnd(true);
 }
 
 }  // namespace P4::UBPF
