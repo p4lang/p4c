@@ -6,6 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import math
+import time
 
 from common import *
 
@@ -71,7 +72,7 @@ def convert_rate(rate):
     return int(period), int(unit_per_period)
 
 
-def build_meter_value(pir, cir, pbs, cbs, pbs_left, cbs_left, add_spin_lock=True):
+def build_meter_value(pir, cir, pbs, cbs, pbs_left, cbs_left, add_spin_lock=True, updated=0):
     """
     This function builds a hex string with the values that are stored in the Meter state.
     :param pir: peak information rate in byte/s or packet/s
@@ -82,6 +83,7 @@ def build_meter_value(pir, cir, pbs, cbs, pbs_left, cbs_left, add_spin_lock=True
     :param cbs_left: committed bucket size left in bytes or packets
     :param add_spin_lock: indicates if add spin lock field at the end of meter value.
     The spin lock field is always placed at the end of meter entry or table entry with direct meter
+    :param updated: time of the last update of both buckets in nanoseconds
     :return:
     """
     pir_period, pir_unit_per_period = convert_rate(pir)
@@ -97,8 +99,8 @@ def build_meter_value(pir, cir, pbs, cbs, pbs_left, cbs_left, add_spin_lock=True
         convert_dec_to_hex_string(pbs_left),
         convert_dec_to_hex_string(cbs_left),
         # Last three fields are not being checked
-        convert_dec_to_hex_string(0),
-        convert_dec_to_hex_string(0),
+        convert_dec_to_hex_string(updated),
+        convert_dec_to_hex_string(updated),
     ]
 
     if add_spin_lock:
@@ -164,6 +166,47 @@ class MeterColorAwarePSATest(P4EbpfTest):
             expected_value=meter_value,
             mask=get_meter_value_mask(),
         )
+
+
+class MeterOlderTimestampPSATest(P4EbpfTest):
+    """
+    Test a packet with an older timestamp than the last update of the Meter. This happens when
+    another CPU takes its timestamp later, but updates the Meter first.
+    The buckets are empty and must not be refilled, so the packet has to be dropped.
+    """
+
+    p4_file_path = PSA_PROGRAMS / "meters.p4"
+
+    def runTest(self):
+        pkt = testutils.simple_ip_packet()
+        # The Meter uses bpf_ktime_get_ns(), which reads the monotonic clock.
+        meter_value = build_meter_value(
+            pir=250000,
+            cir=250000,
+            pbs=2500,
+            pbs_left=0,
+            cbs=2500,
+            cbs_left=0,
+            updated=time.clock_gettime_ns(time.CLOCK_MONOTONIC) + 60 * 10**9,
+        )
+        self.update_map(name="ingress_meter1", key="hex 00", value="hex " + meter_value)
+
+        testutils.send_packet(self, PORT0, pkt)
+        testutils.verify_no_other_packets(self)
+        self.verify_map_entry(
+            name="ingress_meter1",
+            key="hex 00",
+            expected_value=meter_value,
+            mask=get_meter_value_mask(),
+        )
+
+
+class MeterColorAwareOlderTimestampPSATest(MeterOlderTimestampPSATest):
+    """
+    The same test for a color-aware Meter.
+    """
+
+    p4_file_path = PSA_PROGRAMS / "meters-color-aware.p4"
 
 
 class MeterActionPSATest(P4EbpfTest):

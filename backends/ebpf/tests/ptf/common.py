@@ -226,6 +226,12 @@ class P4EbpfTest(BaseTest):
         value = [format(int(v, 0), "02x") for v in json.loads(stdout)["value"]]
         return " ".join(value)
 
+    def update_map(self, name, key, value):
+        cmd = "bpftool map update pinned {}/{} key {} value {}".format(
+            PIPELINE_MAPS_MOUNT_PATH, name, key, value
+        )
+        self.exec_ns_cmd(cmd, "Failed to update map {}".format(name))
+
     def verify_map_entry(self, name, key, expected_value, mask=None):
         value = self.read_map(name, key)
 
