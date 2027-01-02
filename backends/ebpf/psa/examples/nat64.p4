@@ -13,7 +13,7 @@
  * - IPv4 packets to the IPv4 pool are translated back to IPv6 if the destination has a
  *   mapping, and dropped otherwise
  * - TCP, UDP and ICMP echo; the checksums are updated incrementally, as in the C version
- * - other packets are routed by the forwarding tables
+ * - other IP packets are routed by the forwarding tables
  *
  * Differences from the C version:
  * - The C version creates the mappings in the data plane and expires them; here the control
@@ -22,8 +22,11 @@
  *   version translates them too.
  * - The C version hands translated IPv4 packets back to the kernel with
  *   bpf_redirect(BPF_F_INGRESS) and sends IPv6 packets out with bpf_redirect_neigh(); here
- *   forwarding tables select the port and the MAC addresses, and do not decrement the TTL
- *   or hop limit.
+ *   forwarding tables select the port and the MAC addresses. The program therefore does the
+ *   router's part too: it drops malformed and expired packets and decrements the TTL or hop
+ *   limit once. It does not send ICMP errors.
+ * - The C version translates UDP packets with a zero checksum and leaves the checksum zero, which
+ *   is not valid in IPv6; here they are dropped.
  * - The C version changes the protocol of the packet with bpf_skb_change_proto(). The PSA-eBPF
  *   deparser resizes the packet with bpf_skb_adjust_room(), which leaves skb->protocol and the
  *   GSO type unchanged; the tests pass because the receiving veth parses the frame again.
@@ -55,6 +58,15 @@ const bit<8> TRANSLATED_4TO6 = 2;
 
 /* RFC 7915, section 5.1: IPv4 packets of up to 1260 bytes are sent without DF. */
 const bit<16> MAX_LEN_WITHOUT_DF = 1260;
+
+const bit<32> ETH_HDR_LEN  = 14;
+const bit<16> IPV4_HDR_LEN = 20;
+const bit<32> IPV6_HDR_LEN = 40;
+const bit<16> TCP_HDR_LEN  = 20;
+const bit<16> UDP_HDR_LEN  = 8;
+const bit<16> ICMP_ECHO_HDR_LEN = 8;
+/* The longest IPv6 payload that fits in an IPv4 packet: 65535 - 20. */
+const bit<16> MAX_L4_LEN = 65515;
 
 header ethernet_t {
     mac_addr_t dst_addr;
@@ -136,6 +148,7 @@ struct headers_t {
 }
 
 struct metadata_t {
+    bit<32>     pkt_len;
     bit<8>      translated;
     ipv6_prefix_t v6_prefix;
     /* The addresses before translation, for the incremental checksum updates. */
@@ -147,9 +160,14 @@ struct metadata_t {
     ipv4_addr_t   old_dst4;
     bit<16>       l4_len;
     bit<8>        old_icmp_type;
+    bit<8>        old_ttl;
 }
 
 struct empty_metadata_t {
+}
+
+error {
+    BadIpv4Checksum
 }
 
 parser IngressParserImpl(packet_in pkt,
@@ -158,7 +176,10 @@ parser IngressParserImpl(packet_in pkt,
                          in psa_ingress_parser_input_metadata_t istd,
                          in empty_metadata_t resubmit_meta,
                          in empty_metadata_t recirculate_meta) {
+    InternetChecksum() ck;
+
     state start {
+        meta.pkt_len = pkt.length();
         pkt.extract(hdr.ethernet);
         transition select(hdr.ethernet.ether_type) {
             ETHERTYPE_IPV4: parse_ipv4;
@@ -169,11 +190,32 @@ parser IngressParserImpl(packet_in pkt,
 
     state parse_ipv4 {
         pkt.extract(hdr.ipv4);
-        /* Packets with IP options or non-first fragments have no L4 header at offset 20. */
-        transition select(hdr.ipv4.ihl, hdr.ipv4.frag_offset, hdr.ipv4.protocol) {
-            (5, 0, PROTO_TCP): parse_tcp;
-            (5, 0, PROTO_UDP): parse_udp;
-            (5, 0, PROTO_ICMP): parse_icmp;
+        /* The options are not parsed, so the checksum is only verified without them. */
+        transition select(hdr.ipv4.ihl) {
+            5: verify_ipv4;
+            default: accept;
+        }
+    }
+
+    state verify_ipv4 {
+        ck.clear();
+        ck.add({ hdr.ipv4.version, hdr.ipv4.ihl, hdr.ipv4.tos,
+                 hdr.ipv4.total_len,
+                 hdr.ipv4.identification,
+                 hdr.ipv4.flags, hdr.ipv4.frag_offset,
+                 hdr.ipv4.ttl, hdr.ipv4.protocol,
+                 hdr.ipv4.hdr_checksum,
+                 hdr.ipv4.src_addr,
+                 hdr.ipv4.dst_addr });
+        verify(ck.get() == 0, error.BadIpv4Checksum);
+        /*
+         * Fragments and packets with the reserved flag have no parsed L4 header, so they are not
+         * translated, as in the C version. DF is ignored.
+         */
+        transition select(hdr.ipv4.flags, hdr.ipv4.frag_offset, hdr.ipv4.protocol) {
+            (0 &&& 0b101, 0, PROTO_TCP): parse_tcp;
+            (0 &&& 0b101, 0, PROTO_UDP): parse_udp;
+            (0 &&& 0b101, 0, PROTO_ICMP): parse_icmp;
             default: accept;
         }
     }
@@ -233,13 +275,12 @@ control ingress(inout headers_t hdr,
         meta.old_src_lo = hdr.ipv6.src_lo;
         meta.old_dst_hi = hdr.ipv6.dst_hi;
         meta.old_dst_lo = hdr.ipv6.dst_lo;
-        meta.l4_len = hdr.ipv6.payload_len;
 
         hdr.ipv4.setValid();
         hdr.ipv4.version = 4;
         hdr.ipv4.ihl = 5;
         hdr.ipv4.tos = hdr.ipv6.traffic_class;
-        hdr.ipv4.total_len = hdr.ipv6.payload_len + 20;
+        hdr.ipv4.total_len = meta.l4_len + IPV4_HDR_LEN;
         hdr.ipv4.identification = 0;
         hdr.ipv4.flags = 0b010;  // DF
         hdr.ipv4.frag_offset = 0;
@@ -257,7 +298,6 @@ control ingress(inout headers_t hdr,
         meta.translated = TRANSLATED_4TO6;
         meta.old_src4 = hdr.ipv4.src_addr;
         meta.old_dst4 = hdr.ipv4.dst_addr;
-        meta.l4_len = hdr.ipv4.total_len - 20;
 
         hdr.ipv6.setValid();
         hdr.ipv6.version = 6;
@@ -282,9 +322,9 @@ control ingress(inout headers_t hdr,
         }
         actions = {
             allow;
-            NoAction;
+            @defaultonly NoAction;
         }
-        default_action = NoAction();
+        const default_action = NoAction();
         size = 4;
     }
 
@@ -295,9 +335,9 @@ control ingress(inout headers_t hdr,
         }
         actions = {
             allow;
-            NoAction;
+            @defaultonly NoAction;
         }
-        default_action = NoAction();
+        const default_action = NoAction();
         size = 64;
     }
 
@@ -309,9 +349,9 @@ control ingress(inout headers_t hdr,
         }
         actions = {
             translate_6to4;
-            NoAction;
+            @defaultonly NoAction;
         }
-        default_action = NoAction();
+        const default_action = NoAction();
         size = 1024;
     }
 
@@ -325,9 +365,9 @@ control ingress(inout headers_t hdr,
         }
         actions = {
             set_v6_prefix;
-            NoAction;
+            @defaultonly NoAction;
         }
-        default_action = NoAction();
+        const default_action = NoAction();
         size = 4;
     }
 
@@ -338,9 +378,9 @@ control ingress(inout headers_t hdr,
         }
         actions = {
             translate_4to6;
-            NoAction;
+            @defaultonly NoAction;
         }
-        default_action = NoAction();
+        const default_action = NoAction();
         size = 1024;
     }
 
@@ -372,16 +412,63 @@ control ingress(inout headers_t hdr,
         meta.translated = NOT_TRANSLATED;
         bool to_nat64 = false;
 
+        /*
+         * Drop what a router drops: truncated packets, malformed headers and expired packets. The
+         * packet can be longer than its IP length, because short Ethernet frames are padded.
+         */
+        if (istd.parser_error != error.NoError) {
+            drop();
+            return;
+        }
+        if (hdr.ipv4.isValid()) {
+            bit<16> hdr_len = (bit<16>)hdr.ipv4.ihl << 2;
+            if (hdr.ipv4.version != 4 || hdr_len < IPV4_HDR_LEN || hdr.ipv4.total_len < hdr_len ||
+                ETH_HDR_LEN + (bit<32>)hdr.ipv4.total_len > meta.pkt_len || hdr.ipv4.ttl <= 1) {
+                drop();
+                return;
+            }
+            meta.old_ttl = hdr.ipv4.ttl;
+            hdr.ipv4.ttl = hdr.ipv4.ttl - 1;
+            /* Only used without IP options. */
+            meta.l4_len = hdr.ipv4.total_len - IPV4_HDR_LEN;
+        } else if (hdr.ipv6.isValid()) {
+            if (hdr.ipv6.version != 6 || hdr.ipv6.hop_limit <= 1 ||
+                ETH_HDR_LEN + IPV6_HDR_LEN + (bit<32>)hdr.ipv6.payload_len > meta.pkt_len) {
+                drop();
+                return;
+            }
+            hdr.ipv6.hop_limit = hdr.ipv6.hop_limit - 1;
+            meta.l4_len = hdr.ipv6.payload_len;
+        }
+
+        /*
+         * Only L4 headers that fit in the IP payload are translated. IPv6 needs a UDP checksum, and
+         * a translator cannot compute a missing one from the headers alone.
+         */
+        bool l4_ok = false;
+        if (hdr.tcp.isValid()) {
+            bit<16> tcp_len = (bit<16>)hdr.tcp.data_offset << 2;
+            l4_ok = tcp_len >= TCP_HDR_LEN && tcp_len <= meta.l4_len;
+        } else if (hdr.udp.isValid()) {
+            l4_ok = hdr.udp.len >= UDP_HDR_LEN && hdr.udp.len <= meta.l4_len &&
+                    hdr.udp.checksum != 0;
+        } else if (hdr.icmp.isValid()) {
+            bool echo = false;
+            if (hdr.ipv6.isValid()) {
+                echo = hdr.icmp.type == ICMPV6_ECHO_REQUEST || hdr.icmp.type == ICMPV6_ECHO_REPLY;
+            } else {
+                echo = hdr.icmp.type == ICMP_ECHO_REQUEST || hdr.icmp.type == ICMP_ECHO_REPLY;
+            }
+            l4_ok = echo && meta.l4_len >= ICMP_ECHO_HDR_LEN;
+        }
+
         if (hdr.ipv6.isValid()) {
             if (nat64_v6_prefix.apply().hit) {
                 to_nat64 = true;
                 ipv4_addr_t dst4 = hdr.ipv6.dst_lo;
-                bool echo = hdr.icmp.isValid() &&
-                            (hdr.icmp.type == ICMPV6_ECHO_REQUEST ||
-                             hdr.icmp.type == ICMPV6_ECHO_REPLY);
                 /* 0.0.0.0, 127.0.0.0/8 and multicast are not translated. */
                 bool bad_dst = dst4 == 0 || dst4[31:24] == 127 || dst4[31:28] == 0xe;
-                if ((hdr.tcp.isValid() || hdr.udp.isValid() || echo) && !bad_dst) {
+                if (l4_ok && meta.l4_len <= MAX_L4_LEN && !bad_dst) {
                     if (nat64_allowed_src.apply().hit) {
                         nat64_v6_to_v4.apply();
                     }
@@ -390,16 +477,7 @@ control ingress(inout headers_t hdr,
         } else if (hdr.ipv4.isValid()) {
             if (nat64_v4_pool.apply().hit) {
                 to_nat64 = true;
-                bool echo = hdr.icmp.isValid() &&
-                            (hdr.icmp.type == ICMP_ECHO_REQUEST ||
-                             hdr.icmp.type == ICMP_ECHO_REPLY);
-                /*
-                 * Packets with IP options and non-first fragments have no parsed L4 header. As in
-                 * the C version, first fragments and packets with the reserved flag are dropped
-                 * too; DF is ignored.
-                 */
-                bool fragment = (hdr.ipv4.flags & 0b101) != 0;
-                if ((hdr.tcp.isValid() || hdr.udp.isValid() || echo) && !fragment) {
+                if (l4_ok) {
                     nat64_v4_to_v6.apply();
                 }
             }
@@ -474,17 +552,13 @@ control IngressDeparserImpl(packet_out pkt,
                 ck.add({ hdr.ipv4.src_addr, hdr.ipv4.dst_addr });
                 hdr.tcp.checksum = ck.get();
             } else if (hdr.udp.isValid()) {
-                /* As in the C version, a zero UDP checksum is left unchanged. */
-                if (hdr.udp.checksum != 0) {
-                    ck.clear();
-                    ck.subtract(hdr.udp.checksum);
-                    ck.subtract({ meta.old_src_hi, meta.old_src_lo,
-                                  meta.old_dst_hi, meta.old_dst_lo });
-                    ck.add({ hdr.ipv4.src_addr, hdr.ipv4.dst_addr });
-                    hdr.udp.checksum = ck.get();
-                    if (hdr.udp.checksum == 0) {
-                        hdr.udp.checksum = 0xffff;
-                    }
+                ck.clear();
+                ck.subtract(hdr.udp.checksum);
+                ck.subtract({ meta.old_src_hi, meta.old_src_lo, meta.old_dst_hi, meta.old_dst_lo });
+                ck.add({ hdr.ipv4.src_addr, hdr.ipv4.dst_addr });
+                hdr.udp.checksum = ck.get();
+                if (hdr.udp.checksum == 0) {
+                    hdr.udp.checksum = 0xffff;
                 }
             } else if (hdr.icmp.isValid()) {
                 ck.clear();
@@ -503,16 +577,13 @@ control IngressDeparserImpl(packet_out pkt,
                 ck.add({ hdr.ipv6.src_hi, hdr.ipv6.src_lo, hdr.ipv6.dst_hi, hdr.ipv6.dst_lo });
                 hdr.tcp.checksum = ck.get();
             } else if (hdr.udp.isValid()) {
-                /* As in the C version, a zero UDP checksum (none in IPv4) is left unchanged. */
-                if (hdr.udp.checksum != 0) {
-                    ck.clear();
-                    ck.subtract(hdr.udp.checksum);
-                    ck.subtract({ meta.old_src4, meta.old_dst4 });
-                    ck.add({ hdr.ipv6.src_hi, hdr.ipv6.src_lo, hdr.ipv6.dst_hi, hdr.ipv6.dst_lo });
-                    hdr.udp.checksum = ck.get();
-                    if (hdr.udp.checksum == 0) {
-                        hdr.udp.checksum = 0xffff;
-                    }
+                ck.clear();
+                ck.subtract(hdr.udp.checksum);
+                ck.subtract({ meta.old_src4, meta.old_dst4 });
+                ck.add({ hdr.ipv6.src_hi, hdr.ipv6.src_lo, hdr.ipv6.dst_hi, hdr.ipv6.dst_lo });
+                hdr.udp.checksum = ck.get();
+                if (hdr.udp.checksum == 0) {
+                    hdr.udp.checksum = 0xffff;
                 }
             } else if (hdr.icmp.isValid()) {
                 ck.clear();
@@ -523,6 +594,13 @@ control IngressDeparserImpl(packet_out pkt,
                           meta.l4_len, 8w0, PROTO_ICMPV6 });
                 hdr.icmp.checksum = ck.get();
             }
+        } else if (hdr.ipv4.isValid()) {
+            /* Forwarded without translation: only the TTL has changed. */
+            ck.clear();
+            ck.subtract(hdr.ipv4.hdr_checksum);
+            ck.subtract({ meta.old_ttl, hdr.ipv4.protocol });
+            ck.add({ hdr.ipv4.ttl, hdr.ipv4.protocol });
+            hdr.ipv4.hdr_checksum = ck.get();
         }
 
         pkt.emit(hdr.ethernet);
