@@ -2912,7 +2912,7 @@ SizeScanner::SizeScanner(const EBPF::EBPFDeparser *deparser)
 
 bool SizeScanner::preorder(const IR::BlockStatement *s) {
     for (auto a : s->components) {
-        if (a->is<IR::MethodCallStatement>()) {
+        if (a->is<IR::MethodCallStatement>() || a->is<IR::BlockStatement>()) {
             visit(a);
         }
     }
@@ -4155,7 +4155,7 @@ DeparserHdrEmitTranslatorPNA::DeparserHdrEmitTranslatorPNA(const EBPF::EBPFDepar
 
 bool DeparserHdrEmitTranslatorPNA::preorder(const IR::BlockStatement *s) {
     for (auto a : s->components) {
-        if (a->is<IR::MethodCallStatement>()) {
+        if (a->is<IR::MethodCallStatement>() || a->is<IR::BlockStatement>()) {
             visit(a);
         }
     }

@@ -5,6 +5,8 @@
 
 #include "ebpfDeparser.h"
 
+#include <functional>
+
 namespace P4::EBPF {
 
 DeparserBodyTranslator::DeparserBodyTranslator(const EBPFDeparser *deparser)
@@ -58,22 +60,10 @@ bool DeparserBodyTranslator::preorder(const IR::IfStatement *ifstmt) {
     }
 
     // Check if there are any non-emit statements in the if-block.
-    auto hasNonEmitStmts = [this](const IR::Node *node) -> bool {
-        auto block = node->to<IR::BlockStatement>();
-        if (block) {
-            for (auto stmt : block->components) {
-                if (auto mcs = stmt->to<IR::MethodCallStatement>()) {
-                    auto mi = P4::MethodInstance::resolve(mcs->methodCall, control->program->refMap,
-                                                          control->program->typeMap);
-                    auto ext = mi->to<P4::ExternMethod>();
-                    if (ext && ext->method->name.name == p4lib.packetOut.emit.name) {
-                        continue;
-                    }
-                    return true;
-                } else if (!stmt->is<IR::BlockStatement>()) {
-                    return true;
-                }
-            }
+    std::function<bool(const IR::Node *)> hasNonEmitStmts = [&](const IR::Node *node) -> bool {
+        if (auto block = node->to<IR::BlockStatement>()) {
+            for (auto stmt : block->components)
+                if (hasNonEmitStmts(stmt)) return true;
             return false;
         }
         if (auto mcs = node->to<IR::MethodCallStatement>()) {
@@ -104,7 +94,8 @@ DeparserPrepareBufferTranslator::DeparserPrepareBufferTranslator(const EBPFDepar
 
 bool DeparserPrepareBufferTranslator::preorder(const IR::BlockStatement *s) {
     for (auto a : s->components) {
-        if (a->is<IR::MethodCallStatement>() || a->is<IR::IfStatement>()) {
+        if (a->is<IR::MethodCallStatement>() || a->is<IR::IfStatement>() ||
+            a->is<IR::BlockStatement>()) {
             visit(a);
         }
     }

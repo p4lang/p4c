@@ -71,7 +71,9 @@ control Ingress(inout headers_t hdr, inout metadata_t meta, in pna_main_input_me
 control Deparser(packet_out pkt, inout headers_t hdr, in metadata_t meta, in pna_main_output_metadata_t ostd) {
     apply {
         pkt.emit<ethernet_t>(hdr.ethernet);
-        pkt.emit<flags_t>(hdr.ipv4);
+        @atomic {
+            pkt.emit<flags_t>(hdr.ipv4);
+        }
         pkt.emit<tail_t>(hdr.tail);
     }
 }
