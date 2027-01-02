@@ -230,8 +230,9 @@ void Bmv2V1ModelExprStepper::processClone(const ExecutionState &state,
     cloneState->deleteTestObjectCategory("clone_infos"_cs);
     // Increment the recirculation count.
     cloneState->setProperty("recirculate_count"_cs, ++recirculateCount);
-    /// Reset the packet buffer for recirculation.
+    // The clone keeps the bits that were not parsed yet, but not the emitted headers.
     cloneState->resetPacketBuffer();
+    cloneState->appendToPacketBuffer(cloneInfo->getClonedState().getPacketBuffer());
     cloneState->replaceTopBody(&cmds);
     result->emplace_back(cond, state, *cloneState);
 }

@@ -31,6 +31,8 @@ struct metadata_t {
 parser ParserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     state start {
         packet.extract(hdr.ethernet);
+        // These bits stay in the packet, so the clone must have them too.
+        hdr.ethernet.clone_val = packet.lookahead<bit<32>>();
         transition accept;
     }
 }

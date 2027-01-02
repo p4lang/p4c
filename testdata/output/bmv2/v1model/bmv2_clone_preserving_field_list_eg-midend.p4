@@ -26,6 +26,7 @@ struct metadata_t {
 parser ParserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     state start {
         packet.extract<ethernet_t>(hdr.ethernet);
+        hdr.ethernet.clone_val = packet.lookahead<bit<32>>();
         transition accept;
     }
 }
@@ -36,56 +37,56 @@ control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metad
 }
 
 control egress(inout headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
-    @hidden action bmv2_clone_preserving_field_list_eg46() {
+    @hidden action bmv2_clone_preserving_field_list_eg48() {
         hdr.ethernet.clone_val = 32w0xcccccccc;
     }
-    @hidden action bmv2_clone_preserving_field_list_eg59() {
+    @hidden action bmv2_clone_preserving_field_list_eg61() {
         hdr.ethernet.ethertype = 16w0xbbbb;
     }
-    @hidden action bmv2_clone_preserving_field_list_eg55() {
+    @hidden action bmv2_clone_preserving_field_list_eg57() {
         hdr.ethernet.ethertype = 16w0xaaaa;
     }
-    @hidden action bmv2_clone_preserving_field_list_eg49() {
+    @hidden action bmv2_clone_preserving_field_list_eg51() {
         clone_preserving_field_list(CloneType.E2E, 32w1, 8w0);
         meta.is_recirculated = true;
         meta.is_recirculated_without_anno = true;
         hdr.ethernet.src_addr = 48w0xffffffffffff;
     }
-    @hidden table tbl_bmv2_clone_preserving_field_list_eg46 {
+    @hidden table tbl_bmv2_clone_preserving_field_list_eg48 {
         actions = {
-            bmv2_clone_preserving_field_list_eg46();
+            bmv2_clone_preserving_field_list_eg48();
         }
-        const default_action = bmv2_clone_preserving_field_list_eg46();
+        const default_action = bmv2_clone_preserving_field_list_eg48();
     }
-    @hidden table tbl_bmv2_clone_preserving_field_list_eg55 {
+    @hidden table tbl_bmv2_clone_preserving_field_list_eg57 {
         actions = {
-            bmv2_clone_preserving_field_list_eg55();
+            bmv2_clone_preserving_field_list_eg57();
         }
-        const default_action = bmv2_clone_preserving_field_list_eg55();
+        const default_action = bmv2_clone_preserving_field_list_eg57();
     }
-    @hidden table tbl_bmv2_clone_preserving_field_list_eg59 {
+    @hidden table tbl_bmv2_clone_preserving_field_list_eg61 {
         actions = {
-            bmv2_clone_preserving_field_list_eg59();
+            bmv2_clone_preserving_field_list_eg61();
         }
-        const default_action = bmv2_clone_preserving_field_list_eg59();
+        const default_action = bmv2_clone_preserving_field_list_eg61();
     }
-    @hidden table tbl_bmv2_clone_preserving_field_list_eg49 {
+    @hidden table tbl_bmv2_clone_preserving_field_list_eg51 {
         actions = {
-            bmv2_clone_preserving_field_list_eg49();
+            bmv2_clone_preserving_field_list_eg51();
         }
-        const default_action = bmv2_clone_preserving_field_list_eg49();
+        const default_action = bmv2_clone_preserving_field_list_eg51();
     }
     apply {
         if (standard_metadata.instance_type == 32w2) {
-            tbl_bmv2_clone_preserving_field_list_eg46.apply();
+            tbl_bmv2_clone_preserving_field_list_eg48.apply();
         }
         if (meta.is_recirculated) {
-            tbl_bmv2_clone_preserving_field_list_eg55.apply();
+            tbl_bmv2_clone_preserving_field_list_eg57.apply();
             if (meta.is_recirculated_without_anno) {
-                tbl_bmv2_clone_preserving_field_list_eg59.apply();
+                tbl_bmv2_clone_preserving_field_list_eg61.apply();
             }
         } else {
-            tbl_bmv2_clone_preserving_field_list_eg49.apply();
+            tbl_bmv2_clone_preserving_field_list_eg51.apply();
         }
     }
 }
