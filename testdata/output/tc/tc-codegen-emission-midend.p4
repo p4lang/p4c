@@ -96,19 +96,39 @@ control Ingress(inout headers_t hdr, inout metadata_t meta, in pna_main_input_me
 }
 
 control Deparser(packet_out pkt, inout headers_t hdr, in metadata_t meta, in pna_main_output_metadata_t ostd) {
-    @hidden action tccodegenemission56() {
-        pkt.emit<ethernet_t>(hdr.ethernet);
+    @hidden action tccodegenemission59() {
         pkt.emit<flags_t>(hdr.ipv4);
+    }
+    @hidden action tccodegenemission57() {
+        pkt.emit<ethernet_t>(hdr.ethernet);
+    }
+    @hidden action tccodegenemission60() {
         pkt.emit<tail_t>(hdr.tail);
     }
-    @hidden table tbl_tccodegenemission56 {
+    @hidden table tbl_tccodegenemission57 {
         actions = {
-            tccodegenemission56();
+            tccodegenemission57();
         }
-        const default_action = tccodegenemission56();
+        const default_action = tccodegenemission57();
+    }
+    @hidden table tbl_tccodegenemission59 {
+        actions = {
+            tccodegenemission59();
+        }
+        const default_action = tccodegenemission59();
+    }
+    @hidden table tbl_tccodegenemission60 {
+        actions = {
+            tccodegenemission60();
+        }
+        const default_action = tccodegenemission60();
     }
     apply {
-        tbl_tccodegenemission56.apply();
+        tbl_tccodegenemission57.apply();
+        @atomic {
+            tbl_tccodegenemission59.apply();
+        }
+        tbl_tccodegenemission60.apply();
     }
 }
 

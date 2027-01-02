@@ -82,7 +82,10 @@ control IngressDeparserImpl(packet_out packet,
         ck.set_state(ig_meta.state);
         hdr.ipv4.hdrChecksum = ck.get_state();
         packet.emit(hdr.ethernet);
-        packet.emit(hdr.ipv4);
+        // The compiler keeps a block with an annotation.
+        @atomic {
+            packet.emit(hdr.ipv4);
+        }
     }
 }
 
@@ -97,9 +100,13 @@ control EgressDeparserImpl(packet_out packet,
     InternetChecksum() ck;
     apply {
         ck.set_state(meta.state);
-        hdr.ipv4.identification = ck.get_state();
         packet.emit(hdr.ethernet);
-        packet.emit(hdr.ipv4);
+        if (hdr.ipv4.isValid()) {
+            @atomic {
+                hdr.ipv4.identification = ck.get_state();
+            }
+            packet.emit(hdr.ipv4);
+        }
     }
 }
 

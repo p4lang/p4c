@@ -53,6 +53,11 @@ control Ingress(inout headers_t hdr, inout metadata_t meta,
 }
 control Deparser(packet_out pkt, inout headers_t hdr, in metadata_t meta,
                  in pna_main_output_metadata_t ostd) {
-    apply { pkt.emit(hdr.ethernet); pkt.emit(hdr.ipv4); pkt.emit(hdr.tail); }
+    apply {
+        pkt.emit(hdr.ethernet);
+        // The compiler keeps a block with an annotation.
+        @atomic { pkt.emit(hdr.ipv4); }
+        pkt.emit(hdr.tail);
+    }
 }
 PNA_NIC(Parser(), Ingress(), Deparser()) main;
