@@ -8,6 +8,7 @@
 #include <chrono>
 #include <ctime>
 
+#include "backends/ebpf/filter/ebpfFilterCodeGen.h"
 #include "ebpfControl.h"
 #include "ebpfDeparser.h"
 #include "ebpfParser.h"
@@ -57,7 +58,10 @@ bool EBPFProgram::build() {
 
     auto cb = pack->getParameterValue(ctlName)->to<IR::ControlBlock>();
     BUG_CHECK(cb != nullptr, "No control block found");
-    control = new EBPFControl(this, cb, parser->headers);
+    if (model.arch == ModelArchitecture::EbpfFilter)
+        control = new FilterControl(this, cb, parser->headers);
+    else
+        control = new EBPFControl(this, cb, parser->headers);
     success = control->build();
     if (!success) return success;
 

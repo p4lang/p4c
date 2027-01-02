@@ -33,6 +33,7 @@ endforeach()
 # Kernel tests for XDP won't work on other targets (e.g. missing bpf_xdp_* helpers).
 set (EBPF_KERNEL_TEST_SUITES
   "${P4C_SOURCE_DIR}/testdata/ebpf/xdp/*.p4"
+  "${P4C_SOURCE_DIR}/testdata/ebpf/xdp/errors/*.p4"
   )
 set (EBPF_ERRORS_SUITES
   "${P4C_SOURCE_DIR}/testdata/ebpf/classic/errors/*.p4"

@@ -29,6 +29,7 @@ set(P4C_UBPF_SOURCES
         ../../backends/ebpf/ebpfOptions.cpp
         ../../backends/ebpf/target.cpp
         ../../backends/ebpf/codeGen.cpp
+        ../../backends/ebpf/filter/ebpfFilterCodeGen.cpp
         ../../backends/ebpf/ebpfType.cpp
         ../../backends/ebpf/ebpfModel.cpp
         ../../backends/ebpf/midend.cpp
