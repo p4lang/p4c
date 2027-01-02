@@ -14,11 +14,13 @@ struct headers_t {
 }
 
 struct metadata_t {
+    bit<16> peeked;
 }
 
 parser ParserImpl(packet_in packet, out headers_t hdr, inout metadata_t meta, inout standard_metadata_t standard_metadata) {
     state start {
         packet.extract<ethernet_t>(hdr.ethernet);
+        meta.peeked = packet.lookahead<bit<16>>();
         transition accept;
     }
 }
@@ -29,7 +31,7 @@ control ingress(inout headers_t hdr, inout metadata_t meta, inout standard_metad
             mark_to_drop(standard_metadata);
             exit;
         }
-        if (hdr.ethernet.ethertype == 16w0xaaaa) {
+        if (hdr.ethernet.ethertype == 16w0xaaaa && meta.peeked == 16w0x1234) {
             hdr.ethernet.ethertype = 16w0xbbbb;
         }
         standard_metadata.egress_spec = 9w1;

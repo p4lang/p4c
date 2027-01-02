@@ -31,6 +31,7 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
 control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
     apply {
         hash<bit<32>, bit<16>, tuple<bit<48>, bit<48>, bit<16>>, bit<16>>(h.h.a, HashAlgorithm.csum16, 16w0, { h.eth_hdr.dst_addr, h.eth_hdr.src_addr, h.eth_hdr.eth_type }, 16w65535);
+        h.eth_hdr.eth_type = (bit<16>)sm.packet_length;
     }
 }
 

@@ -24,23 +24,24 @@ parser p(packet_in pkt, out headers hdr, inout Meta m, inout standard_metadata_t
     state start {
         pkt.extract<ethernet_t>(hdr.eth_hdr);
         pkt.extract<H>(hdr.h);
+        hdr.h.a = pkt.lookahead<bit<32>>();
         transition accept;
     }
 }
 
 control ingress(inout headers h, inout Meta m, inout standard_metadata_t sm) {
-    @hidden action bmv2_update_checksum_with_payload41() {
+    @hidden action bmv2_update_checksum_with_payload43() {
         h.eth_hdr.eth_type = 16w0xbbbb;
     }
-    @hidden table tbl_bmv2_update_checksum_with_payload41 {
+    @hidden table tbl_bmv2_update_checksum_with_payload43 {
         actions = {
-            bmv2_update_checksum_with_payload41();
+            bmv2_update_checksum_with_payload43();
         }
-        const default_action = bmv2_update_checksum_with_payload41();
+        const default_action = bmv2_update_checksum_with_payload43();
     }
     apply {
         if (h.h.a == 32w0x4444) {
-            tbl_bmv2_update_checksum_with_payload41.apply();
+            tbl_bmv2_update_checksum_with_payload43.apply();
         }
     }
 }

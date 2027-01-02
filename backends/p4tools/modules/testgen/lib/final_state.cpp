@@ -77,6 +77,9 @@ std::optional<FinalState> FinalState::computeConcolicState(
         pathConstraint = P4::optimizeExpression(pathConstraint);
         asserts.push_back(pathConstraint);
     }
+    // The payload was generated for this packet size, so the size must not change.
+    const auto *sizeVar = ExecutionState::getInputPacketSizeVar();
+    asserts.push_back(new IR::Equ(sizeVar, finalModel.evaluate(sizeVar, true)));
     auto solverResult = solver.get().checkSat(asserts);
     if (!solverResult) {
         warning("Timed out trying to solve this concolic execution path.");

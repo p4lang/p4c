@@ -1491,7 +1491,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
         {"*method.update_checksum_with_payload"_cs,
          {"condition"_cs, "data"_cs, "checksum"_cs, "algo"_cs},
          [](const ExternInfo &externInfo, Bmv2V1ModelExprStepper &stepper) {
-             bool argsAreTainted = false;
+             // The payload starts with the bits that are still in the packet buffer.
+             const auto *packetBuffer = stepper.state.getPacketBuffer();
+             bool argsAreTainted = Taint::hasTaint(packetBuffer);
              // If any of the input arguments is tainted, the entire extern is unreliable.
              for (size_t idx = 0; idx < externInfo.externArguments.size() - 2; ++idx) {
                  const auto *arg = externInfo.externArguments.at(idx);
@@ -1522,6 +1524,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
                  checksumArgs->push_back(new IR::Argument(checksumVar));
                  checksumArgs->push_back(new IR::Argument(algo));
                  checksumArgs->push_back(new IR::Argument(data));
+                 checksumArgs->push_back(new IR::Argument(packetBuffer));
+                 checksumArgs->push_back(new IR::Argument(IR::Constant::get(
+                     &PacketVars::PACKET_SIZE_VAR_TYPE, stepper.state.getInputPacketSize())));
 
                  auto &nextState = stepper.state.clone();
                  const auto *concolicVar =
@@ -1552,7 +1557,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
         {"*method.verify_checksum_with_payload"_cs,
          {"condition"_cs, "data"_cs, "checksum"_cs, "algo"_cs},
          [](const ExternInfo &externInfo, Bmv2V1ModelExprStepper &stepper) {
-             bool argsAreTainted = false;
+             // The payload starts with the bits that are still in the packet buffer.
+             const auto *packetBuffer = stepper.state.getPacketBuffer();
+             bool argsAreTainted = Taint::hasTaint(packetBuffer);
              // If any of the input arguments is tainted, the entire extern is unreliable.
              for (size_t idx = 0; idx < externInfo.externArguments.size(); ++idx) {
                  const auto *arg = externInfo.externArguments.at(idx);
@@ -1583,6 +1590,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
              checksumArgs->push_back(new IR::Argument(checksumValue));
              checksumArgs->push_back(new IR::Argument(algo));
              checksumArgs->push_back(new IR::Argument(data));
+             checksumArgs->push_back(new IR::Argument(packetBuffer));
+             checksumArgs->push_back(new IR::Argument(IR::Constant::get(
+                 &PacketVars::PACKET_SIZE_VAR_TYPE, stepper.state.getInputPacketSize())));
 
              // The condition is true and the checksum matches.
              {
