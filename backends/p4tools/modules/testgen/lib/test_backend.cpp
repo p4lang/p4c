@@ -51,7 +51,6 @@ bool TestBackEnd::run(const FinalState &state) {
         const auto *outputPacketExpr = executionState->getPacketBuffer();
         const auto *outputPortExpr = executionState->get(getProgramInfo().getTargetOutputPortVar());
         const auto &coverableNodes = getProgramInfo().getCoverableNodes();
-        const auto *programTraces = state.getTraces();
         const auto &testgenOptions = TestgenOptions::get();
 
         // Don't increase the test count if --output-packet-only is enabled and we don't
@@ -117,9 +116,10 @@ bool TestBackEnd::run(const FinalState &state) {
         outputPacketExpr = executionState->getPacketBuffer();
         const auto &finalModel = replacedState.getFinalModel();
         outputPortExpr = executionState->get(getProgramInfo().getTargetOutputPortVar());
+        const auto programTraces = replacedState.evaluateTraces();
 
         auto testInfo = produceTestInfo(executionState, &finalModel, outputPacketExpr,
-                                        outputPortExpr, programTraces);
+                                        outputPortExpr, &programTraces);
 
         // Add a list of tracked branches to the test output, too.
         std::stringstream selectedBranches;

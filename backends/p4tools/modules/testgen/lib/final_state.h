@@ -34,9 +34,6 @@ class FinalState {
     /// The final model which has been augmented with environment completions.
     Model finalModel;
 
-    /// The final program trace.
-    std::vector<std::reference_wrapper<const TraceEvent>> trace;
-
     /// If the calculated payload size (the size of the symbolic packet size variable minus the size
     /// of the input packet) is not negative, create a randomly sized payload and add the variable
     /// to the model. Only do this if the payload has not been set yet.
@@ -67,8 +64,8 @@ class FinalState {
     /// @returns the execution state of this final state.
     [[nodiscard]] const ExecutionState *getExecutionState() const;
 
-    /// @returns the computed traces of this final state.
-    [[nodiscard]] const std::vector<std::reference_wrapper<const TraceEvent>> *getTraces() const;
+    /// @returns the trace events of this final state, evaluated with the final model.
+    [[nodiscard]] std::vector<std::reference_wrapper<const TraceEvent>> evaluateTraces() const;
 
     /// @returns the list of visited nodes of this state.
     [[nodiscard]] const P4::Coverage::CoverageSet &getVisited() const;
